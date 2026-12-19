@@ -1,0 +1,113 @@
+# Setting up the Jetson Nano 2GB for Prodrome (wired bedside setup)
+
+For the kit your friend has: Jetson Nano 2GB Developer Kit, JetPack 4.x (Ubuntu 18.04, Python 3.6).
+Wiring and parts are in [HARDWARE_PLAN.md](HARDWARE_PLAN.md).
+
+## 1. Flash and first boot
+
+1. Flash NVIDIA's Jetson Nano **2GB** SD card image to a 64 GB+ high-endurance microSD card (balenaEtcher).
+2. First boot with keyboard, mouse and HDMI. Finish Ubuntu setup and join Wi-Fi with the kit's USB adapter.
+3. Enable SSH, then work from a laptop over Wi-Fi from here on (you'll need the HDMI cable off later for safety).
+4. Add swap (2 GB RAM is tight):
+   ```bash
+   sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+
+## 2. Enable SPI (for the ECG chip)
+
+```bash
+sudo /opt/nvidia/jetson-io/jetson-io.py
+```
+Choose *Configure Jetson 40pin Header* → *Configure header pins manually* → enable **spi1**,
+save and reboot. Then `ls /dev/spidev*` should list `/dev/spidev0.0`.
+(jetson-io ships with JetPack 4.5 and later. On older images, update JetPack first.)
+
+## 3. Permissions
+
+```bash
+sudo usermod -aG i2c $USER            # I2C without sudo
+sudo groupadd -f spi && sudo usermod -aG spi $USER
+echo 'KERNEL=="spidev*", GROUP="spi", MODE="0660"' | sudo tee /etc/udev/rules.d/99-spidev.rules
+sudo reboot
+```
+
+## 4. Python packages
+
+```bash
+sudo apt update
+sudo apt install -y python3-pip python3-dev i2c-tools libopenblas-dev gfortran
+python3 -m pip install --upgrade pip
+python3 -m pip install numpy "scipy>=1.1" smbus2 spidev dataclasses
+```
+- `scipy` may compile from source on the Nano and take a long time. Let it finish.
+  Ubuntu 18.04's own `python3-scipy` is too old (the code needs `find_peaks`, scipy 1.1+).
+- `dataclasses` is a backport needed on Python 3.6.
+
+Copy this project folder to the Nano (`scp -r` from the laptop, or a USB stick).
+
+## 5. Check the wiring
+
+```bash
+sudo i2cdetect -y -r 1                      # expect 48 49 57 6b
+cd prodrome-project
+python3 -m prodrome.jetson_sensors --check
+```
+Each sensor prints `OK` or `NOT FOUND`. For NOT FOUND, check 3.3 V/GND, SDA/SCL swapped, the
+TMP117 ADD0 pins, and that the LSM6DSO is on 0x6B (use `--imu-addr 0x6A` if its SA0 pin is grounded).
+No ECG attached yet? Add `--spi none`.
+
+## 6. Record
+
+Remember: **power bank only, and no HDMI or wall-powered cables, while sensors are on a person.**
+```bash
+# a 30 s window every 5 minutes, print vitals and save raw data
+python3 -m prodrome.jetson_sensors --sink features --sink record
+
+# a window every 30 s (good for testing), stop after 10
+python3 -m prodrome.jetson_sensors --continuous --windows 10 --sink features --sink record
+```
+Saved data goes in `recordings/`: raw windows (`win-*.npz`), an index, and extracted features.
+
+## 7. Full risk model on the Nano (optional)
+
+`--sink model` runs the personal baseline, risk model and alert policy. It needs PyTorch:
+1. Install NVIDIA's PyTorch wheel for your JetPack version (NVIDIA's "PyTorch for Jetson" page
+   lists wheels for JetPack 4.x with Python 3.6), or use NVIDIA's `l4t-pytorch` container.
+2. Copy the trained `results/` folder from the laptop (train there, not on the Nano).
+3. Run:
+   ```bash
+   python3 -m prodrome.jetson_sensors --continuous --sink features --sink model
+   ```
+The code avoids Python 3.7+ syntax and newer-PyTorch-only options, and the model file stores only
+plain numbers so older NumPy can load it. It has **not** been run on a real Nano yet, so expect
+to fix the odd version issue on the first try.
+
+## 8. Run at boot (optional)
+
+`/etc/systemd/system/prodrome.service`:
+```ini
+[Unit]
+Description=Prodrome bedside recorder
+After=network.target
+
+[Service]
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/prodrome-project
+ExecStart=/usr/bin/python3 -m prodrome.jetson_sensors --sink features --sink record
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now prodrome
+journalctl -u prodrome -f
+```
+
+## Later: the wireless patch
+
+If you build the wearable patch later, the Bluetooth receiver is ready:
+`python3 -m prodrome.receiver --simulate --sink features` (needs `pip3 install bleak` and a USB
+Bluetooth dongle with a CSR8510 chipset, because the Nano 2GB has no built-in Bluetooth).
+The packet format it expects is in `prodrome/protocol.py`.

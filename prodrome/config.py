@@ -1,0 +1,68 @@
+"""Shared constants for Prodrome. One epoch = one 5-minute summary of the bedside signals.
+
+Sensor set (wired Jetson bedside prototype):
+  pulse board (MAX30102/30101 PPG)  -> heart rate, pulse-rate variability, SpO2, perfusion
+  2 x TMP117 temperature            -> chest (core proxy) and fingertip temperature
+  Raspberry Pi HQ camera            -> breathing (chest movement) and body movement
+An ECG board or IMU can still be added: the code uses them when present.
+"""
+
+EPOCH_MIN = 5
+EPOCHS_PER_HOUR = 60 // EPOCH_MIN
+WINDOW_S = 30            # raw-signal window recorded per epoch
+FS_ECG = 250
+FS_PPG = 100
+FS_IMU = 50
+FS_CAM = 15              # camera frames per second used for breathing/movement
+
+HORIZON_H = 6            # label = "sepsis onset within the next 6 h"
+SEQ_LEN = 12             # model looks at the last 12 epochs (1 h)
+
+# Measured features, grouped by the sensor that provides them. Heart rate and its variability
+# come from pulse peaks (from ECG instead if one is attached).
+GROUPS = {
+    "pulse": ["hr", "rmssd", "sdnn", "spo2", "perf_index", "pulse_amp_var"],
+    "temp": ["t_core", "t_periph", "t_gradient"],
+    "breath": ["resp_rate", "activity"],
+}
+BASE_FEATURES = [f for fs in GROUPS.values() for f in fs]
+
+# Derived from the recent history of measured features (computed on the gateway, causal).
+DERIVED = ["temp_trend", "rr_var", "rel_tachy"]
+GROUPS["derived"] = list(DERIVED)
+
+FEATURES = BASE_FEATURES + DERIVED          # base features come first everywhere
+GROUP_NAMES = list(GROUPS)
+
+# Raw-sensor quality keys (from signal extraction) that feed each model group.
+SENSOR_TO_GROUP = {"pulse": ["ppg"], "temp": ["temp"], "breath": ["camera", "imu", "ppg_resp"]}
+
+# Direction in which each feature moves as sepsis develops (+1 up, -1 down, 0 either way).
+SEPSIS_DIRECTION = {
+    "hr": 1, "rmssd": -1, "sdnn": -1, "spo2": -1, "perf_index": -1, "pulse_amp_var": 1,
+    "t_core": 0, "t_periph": -1, "t_gradient": 1, "resp_rate": 1, "activity": -1,
+    "temp_trend": 0, "rr_var": 1, "rel_tachy": 1,
+}
+
+# Population priors (mean, sd) used to standardise and to seed personal baselines.
+POP_PRIOR = {
+    "hr": (78, 12), "rmssd": (32, 15), "sdnn": (45, 18), "spo2": (96.5, 1.8),
+    "perf_index": (3.0, 1.5), "pulse_amp_var": (10, 4), "t_core": (36.9, 0.5),
+    "t_periph": (33.0, 1.2), "t_gradient": (3.9, 1.2), "resp_rate": (16, 3),
+    "activity": (0.05, 0.04),
+    "temp_trend": (0.0, 0.3), "rr_var": (0.6, 0.6), "rel_tachy": (0.0, 8.0),
+}
+
+SQI_REJECT = 0.5         # group features below this quality are discarded
+
+
+def group_quality(sqi):
+    """Map per-sensor quality (ppg, ecg, temp, camera, imu, ...) to model-group quality.
+    A dict that already uses group names is returned unchanged. Best available source wins."""
+    if sqi and all(k in GROUPS or k == "derived" for k in sqi):
+        return dict(sqi)
+    out = {}
+    for g, srcs in SENSOR_TO_GROUP.items():
+        vals = [sqi[s] for s in srcs if s in sqi and sqi[s] is not None]
+        out[g] = max(vals) if vals else 0.0
+    return out

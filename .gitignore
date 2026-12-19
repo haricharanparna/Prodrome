@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Local tools / editors
+.claude/
+.vscode/
+.idea/
+
+# Recordings from the sensors and camera: personal health data, never commit
+recordings/
+camera_check.jpg
+
+# Clinical datasets (MIMIC / eICU): PhysioNet's data use agreement forbids sharing
+data/
+*.csv.gz
+mimic*/
+eicu*/
+
+# Secrets
+.env
+*.key
+
+# Old static dashboards (the live app replaces them)
+results/dashboard*.html
