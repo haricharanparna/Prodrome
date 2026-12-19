@@ -1,39 +1,91 @@
-# Prodrome — software prototype
+# Prodrome
 
-Research prototype on **simulated** data. Not a medical device.
+[![tests](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml/badge.svg)](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml)
 
+Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors: a pulse
+board, two temperature sensors and a camera on a Jetson Nano. Prodrome learns each patient's normal,
+watches for sustained drift, estimates when sepsis onset is likely, and says **"I don't know, please
+review"** instead of raising an alarm when it isn't confident.
+
+> **Research prototype. Not a medical device. Not for clinical decisions.** Results so far come from
+> simulated patients. The sensors still need validation on healthy volunteers, and the model on
+> MIMIC-IV/eICU.
+
+## Quick start
+
+```bash
+pip install -e ".[model,dev]"        # or: pip install numpy scipy scikit-learn pandas torch pytest
+prodrome-train --quick               # train + evaluate on simulated patients -> results/report.md
+prodrome-audit                       # fairness audit (skin tone, age, sex; camera heart rate) -> results/fairness.md
+prodrome-app                         # local web app -> http://127.0.0.1:8765
+python -m pytest -q                  # tests
 ```
-python run_experiment.py --quick   # train + evaluate (~5 min CPU) -> results/report.md
-python run_gateway_demo.py         # one patient through the full gateway -> results/dashboard.html
-python -m pytest -q tests
-python -m prodrome.server          # interactive app -> http://127.0.0.1:8765
-```
+Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.server`). The old
+`run_experiment.py` / `run_fairness.py` scripts still work.
 
-The app has tabs for: **Ward** (six simulated beds at a glance; click one to open it), **Patient** (a form:
-age, sex, skin tone, resting HR, optional medical history with height/weight, conditions and medications,
-plus the scenario and infection source), **Monitor** (risk with uncertainty, replay, live tiles, CSV export),
-**Vitals** (pick signals incl. derived ones, raw or vs-your-normal, signal quality), **Why** (sensor
-contributions, biggest deviations, drift detector), **Clinical** (Prodrome vs NEWS2/qSOFA/SIRS, nurse
-observations and blood tests, add your own readings), **Alerts** (event log with notes), **Model**
-(performance, plus a Fairness sub-view) and **About**. Form details, notes and added readings stay in your
-browser tab and are never written to disk.
+## Pipelines
 
-| Module | Stage |
+| Pipeline | Command | What it does |
+|---|---|---|
+| Simulation + training | `prodrome-train [--quick]` | Simulated cohorts -> self-supervised pretraining -> ensemble (risk + progression) -> calibration -> alert policy -> report, ablations, distilled edge model |
+| **Real data (MIMIC-IV / eICU)** | `prodrome-mimic --source mimic --root <dir> --out data/mimic.npz`, then `prodrome-train --data data/mimic.npz --external data/eicu.npz` | Reads the raw PhysioNet tables, labels Sepsis-3 onset (suspected infection + SOFA rise >= 2), builds the same 5-minute grid |
+| Fairness audit | `prodrome-audit` | Bootstrap 95% intervals by skin tone, age and sex; optical-sensor accuracy on raw signals; "pulse board off, camera heart rate only" scenario |
+| **Wired Jetson recording** | `prodrome-record --check`, then `prodrome-record --sink features --sink record --sink model` | Reads the pulse board, temperature boards and camera; saves raw windows; runs the model live |
+| **Live dashboard** | `prodrome-app` (on the Jetson or a laptop with the recordings) | Shows the Jetson's live bed on the Ward tab, refreshing every 15 s |
+| **Volunteer study** | `prodrome-study --template reference.csv`, then `prodrome-study --features recordings/features.jsonl --reference reference.csv` | Bland-Altman agreement with reference devices, by skin tone and activity, plus plots |
+| **Edge export** | `prodrome-export [--benchmark]` | ONNX export checked against PyTorch, the TensorRT command for the Jetson, latency/memory/power |
+| Camera check | `prodrome-camera [--preview]` | 30 s camera test: breathing, movement, heart rate with quality |
+| Wireless patch (future) | `prodrome-receive --simulate` | Bluetooth receiver for a future patch; protocol in `prodrome/protocol.py` |
+
+## The AI model (`prodrome/model.py`)
+
+- **Inputs:** every 5 minutes and for each sensor group: the value, how far it is from *this patient's*
+  normal, and whether it was measured, plus derived signs (temperature trend, breathing variability,
+  relative tachycardia) and a drift score.
+- **Memory:** the last hour in detail, plus 12 hourly summaries covering the 12 hours before.
+- **Network:** transformer attention across time, across sensors and across the hourly history.
+  Whole sensors can be missing.
+- **Outputs:** risk of sepsis within 6 h, and a **progression estimate**: when onset is likely (<2 h,
+  2–4 h, 4–6 h, 6–12 h, 12–24 h, later), with the risk trend.
+- **Training:** optional **self-supervised pretraining** (rebuild hidden signals, no labels needed),
+  then a deep ensemble.
+- **Uncertainty:** calibrated risk, plus conformal "I don't know" thresholds calibrated **per skin-tone
+  group** where there's enough data, so abstention is equally reliable for every group.
+- **Explanations:** how much each sensor raised the risk, and the vital signs furthest from normal.
+
+## Code map
+
+| Module | Role |
 |---|---|
-| `prodrome/simulate.py` | Synthetic cohort (5-min features) and raw 30 s ECG/PPG/IMU/temp windows |
-| `prodrome/signals.py` | Signal quality (heuristic + small CNN), NLMS motion cancellation, feature extraction |
-| `prodrome/baseline.py` | Personal baseline, CUSUM drift detector, and derived vitals (temperature trend, breathing variability, relative tachycardia) |
-| `prodrome/model.py` | Cross-modal temporal transformer, ensemble, Platt calibration, Mondrian conformal abstention, occlusion attribution, distilled student |
-| `prodrome/scores.py` | qSOFA, SIRS (with WBC), NEWS2 (with oxygen and COPD Scale 2), shock index |
-| `prodrome/evaluate.py` | AUROC/AUPRC, sensitivity at fixed specificity, ECE, hours of warning, false alarms/patient-day, fairness tables |
-| `prodrome/protocol.py` | BLE protocol v2: GATT UUIDs, packet format, loss-tolerant window rebuild (firmware must match) |
-| `prodrome/jetson_sensors.py` | Wired sensors on the Jetson header: MAX30003 ECG (SPI), MAX30101 PPG, 2x TMP117, LSM6DSO (I2C); FIFO reading, 30 s windows, `--check` wiring test |
-| `prodrome/camera.py` | Camera capture (Raspberry Pi HQ camera or USB webcam) and breathing/movement from chest-shift tracking; no images stored |
-| `prodrome/rppg.py` | Camera heart rate (remote PPG, POS method) from forehead and cheek skin colour: backup when the pulse board is off, and a cross-check when both work |
-| `prodrome/fairness.py`, `run_fairness.py` | Fairness audit by skin tone, age and sex with bootstrap confidence intervals |
-| `prodrome/receiver.py` | BLE receiver for the Jetson: connect/reconnect, window assembly, record / features / model outputs, `--simulate` mode |
-| `prodrome/gateway.py`, `dashboard.py` | Streaming gateway runtime and clinician dashboard |
+| `config.py` | Settings, sensor groups, feature lists (`prodrome_settings.json` can override simple values) |
+| `simulate.py` | Simulated patients and raw sensor/camera signals |
+| `signals.py`, `rppg.py`, `camera.py` | Signal quality and vital signs from raw signals; camera heart rate; camera breathing/movement |
+| `baseline.py` | Personal baseline, drift detector, derived vital signs |
+| `model.py`, `alerting.py` | AI model; alert policy (ALERT / REVIEW / quiet) |
+| `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
+| `fairness.py`, `audit.py` | Fairness audit |
+| `datasets/` | MIMIC-IV and eICU loaders, Sepsis-3 labels |
+| `drivers.py`, `jetson_sensors.py` | Sensor chip drivers; wired recorder |
+| `outputs.py` | Record / features / model outputs shared by the recorder and receiver |
+| `gateway.py`, `server.py`, `ui/` | Live gateway runtime; web app server and UI |
+| `study.py`, `edge.py` | Volunteer study analysis; ONNX/TensorRT export and benchmark |
+| `protocol.py`, `receiver.py` | Wireless patch protocol and Bluetooth receiver (future work) |
 
-**Swapping in real data:** write a loader that returns a `Cohort` (see `simulate.py`) from MIMIC/eICU and use it in `run_experiment.load_cohort`. Only features those datasets contain (ECG → HR/HRV, PPG → SpO₂/perfusion, temperature, resp rate) can be pretrained there; the core–peripheral gap and IMU activity will only come from your own patch recordings.
+The web app has tabs for Ward, Patient, Monitor, Vitals, Why, Clinical, Alerts, Model (with
+Fairness) and About. Form details, notes and added readings stay in your browser tab.
 
-Hardware: a wired bedside prototype on a Jetson Nano. Build plan in [HARDWARE_PLAN.md](HARDWARE_PLAN.md), Jetson setup in [JETSON_SETUP.md](JETSON_SETUP.md).
+## Data rules
+
+- **MIMIC-IV / eICU:** never commit them or anything derived row-by-row (PhysioNet's data use
+  agreement). `data/` is git-ignored.
+- **Volunteer recordings:** personal health data. `recordings/` is git-ignored; follow your ethics approval.
+- The camera keeps two numbers per frame (chest position, average face colour). No images or video are stored.
+
+## Hardware
+
+A wired bedside prototype on a Jetson Nano 2GB. See [HARDWARE_PLAN.md](HARDWARE_PLAN.md) and
+[JETSON_SETUP.md](JETSON_SETUP.md).
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).

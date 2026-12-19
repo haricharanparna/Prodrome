@@ -233,7 +233,7 @@ def simulate_cohort(n_patients=300, hours=48, sepsis_rate=0.3, seed=0, site="A",
     demo = {"age": age, "sex": sex, "skin_tone": tone, "bmi": bmi, "source": source}
     demo.update({k: v for k, v in flags.items()})
     return Cohort(X, sqi, y, onset, ward, demo, site,
-                  {"hours": hours, "seed": seed, "stress": stress, "fever": fever, "spo2_true": spo2})
+                  {"hours": hours, "seed": seed, "stress": stress, "fever": fever, "spo2_true": spo2, "hr_true": hr})
 
 
 # ---------------------------------------------------------------- raw waveform level

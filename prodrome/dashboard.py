@@ -1,6 +1,5 @@
 """Static clinician dashboard (single HTML file, no dependencies) from gateway records."""
 import html
-import json
 import numpy as np
 
 from .gateway import LABEL, UNITS

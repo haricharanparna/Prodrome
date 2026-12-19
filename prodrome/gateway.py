@@ -8,11 +8,13 @@ import numpy as np
 import torch
 
 from .config import (FEATURES, BASE_FEATURES, DERIVED, GROUPS, GROUP_NAMES, SEQ_LEN, SQI_REJECT,
-                     POP_PRIOR, EPOCH_MIN, group_quality)
+                     EPOCH_MIN, group_quality)
 from .baseline import PersonalBaseline
-from .model import ProdromeTransformer, ProdromeEnsemble, GIDX, PRIOR_MU, PRIOR_SD
+from .model import (ProdromeTransformer, ProdromeEnsemble, GIDX, PRIOR_MU, PRIOR_SD, H_LONG,
+                    progression_summary, skin_band)
+from .config import EPOCHS_PER_HOUR
 from .signals import extract_features
-from .protocol import window_to_packets, packets_to_window, quality_penalty
+from .protocol import packets_to_window, quality_penalty
 from .alerting import AlertPolicy
 
 UNITS = {"hr": "bpm", "rmssd": "ms", "sdnn": "ms", "spo2": "%", "perf_index": "%", "pulse_amp_var": "%",
@@ -30,22 +32,38 @@ def load_ensemble(path):
         ck = torch.load(path, map_location="cpu", weights_only=False)
     except TypeError:                                      # PyTorch < 1.13 has no weights_only
         ck = torch.load(path, map_location="cpu")
+    arch = ck.get("arch", {})
     members = []
     for sd in ck["state_dicts"]:
-        m = ProdromeTransformer()
+        m = ProdromeTransformer(d=arch.get("d", 32), layers=arch.get("layers", 2), history=arch.get("history", True))
         m.load_state_dict(sd)
         m.eval()
         members.append(m)
     ens = ProdromeEnsemble(members)
-    ens.a, ens.b, ens.q, ens.alpha = ck["a"], ck["b"], ck["q"], ck["alpha"]
+    ens.a, ens.b, ens.alpha = ck["a"], ck["b"], ck["alpha"]
+    q = ck["q"]
+    ens.q = q if "all" in q else {"all": q}                 # older checkpoints: pooled thresholds only
+    ens.q = {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()}
     return ens
 
 
+def load_policy(results_dir="results"):
+    import json
+    import os
+    res = json.load(open(os.path.join(results_dir, "results.json")))
+    return AlertPolicy(**{k: (float("inf") if v is None else v) for k, v in res["policy"].items()})
+
+
 class Gateway:
-    def __init__(self, ensemble, policy: AlertPolicy, defer=False):
+    def __init__(self, ensemble, policy: AlertPolicy, defer=False, patient=None):
         """defer=True (simulations): collect every epoch, then score them all in one batch with
-        finalize(). Live use keeps defer=False and scores each epoch as it arrives."""
+        finalize(). Live use keeps defer=False and scores each epoch as it arrives.
+        patient: optional details; skin_tone selects group-calibrated "I don't know" thresholds."""
         self.defer = defer
+        self.band = skin_band((patient or {}).get("skin_tone"))
+        self.hourly = deque(maxlen=EPOCHS_PER_HOUR)        # last hour of (personal z, drift)
+        self.r1h = []                                      # rolling 1-hour summary at every epoch
+        self.risks = deque(maxlen=EPOCHS_PER_HOUR + 1)
         self.pending = []
         self.ens = ensemble
         self.policy = policy
@@ -91,6 +109,9 @@ class Gateway:
         row = {g: np.concatenate([pop[idx], z[0, idx], obs[idx].astype(float)]) for g, idx in GIDX.items()}
         row["glob"] = np.array([drift[0], np.log1p(cusum[0])])
         self.buf.append(row)
+        # long memory: hourly summaries (same arithmetic as model.hourly_summary offline)
+        self.hourly.append(np.concatenate([z[0], [drift[0]]]))
+        self.r1h.append(np.mean(self.hourly, 0))
         rec = {"epoch": self.epoch, "t_hours": self.epoch * EPOCH_MIN / 60, "features": feats,
                "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))), "cusum": float(cusum[0])}
         self.epoch += 1
@@ -100,12 +121,19 @@ class Gateway:
 
         xs = {k: torch.tensor(np.stack([r[k] for r in self.buf])[None], dtype=torch.float32)
               for k in self.buf[0]}
+        t = self.epoch - 1
+        hist = np.zeros((H_LONG, len(self.r1h[0]) + 1))
+        for k in range(1, H_LONG + 1):
+            i = t - EPOCHS_PER_HOUR * k
+            if i >= 0:
+                hist[k - 1, :-1], hist[k - 1, -1] = self.r1h[i], 1.0
+        xs["hist"] = torch.tensor(hist[None], dtype=torch.float32)
         q = float(np.mean([r[g][-len(GROUPS[g]):].mean() for r in self.buf for g in GROUP_NAMES]))
         if self.defer:
             rec["status"] = "pending"
             self.pending.append((rec, xs, z[0].copy(), q))
             return rec
-        out = self.ens.predict(xs, quality=np.array([q]))
+        out = self.ens.predict(xs, quality=np.array([q]), groups=[self.band], progression=True)
         expl = self.explain(xs, z[0]) if float(out["risk"][0]) >= self.thr else None
         self._apply(rec, out, 0, q, expl)
         return rec
@@ -123,6 +151,16 @@ class Gateway:
             rec["status"] = "ok"
         if expl is not None:
             rec["explanation"] = expl
+        # progression: when onset is likely + which way risk is heading over the last hour
+        self.risks.append(risk)
+        slope = (self.risks[-1] - self.risks[0]) if len(self.risks) > EPOCHS_PER_HOUR else 0.0
+        trend = "rising" if slope > 0.05 else "falling" if slope < -0.05 else "steady"
+        if "progression" in out:
+            pr = progression_summary(out["progression"][i])
+            pr["trend"] = trend
+            pr["summary"] = ("likely onset %s (%.0f%%), risk %s" % (pr["band"], 100 * pr["p_band"], trend)
+                             if rec["status"] != "ok" or risk >= self.thr else "risk %s" % trend)
+            rec["progression"] = pr
 
     def finalize(self):
         """Score all deferred epochs in one batch, then run the alert policy over them in order."""
@@ -130,7 +168,7 @@ class Gateway:
             return
         recs, xss, zs, qs = zip(*self.pending)
         X = {k: torch.cat([x[k] for x in xss]) for k in xss[0]}
-        out = self.ens.predict(X, quality=np.array(qs))
+        out = self.ens.predict(X, quality=np.array(qs), groups=[self.band] * len(qs), progression=True)
         hot = np.where(out["risk"] >= self.thr)[0]
         expls = {}
         if len(hot):
@@ -172,9 +210,9 @@ def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None,
     ov = dict(overrides or {})
     ov.setdefault("septic", septic)
     c = simulate_cohort(1, hours, seed=seed, overrides=ov)
-    gw = Gateway(ensemble, policy, defer=True)
-    recs, seq = [], 0
     tone = int(c.demo["skin_tone"][0])
+    gw = Gateway(ensemble, policy, defer=True, patient={"skin_tone": tone})
+    recs = []
     T = c.X.shape[1]
     if raw:
         X = c.X[0].copy()

@@ -1,27 +1,70 @@
-"""Stages 3, 5, 6, 8: multimodal temporal transformer, deep ensemble, calibration,
-conformal abstention ("I don't know"), per-sensor attribution, and a distilled student for the edge."""
+"""Prodrome's AI model.
+
+  inputs      per 5-min epoch and sensor group: [population-standardised value, personal z, observed?]
+              + drift score; plus a long memory of 12 hourly summaries (previous 12 hours)
+  network     transformer over (time step x sensor group) tokens + hourly history tokens
+  outputs     risk of sepsis onset within 6 h, and a progression estimate (when onset is likely)
+  training    optional self-supervised pretraining (rebuild hidden signals), then supervised
+  ensemble    several members -> mean risk + disagreement; Platt calibration
+  uncertainty split-conformal "I don't know", thresholds per class and, where data allow, per
+              skin-tone group (so abstention is equally reliable for every group)
+  extras      per-sensor attribution (occlusion) and a small distilled student for the Jetson
+"""
 import numpy as np
 import torch
 from torch import nn
 
-from .config import GROUPS, GROUP_NAMES, FEATURES, SEQ_LEN, POP_PRIOR
+from .config import GROUPS, GROUP_NAMES, FEATURES, SEQ_LEN, POP_PRIOR, EPOCHS_PER_HOUR
 from .baseline import PersonalBaseline
 
 PRIOR_MU = np.array([POP_PRIOR[f][0] for f in FEATURES])
 PRIOR_SD = np.array([POP_PRIOR[f][1] for f in FEATURES])
 GIDX = {g: [FEATURES.index(f) for f in fs] for g, fs in GROUPS.items()}
 
+H_LONG = 12                                     # hourly history tokens (12 h of memory)
+HIST_DIM = len(FEATURES) + 2                    # mean personal z per feature, mean drift, available flag
+PROG_EDGES = [2, 4, 6, 12, 24]                  # hours-to-onset bins
+PROG_LABELS = ["under 2 h", "2-4 h", "4-6 h", "6-12 h", "12-24 h", "later or never"]
+PROG_MID = np.array([1.0, 3.0, 5.0, 9.0, 18.0, 36.0])
+SKIN_BANDS = {"I-II": (1, 2), "III-IV": (3, 4), "V-VI": (5, 6)}
+
+
+def skin_band(tone):
+    if tone is None:
+        return None
+    for name, (lo, hi) in SKIN_BANDS.items():
+        if lo <= int(tone) <= hi:
+            return name
+    return None
+
 
 # ------------------------------------------------------------------ inputs
+def hourly_summary(Z, D):
+    """Rolling 1-hour means of personal z and drift ending at each epoch: (P, T, F+1)."""
+    A = np.concatenate([Z, D[..., None]], -1)
+    c = np.cumsum(A, 1)
+    out = c.copy()
+    n = np.minimum(np.arange(1, A.shape[1] + 1), EPOCHS_PER_HOUR)[None, :, None]
+    out[:, EPOCHS_PER_HOUR:] = c[:, EPOCHS_PER_HOUR:] - c[:, :-EPOCHS_PER_HOUR]
+    return out / n
+
+
+def history_tokens(r1h, t_end):
+    """Hourly summaries for the 12 hours before the current one: (B, H_LONG, HIST_DIM).
+    r1h: (P, T, F+1) or (T, F+1) for one patient; t_end: (B,) end epochs (with patient rows if 3-D)."""
+    k = np.arange(1, H_LONG + 1)[None, :]                       # hour 1 = the hour before the current one
+    idx = t_end[:, None] - EPOCHS_PER_HOUR * k
+    ok = idx >= 0
+    return idx, ok
+
+
 def build_inputs(cohort, use_personal=True):
-    """Per epoch and group: [population-standardised value, personal z, observed mask] + drift/cusum.
-    Returns feats (P,T,G,Dg_max) packed as dict of arrays and the label/eligibility arrays."""
+    """-> per_group {g: (P,T,3*n_g)}, glob (P,T,2), r1h (P,T,F+1) hourly summaries."""
     pb = PersonalBaseline(cohort.n_patients)
     Z, D, C, _ = pb.run(cohort.X)                 # adds the derived features
     X = pb.X_full
     obs = ~np.isnan(X)
-    # carry forward last good value for the population channel
-    Xf = X.copy()
+    Xf = X.copy()                                 # carry forward last good value for the population channel
     for t in range(1, Xf.shape[1]):
         Xf[:, t] = np.where(np.isnan(Xf[:, t]), Xf[:, t - 1], Xf[:, t])
     Xf = np.where(np.isnan(Xf), PRIOR_MU, Xf)
@@ -29,66 +72,148 @@ def build_inputs(cohort, use_personal=True):
     if not use_personal:
         Z = np.zeros_like(Z)
         D, C = np.zeros_like(D), np.zeros_like(C)
-    per_group = {}
-    for g, idx in GIDX.items():
-        per_group[g] = np.concatenate([pop[..., idx], Z[..., idx], obs[..., idx].astype(float)], -1)
+    per_group = {g: np.concatenate([pop[..., idx], Z[..., idx], obs[..., idx].astype(float)], -1)
+                 for g, idx in GIDX.items()}
     glob = np.stack([D, np.log1p(C)], -1)
-    return per_group, glob
+    return per_group, glob, hourly_summary(Z, D)
 
 
-def make_sequences(per_group, glob, y, stride=1, min_t=SEQ_LEN):
-    """Slice causal windows ending at each eligible epoch. Returns tensors + (patient, t) index."""
+def progression_labels(onset, T):
+    """Hours-to-onset class per epoch (P, T); never-septic and >24 h -> last class."""
+    P = len(onset)
+    out = np.full((P, T), len(PROG_EDGES), dtype=int)
+    t = np.arange(T)
+    for p in range(P):
+        if onset[p] >= 0:
+            hours = (onset[p] - t) / EPOCHS_PER_HOUR
+            out[p] = np.searchsorted(PROG_EDGES, np.maximum(hours, 0), side="right")
+            out[p, hours <= 0] = 0
+    return out
+
+
+def make_sequences(per_group, glob, y, stride=1, min_t=SEQ_LEN, r1h=None, prog=None):
+    """Causal windows ending at each eligible epoch.
+    Returns xs (dict of tensors), y (tensor), idx (N,2) [patient, epoch] and, if prog given, prog labels."""
     P, T = y.shape
-    idx = [(p, t) for p in range(P) for t in range(min_t - 1, T, stride) if y[p, t] >= 0]
-    idx = np.array(idx)
+    idx = np.array([(p, t) for p in range(P) for t in range(min_t - 1, T, stride) if y[p, t] >= 0])
     pp, tt = idx[:, 0], idx[:, 1]
     win = tt[:, None] + np.arange(-SEQ_LEN + 1, 1)[None]
     xs = {g: torch.tensor(a[pp[:, None], win], dtype=torch.float32) for g, a in per_group.items()}
     xs["glob"] = torch.tensor(glob[pp[:, None], win], dtype=torch.float32)
-    return xs, torch.tensor(y[pp, tt], dtype=torch.float32), idx
+    if r1h is not None:
+        hidx, ok = history_tokens(r1h, tt)
+        h = r1h[pp[:, None], np.clip(hidx, 0, None)] * ok[..., None]
+        xs["hist"] = torch.tensor(np.concatenate([h, ok[..., None].astype(float)], -1), dtype=torch.float32)
+    out = (xs, torch.tensor(y[pp, tt], dtype=torch.float32), idx)
+    if prog is not None:
+        out = out + (torch.tensor(prog[pp, tt], dtype=torch.long),)
+    return out
 
 
 # ------------------------------------------------------------------ network
 class ProdromeTransformer(nn.Module):
-    """Tokens = (time step, sensor group). Self-attention over all tokens gives both temporal and
-    cross-modal attention. Whole groups can be masked out (sensor missing / ablation / attribution)."""
+    """Tokens = (time step, sensor group) for the last hour + one token per previous hour.
+    Self-attention over all tokens gives temporal, cross-sensor and long-range attention.
+    Whole sensor groups can be masked out (sensor missing / ablation / attribution)."""
 
-    def __init__(self, d=32, heads=4, layers=2, ff=64, dropout=0.1, modality_dropout=0.15):
+    def __init__(self, d=32, heads=4, layers=2, ff=64, dropout=0.1, modality_dropout=0.15, history=True):
         super().__init__()
         self.groups = GROUP_NAMES + ["glob"]
+        self.history = history
         dims = dict({g: 3 * len(GROUPS[g]) for g in GROUP_NAMES}, glob=2)
+        self.dims = dims
         self.embed = nn.ModuleDict({g: nn.Linear(dims[g], d) for g in self.groups})
         self.mod_emb = nn.Parameter(torch.randn(len(self.groups), d) * 0.02)
         self.time_emb = nn.Parameter(torch.randn(SEQ_LEN, d) * 0.02)
+        if history:
+            self.hist_embed = nn.Linear(HIST_DIM, d)
+            self.hist_pos = nn.Parameter(torch.randn(H_LONG, d) * 0.02)
         self.cls = nn.Parameter(torch.zeros(1, 1, d))
+        self.mask_tok = nn.Parameter(torch.zeros(d))
         layer = nn.TransformerEncoderLayer(d, heads, ff, dropout, batch_first=True)
         try:
             self.encoder = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
         except TypeError:                                  # older PyTorch (e.g. 1.10 on Jetson Nano)
             self.encoder = nn.TransformerEncoder(layer, layers)
         self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 1))
+        self.prog_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, len(PROG_MID)))
+        self.decoders = nn.ModuleDict({g: nn.Linear(d, dims[g]) for g in GROUP_NAMES})   # pretraining only
         self.p_drop = modality_dropout
 
-    def forward(self, xs, drop=None):
-        """drop: (B, G) bool, True = remove that group's tokens."""
+    def encode(self, xs, drop=None, mask=None):
+        """-> hidden states (B, 1 + T*G [+ H], d). mask: (B, T, G) bool, tokens replaced for pretraining."""
         B = xs["glob"].shape[0]
         G = len(self.groups)
-        toks = [self.embed[g](xs[g]) + self.mod_emb[i] + self.time_emb for i, g in enumerate(self.groups)]
-        tok = torch.stack(toks, 2).reshape(B, SEQ_LEN * G, -1)        # (B, T*G, d), time-major
+        toks = torch.stack([self.embed[g](xs[g]) + self.mod_emb[i] + self.time_emb
+                            for i, g in enumerate(self.groups)], 2)          # (B, T, G, d)
+        if mask is not None:
+            toks = torch.where(mask[..., None], self.mask_tok.expand_as(toks), toks)
+        tok = toks.reshape(B, SEQ_LEN * G, -1)
         if drop is None:
             drop = torch.zeros(B, G, dtype=torch.bool)
         if self.training and self.p_drop > 0:
             drop = drop | (torch.rand(B, G) < self.p_drop)
-            drop[:, -1] = drop[:, -1] & False                          # keep glob tokens
+            drop[:, -1] = False                                               # keep drift tokens
         pad = drop[:, None, :].expand(B, SEQ_LEN, G).reshape(B, -1)
-        h = self.encoder(torch.cat([self.cls.expand(B, -1, -1), tok], 1),
-                         src_key_padding_mask=torch.cat([torch.zeros(B, 1, dtype=torch.bool), pad], 1))
-        return self.head(h[:, 0]).squeeze(-1)
+        parts, pads = [self.cls.expand(B, -1, -1), tok], [torch.zeros(B, 1, dtype=torch.bool), pad]
+        if self.history and "hist" in xs:
+            parts.append(self.hist_embed(xs["hist"]) + self.hist_pos)
+            pads.append(xs["hist"][..., -1] < 0.5)                            # hours before admission
+        return self.encoder(torch.cat(parts, 1), src_key_padding_mask=torch.cat(pads, 1))
+
+    def forward(self, xs, drop=None):
+        return self.head(self.encode(xs, drop)[:, 0]).squeeze(-1)
+
+    def forward_all(self, xs, drop=None):
+        h = self.encode(xs, drop)[:, 0]
+        return self.head(h).squeeze(-1), self.prog_head(h)
+
+    def pretrain_loss(self, xs, p_mask=0.2):
+        """Self-supervised: hide random (time, sensor) tokens and rebuild their inputs."""
+        B = xs["glob"].shape[0]
+        G = len(self.groups)
+        mask = torch.rand(B, SEQ_LEN, G) < p_mask
+        mask[..., -1] = False
+        h = self.encode(xs, mask=mask)[:, 1:1 + SEQ_LEN * G].reshape(B, SEQ_LEN, G, -1)
+        loss, n = 0.0, 0
+        for i, g in enumerate(GROUP_NAMES):
+            m = mask[..., i]
+            if m.any():
+                pred = self.decoders[g](h[:, :, i][m])
+                loss = loss + nn.functional.mse_loss(pred, xs[g][m], reduction="sum")
+                n += m.sum().item() * self.dims[g]
+        return loss / max(n, 1)
 
 
-def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_targets=None, verbose=False):
+def pretrain(xs, epochs=2, lr=2e-3, bs=256, seed=0, verbose=False, **kw):
+    """Self-supervised pretraining on windows (labels not used). Returns the pretrained network."""
     torch.manual_seed(seed)
-    m = ProdromeTransformer(d=d, layers=layers)
+    m = ProdromeTransformer(**kw)
+    opt = torch.optim.AdamW(m.parameters(), lr, weight_decay=1e-3)
+    n = xs["glob"].shape[0]
+    for ep in range(epochs):
+        m.train()
+        tot = 0.0
+        for b in torch.randperm(n).split(bs):
+            opt.zero_grad()
+            loss = m.pretrain_loss({k: v[b] for k, v in xs.items()})
+            loss.backward()
+            opt.step()
+            tot += loss.item() * len(b)
+        if verbose:
+            print(f"  pretrain epoch {ep + 1}: reconstruction loss {tot / n:.4f}")
+    m.eval()
+    return m
+
+
+def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_targets=None, verbose=False,
+                prog=None, prog_weight=0.5, init=None, history=True):
+    """Supervised training: risk (weighted BCE) + progression (cross-entropy) if labels given.
+    init: a pretrained network whose weights are copied first."""
+    torch.manual_seed(seed)
+    m = ProdromeTransformer(d=d, layers=layers, history=history)
+    if init is not None:
+        m.load_state_dict(init.state_dict())
     opt = torch.optim.AdamW(m.parameters(), lr, weight_decay=1e-3)
     pos_w = ((1 - y.mean()) / y.mean().clamp(min=1e-3)).clamp(max=10).detach()
     target = y if soft_targets is None else soft_targets
@@ -98,8 +223,10 @@ def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_t
         tot = 0
         for b in torch.randperm(n).split(bs):
             opt.zero_grad()
-            loss = nn.functional.binary_cross_entropy_with_logits(
-                m({k: v[b] for k, v in xs.items()}), target[b], pos_weight=pos_w)
+            logit, plog = m.forward_all({k: v[b] for k, v in xs.items()})
+            loss = nn.functional.binary_cross_entropy_with_logits(logit, target[b], pos_weight=pos_w)
+            if prog is not None:
+                loss = loss + prog_weight * nn.functional.cross_entropy(plog, prog[b])
             loss.backward()
             opt.step()
             tot += loss.item() * len(b)
@@ -110,12 +237,21 @@ def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_t
 
 
 @torch.no_grad()
-def predict_logits(m, xs, drop=None, bs=4096):
+def predict_logits(m, xs, drop=None, bs=4096, prog=False):
     n = xs["glob"].shape[0]
-    out = []
+    out, pout = [], []
     for s in range(0, n, bs):
         b = slice(s, s + bs)
-        out.append(m({k: v[b] for k, v in xs.items()}, None if drop is None else drop[b]))
+        x = {k: v[b] for k, v in xs.items()}
+        d = None if drop is None else drop[b]
+        if prog:
+            lg, pl = m.forward_all(x, d)
+            out.append(lg)
+            pout.append(torch.softmax(pl, -1))
+        else:
+            out.append(m(x, d))
+    if prog:
+        return torch.cat(out).numpy(), torch.cat(pout).numpy()
     return torch.cat(out).numpy()
 
 
@@ -124,45 +260,86 @@ class ProdromeEnsemble:
     def __init__(self, members):
         self.members = members
         self.a, self.b = 1.0, 0.0          # Platt scaling on mean logit
-        self.q = None                      # Mondrian conformal thresholds per class
+        self.q = None                      # conformal thresholds: {"all": {0: q0, 1: q1}, "V-VI": {...}, ...}
+        self.alpha = 0.1
 
     def raw(self, xs, drop=None):
         L = np.stack([predict_logits(m, xs, drop) for m in self.members])
         return L.mean(0), (1 / (1 + np.exp(-L))).std(0)
 
-    def calibrate(self, xs, y, alpha=0.1):
+    def raw_all(self, xs, drop=None):
+        outs = [predict_logits(m, xs, drop, prog=True) for m in self.members]
+        L = np.stack([o[0] for o in outs])
+        return L.mean(0), (1 / (1 + np.exp(-L))).std(0), np.mean([o[1] for o in outs], 0)
+
+    @staticmethod
+    def _q(scores, alpha):
+        s = np.sort(scores)
+        k = int(np.ceil((len(s) + 1) * (1 - alpha))) - 1
+        return float(s[min(k, len(s) - 1)])
+
+    def calibrate(self, xs, y, alpha=0.1, groups=None, min_per_class=30):
+        """Platt scaling, then split-conformal thresholds per class (Mondrian). If `groups` (e.g. skin
+        band per window) is given, each group with at least `min_per_class` windows of each class
+        gets its own thresholds; others fall back to the pooled ones."""
         from sklearn.linear_model import LogisticRegression
         logit, _ = self.raw(xs)
         lr = LogisticRegression(C=1e4).fit(logit[:, None], y)
         self.a, self.b = float(lr.coef_[0, 0]), float(lr.intercept_[0])
         p = self.prob_from_logit(logit)
-        # Mondrian (class-conditional) split conformal: nonconformity = 1 - p(true class)
-        self.q = {}
-        for c in (0, 1):
-            s = np.sort(1 - (p[y == c] if c == 1 else 1 - p[y == c]))
-            k = int(np.ceil((len(s) + 1) * (1 - alpha))) - 1
-            self.q[c] = s[min(k, len(s) - 1)]
+        nonconf = {1: 1 - p, 0: p}                     # 1 - p(true class)
+        self.q = {"all": {c: self._q(nonconf[c][y == c], alpha) for c in (0, 1)}}
+        if groups is not None:
+            groups = np.asarray(groups)
+            for g in np.unique(groups[groups != None]):  # noqa: E711
+                m = groups == g
+                if all(((y == c) & m).sum() >= min_per_class for c in (0, 1)):
+                    self.q[str(g)] = {c: self._q(nonconf[c][(y == c) & m], alpha) for c in (0, 1)}
         self.alpha = alpha
         return self
 
     def prob_from_logit(self, logit):
         return 1 / (1 + np.exp(-(self.a * logit + self.b)))
 
-    def predict(self, xs, drop=None, quality=None, min_quality=0.5):
-        """Returns dict: risk (calibrated prob), spread (ensemble sd), pred_set ('neg','pos','unsure'),
-        abstain (bool) and reason. Abstains when the conformal set is not a single class, or when
-        too little of the input was observed (signal-quality gate)."""
-        logit, spread = self.raw(xs, drop)
+    def _thresholds(self, n, groups):
+        q0 = np.full(n, self.q["all"][0])
+        q1 = np.full(n, self.q["all"][1])
+        if groups is not None:
+            groups = np.asarray(groups, dtype=object)
+            for g, qq in self.q.items():
+                if g != "all":
+                    m = groups == g
+                    q0[m], q1[m] = qq[0], qq[1]
+        return q0, q1
+
+    def predict(self, xs, drop=None, quality=None, min_quality=0.5, groups=None, progression=False):
+        """risk (calibrated), spread (members' disagreement), pred_set ('neg'|'pos'|'unsure'), abstain,
+        reason; with progression=True also 'progression' (B, 6) probabilities of when onset happens."""
+        if progression:
+            logit, spread, prog = self.raw_all(xs, drop)
+        else:
+            logit, spread = self.raw(xs, drop)
         p = self.prob_from_logit(logit)
-        inc1 = (1 - p) <= self.q[1]
-        inc0 = p <= self.q[0]
+        q0, q1 = self._thresholds(len(p), groups)
+        inc1, inc0 = (1 - p) <= q1, p <= q0
         pred = np.where(inc1 & ~inc0, "pos", np.where(inc0 & ~inc1, "neg", "unsure"))
         reason = np.where(pred == "unsure", "model uncertain", "")
         if quality is not None:
             low = quality < min_quality
             pred = np.where(low, "unsure", pred)
             reason = np.where(low, "poor signal quality", reason)
-        return {"risk": p, "spread": spread, "pred_set": pred, "abstain": pred == "unsure", "reason": reason}
+        out = {"risk": p, "spread": spread, "pred_set": pred, "abstain": pred == "unsure", "reason": reason}
+        if progression:
+            out["progression"] = prog
+        return out
+
+
+def progression_summary(probs):
+    """Most likely onset band, its probability, expected hours, and chance of onset within 6 h."""
+    probs = np.asarray(probs, float)
+    k = int(np.argmax(probs))
+    return {"band": PROG_LABELS[k], "p_band": float(probs[k]), "p_within_6h": float(probs[:3].sum()),
+            "expected_h": float((probs * PROG_MID).sum()), "probs": [float(v) for v in probs]}
 
 
 def observed_fraction(xs):
@@ -171,8 +348,13 @@ def observed_fraction(xs):
     return torch.stack(fr, 1).mean(1).numpy()
 
 
-def train_ensemble(xs, y, n_members=3, verbose=False, **kw):
-    return ProdromeEnsemble([train_model(xs, y, seed=s, verbose=verbose, **kw) for s in range(n_members)])
+def train_ensemble(xs, y, n_members=3, verbose=False, prog=None, pretrain_epochs=0, **kw):
+    init = None
+    if pretrain_epochs:
+        init = pretrain(xs, epochs=pretrain_epochs, verbose=verbose, d=kw.get("d", 32),
+                        layers=kw.get("layers", 2))
+    return ProdromeEnsemble([train_model(xs, y, seed=s, verbose=verbose, prog=prog, init=init, **kw)
+                             for s in range(n_members)])
 
 
 # ------------------------------------------------------------------ explainability

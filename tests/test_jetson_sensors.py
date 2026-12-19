@@ -2,7 +2,6 @@
 bit formats). They prove the parsing, FIFO handling and windowing logic; the real chips still
 need a check with `python3 -m prodrome.jetson_sensors --check` on the Jetson."""
 import numpy as np
-import pytest
 
 from prodrome.jetson_sensors import MAX30101, TMP117, LSM6DSO, MAX30003, Station, build_window
 from prodrome.simulate import simulate_window

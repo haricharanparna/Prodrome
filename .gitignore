@@ -27,3 +27,9 @@ eicu*/
 
 # Old static dashboards (the live app replaces them)
 results/dashboard*.html
+
+# Generated files (re-create with the commands in README)
+results/*.onnx
+results/*.trt
+study/
+build/

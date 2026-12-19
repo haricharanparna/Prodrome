@@ -50,6 +50,38 @@ Same patients, PPG sensor removed from the model input:
 
 Significant skin-tone gaps without PPG: PPG rejected for poor quality (V-VI), PPG rejected for poor quality (III-IV), SpO2 bias (measured - true) (V-VI), SpO2 bias (measured - true) (III-IV), Calibration error (ECE) (V-VI), Calibration error (ECE) (III-IV).
 
+## Camera heart rate (rPPG) and pulse board, measured on raw signals
+
+Simulated windows: 6 skin types x heart rates [55, 75, 100, 125] x movement [0.0, 0.06, 0.15] x 8 repeats. 'Kept' = passed the quality check (score >= 0.5).
+
+| Skin tone | Camera HR kept | Kept within 5 bpm | Error when kept (bpm) | Wrong (>=10 bpm) but kept | Pulse board kept | SpO2 bias |
+|---|---|---|---|---|---|---|
+| I-II | 80% (74-86) | 88% (83-93) | 2.4 (2.0-2.8) | 1% (0-3) | 92% (88-95) | -0.35 (-0.43--0.28) |
+| III-IV | 51% (44-58) | 92% (86-97) | 2.0 (1.6-2.5) | 2% (0-4) | 95% (92-98) | 0.00 (-0.07-0.09) |
+| V-VI | 8% (4-12) | 100% (100-100) | 1.1 (0.6-1.6) | 0% (0-0) | 93% (90-96) | 0.40 (0.32-0.48) |
+
+Camera heart rate kept, by movement:
+
+| Skin tone | movement 0.0 | movement 0.06 | movement 0.15 |
+|---|---|---|---|
+| I-II | 95% | 86% | 59% |
+| III-IV | 83% | 53% | 17% |
+| V-VI | 22% | 2% | 0% |
+
+Significant sensor gaps vs I-II: Camera heart rate passes quality check III-IV -0.29 (-0.38 to -0.20); SpO2 bias, pulse board (measured - true) III-IV +0.35 (+0.24 to +0.46); Camera heart rate passes quality check V-VI -0.72 (-0.79 to -0.65); Kept camera readings within 5 bpm V-VI +0.12 (+0.07 to +0.17); Camera error when kept (bpm) V-VI -1.29 (-1.89 to -0.69); SpO2 bias, pulse board (measured - true) V-VI +0.75 (+0.64 to +0.85).
+
+## Pulse board off: does camera heart rate keep Prodrome working for everyone?
+
+Same patients. All pulse-board measures removed; heart rate from the camera only, available and accurate per skin tone and movement as measured above.
+
+| Skin tone | Detected: all sensors | Detected: pulse off, no camera | Detected: pulse off + camera HR | AUROC: all | AUROC: pulse off | AUROC: + camera HR | False alarms/day: + camera HR |
+|---|---|---|---|---|---|---|---|
+| I-II | 100% (100%-100%) | 100% (100%-100%) | 97% (89%-100%) | 0.915 (0.886-0.942) | 0.917 (0.887-0.946) | 0.912 (0.885-0.941) | 0.05 (0.02-0.08) |
+| III-IV | 100% (100%-100%) | 100% (100%-100%) | 95% (87%-100%) | 0.875 (0.847-0.910) | 0.886 (0.859-0.918) | 0.882 (0.854-0.917) | 0.04 (0.01-0.07) |
+| V-VI | 100% (100%-100%) | 100% (100%-100%) | 97% (93%-100%) | 0.879 (0.857-0.903) | 0.889 (0.871-0.913) | 0.886 (0.868-0.909) | 0.02 (0.00-0.03) |
+
+Significant skin-tone gaps with camera heart rate only: none.
+
 ## What to do with this
 
 - Report these tables in the proposal as a core result, not an appendix.

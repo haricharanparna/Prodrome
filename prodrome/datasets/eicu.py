@@ -1,0 +1,90 @@
+"""eICU Collaborative Research Database (v2.0) -> Prodrome Cohort.
+
+Expected layout: <root>/patient.csv.gz, vitalPeriodic.csv.gz, vitalAperiodic.csv.gz, lab.csv.gz,
+medication.csv.gz, microLab.csv.gz, nurseCharting.csv.gz, respiratoryCharting.csv.gz.
+eICU times are minutes from unit admission ("offset"). vitalPeriodic is 5-minute data, which
+matches Prodrome's grid. Multi-centre (208 hospitals): good for testing across sites.
+"""
+import os
+import re
+
+import numpy as np
+
+from .mimic import ANTIBIOTIC, _add
+
+LABS = {"lactate": "lactate", "WBC x 1000": "wbc", "platelets x 1000": "platelets",
+        "total bilirubin": "bilirubin", "creatinine": "creatinine", "paO2": "pao2"}
+PERIODIC = {"heartrate": "hr", "respiration": "rr", "sao2": "spo2", "temperature": "temp",
+            "systemicsystolic": "sbp", "systemicmean": "map"}
+APERIODIC = {"noninvasivesystolic": "sbp", "noninvasivemean": "map"}
+
+
+def _age(a):
+    a = str(a).strip()
+    if a.startswith(">"):
+        return 90.0
+    try:
+        return float(a)
+    except ValueError:
+        return np.nan
+
+
+def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print):
+    from .mimic import _read
+    p = lambda f: os.path.join(root, f)
+    pt = _read(p("patient.csv.gz"), ["patientunitstayid", "age", "gender", "ethnicity", "unitdischargeoffset"])
+    pt["age_n"] = pt["age"].map(_age)
+    pt = pt[pt["age_n"] >= 18]
+    if max_stays:
+        pt = pt.head(max_stays)
+    ids = set(pt["patientunitstayid"])
+    keep = lambda d: d["patientunitstayid"].isin(ids)
+    log("eICU: %d unit stays" % len(pt))
+    vp = _read(p("vitalPeriodic.csv.gz"), ["patientunitstayid", "observationoffset"] + list(PERIODIC), chunksize, keep)
+    va = _read(p("vitalAperiodic.csv.gz"), ["patientunitstayid", "observationoffset"] + list(APERIODIC), chunksize, keep)
+    lab = _read(p("lab.csv.gz"), ["patientunitstayid", "labresultoffset", "labname", "labresult"], chunksize,
+                lambda d: keep(d) & d["labname"].isin(list(LABS)))
+    med = _read(p("medication.csv.gz"), ["patientunitstayid", "drugstartoffset", "drugname"], chunksize,
+                lambda d: keep(d) & d["drugname"].astype(str).str.contains(ANTIBIOTIC))
+    mic = _read(p("microLab.csv.gz"), ["patientunitstayid", "culturetakenoffset"], chunksize, keep)
+    nc = _read(p("nurseCharting.csv.gz"), ["patientunitstayid", "nursingchartoffset", "nursingchartcelltypevalname",
+                                           "nursingchartvalue"], chunksize,
+               lambda d: keep(d) & (d["nursingchartcelltypevalname"] == "GCS Total"))
+    rc = _read(p("respiratoryCharting.csv.gz"), ["patientunitstayid", "respchartoffset", "respchartvaluelabel",
+                                                 "respchartvalue"], chunksize,
+               lambda d: keep(d) & d["respchartvaluelabel"].astype(str).str.fullmatch(r"FiO2", flags=re.I))
+    G = lambda df: dict(tuple(df.groupby("patientunitstayid")))
+    vp_g, va_g, lab_g, med_g, mic_g, nc_g, rc_g = map(G, (vp, va, lab, med, mic, nc, rc))
+    stays = []
+    for r in pt.itertuples():
+        sid = r.patientunitstayid
+        series = {}
+        h = lambda mins: np.asarray(mins, float) / 60.0
+        if sid in vp_g:
+            d = vp_g[sid]
+            for col, name in PERIODIC.items():
+                _add(series, name, h(d["observationoffset"]), d[col].to_numpy(float))
+        if sid in va_g:
+            d = va_g[sid]
+            for col, name in APERIODIC.items():
+                _add(series, name, h(d["observationoffset"]), d[col].to_numpy(float))
+        if sid in lab_g:
+            d = lab_g[sid]
+            for labname, name in LABS.items():
+                m = d["labname"] == labname
+                if m.any():
+                    _add(series, name, h(d.loc[m, "labresultoffset"]), d.loc[m, "labresult"].to_numpy(float))
+        if sid in nc_g:
+            d = nc_g[sid]
+            _add(series, "gcs", h(d["nursingchartoffset"]), np.asarray(
+                [float(v) if str(v).replace(".", "", 1).isdigit() else np.nan for v in d["nursingchartvalue"]]))
+        if sid in rc_g:
+            d = rc_g[sid]
+            vals = [float(str(v).strip("%")) if str(v).strip("%").replace(".", "", 1).isdigit() else np.nan
+                    for v in d["respchartvalue"]]
+            _add(series, "fio2", h(d["respchartoffset"]), np.asarray(vals))
+        stays.append({"id": int(sid), "age": float(r.age_n), "sex": int(str(r.gender) == "Male"),
+                      "race": str(r.ethnicity), "hours": float(r.unitdischargeoffset) / 60.0, "series": series,
+                      "antibiotics": list(h(med_g[sid]["drugstartoffset"])) if sid in med_g else [],
+                      "cultures": list(h(mic_g[sid]["culturetakenoffset"])) if sid in mic_g else []})
+    return stays

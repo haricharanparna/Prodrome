@@ -199,3 +199,99 @@ def findings(audit_res, sensor_audit=None):
                                 "diff": g["diff"], "lo": g["lo"], "hi": g["hi"], "worse": g["worse"]})
     out.sort(key=lambda f: (f["worse"] is not True, -abs(f["diff"])))
     return out
+
+
+# ============================================================================ sensor level
+SKIN_GROUPS = {"I-II": (1, 2), "III-IV": (3, 4), "V-VI": (5, 6)}
+
+
+def _ci_mean(x, rng, n_boot=1000):
+    x = np.asarray(x, float)
+    x = x[np.isfinite(x)]
+    if len(x) == 0:
+        return {"est": None, "lo": None, "hi": None, "n": 0}
+    b = [rng.choice(x, len(x)).mean() for _ in range(n_boot)]
+    return {"est": float(x.mean()), "lo": float(np.percentile(b, 2.5)), "hi": float(np.percentile(b, 97.5)),
+            "n": int(len(x))}
+
+
+def sensor_audit(hrs=(55, 75, 100, 125), motions=(0.0, 0.06, 0.15), seeds=8, n_boot=1000, seed=0, log=None):
+    """Optical sensors measured directly on simulated raw signals, per skin tone and movement.
+    Camera heart rate (rPPG): how often a reading passes the quality check ('kept'), how accurate
+    kept readings are, and how often a WRONG reading is kept (the dangerous case).
+    Pulse board: how often it passes, and SpO2 error against the true value."""
+    from .simulate import simulate_window
+    from .signals import extract_features
+    rng = np.random.default_rng(seed)
+    rows = []
+    for tone in range(1, 7):
+        for hr in hrs:
+            for m in motions:
+                for s in range(seeds):
+                    spo2 = float(rng.uniform(88, 99))
+                    w = simulate_window(hr=hr, spo2=spo2, skin_tone=tone, motion=m, seed=s * 1000 + tone * 100 + hr)
+                    w["missing"] = ["ecg", "acc_x", "acc_y", "acc_z"]
+                    f, q = extract_features(w)
+                    cam, qc = f.get("hr_camera"), q.get("camera_hr", 0.0)
+                    rows.append({"tone": tone, "hr": hr, "motion": m,
+                                 "cam_kept": qc >= 0.5, "cam_err": abs(cam - hr) if cam is not None else np.nan,
+                                 "ppg_kept": q.get("ppg", 0) >= 0.5,
+                                 "spo2_err": (f["spo2"] - spo2) if "spo2" in f else np.nan})
+        if log:
+            log("sensor audit: skin type %d done" % tone)
+    out = {"by_skin": {}, "by_skin_motion": {}, "config": {"hrs": list(hrs), "motions": list(motions), "seeds": seeds}}
+    for name, (lo, hi) in SKIN_GROUPS.items():
+        sel = [r for r in rows if lo <= r["tone"] <= hi]
+        kept = [r for r in sel if r["cam_kept"]]
+        out["by_skin"][name] = {
+            "camera_kept": _ci_mean([r["cam_kept"] for r in sel], rng, n_boot),
+            "camera_within5_when_kept": _ci_mean([r["cam_err"] < 5 for r in kept], rng, n_boot),
+            "camera_mae_when_kept": _ci_mean([r["cam_err"] for r in kept], rng, n_boot),
+            "camera_wrong_but_kept": _ci_mean([r["cam_kept"] and r["cam_err"] >= 10 for r in sel], rng, n_boot),
+            "pulse_kept": _ci_mean([r["ppg_kept"] for r in sel], rng, n_boot),
+            "spo2_bias": _ci_mean([r["spo2_err"] for r in sel if r["ppg_kept"]], rng, n_boot),
+        }
+        for m in motions:
+            sm = [r for r in sel if r["motion"] == m]
+            km = [r for r in sm if r["cam_kept"]]
+            out["by_skin_motion"]["%s|%s" % (name, m)] = {
+                "camera_kept": float(np.mean([r["cam_kept"] for r in sm])),
+                "camera_sd_when_kept": float(np.std([r["cam_err"] for r in km])) if km else None}
+    # per-tone keep rate and error, used to simulate camera heart rate in the system-level audit
+    out["per_tone"] = {}
+    for tone in range(1, 7):
+        for m in motions:
+            sm = [r for r in rows if r["tone"] == tone and r["motion"] == m]
+            km = [r["cam_err"] for r in sm if r["cam_kept"]]
+            out["per_tone"]["%d|%s" % (tone, m)] = {"kept": float(np.mean([r["cam_kept"] for r in sm])),
+                                                   "rmse": float(np.sqrt(np.mean(np.square(km)))) if km else 5.0}
+    return out
+
+
+def camera_only_cohort(cohort, per_tone, seed=0):
+    """'Pulse board off' scenario: every pulse-board measure is gone, and heart rate comes only from
+    the camera, available and accurate per skin tone and movement as measured by sensor_audit."""
+    from .config import BASE_FEATURES, GROUPS
+    rng = np.random.default_rng(seed)
+    X, sqi = cohort.X.copy(), cohort.sqi.copy()
+    P, T, _ = X.shape
+    hr_true = cohort.meta["hr_true"]
+    act = np.nan_to_num(cohort.X[..., BASE_FEATURES.index("activity")], nan=0.2)
+    levels = sorted({float(k.split("|")[1]) for k in per_tone})
+    lvl = np.array(levels)[np.argmin(np.abs(act[..., None] - np.array(levels)), -1)]   # nearest motion level
+    keep = np.zeros((P, T), bool)
+    hr_cam = np.full((P, T), np.nan)
+    for p in range(P):
+        tone = int(cohort.demo["skin_tone"][p])
+        for L in levels:
+            st = per_tone["%d|%s" % (tone, L)]
+            m = lvl[p] == L
+            k = m & (rng.random(T) < st["kept"])
+            keep[p] |= k
+            hr_cam[p, k] = hr_true[p, k] + rng.normal(0, st["rmse"], k.sum())
+    for f in GROUPS["pulse"]:
+        X[..., BASE_FEATURES.index(f)] = np.nan
+    X[..., BASE_FEATURES.index("hr")] = np.where(keep, hr_cam, np.nan)
+    sqi[..., 0] = np.where(keep, 0.7, 0.0)
+    from .simulate import Cohort
+    return Cohort(X, sqi, cohort.y, cohort.onset, cohort.ward, cohort.demo, cohort.site, cohort.meta)

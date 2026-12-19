@@ -69,3 +69,33 @@ def group_quality(sqi):
         vals = [sqi[s] for s in srcs if s in sqi and sqi[s] is not None]
         out[g] = max(vals) if vals else 0.0
     return out
+
+
+# ----------------------------------------------------------------------------- settings file
+def _load_settings():
+    """Optional overrides from a JSON file: $PRODROME_SETTINGS, or prodrome_settings.json in the
+    working folder. Only simple values that already exist here can be changed, e.g.
+        {"HORIZON_H": 4, "SQI_REJECT": 0.6, "FS_FACE": 25}
+    Changing sample rates or feature lists means retraining the model."""
+    import json
+    import os
+    path = os.environ.get("PRODROME_SETTINGS") or ("prodrome_settings.json" if os.path.exists("prodrome_settings.json") else None)
+    if not path:
+        return {}
+    with open(path) as fh:
+        over = json.load(fh)
+    g = globals()
+    applied = {}
+    for k, v in over.items():
+        if k.startswith("_") or k not in g or callable(g[k]) or isinstance(g[k], (dict, list)):
+            raise KeyError("unknown or non-editable setting %r in %s" % (k, path))
+        if not isinstance(v, type(g[k])) and not (isinstance(g[k], float) and isinstance(v, int)):
+            raise TypeError("setting %s must be %s" % (k, type(g[k]).__name__))
+        g[k] = v
+        applied[k] = v
+    if "EPOCH_MIN" in applied:
+        g["EPOCHS_PER_HOUR"] = 60 // g["EPOCH_MIN"]
+    return applied
+
+
+SETTINGS_APPLIED = _load_settings()

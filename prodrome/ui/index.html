@@ -102,6 +102,10 @@ td.hi{color:var(--alert);font-weight:600}
 tr.entered td{background:var(--accent-soft)}
 input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:12px}
 .subtabs{display:flex;gap:6px;margin-bottom:12px}
+.livedot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--alert);margin-right:6px;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #c0392b88}70%{box-shadow:0 0 0 8px #c0392b00}100%{box-shadow:0 0 0 0 #c0392b00}}
+.progbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 4px}
+.progbar span{display:block;height:100%}
 .warn{font-size:12px;color:var(--mute);margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
 </style>
 </head>
@@ -132,6 +136,7 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
     <div><h2 style="margin:0">Ward overview</h2><span class="hint" id="wardHint">Six simulated beds at the same moment. Click a bed to open it.</span></div>
     <div class="row"><button class="b" id="wardNew">New ward</button></div>
   </div>
+  <div id="liveBed"></div>
   <div class="bedgrid" id="beds"><div class="empty">Loading the ward…</div></div>
 </section>
 
@@ -254,6 +259,8 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
     <div class="card"><h2>Risk added by each sensor</h2><div id="contrib"></div><p class="hint">How much the risk drops if that sensor's data is removed. Only computed when risk is elevated.</p></div>
     <div class="card"><h2>Furthest from your normal</h2><div id="zbars"></div><p class="hint">Standard deviations from your personal baseline, learned while you were well.</p></div>
   </div>
+  <div class="card"><h2>When is onset likely?</h2><div id="progCard"></div>
+    <p class="hint">The model's second output: probability that sepsis onset falls in each time band, given everything up to this moment. Trend compares risk now with an hour ago.</p></div>
   <div class="card"><h2>Drift detector (CUSUM)</h2><canvas id="cusumChart" height="160"></canvas><p class="hint">Builds up when many signals drift the way sepsis pushes them, and resets when they recover.</p></div>
 </section>
 
@@ -290,7 +297,7 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
       <div class="seg" id="fGroup"></div>
-      <div class="seg" id="fSensor"><label><input type="radio" name="fsens" value="full" checked><span>All sensors</span></label><label><input type="radio" name="fsens" value="noppg"><span>Without the pulse board</span></label></div>
+      <div class="seg" id="fSensor"><label><input type="radio" name="fsens" value="full" checked><span>All sensors</span></label><label><input type="radio" name="fsens" value="noppg"><span>Pulse board off</span></label><label><input type="radio" name="fsens" value="cam"><span>Pulse board off + camera HR</span></label></div>
     </div>
     <div class="chips" id="fMetrics"></div>
     <canvas id="forest" height="200"></canvas>
@@ -298,6 +305,8 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
     <p class="hint" id="fHint"></p>
   </div>
   <div class="card"><h2>Significant gaps</h2><div id="fFindings"></div></div>
+  <div class="card" id="fSensorCard"><h2>Optical sensors by skin tone</h2><div style="overflow-x:auto"><table id="fSensorTable"></table></div>
+    <p class="hint" id="fSensorHint"></p></div>
   <div class="card"><h2>All metrics</h2><div style="overflow-x:auto"><table id="fTable"></table></div></div>
 </section>
 
@@ -381,6 +390,7 @@ $("#form").onsubmit = async e=>{
   finally{ btn.disabled=false; btn.textContent="Start monitoring"; }
 };
 function openRun(j, name, scenario){
+    if(scenario!=="live") S.isLive=false;
     S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36);
     const firstRisk = j.records.findIndex(r=>r.risk!=null);
     $("#scrub").max = $("#scrub2").max = j.records.length-1;
@@ -515,7 +525,7 @@ function renderMonitor(){
   const d=S.data, recs=d.records, cur=recs[S.now], tmax=recs.at(-1).t, thr=d.policy.threshold, on=d.info.onset_hours;
   const k=kind(cur.status), b=$("#banner"); b.className="banner "+(k==="warm"?"":k);
   b.innerHTML = k==="warm" ? `<b>Learning ${S.name||"your"}${S.name?"'s":""} normal.</b> Risk scoring starts after the first hour.`
-    : k==="ALERT" ? `<b>ALERT: sustained rise in sepsis risk (${fmt(cur.risk,2)}).</b> Check the patient. See <a href="#why" onclick="showTab('why');return false">Why</a>.`
+    : k==="ALERT" ? `<b>ALERT: sustained rise in sepsis risk (${fmt(cur.risk,2)}).</b> ${cur.prog?"Estimate: "+cur.prog.summary+". ":""}Check the patient. See <a href="#why" onclick="showTab('why');return false">Why</a>.`
     : k==="REVIEW" ? `<b>REVIEW: risk is elevated but the model isn't sure.</b> Reason: ${cur.status.replace(/^REVIEW - risk elevated but uncertain \((.*)\)$/,"$1")}. A nurse check is suggested, not an alarm.`
     : `<b>No concern right now.</b> Risk ${fmt(cur.risk,2)}, below the alert threshold of ${fmt(thr,2)}.`;
   const sh=[...spans(recs,"REVIEW").map(s=>({...s,color:css("--review"),alpha:.25})),...spans(recs,"ALERT").map(s=>({...s,color:css("--alert"),alpha:.12}))].filter(s=>s.t0<=cur.t).map(s=>({...s,t1:Math.min(s.t1,cur.t)}));
@@ -562,6 +572,7 @@ function bars(el, rows, {max, color=()=>css("--accent"), sign=true, d=2}){
   el.innerHTML = rows.map(([l,v])=>{ const w=Math.min(100,Math.abs(v)/max*100);
     return `<div class="bar"><span class="l">${l}</span><span class="track"><span class="fill" style="width:${w}%;background:${color(l,v)}"></span></span><span class="num">${sign&&v>0?"+":""}${(+v).toFixed(d)}</span></div>`;}).join(""); }
 function renderWhy(){
+  renderProg();
   const recs=S.data.records, L=S.meta.labels;
   let i=S.now; while(i>0&&!recs[i].why) i--; const r=recs[i];
   if(r&&r.why){ const c=Object.entries(r.why.sensor_contribution).sort((a,b)=>b[1]-a[1]);
@@ -701,7 +712,9 @@ const FPCT=new Set(["detection","flagged","abstain_rate","ppg_rejected"]);
 const ffmt=(m,v,sign=false)=>v==null?"–":FPCT.has(m)?`${sign&&v>0?"+":""}${(100*v).toFixed(0)}${sign?" pts":"%"}`:`${sign&&v>0?"+":""}${v.toFixed(m==="auroc"||m==="ece"?3:2)}`;
 S.fg="skin tone"; S.fm="detection"; S.fs="full";
 function fairData(){ const F=S.meta&&S.meta.fairness; if(!F) return null;
-  if(S.fs==="noppg"&&S.fg==="skin tone") return F.without_ppg["skin tone"]; return F.full[S.fg]; }
+  if(S.fg==="skin tone"&&S.fs==="noppg") return F.without_ppg["skin tone"];
+  if(S.fg==="skin tone"&&S.fs==="cam"&&F.camera_only) return F.camera_only["skin tone"];
+  return F.full[S.fg]; }
 function renderFairness(){
   const F=S.meta&&S.meta.fairness;
   if(!F){ $("#fairNote").className="banner"; $("#fairNote").innerHTML="<b>No fairness audit yet.</b> Run <code>python run_fairness.py</code>, then reload this page."; return; }
@@ -735,15 +748,59 @@ function renderFairness(){
   const sig=Object.entries(gaps).filter(([,gm])=>gm[m]&&gm[m].significant);
   $("#fHint").textContent = sig.length ? `${sig.length} group(s) differ significantly from ${ref} on this metric.` : `No group differs significantly from ${ref} on this metric (all 95% intervals of the difference include zero).`;
   // findings list
-  const allF=(S.fs==="noppg"&&S.fg==="skin tone")?F.findings_without_ppg:F.findings;
+  const allF=S.fg!=="skin tone"?F.findings:S.fs==="noppg"?F.findings_without_ppg:(S.fs==="cam"&&F.findings_camera_only)?F.findings_camera_only:F.findings;
   const fl=allF.filter(f=>f.grouping===S.fg);
   $("#fFindings").innerHTML = fl.length ? `<table><thead><tr><th>Group</th><th>vs</th><th>Metric</th><th>Difference (95% CI)</th><th></th></tr></thead><tbody>${fl.map(f=>`<tr class="click" data-m="${f.metric}"><td><b>${f.group}</b></td><td>${f.reference}</td><td>${FLAB[f.metric]}</td><td>${ffmt(f.metric,f.diff,true)} <span class="hint">(${ffmt(f.metric,f.lo,true)} to ${ffmt(f.metric,f.hi,true)})</span></td><td>${f.worse===true?'<span class="tag ALERT">worse</span>':f.worse===false?'<span class="tag" style="background:var(--ok)">better</span>':'<span class="tag" style="background:var(--mute)">differs</span>'}</td></tr>`).join("")}</tbody></table>`
-    : `<div class="empty" style="padding:20px">No significant gaps by ${S.fg}${S.fs==="noppg"?" without the optical sensor":""}.</div>`;
+    : `<div class="empty" style="padding:20px">No significant gaps by ${S.fg}${S.fs==="noppg"?" with the pulse board off":S.fs==="cam"?" with camera heart rate only":""}.</div>`;
+  // optical sensors measured on raw signals
+  const SN=F.sensor; $("#fSensorCard").hidden=!SN;
+  if(SN){ const pc=m=>m.est==null?"–":`${(100*m.est).toFixed(0)}%<br><span class="hint">${(100*m.lo).toFixed(0)}–${(100*m.hi).toFixed(0)}%</span>`;
+    const nm=(m,d=1)=>m.est==null?"–":`${m.est.toFixed(d)}<br><span class="hint">${m.lo.toFixed(d)}–${m.hi.toFixed(d)}</span>`;
+    const bad=(g,k)=>(F.findings_sensor||[]).some(f=>f.group===g&&f.metric===k&&f.worse!==false)?' style="color:var(--alert)"':"";
+    $("#fSensorTable").innerHTML=`<thead><tr><th>Skin tone</th><th>Camera HR kept</th><th>Kept within 5 bpm</th><th>Error when kept</th><th>Wrong but kept</th><th>Pulse board kept</th><th>SpO₂ bias</th></tr></thead><tbody>${
+      Object.entries(SN.by_skin).map(([g,b])=>`<tr><td><b>${g}</b></td><td${bad(g,"camera_kept")}>${pc(b.camera_kept)}</td><td${bad(g,"camera_within5_when_kept")}>${pc(b.camera_within5_when_kept)}</td><td${bad(g,"camera_mae_when_kept")}>${nm(b.camera_mae_when_kept)} bpm</td><td${bad(g,"camera_wrong_but_kept")}>${pc(b.camera_wrong_but_kept)}</td><td${bad(g,"pulse_kept")}>${pc(b.pulse_kept)}</td><td${bad(g,"spo2_bias")}>${nm(b.spo2_bias,2)}</td></tr>`).join("")}</tbody>`;
+    $("#fSensorHint").textContent=`Measured on simulated raw signals: 6 skin types × heart rates ${SN.config.hrs.join(", ")} bpm × movement levels ${SN.config.motions.join(", ")} × ${SN.config.seeds} repeats. "Kept" = passed the quality check. Red = significantly worse than skin type I–II.`; }
   $$("#fFindings tr.click").forEach(tr=>tr.onclick=()=>{S.fm=tr.dataset.m; renderFairness(); $("#forest").scrollIntoView({behavior:"smooth",block:"center"});});
   // table
   const ms=Object.keys(FLAB);
   $("#fTable").innerHTML=`<thead><tr><th>Group</th>${ms.map(k=>`<th>${FLAB[k]}</th>`).join("")}</tr></thead><tbody>${groups.map(([n,v])=>`<tr><td><b>${n}</b>${n===ref?' <span class="hint">ref</span>':""}</td>${ms.map(k=>{const gp=gaps[n]&&gaps[n][k]; const c=gp&&gp.significant?(gp.worse===false?"var(--ok)":gp.worse?"var(--alert)":"var(--ink)"):"inherit"; return `<td style="color:${c}">${ffmt(k,v[k].est)}<br><span class="hint">${v[k].lo==null?"":ffmt(k,v[k].lo)+"–"+ffmt(k,v[k].hi)}</span></td>`;}).join("")}</tr>`).join("")}</tbody>`;
 }
+
+/* ---------------- progression (Why tab) */
+const PBANDS=["under 2 h","2–4 h","4–6 h","6–12 h","12–24 h","later / never"];
+const PCOL=["#c0392b","#e0603a","#d68910","#c9b037","#6aa36f","#2f5fb3"];
+function renderProg(){
+  const el=$("#progCard"); if(!el||!S.data) return;
+  const r=S.data.records[S.now], p=r.prog;
+  if(!p){ el.innerHTML='<div class="empty" style="padding:16px">No estimate yet (needs the first hour of data).</div>'; return; }
+  const bar=p.probs.map((v,i)=>`<span title="${PBANDS[i]}: ${(100*v).toFixed(0)}%" style="width:${(100*v).toFixed(1)}%;background:${PCOL[i]}"></span>`).join("");
+  const arrow={rising:"▲ rising",falling:"▼ falling",steady:"● steady"}[p.trend]||p.trend;
+  el.innerHTML=`<div class="grid g3"><div class="tile"><div class="n">Most likely onset</div><div class="v" style="font-size:18px">${PBANDS[p.probs.indexOf(Math.max(...p.probs))]}</div><div class="d flat">${(100*p.p_band).toFixed(0)}% probability</div></div>
+    <div class="tile"><div class="n">Onset within 6 h</div><div class="v" style="font-size:18px">${(100*p.p_within_6h).toFixed(0)}%</div><div class="d flat">sum of first three bands</div></div>
+    <div class="tile"><div class="n">Risk trend (last hour)</div><div class="v" style="font-size:18px">${arrow}</div><div class="d flat">at ${r.t.toFixed(1)} h</div></div></div>
+    <div class="progbar">${bar}</div><div class="legend">${PBANDS.map((b,i)=>`<span><i style="background:${PCOL[i]};height:8px"></i>${b} ${(100*p.probs[i]).toFixed(0)}%</span>`).join("")}</div>`;
+}
+
+/* ---------------- live bed (Jetson recordings) */
+async function checkLive(){
+  try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; renderLiveCard(); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
+}
+function renderLiveCard(){
+  const j=S.liveData, el=$("#liveBed"); if(!el) return;
+  if(!j||!j.records.length){ el.innerHTML=""; return; }
+  const cur=j.records.at(-1), k=kind(cur.status), age=j.info.updated_at?Math.round(Date.now()/1000-j.info.updated_at):null;
+  el.innerHTML=`<div class="bed ${k}" id="liveCard" style="margin-bottom:12px"><div class="top"><span class="name"><span class="livedot"></span>Live bed · Jetson</span><span class="tag ${k==="ok"?"":k}" style="${k==="ok"||k==="warm"?"background:var(--ok)":""}">${k==="warm"?"LEARNING":k==="ok"?"OK":k}</span></div>
+    <div class="hint">${j.records.length} windows recorded${age!=null?` · last update ${age<120?age+" s":Math.round(age/60)+" min"} ago`:""}</div>
+    <div class="top" style="margin-top:6px"><span class="risk">${fmt(cur.risk,2)}</span><span class="hint">${cur.prog?cur.prog.summary:""}</span></div>
+    <div class="mini"><span>HR <b>${fmt(cur.f.hr,0)}</b></span><span>RR <b>${fmt(cur.f.resp_rate,0)}</b></span><span>SpO₂ <b>${fmt(cur.f.spo2,0)}</b></span><span>T <b>${fmt(cur.f.t_core,1)}</b></span></div></div>`;
+  $("#liveCard").onclick=()=>{ S.isLive=true; openRun(j,"Live bed","live"); $("#who").textContent="Live bed · Jetson sensors · updates every 15 s"; };
+}
+function refreshLive(j){
+  const atEnd=S.now>=S.data.records.length-1;
+  S.data=j; $("#scrub").max=$("#scrub2").max=j.records.length-1;
+  if(atEnd) setNow(j.records.length-1); else renderAll();
+}
+setInterval(checkLive,15000); setTimeout(checkLive,500);
 addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>renderAll());
 

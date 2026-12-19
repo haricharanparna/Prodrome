@@ -21,7 +21,7 @@ without it a fixed face box (set FIXED_FACE) is used.
 import numpy as np
 from scipy.signal import butter, sosfiltfilt, welch
 
-from .config import FS_FACE, WINDOW_S
+from .config import FS_FACE
 
 HR_BAND = (0.7, 3.0)                     # 42-180 beats/min
 FIXED_FACE = (0.05, 0.40, 0.35, 0.65)    # fallback face box as fractions: top, bottom, left, right

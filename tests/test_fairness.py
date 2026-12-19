@@ -58,3 +58,29 @@ def test_spo2_bias_measured_against_truth():
     dark = c.demo["skin_tone"] >= 5
     light = c.demo["skin_tone"] <= 2
     assert np.nanmean(rows["spo2_bias"][dark]) > np.nanmean(rows["spo2_bias"][light]) + 0.5
+
+
+def test_camera_only_cohort_removes_pulse_board_and_follows_keep_rates():
+    from prodrome.fairness import camera_only_cohort
+    from prodrome.config import BASE_FEATURES, GROUPS
+    c = simulate_cohort(60, 24, seed=2, dark_skin_frac=0.5)
+    per_tone = {"%d|%s" % (t, m): {"kept": (0.9 if t <= 2 else 0.2), "rmse": 2.0}
+                for t in range(1, 7) for m in (0.0, 0.15)}
+    cc = camera_only_cohort(c, per_tone, seed=0)
+    for f in GROUPS["pulse"]:
+        if f != "hr":
+            assert np.isnan(cc.X[..., BASE_FEATURES.index(f)]).all()
+    hr = cc.X[..., BASE_FEATURES.index("hr")]
+    light, dark = c.demo["skin_tone"] <= 2, c.demo["skin_tone"] >= 3
+    assert abs(np.mean(~np.isnan(hr[light])) - 0.9) < 0.05
+    assert abs(np.mean(~np.isnan(hr[dark])) - 0.2) < 0.05
+    err = hr - c.meta["hr_true"]
+    assert abs(np.nanstd(err) - 2.0) < 0.3                      # accuracy as specified
+
+
+def test_sensor_audit_shows_camera_skin_tone_gradient():
+    from prodrome.fairness import sensor_audit
+    s = sensor_audit(hrs=(70,), motions=(0.0,), seeds=4, n_boot=100)
+    k = {g: s["by_skin"][g]["camera_kept"]["est"] for g in ("I-II", "III-IV", "V-VI")}
+    assert k["I-II"] >= k["III-IV"] >= k["V-VI"]
+    assert k["I-II"] > k["V-VI"]

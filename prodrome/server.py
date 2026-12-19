@@ -21,8 +21,8 @@ from .simulate import SOURCES, CONDITIONS, MEDS
 from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
-UI = ROOT / "ui" / "index.html"
+RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "results"
+UI = Path(__file__).resolve().parent / "ui" / "index.html"
 torch.set_num_threads(4)
 _lock = threading.Lock()
 _state = {}
@@ -120,10 +120,42 @@ def simulate(body):
         recs, info = demo_stream(st["ens"], st["policy"], hours=hours, seed=seed, overrides=ov,
                                  raw=body.get("mode") == "raw")
     info = clinical(info)
-    slim = [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
+    return {"records": slim_records(recs), "info": info, "policy": st["results"]["policy"]}
+
+
+def slim_records(recs):
+    return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
              "f": r["features"], "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
-             "why": r.get("explanation")} for r in recs]
-    return {"records": slim, "info": info, "policy": st["results"]["policy"]}
+             "why": r.get("explanation"), "prog": r.get("progression")} for r in recs]
+
+
+LIVE = Path("recordings") / "gateway.jsonl"
+
+
+def live(_body=None):
+    """Records written by the Jetson recorder/receiver with --sink model (recordings/gateway.jsonl)."""
+    st = _load()
+    if not LIVE.exists():
+        return {"records": [], "info": None, "policy": st["results"]["policy"]}
+    recs = []
+    with open(LIVE, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                try:
+                    recs.append(json.loads(line))
+                except ValueError:
+                    pass                                    # a line still being written
+    # a new recording session restarts the epoch counter: keep only the latest session
+    starts = [i for i, r in enumerate(recs) if r.get("epoch") == 0]
+    if starts:
+        recs = recs[starts[-1]:]
+    info = {"live": True, "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
+            "source": None, "conditions": [], "medications": [], "news2": [], "qsofa": [], "sirs": [],
+            "observations": [], "copd": False,
+            "started_at": recs[0].get("received_at") if recs else None,
+            "updated_at": recs[-1].get("received_at") if recs else None}
+    return {"records": slim_records(recs), "info": info, "policy": st["results"]["policy"]}
 
 
 WARD_NAMES = ["Bed 1", "Bed 2", "Bed 3", "Bed 4", "Bed 5", "Bed 6"]
@@ -183,6 +215,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, UI.read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/meta":
             return self._send(200, meta())
+        if self.path == "/api/live":
+            return self._send(200, live())
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -200,13 +234,27 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def main(port=8765):
+def main(argv=None):
+    """prodrome-app [--port 8765] [--results results] [--host 127.0.0.1]"""
+    import argparse
+    global RESULTS, LIVE
+    ap = argparse.ArgumentParser(description="Prodrome local web app")
+    ap.add_argument("port", nargs="?", type=int, default=8765)
+    ap.add_argument("--port", dest="port_opt", type=int)
+    ap.add_argument("--results", help="folder with results.json and the trained model")
+    ap.add_argument("--host", default="127.0.0.1", help="127.0.0.1 = this computer only (default)")
+    ap.add_argument("--live", help="gateway.jsonl to show as the live bed (default recordings/gateway.jsonl)")
+    a = ap.parse_args(argv)
+    if a.results:
+        RESULTS = Path(a.results)
+    if a.live:
+        LIVE = Path(a.live)
+    port = a.port_opt or a.port
     _load()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Prodrome app running at http://127.0.0.1:{port}  (Ctrl+C to stop)", flush=True)
+    srv = ThreadingHTTPServer((a.host, port), Handler)
+    print(f"Prodrome app running at http://{a.host}:{port}  (Ctrl+C to stop)", flush=True)
     srv.serve_forever()
 
 
 if __name__ == "__main__":
-    import sys
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 8765)
+    main()
