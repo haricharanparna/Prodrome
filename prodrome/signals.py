@@ -137,6 +137,7 @@ def extract_features(win, cancel_motion=True):
     have_ecg = _has(win, "ecg")
     have_imu = _has(win, "acc", ["acc_x", "acc_y", "acc_z"])
     have_cam = win.get("chest") is not None and not win.get("camera_missing")
+    have_face = win.get("face_rgb") is not None and not win.get("camera_missing")
     have_ppg = _has(win, "ppg_ir", ["ppg_ir"]) and _has(win, "ppg_red", ["ppg_red"])
 
     # ---- movement and breathing from the accelerometer, if attached
@@ -191,15 +192,33 @@ def extract_features(win, cancel_motion=True):
         amps = raw_f[ppg_peaks(raw_f)]
         out["pulse_amp_var"] = float(amps.std() / amps.mean() * 100 * np.sqrt(2)) if len(amps) > 3 else np.nan
 
-    # ---- heart rate and variability: ECG if clean, otherwise pulse peaks
+    # ---- camera heart rate (rPPG): backup source and cross-check
+    cam_hr = None
+    if have_face:
+        from .rppg import camera_heart_rate
+        cam_hr, q_cam_hr = camera_heart_rate(win)
+        sqi["camera_hr"] = q_cam_hr
+        if cam_hr is not None:
+            out["hr_camera"] = cam_hr
+
+    # ---- heart rate and variability: ECG if clean, else pulse board, else camera (no variability)
+    ppg_ok = raw_f is not None and sqi.get("ppg", 0) >= 0.5
     if ecg_hrv is not None:
         out.update(ecg_hrv)
         out["hr_source"] = "ecg"
-    elif raw_f is not None:
+    elif ppg_ok:
         ib = ppg_beat_intervals(raw_f)
         if len(ib) >= 5:
             out.update(_hrv(ib))
             out["hr_source"] = "pulse"
+    if "hr" not in out and cam_hr is not None and sqi.get("camera_hr", 0) >= 0.5:
+        out["hr"], out["hr_source"] = cam_hr, "camera"
+    if out.get("hr_source") in ("ecg", "pulse") and cam_hr is not None and sqi.get("camera_hr", 0) >= 0.5:
+        out["hr_agreement"] = float(abs(out["hr"] - cam_hr))      # contact vs camera, bpm
+    # pulse-board measures are only reported when its signal passed the quality check
+    if raw_f is not None and not ppg_ok:
+        for k in ("spo2", "perf_index", "pulse_amp_var"):
+            out.pop(k, None)
 
     # ---- breathing: camera, then accelerometer, then pulse-derived
     if have_cam and sqi.get("camera", 0) >= 0.5:

@@ -19,17 +19,26 @@ side of the wireless design exists too.
 
 ## Step 1: Buy the parts
 
-| Sensor | Part | Connects by | Notes |
+**Core set: three boards plus the camera you already have**
+
+| What it measures | Part | Connects by | Notes |
 |---|---|---|---|
-| ECG | **MAX30003** breakout | SPI | Choose a board with an on-board 32.768 kHz clock (ProtoCentral's board is one option). Digital output, so no ADC needed. |
-| Optical pulse / SpO2 | **MAX30101** breakout | I2C, address 0x57 | Red + IR + green LEDs. Use it as a finger pad or tape it to a fingertip. |
+| Pulse, heart rate and its variability, SpO2, perfusion | **MAX30102** or **MAX30101** breakout | I2C, address 0x57 | Finger pad, or taped to a fingertip. Both chips use the same driver. |
 | Core (chest) temperature | **TMP117** breakout | I2C, address 0x48 | ADD0 pin to GND |
-| Peripheral (finger) temperature | **TMP117** breakout | I2C, address 0x49 | ADD0 pin to 3.3 V |
-| Motion and breathing | **LSM6DSO** breakout | I2C, address 0x6B | Taped to the chest. Replaces the BMI270, which needs an 8 KB vendor config file uploaded at every startup. |
+| Finger temperature | **TMP117** breakout | I2C, address 0x49 | ADD0 pin to 3.3 V |
+| Breathing, movement, backup heart rate | **Raspberry Pi HQ camera** (you have it) + a C/CS-mount lens | CSI ribbon | Breathing from chest movement, heart rate from face colour (rPPG). Needs Arducam's IMX477 driver for Jetson Nano. |
+
+**Optional upgrades (the code uses them automatically if attached)**
+
+| What it adds | Part | Connects by | Notes |
+|---|---|---|---|
+| ECG: most accurate heart-rate variability | **MAX30003** breakout | SPI | Choose a board with an on-board 32.768 kHz clock (ProtoCentral's is one). Needs electrodes, so more safety care. |
+| Breathing when the camera can't see the chest | **LSM6DSO** breakout | I2C, address 0x6B | Taped to the chest. |
 
 Also buy:
-- Disposable Ag/AgCl ECG electrodes and snap leads
 - Female-female jumper wires, plus a small breadboard or I2C hub to share the bus
+- A basic 6 mm CS-mount lens for the HQ camera, if you don't have one
+- (Only with the ECG upgrade: disposable Ag/AgCl ECG electrodes and snap leads)
 - 1-2 m of thin 4-core cable to extend I2C sensors to the person (keep I2C runs short, under 1 m if possible)
 - **USB-C power bank, 5 V / 3 A**
 - 64 GB+ high-endurance microSD card (if your friend's doesn't already have one)
@@ -49,12 +58,10 @@ Follow [JETSON_SETUP.md](JETSON_SETUP.md): flash, swap, Python packages, enable 
 |---|---|---|
 | 3.3 V | 1 (or 17) | VIN/VCC on every board (check each board accepts 3.3 V) |
 | GND | 6, 9, 14, 20, 25 | GND on every board |
-| I2C SDA (bus 1) | 3 | SDA on MAX30101, both TMP117s, LSM6DSO |
+| I2C SDA (bus 1) | 3 | SDA on the pulse board and both TMP117s (and the LSM6DSO if used) |
 | I2C SCL (bus 1) | 5 | SCL on the same boards |
-| SPI MOSI | 19 | MAX30003 SDI |
-| SPI MISO | 21 | MAX30003 SDO |
-| SPI SCLK | 23 | MAX30003 SCLK |
-| SPI CS0 | 24 | MAX30003 CSB |
+| CSI camera port | ribbon | Raspberry Pi HQ camera (blue side of the ribbon as the Jetson's connector shows) |
+| SPI MOSI / MISO / SCLK / CS0 | 19 / 21 / 23 / 24 | MAX30003 SDI / SDO / SCLK / CSB (only with the ECG upgrade) |
 
 After each sensor, check it:
 ```bash
@@ -62,11 +69,23 @@ sudo i2cdetect -y -r 1                                  # should list 48 49 57 6
 python3 -m prodrome.jetson_sensors --check              # OK / NOT FOUND per sensor
 ```
 
+### Setting up the camera
+
+1. Mount it at the foot of the bed or high on the wall, angled so the picture shows **both the
+   face and the upper chest**. The face gives heart rate; the chest gives breathing.
+2. Light the face evenly and steadily. Avoid windows behind the person and flickering lamps.
+   The capture code locks exposure and white balance, which camera heart rate needs.
+3. Check the framing: `python3 -m prodrome.camera --preview` saves `camera_check.jpg` with the
+   chest box drawn. Then `python3 -m prodrome.camera` measures for 30 s and prints breathing
+   rate, movement and heart rate with a quality score.
+4. The camera keeps only two numbers per frame (chest position, average face colour). No images
+   or video are stored.
+
 ## Step 4: First recordings on yourself
 
-1. Put on the sensors: ECG electrodes on the chest (lead I or across the sternum), MAX30101 and
-   the peripheral TMP117 on a fingertip, the core TMP117 under the arm or on the chest under
-   insulating tape, LSM6DSO taped to the chest.
+1. Put on the sensors: the pulse board and the finger TMP117 on a fingertip, the core TMP117
+   under the arm or on the chest under insulating tape, and sit or lie where the camera can see
+   your face and chest. (With the upgrades: ECG electrodes on the chest, LSM6DSO taped to the chest.)
 2. Record and print vitals every 30 s:
    ```bash
    python3 -m prodrome.jetson_sensors --continuous --sink features --sink record
@@ -76,7 +95,8 @@ python3 -m prodrome.jetson_sensors --check              # OK / NOT FOUND per sen
    textbook default, not a calibration for this sensor.
 
 **Done when:** heart rate, breathing rate, SpO2 and both temperatures are close to the
-reference devices while sitting still.
+reference devices while sitting still, and the camera's heart rate agrees with the pulse board
+(the app shows the difference as `hr_agreement`).
 
 ## Step 5: Full system on the Jetson
 
@@ -94,6 +114,8 @@ reference devices while sitting still.
 1. Fixed routine: lie down, sit, stand, slow walk on the spot, arm movement, rest. Wear the
    reference devices at the same time.
 2. Recruit across all six skin types. Record Fitzpatrick type, or measure skin tone if you can.
+   Both optical sensors (pulse board and camera heart rate) are expected to work less well on
+   darker skin, so report each one by skin type.
 3. For each vital sign, plot agreement with its reference (Bland-Altman: bias and limits of
    agreement). Report how much data is usable at rest versus moving, by skin type.
 4. Run `run_fairness.py`-style tables on the volunteer data, particularly SpO2 bias by skin type.

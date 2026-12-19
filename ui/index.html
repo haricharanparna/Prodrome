@@ -530,7 +530,7 @@ function renderMonitor(){
   hookHover($("#riskChart"),riskTip);
   const L=S.meta.labels,U=S.meta.units;
   $("#tiles").innerHTML = KEY.map(f=>{ const v=cur.f[f], z=cur.z[f]??0, cls=Math.abs(z)<1?"flat":z>0?"up":"down";
-    return `<div class="tile" data-f="${f}"><div class="n">${L[f]}</div><div class="v">${(v!=null&&v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${fmt(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d ${cls}">${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD vs your normal</div></div>`;}).join("");
+    return `<div class="tile" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div><div class="v">${(v!=null&&v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${fmt(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d ${cls}">${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD vs your normal</div></div>`;}).join("");
   $$("#tiles .tile").forEach(t=>t.onclick=()=>{ if(!S.vsel.includes(t.dataset.f)) S.vsel.unshift(t.dataset.f); showTab("vitals"); });
 }
 function renderVitals(){

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .config import (EPOCHS_PER_HOUR, HORIZON_H, BASE_FEATURES, GROUPS,
-                     FS_ECG, FS_PPG, FS_IMU, FS_CAM, WINDOW_S, SQI_REJECT)
+                     FS_ECG, FS_PPG, FS_IMU, FS_CAM, FS_FACE, WINDOW_S, SQI_REJECT)
 
 
 @dataclass
@@ -237,6 +237,28 @@ def simulate_cohort(n_patients=300, hours=48, sepsis_rate=0.3, seed=0, site="A",
 
 
 # ---------------------------------------------------------------- raw waveform level
+SKIN_RGB = np.array([[233, 196, 170], [222, 178, 145], [198, 150, 112],
+                     [160, 112, 78], [118, 80, 55], [78, 52, 38]], float)   # Fitzpatrick I-VI, rough
+PULSE_RGB = np.array([0.33, 0.77, 0.53])                                   # relative pulse strength by channel
+
+
+def _face_trace(t, beats, skin_tone, move, rng):
+    """Mean facial skin colour per camera frame: pulse (strongest in green, weaker on darker
+    skin because melanin absorbs more light), lighting flicker, movement and sensor noise."""
+    pulse = np.zeros_like(t)
+    for b in beats:
+        tt = t - b - 0.25
+        m = (tt > 0) & (tt < 1.5)
+        pulse[m] += (tt[m] / 0.15) * np.exp(1 - tt[m] / 0.15)
+    pulse -= pulse.mean()
+    amp = 0.0035 * max(0.4, 1 - 0.1 * (skin_tone - 1))                     # relative colour change per beat
+    base = SKIN_RGB[int(np.clip(skin_tone, 1, 6)) - 1]
+    light = 0.004 * np.sin(2 * np.pi * 0.05 * t + rng.uniform(0, 6.3)) + 0.002 * rng.normal(size=t.size)
+    mv = np.convolve(move, np.ones(3) / 3, "same")
+    rgb = base * (1 + amp * pulse[:, None] * PULSE_RGB / max(pulse.std(), 1e-9) * 0.6
+                  + light[:, None] + 0.6 * mv[:, None] * np.array([1.0, 0.85, 0.7]))
+    return rgb + rng.normal(0, 0.12, rgb.shape)
+
 def simulate_window(hr=75, rmssd=30, sdnn=None, resp_rate=15, perf_index=3.0, spo2=97, pulse_amp_var=10,
                     t_core=36.9, t_periph=33.0, motion=0.0, skin_tone=2, seed=None):
     """One 30 s window of raw patch signals. `motion` ~ accelerometer activity (g); 0 = still, ~1 = heavy."""
@@ -300,8 +322,13 @@ def simulate_window(hr=75, rmssd=30, sdnn=None, resp_rate=15, perf_index=3.0, sp
     chest += np.interp(t_c, t_i, move) * 40.0
     cam_activity = float(np.std(np.interp(t_c, t_i, move)) + 0.005 * rng.random())   # ~ same scale as IMU activity (g)
 
+    # camera view of the face: mean skin colour per frame (what rppg.FacePulse keeps)
+    t_f = np.arange(WINDOW_S * FS_FACE) / FS_FACE
+    face_rgb = _face_trace(t_f, beats, skin_tone, np.interp(t_f, t_i, move), rng)
+
     return {"ecg": ecg, "ppg_ir": ppg_ir, "ppg_red": ppg_red, "acc": acc,
             "chest": chest, "chest_fs": FS_CAM, "cam_activity": cam_activity,
+            "face_rgb": face_rgb, "face_fs": FS_FACE, "face_seen": 1.0,
             "t_core": np.full(WINDOW_S, t_core) + rng.normal(0, 0.02, WINDOW_S),
             "t_periph": np.full(WINDOW_S, t_periph) + rng.normal(0, 0.05, WINDOW_S),
             "truth": {"hr": hr, "rmssd": rmssd, "resp_rate": resp_rate, "spo2": spo2,

@@ -28,7 +28,8 @@ browser tab and are never written to disk.
 | `prodrome/evaluate.py` | AUROC/AUPRC, sensitivity at fixed specificity, ECE, hours of warning, false alarms/patient-day, fairness tables |
 | `prodrome/protocol.py` | BLE protocol v2: GATT UUIDs, packet format, loss-tolerant window rebuild (firmware must match) |
 | `prodrome/jetson_sensors.py` | Wired sensors on the Jetson header: MAX30003 ECG (SPI), MAX30101 PPG, 2x TMP117, LSM6DSO (I2C); FIFO reading, 30 s windows, `--check` wiring test |
-| `prodrome/camera.py` | Camera breathing and movement (Raspberry Pi HQ camera or USB webcam): chest-shift tracking, no images stored |
+| `prodrome/camera.py` | Camera capture (Raspberry Pi HQ camera or USB webcam) and breathing/movement from chest-shift tracking; no images stored |
+| `prodrome/rppg.py` | Camera heart rate (remote PPG, POS method) from forehead and cheek skin colour: backup when the pulse board is off, and a cross-check when both work |
 | `prodrome/fairness.py`, `run_fairness.py` | Fairness audit by skin tone, age and sex with bootstrap confidence intervals |
 | `prodrome/receiver.py` | BLE receiver for the Jetson: connect/reconnect, window assembly, record / features / model outputs, `--simulate` mode |
 | `prodrome/gateway.py`, `dashboard.py` | Streaming gateway runtime and clinician dashboard |

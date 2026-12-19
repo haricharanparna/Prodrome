@@ -14,7 +14,18 @@ Wiring and parts are in [HARDWARE_PLAN.md](HARDWARE_PLAN.md).
    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
    ```
 
-## 2. Enable SPI (for the ECG chip)
+## 2. Camera driver (Raspberry Pi HQ camera)
+
+JetPack 4 doesn't support the HQ camera's IMX477 sensor out of the box. Install Arducam's
+IMX477 driver for Jetson Nano (follow Arducam's instructions for your exact JetPack version),
+reboot, then check:
+```bash
+ls /dev/video0
+gst-launch-1.0 nvarguscamerasrc num-buffers=30 ! fakesink    # should run without errors
+```
+A USB webcam works without a driver: use `--camera usb0` below.
+
+## 2b. Enable SPI (only for the optional ECG chip)
 
 ```bash
 sudo /opt/nvidia/jetson-io/jetson-io.py
@@ -39,6 +50,8 @@ sudo apt update
 sudo apt install -y python3-pip python3-dev i2c-tools libopenblas-dev gfortran
 python3 -m pip install --upgrade pip
 python3 -m pip install numpy "scipy>=1.1" smbus2 spidev dataclasses
+# OpenCV for the camera: JetPack ships python3-opencv (with GStreamer); check with
+python3 -c "import cv2; print(cv2.__version__)"
 ```
 - `scipy` may compile from source on the Nano and take a long time. Let it finish.
   Ubuntu 18.04's own `python3-scipy` is too old (the code needs `find_peaks`, scipy 1.1+).
@@ -46,7 +59,13 @@ python3 -m pip install numpy "scipy>=1.1" smbus2 spidev dataclasses
 
 Copy this project folder to the Nano (`scp -r` from the laptop, or a USB stick).
 
-## 5. Check the wiring
+## 5. Check the camera and the wiring
+
+```bash
+python3 -m prodrome.camera --preview      # saves camera_check.jpg with the chest box drawn
+python3 -m prodrome.camera                # 30 s: breathing, movement, heart rate + quality
+```
+
 
 ```bash
 sudo i2cdetect -y -r 1                      # expect 48 49 57 6b

@@ -1,4 +1,5 @@
-"""Camera breathing and movement (Raspberry Pi HQ camera on the Jetson's CSI port, or any USB webcam).
+"""Camera breathing, movement and heart rate (Raspberry Pi HQ camera on the Jetson's CSI port, or a USB webcam).
+Heart rate from the face is in rppg.py; this file captures frames and tracks the chest.
 
 How it works
   * The chest region of each frame is reduced to a vertical brightness profile (mean of each row).
@@ -23,7 +24,7 @@ import time
 
 import numpy as np
 
-from .config import FS_CAM, WINDOW_S
+from .config import FS_CAM, FS_FACE, WINDOW_S
 
 DEFAULT_ROI = (0.45, 0.90, 0.30, 0.70)       # chest box as fractions: top, bottom, left, right
 ACTIVITY_SCALE = 0.6                         # maps mean frame change to the accelerometer-like 'g' scale; calibrate
@@ -95,24 +96,31 @@ class ChestTracker:
 
 
 # ----------------------------------------------------------------------------- live capture
-def gst_csi(sensor_id=0, w=1280, h=720, fps=30, out_w=320, out_h=180):
-    """GStreamer pipeline for a CSI camera on Jetson (needs the camera's driver installed)."""
-    return ("nvarguscamerasrc sensor-id=%d ! video/x-raw(memory:NVMM),width=%d,height=%d,framerate=%d/1 ! "
-            "nvvidconv ! video/x-raw,width=%d,height=%d,format=GRAY8 ! appsink drop=1 max-buffers=1"
-            % (sensor_id, w, h, fps, out_w, out_h))
+def gst_csi(sensor_id=0, w=1280, h=720, fps=30, out_w=480, out_h=270):
+    """GStreamer pipeline for a CSI camera on Jetson (needs the camera's driver installed).
+    Colour frames (BGR), downscaled on the GPU; exposure and white balance should stay steady for rPPG."""
+    return ("nvarguscamerasrc sensor-id=%d wbmode=0 aelock=true awblock=true ! "
+            "video/x-raw(memory:NVMM),width=%d,height=%d,framerate=%d/1 ! "
+            "nvvidconv ! video/x-raw,width=%d,height=%d,format=BGRx ! videoconvert ! video/x-raw,format=BGR ! "
+            "appsink drop=1 max-buffers=1" % (sensor_id, w, h, fps, out_w, out_h))
 
 
 class CameraSource:
-    """Background thread that grabs frames into a ChestTracker during each recording window."""
+    """Background thread that grabs colour frames during each recording window and feeds them to
+    the ChestTracker (breathing, movement) and FacePulse (heart rate). Keeps no images."""
 
-    def __init__(self, usb=None, sensor_id=0, roi=DEFAULT_ROI, fps=FS_CAM):
+    def __init__(self, usb=None, sensor_id=0, roi=DEFAULT_ROI, fps=FS_FACE, heart_rate=True):
         import cv2
         self.cv2 = cv2
         self.cap = cv2.VideoCapture(usb) if usb is not None else cv2.VideoCapture(gst_csi(sensor_id), cv2.CAP_GSTREAMER)
         if usb is not None:
-            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
-            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
+            self.cap.set(cv2.CAP_PROP_FPS, fps)
+            self.cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1)      # manual exposure where the webcam allows it
         self.tracker = ChestTracker(roi)
+        from .rppg import FacePulse
+        self.face = FacePulse() if heart_rate else None
         self.period = 1.0 / fps
         self.running = False
         self.thread = None
@@ -130,10 +138,14 @@ class CameraSource:
             now = time.monotonic()
             if good and now >= nxt:
                 self.tracker.add(frame, now)
+                if self.face is not None:
+                    self.face.add(frame[..., ::-1], now)      # BGR -> RGB
                 nxt = now + self.period
 
     def start(self):
         self.tracker.reset()
+        if self.face is not None:
+            self.face.reset()
         self.running = True
         self.thread = threading.Thread(target=self._loop, daemon=True)
         self.thread.start()
@@ -142,7 +154,10 @@ class CameraSource:
         self.running = False
         if self.thread:
             self.thread.join(timeout=2)
-        return self.tracker.window(seconds)
+        w = self.tracker.window(seconds)
+        if self.face is not None:
+            w.update(self.face.window())
+        return w
 
     def snapshot(self, path, roi=DEFAULT_ROI):
         good, frame = self.cap.read()
@@ -174,8 +189,12 @@ def main(argv=None):
     w = cam.stop(a.seconds)
     if w["camera_missing"]:
         sys.exit("too few frames captured")
+    from .rppg import camera_heart_rate
     rr, reg = breath_from_trace(w["chest"], w["chest_fs"])
+    hr, q = camera_heart_rate(w)
     print("breathing %.1f /min (regularity %.2f), movement %.3f, %d frames" % (rr, reg, w["cam_activity"], len(cam.tracker.t)))
+    print("heart rate %s (quality %.2f, face visible %.0f%% of frames)" % (
+        "%.0f bpm" % hr if hr else "--", q, 100 * w.get("face_seen", 0)))
 
 
 if __name__ == "__main__":

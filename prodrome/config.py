@@ -14,6 +14,7 @@ FS_ECG = 250
 FS_PPG = 100
 FS_IMU = 50
 FS_CAM = 15              # camera frames per second used for breathing/movement
+FS_FACE = 30             # camera frames per second used for heart rate (rPPG needs more)
 
 HORIZON_H = 6            # label = "sepsis onset within the next 6 h"
 SEQ_LEN = 12             # model looks at the last 12 epochs (1 h)
@@ -35,7 +36,9 @@ FEATURES = BASE_FEATURES + DERIVED          # base features come first everywher
 GROUP_NAMES = list(GROUPS)
 
 # Raw-sensor quality keys (from signal extraction) that feed each model group.
-SENSOR_TO_GROUP = {"pulse": ["ppg"], "temp": ["temp"], "breath": ["camera", "imu", "ppg_resp"]}
+# Pulse-board measures are dropped by signal extraction when the pulse board fails its check, so
+# heart rate from ECG or the camera can still pass the "pulse" group on its own.
+SENSOR_TO_GROUP = {"pulse": ["ppg", "ecg", "camera_hr"], "temp": ["temp"], "breath": ["camera", "imu", "ppg_resp"]}
 
 # Direction in which each feature moves as sepsis develops (+1 up, -1 down, 0 either way).
 SEPSIS_DIRECTION = {
