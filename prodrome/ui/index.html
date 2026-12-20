@@ -260,7 +260,7 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
     <div class="card"><h2>Furthest from your normal</h2><div id="zbars"></div><p class="hint">Standard deviations from your personal baseline, learned while you were well.</p></div>
   </div>
   <div class="card"><h2>When is onset likely?</h2><div id="progCard"></div>
-    <p class="hint">The model's second output: probability that sepsis onset falls in each time band, given everything up to this moment. Trend compares risk now with an hour ago.</p></div>
+    <p class="hint">The model's second output, kept as two questions: <b>whether</b> (calibrated chance of onset within 6 h / 24 h) and <b>when</b> (timing if onset does happen within 24 h). The bar shows each time band. Trend compares risk now with an hour ago.</p></div>
   <div class="card"><h2>Drift detector (CUSUM)</h2><canvas id="cusumChart" height="160"></canvas><p class="hint">Builds up when many signals drift the way sepsis pushes them, and resets when they recover.</p></div>
 </section>
 
@@ -775,7 +775,7 @@ function renderProg(){
   if(!p){ el.innerHTML='<div class="empty" style="padding:16px">No estimate yet (needs the first hour of data).</div>'; return; }
   const bar=p.probs.map((v,i)=>`<span title="${PBANDS[i]}: ${(100*v).toFixed(0)}%" style="width:${(100*v).toFixed(1)}%;background:${PCOL[i]}"></span>`).join("");
   const arrow={rising:"▲ rising",falling:"▼ falling",steady:"● steady"}[p.trend]||p.trend;
-  el.innerHTML=`<div class="grid g3"><div class="tile"><div class="n">Most likely onset</div><div class="v" style="font-size:18px">${PBANDS[p.probs.indexOf(Math.max(...p.probs))]}</div><div class="d flat">${(100*p.p_band).toFixed(0)}% probability</div></div>
+  el.innerHTML=`<div class="grid g3"><div class="tile"><div class="n">If it develops, when?</div><div class="v" style="font-size:18px">${p.if_onset_median_h!=null?"in about "+p.if_onset_median_h.toFixed(1)+" h":"–"}</div><div class="d flat">most likely ${p.if_onset_band} (${(100*p.if_onset_p).toFixed(0)}%) · ${(100*p.p_within_24h).toFixed(0)}% chance within 24 h</div></div>
     <div class="tile"><div class="n">Onset within 6 h</div><div class="v" style="font-size:18px">${(100*p.p_within_6h).toFixed(0)}%</div><div class="d flat">sum of first three bands</div></div>
     <div class="tile"><div class="n">Risk trend (last hour)</div><div class="v" style="font-size:18px">${arrow}</div><div class="d flat">at ${r.t.toFixed(1)} h</div></div></div>
     <div class="progbar">${bar}</div><div class="legend">${PBANDS.map((b,i)=>`<span><i style="background:${PCOL[i]};height:8px"></i>${b} ${(100*p.probs[i]).toFixed(0)}%</span>`).join("")}</div>`;

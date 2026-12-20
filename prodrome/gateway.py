@@ -41,6 +41,7 @@ def load_ensemble(path):
         members.append(m)
     ens = ProdromeEnsemble(members)
     ens.a, ens.b, ens.alpha = ck["a"], ck["b"], ck["alpha"]
+    ens.prog_cal = ck.get("prog_cal")
     q = ck["q"]
     ens.q = q if "all" in q else {"all": q}                 # older checkpoints: pooled thresholds only
     ens.q = {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()}
@@ -158,7 +159,9 @@ class Gateway:
         if "progression" in out:
             pr = progression_summary(out["progression"][i])
             pr["trend"] = trend
-            pr["summary"] = ("likely onset %s (%.0f%%), risk %s" % (pr["band"], 100 * pr["p_band"], trend)
+            when = ("if it develops, most likely in about %.0f h" % pr["if_onset_median_h"]
+                    if pr["if_onset_median_h"] is not None else "")
+            pr["summary"] = ("%.0f%% chance of onset within 6 h; %s; risk %s" % (100 * pr["p_within_6h"], when, trend)
                              if rec["status"] != "ok" or risk >= self.thr else "risk %s" % trend)
             rec["progression"] = pr
 

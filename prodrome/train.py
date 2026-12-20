@@ -12,8 +12,8 @@ import numpy as np
 import torch
 
 from prodrome.simulate import simulate_cohort
-from prodrome.model import (build_inputs, make_sequences, train_ensemble, train_model, progression_labels,
-                            skin_band, PROG_MID, PROG_LABELS,
+from prodrome.model import (build_inputs, make_sequences, train_ensemble, train_model, progression_targets,
+                            skin_band, PROG_LABELS,
                             observed_fraction, group_attribution, distill_student, n_params, predict_logits)
 from prodrome.scores import SCORES
 from prodrome.evaluate import threshold_at_spec
@@ -47,7 +47,8 @@ def seqs(cohort, ix, stride, use_personal=True, prog=False, cache={}):
     """Windows for patients `ix`. Returns xs, y, idx (and progression labels if prog=True)."""
     key = (id(cohort), use_personal)
     if key not in cache:
-        cache[key] = build_inputs(cohort, use_personal) + (progression_labels(cohort.onset, cohort.y.shape[1]),)
+        ends = np.array([np.where(row >= 0)[0].max() if (row >= 0).any() else 0 for row in cohort.y])
+        cache[key] = build_inputs(cohort, use_personal) + (progression_targets(cohort.onset, cohort.y.shape[1], ends),)
     pg, gl, r1h, pl = cache[key]
     ix = np.asarray(ix)
     xs, y, idx, pr = make_sequences({k: v[ix] for k, v in pg.items()}, gl[ix], cohort.y[ix], stride,
@@ -61,18 +62,39 @@ def bands(cohort, idx):
 
 
 def progression_metrics(probs, prog_true, idx, onset):
-    """How well the model says WHEN onset will happen (septic patients, before onset only)."""
-    sep = onset[idx[:, 0]] >= 0
-    if not sep.any():
-        return {}
-    P, t = probs[sep], prog_true.numpy()[sep]
-    hours = (onset[idx[sep, 0]] - idx[sep, 1]) / 12.0
-    exp_h = (P * PROG_MID).sum(1)
-    near = hours <= 12
-    k = P.argmax(1)
-    return {"band_accuracy": float((k == t).mean()), "band_within_one": float((np.abs(k - t) <= 1).mean()),
-            "expected_hours_MAE_within_12h": float(np.abs(np.minimum(exp_h, 24) - hours)[near].mean()),
-            "n_windows": int(sep.sum())}
+    """How well the model says WHEN onset will happen.
+      horizon_auroc   for 2, 6 and 12 h: does P(onset within h) separate windows where onset really
+                      comes within h from all others (all windows; censored ones left out)
+      ece_6h          calibration of P(onset within 6 h)
+      timing (septic windows in the 24 h before onset, using 'if onset happens within 24 h, when?'):
+        band_accuracy, band_within_one, median_time_error_h (|predicted median time - true time|)"""
+    from sklearn.metrics import roc_auc_score
+    from prodrome.model import conditional_timing, PROG_EDGES
+    from prodrome.evaluate import ece
+    tgt = prog_true.numpy()
+    cdf = np.cumsum(probs, 1)[:, :len(PROG_EDGES)]
+    out = {"horizon_auroc": {}}
+    for h in (2, 6, 12):
+        k = PROG_EDGES.index(h)
+        ok = tgt[:, k] >= 0
+        if len(np.unique(tgt[ok, k])) == 2:
+            out["horizon_auroc"]["%dh" % h] = float(roc_auc_score(tgt[ok, k], cdf[ok, k]))
+    k6 = PROG_EDGES.index(6)
+    ok6 = tgt[:, k6] >= 0
+    out["ece_6h"] = float(ece(tgt[ok6, k6].astype(float), cdf[ok6, k6]))
+    hours = np.where(onset[idx[:, 0]] >= 0, (onset[idx[:, 0]] - idx[:, 1]) / 12.0, np.inf)
+    near = hours <= PROG_EDGES[-1]
+    if near.any():
+        true_band = np.searchsorted(PROG_EDGES, hours[near], side="left")
+        cond = [conditional_timing(pp) for pp in probs[near]]
+        k = np.array([c[0].argmax() for c in cond])
+        med = np.array([c[1] if c[1] is not None else 12.0 for c in cond], float)
+        out.update({"band_accuracy": float((k == true_band).mean()),
+                    "band_within_one": float((np.abs(k - true_band) <= 1).mean()),
+                    "median_time_error_h": float(np.median(np.abs(med - hours[near]))),
+                    "chance_band_accuracy": float(np.bincount(true_band, minlength=5).max() / len(true_band)),
+                    "n_windows": int(near.sum())})
+    return out
 
 
 def coverage_by_band(r, y, bands_):
@@ -110,6 +132,9 @@ def main(argv=None):
     ap.add_argument("--max-reviews", type=float, default=0.5, help="'please review' flags per patient-day allowed")
     ap.add_argument("--pretrain", type=int, default=None, help="self-supervised pretraining epochs (0 = off)")
     ap.add_argument("--data", help="real cohort .npz from prodrome-mimic (default: simulated patients)")
+    ap.add_argument("--reuse-model", action="store_true",
+                    help="skip training: recalibrate and re-evaluate results/prodrome_ensemble.pt (minutes, not 15+); "
+                         "keeps the previous ablations and edge numbers")
     ap.add_argument("--min-group-patients", type=int, default=20,
                     help="septic (and non-septic) validation patients a skin-tone group needs for its own "
                          "'I don't know' thresholds; fewer -> shared thresholds")
@@ -132,20 +157,27 @@ def main(argv=None):
     log(f"cohort A {A.n_patients} pts ({(A.onset >= 0).sum()} septic), external B {B.n_patients} pts")
 
     xtr, ytr, _, ptr = seqs(A, tr, stride, prog=True)
-    xva, yva, iva = seqs(A, va, 1)
+    xva, yva, iva, pva = seqs(A, va, 1, prog=True)
     xte, yte, ite, pte = seqs(A, te, 1, prog=True)
     xb, yb, ib, pb = seqs(B, np.arange(B.n_patients), 1, prog=True)
     log(f"train windows {len(ytr)}; {args.pretrain} pretraining epoch(s), then {args.members}-member "
         f"ensemble x {args.epochs} epochs (risk + progression)")
 
-    ens = train_ensemble(xtr, ytr, n_members=args.members, epochs=args.epochs, verbose=True, prog=ptr,
-                         pretrain_epochs=args.pretrain)
+    if args.reuse_model:
+        from prodrome.gateway import load_ensemble
+        ens = load_ensemble(OUT / "prodrome_ensemble.pt")
+        log("reusing the saved model (no training)")
+    else:
+        ens = train_ensemble(xtr, ytr, n_members=args.members, epochs=args.epochs, verbose=True, prog=ptr,
+                             pretrain_epochs=args.pretrain)
+    ens.calibrate_progression(xva, pva.numpy())
     ens.calibrate(xva, yva.numpy(), alpha=args.alpha, groups=bands(A, iva), patients=iva[:, 0],
                   min_patients=args.min_group_patients)
     # plain Python floats only, so older NumPy/PyTorch (Jetson Nano) can load the checkpoint
     torch.save({"state_dicts": [m.state_dict() for m in ens.members], "a": float(ens.a), "b": float(ens.b),
                 "q": {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()},
-                "alpha": float(args.alpha), "arch": {"d": 32, "layers": 2, "history": True}},
+                "alpha": float(args.alpha), "arch": {"d": 32, "layers": 2, "history": True},
+                "prog_cal": ens.prog_cal},
                OUT / "prodrome_ensemble.pt", _use_new_zipfile_serialization=True)
     log("trained + calibrated; own thresholds for: %s; support %s"
         % (", ".join(g for g in ens.q if g != "all") or "no group (shared thresholds)", ens.group_support))
@@ -200,8 +232,19 @@ def main(argv=None):
         drop[:, i] = True
         abl[f"without {g}"] = roc_auc_score(yte.numpy(), ens.raw(xte, drop)[0])
     abl["full model"] = roc_auc_score(yte.numpy(), r_te["risk"])
-    # personal baseline: retrain one member without personal-baseline inputs (vs one member with)
-    # single members, each with one ingredient removed (same seed, no pretraining unless stated)
+    prev = json.loads((OUT / "results.json").read_text()) if args.reuse_model and (OUT / "results.json").exists() else {}
+    if args.reuse_model:                                     # keep the single-member comparisons from the last full run
+        abl.update({k: v for k, v in prev.get("ablations_AUROC", {}).items() if k.startswith("single member")})
+    else:
+        train_single_member_ablations(abl, A, tr, te, xtr, ytr, ptr, xte, yte, stride, args)
+    results["ablations_AUROC"] = abl
+    log("ablations done")
+    finish(results, ens, A, B, xtr, xte, yte, yb, r_te, r_b, ite, ib, s_te, s_b, q_te, q_b, thr, abl, args, prev, log)
+
+
+def train_single_member_ablations(abl, A, tr, te, xtr, ytr, ptr, xte, yte, stride, args):
+    """Single members, each with one ingredient removed (same seed, no pretraining unless stated)."""
+    from sklearn.metrics import roc_auc_score
     one = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr)
     xtr_np, ytr_np, _ = seqs(A, tr, stride, use_personal=False)
     xte_np, _, _ = seqs(A, te, 1, use_personal=False)
@@ -217,9 +260,10 @@ def main(argv=None):
         pre = pretrain(xtr, epochs=args.pretrain)
         with_pre = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr, init=pre)
         abl["single member, with self-supervised pretraining"] = roc_auc_score(yte.numpy(), predict_logits(with_pre, xte))
-    results["ablations_AUROC"] = abl
-    log("ablations done")
 
+
+def finish(results, ens, A, B, xtr, xte, yte, yb, r_te, r_b, ite, ib, s_te, s_b, q_te, q_b, thr, abl, args, prev, log):
+    from sklearn.metrics import roc_auc_score
     # fairness on site A test + site B pooled
     def fair(cohort, y, r, idx, status, q):
         rows = {}
@@ -237,7 +281,13 @@ def main(argv=None):
     tp = (r_te["risk"] >= thr) & (yte.numpy() == 1)
     results["mean_attribution_true_alerts"] = {g: float(v[tp].mean()) for g, v in att.items()}
 
-    # edge: distilled student
+    # edge: distilled student (kept from the last full run when reusing the model)
+    if args.reuse_model and prev.get("edge"):
+        results["edge"] = dict(prev["edge"], ensemble_AUROC=abl["full model"])
+        (OUT / "results.json").write_text(json.dumps(results, indent=2, default=float))
+        (OUT / "report.md").write_text(render_report(results))
+        log(f"wrote {OUT / 'report.md'}")
+        return
     student = distill_student(ens, xtr, epochs=args.epochs)
     s_auc = roc_auc_score(yte.numpy(), predict_logits(student, xte))
     x1 = {k: v[:1] for k, v in xte.items()}
@@ -288,12 +338,19 @@ def render_report(R):
         s += f"## {title}\n\n" + _table(R[key], cols) + f"\nCalibration ECE {R[key]['Prodrome']['ECE']:.3f}.\n\n"
     s += ("## Progression estimate (when onset is likely)\n\n"
           f"Bands: {', '.join(PROG_LABELS)}. Septic patients, windows before onset.\n\n"
-          "| Site | Band correct | Within one band | Expected-hours error, last 12 h (h) | Windows |\n|---|---|---|---|---|\n")
+          "Survival model: P(onset within 2/4/6/12/24 h), non-decreasing, censored where the record ends, then "
+          "calibrated per horizon on validation patients. Timing columns answer 'if onset happens within 24 h, when?' "
+          "for septic windows in the 24 h before onset (chance = always guessing the commonest band).\n\n"
+          "| Site | AUROC onset <2 h | AUROC <6 h | AUROC <12 h | Calibration error, 6 h | Band correct | "
+          "Within one band | Median time error | Windows |\n|---|---|---|---|---|---|---|---|---|\n")
     for k, name in (("progression_siteA", "A (held-out)"), ("progression_siteB", "B (external)")):
         m = R.get(k) or {}
         if m:
-            s += (f"| {name} | {m['band_accuracy']:.0%} | {m['band_within_one']:.0%} | "
-                  f"{m['expected_hours_MAE_within_12h']:.1f} | {m['n_windows']} |\n")
+            ha = m.get("horizon_auroc", {})
+            g = lambda key: "-" if key not in ha else f"{ha[key]:.3f}"
+            s += (f"| {name} | {g('2h')} | {g('6h')} | {g('12h')} | {m['ece_6h']:.3f} | {m['band_accuracy']:.0%} | "
+                  f"{m['band_within_one']:.0%} | {m['median_time_error_h']:.1f} h (chance {m['chance_band_accuracy']:.0%} band) | "
+                  f"{m['n_windows']} |\n")
     s += ("\n## Is \"I don't know\" equally reliable for every skin tone?\n\n"
           f"Target coverage {1 - R['config']['alpha']:.0%} (true answer inside the model's prediction set). "
           "Pooled thresholds vs thresholds calibrated per skin-tone group.\n\n"

@@ -8,8 +8,9 @@ import pytest
 import torch
 
 from prodrome.simulate import simulate_cohort
-from prodrome.model import (build_inputs, make_sequences, progression_labels, ProdromeTransformer, ProdromeEnsemble,
-                            pretrain, train_model, progression_summary, PROG_EDGES, H_LONG)
+from prodrome.model import (build_inputs, make_sequences, progression_targets, ProdromeTransformer, ProdromeEnsemble,
+                            pretrain, train_model, progression_summary, PROG_EDGES, H_LONG, cdf_to_bands,
+                            median_onset_hours)
 from prodrome.config import BASE_FEATURES, EPOCHS_PER_HOUR
 
 
@@ -17,17 +18,35 @@ from prodrome.config import BASE_FEATURES, EPOCHS_PER_HOUR
 def small():
     c = simulate_cohort(30, 24, seed=5)
     pg, gl, r1h = build_inputs(c)
-    xs, y, idx, pr = make_sequences(pg, gl, c.y, 4, r1h=r1h, prog=progression_labels(c.onset, c.y.shape[1]))
+    xs, y, idx, pr = make_sequences(pg, gl, c.y, 4, r1h=r1h, prog=progression_targets(c.onset, c.y.shape[1]))
     return c, xs, y, idx, pr
 
 
-def test_progression_labels():
-    onset = np.array([30 * EPOCHS_PER_HOUR, -1])
-    lab = progression_labels(onset, 40 * EPOCHS_PER_HOUR)
-    t = lambda h: int(h * EPOCHS_PER_HOUR)
-    assert lab[0, t(29)] == 0 and lab[0, t(27)] == 1 and lab[0, t(25)] == 2         # <2 h, 2-4 h, 4-6 h
-    assert lab[0, t(20)] == 3 and lab[0, t(10)] == 4 and lab[0, t(1)] == len(PROG_EDGES)
-    assert (lab[1] == len(PROG_EDGES)).all()                                         # never septic
+def test_progression_targets_with_censoring():
+    T = 40 * EPOCHS_PER_HOUR
+    tg = progression_targets(np.array([30 * EPOCHS_PER_HOUR, -1]), T)
+    at = lambda h: int(h * EPOCHS_PER_HOUR)
+    assert list(tg[0, at(29)]) == [1, 1, 1, 1, 1]              # onset in 1 h: within every horizon
+    assert list(tg[0, at(27)]) == [0, 1, 1, 1, 1]              # onset in 3 h
+    assert list(tg[0, at(20)]) == [0, 0, 0, 1, 1]              # onset in 10 h
+    assert list(tg[0, at(1)]) == [0, 0, 0, 0, 0]               # onset in 29 h: beyond 24 h
+    assert list(tg[1, at(10)]) == [0, 0, 0, 0, 0]              # never septic, record covers 24 h ahead
+    assert list(tg[1, at(30)]) == [0, 0, 0, -1, -1]            # record ends in 10 h: 12/24 h unknown
+
+
+def test_survival_curve_never_decreases_and_converts_to_bands():
+    m = ProdromeTransformer().eval()
+    from prodrome.edge import example_inputs
+    with torch.no_grad():
+        _, cum = m.forward_all(example_inputs(16))
+    assert (cum[:, 1:] >= cum[:, :-1] - 1e-6).all()
+    bands = cdf_to_bands(torch.sigmoid(cum).numpy())
+    assert bands.shape == (16, 6) and np.allclose(bands.sum(1), 1, atol=1e-5) and (bands >= 0).all()
+
+
+def test_median_onset_time():
+    assert abs(median_onset_hours([0.25, 0.5, 0.1, 0.05, 0.05, 0.05]) - 3.0) < 1e-9   # 50% reached at 3 h
+    assert median_onset_hours([0.05, 0.05, 0.05, 0.05, 0.05, 0.75]) is None          # not within 24 h
 
 
 def test_history_tokens_are_causal_and_masked_before_admission(small):
@@ -60,7 +79,7 @@ def test_training_with_progression_and_pretraining(small):
     pre = pretrain(xs, epochs=1)
     m = train_model(xs, y, epochs=1, prog=pr, init=pre)
     logit, plog = m.forward_all({k: v[:5] for k, v in xs.items()})
-    assert logit.shape == (5,) and plog.shape == (5, len(PROG_EDGES) + 1)
+    assert logit.shape == (5,) and plog.shape == (5, len(PROG_EDGES))
     loss = ProdromeTransformer().pretrain_loss({k: v[:64] for k, v in xs.items()})
     assert float(loss) > 0
 
@@ -86,7 +105,7 @@ def test_group_conformal_thresholds_and_fallback(small):
 
 def test_progression_summary():
     s = progression_summary([0.5, 0.2, 0.1, 0.1, 0.05, 0.05])
-    assert s["band"] == "under 2 h" and abs(s["p_within_6h"] - 0.8) < 1e-9 and s["expected_h"] < 6
+    assert s["band"] == "under 2 h" and abs(s["p_within_6h"] - 0.8) < 1e-9 and abs(s["median_h"] - 2.0) < 1e-9
 
 
 def test_settings_file_overrides(tmp_path, monkeypatch):

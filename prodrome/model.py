@@ -23,7 +23,7 @@ GIDX = {g: [FEATURES.index(f) for f in fs] for g, fs in GROUPS.items()}
 
 H_LONG = 12                                     # hourly history tokens (12 h of memory)
 HIST_DIM = len(FEATURES) + 2                    # mean personal z per feature, mean drift, available flag
-PROG_EDGES = [2, 4, 6, 12, 24]                  # hours-to-onset bins
+PROG_EDGES = [2, 4, 6, 12, 24]                  # horizons (hours) of the onset survival curve
 PROG_LABELS = ["under 2 h", "2-4 h", "4-6 h", "6-12 h", "12-24 h", "later or never"]
 PROG_MID = np.array([1.0, 3.0, 5.0, 9.0, 18.0, 36.0])
 SKIN_BANDS = {"I-II": (1, 2), "III-IV": (3, 4), "V-VI": (5, 6)}
@@ -76,6 +76,35 @@ def build_inputs(cohort, use_personal=True):
                  for g, idx in GIDX.items()}
     glob = np.stack([D, np.log1p(C)], -1)
     return per_group, glob, hourly_summary(Z, D)
+
+
+def progression_targets(onset, T, ends=None):
+    """Survival targets per epoch: (P, T, len(PROG_EDGES)) with 1 = onset within that horizon,
+    0 = no onset within it (and the record covers it), -1 = unknown (record ends first; censored).
+    ends: last recorded epoch per patient (default: T - 1)."""
+    P = len(onset)
+    H = np.asarray(PROG_EDGES, float)
+    t = np.arange(T)[:, None]
+    out = np.zeros((P, T, len(H)), dtype=np.int8)
+    for p in range(P):
+        end = T - 1 if ends is None else int(ends[p])
+        horizon_end = t + H[None, :] * EPOCHS_PER_HOUR
+        if onset[p] >= 0:
+            within = (onset[p] > t) & (onset[p] <= horizon_end)
+            out[p] = within.astype(np.int8)
+            out[p][(onset[p] <= t).ravel()] = 1
+        else:
+            out[p] = np.where(horizon_end > end, -1, 0)
+    return out
+
+
+def cdf_to_bands(cdf):
+    """P(onset within each horizon), shape (..., 5) -> probability of each band, shape (..., 6)."""
+    cdf = np.asarray(cdf)
+    first = cdf[..., :1]
+    mid = np.diff(cdf, axis=-1)
+    last = 1 - cdf[..., -1:]
+    return np.clip(np.concatenate([first, mid, last], -1), 0, 1)
 
 
 def progression_labels(onset, T):
@@ -136,7 +165,8 @@ class ProdromeTransformer(nn.Module):
         except TypeError:                                  # older PyTorch (e.g. 1.10 on Jetson Nano)
             self.encoder = nn.TransformerEncoder(layer, layers)
         self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 1))
-        self.prog_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, len(PROG_MID)))
+        # survival head: P(onset within 2, 4, 6, 12, 24 h), forced to increase with the horizon
+        self.prog_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, len(PROG_EDGES)))
         self.decoders = nn.ModuleDict({g: nn.Linear(d, dims[g]) for g in GROUP_NAMES})   # pretraining only
         self.p_drop = modality_dropout
 
@@ -165,8 +195,12 @@ class ProdromeTransformer(nn.Module):
         return self.head(self.encode(xs, drop)[:, 0]).squeeze(-1)
 
     def forward_all(self, xs, drop=None):
+        """-> (risk logit, cumulative onset logits for each horizon; non-decreasing)."""
         h = self.encode(xs, drop)[:, 0]
-        return self.head(h).squeeze(-1), self.prog_head(h)
+        raw = self.prog_head(h)
+        cum = raw[:, :1] + torch.cat([torch.zeros_like(raw[:, :1]),
+                                      torch.cumsum(nn.functional.softplus(raw[:, 1:]), 1)], 1)
+        return self.head(h).squeeze(-1), cum
 
     def pretrain_loss(self, xs, p_mask=0.2):
         """Self-supervised: hide random (time, sensor) tokens and rebuild their inputs."""
@@ -207,7 +241,7 @@ def pretrain(xs, epochs=2, lr=2e-3, bs=256, seed=0, verbose=False, **kw):
 
 
 def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_targets=None, verbose=False,
-                prog=None, prog_weight=0.5, init=None, history=True):
+                prog=None, prog_weight=1.0, init=None, history=True):
     """Supervised training: risk (weighted BCE) + progression (cross-entropy) if labels given.
     init: a pretrained network whose weights are copied first."""
     torch.manual_seed(seed)
@@ -216,6 +250,10 @@ def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_t
         m.load_state_dict(init.state_dict())
     opt = torch.optim.AdamW(m.parameters(), lr, weight_decay=1e-3)
     pos_w = ((1 - y.mean()) / y.mean().clamp(min=1e-3)).clamp(max=10).detach()
+    if prog is not None:                                     # balance each horizon separately
+        known = (prog >= 0).float()
+        rate = ((prog == 1).float() * known).sum(0) / known.sum(0).clamp(min=1)
+        prog_pw = ((1 - rate) / rate.clamp(min=1e-3)).clamp(max=20).detach()
     target = y if soft_targets is None else soft_targets
     n = len(y)
     for ep in range(epochs):
@@ -226,7 +264,11 @@ def train_model(xs, y, epochs=4, lr=2e-3, bs=256, seed=0, d=32, layers=2, soft_t
             logit, plog = m.forward_all({k: v[b] for k, v in xs.items()})
             loss = nn.functional.binary_cross_entropy_with_logits(logit, target[b], pos_weight=pos_w)
             if prog is not None:
-                loss = loss + prog_weight * nn.functional.cross_entropy(plog, prog[b])
+                tgt = prog[b].float()
+                known = (tgt >= 0).float()
+                pl = nn.functional.binary_cross_entropy_with_logits(plog, tgt.clamp(min=0), pos_weight=prog_pw,
+                                                                    reduction="none")
+                loss = loss + prog_weight * (pl * known).sum() / known.sum().clamp(min=1)
             loss.backward()
             opt.step()
             tot += loss.item() * len(b)
@@ -247,11 +289,11 @@ def predict_logits(m, xs, drop=None, bs=4096, prog=False):
         if prog:
             lg, pl = m.forward_all(x, d)
             out.append(lg)
-            pout.append(torch.softmax(pl, -1))
+            pout.append(torch.sigmoid(pl))                      # cumulative probabilities
         else:
             out.append(m(x, d))
     if prog:
-        return torch.cat(out).numpy(), torch.cat(pout).numpy()
+        return torch.cat(out).numpy(), torch.cat(pout).numpy()   # cumulative P(onset within each horizon)
     return torch.cat(out).numpy()
 
 
@@ -263,15 +305,45 @@ class ProdromeEnsemble:
         self.q = None                      # conformal thresholds: {"all": {0: q0, 1: q1}, "V-VI": {...}, ...}
         self.alpha = 0.1
         self.group_support = {}            # per group: patients available and whether it got own thresholds
+        self.prog_cal = None               # per-horizon Platt scaling of the onset survival curve
 
     def raw(self, xs, drop=None):
         L = np.stack([predict_logits(m, xs, drop) for m in self.members])
         return L.mean(0), (1 / (1 + np.exp(-L))).std(0)
 
-    def raw_all(self, xs, drop=None):
+    def raw_cdf(self, xs, drop=None):
         outs = [predict_logits(m, xs, drop, prog=True) for m in self.members]
         L = np.stack([o[0] for o in outs])
         return L.mean(0), (1 / (1 + np.exp(-L))).std(0), np.mean([o[1] for o in outs], 0)
+
+    def calibrated_cdf(self, cdf):
+        if not self.prog_cal:
+            return cdf
+        z = np.log(np.clip(cdf, 1e-6, 1 - 1e-6) / (1 - np.clip(cdf, 1e-6, 1 - 1e-6)))
+        out = np.stack([1 / (1 + np.exp(-(a * z[:, k] + b))) for k, (a, b) in enumerate(self.prog_cal)], 1)
+        return np.maximum.accumulate(out, axis=1)               # keep the curve non-decreasing
+
+    def raw_all(self, xs, drop=None):
+        logit, spread, cdf = self.raw_cdf(xs, drop)
+        return logit, spread, cdf_to_bands(self.calibrated_cdf(cdf))
+
+    def calibrate_progression(self, xs, targets):
+        """Platt-scale each horizon of the onset curve on validation windows (censored ones skipped).
+        Training balances each horizon's classes, which inflates the raw probabilities; this undoes it."""
+        from sklearn.linear_model import LogisticRegression
+        _, _, cdf = self.raw_cdf(xs)
+        tg = np.asarray(targets)
+        z = np.log(np.clip(cdf, 1e-6, 1 - 1e-6) / (1 - np.clip(cdf, 1e-6, 1 - 1e-6)))
+        cal = []
+        for k in range(cdf.shape[1]):
+            ok = tg[:, k] >= 0
+            if len(np.unique(tg[ok, k])) < 2:
+                cal.append((1.0, 0.0))
+                continue
+            lr = LogisticRegression(C=1e4).fit(z[ok, k:k + 1], tg[ok, k])
+            cal.append((float(lr.coef_[0, 0]), float(lr.intercept_[0])))
+        self.prog_cal = cal
+        return self
 
     @staticmethod
     def _q(scores, alpha):
@@ -344,11 +416,41 @@ class ProdromeEnsemble:
         return out
 
 
+def median_onset_hours(probs):
+    """Time at which the onset probability reaches 50% (interpolated), or None if it stays below
+    50% within 24 h. More robust than the mean, which 'later or never' pulls far out."""
+    cdf = np.concatenate([[0.0], np.cumsum(np.asarray(probs, float))[:-1]])
+    hs = np.concatenate([[0.0], PROG_EDGES])
+    if cdf[-1] < 0.5:
+        return None
+    k = int(np.argmax(cdf >= 0.5))
+    lo, hi = cdf[k - 1], cdf[k]
+    return float(hs[k - 1] + (0.5 - lo) / max(hi - lo, 1e-9) * (hs[k] - hs[k - 1]))
+
+
+def conditional_timing(probs):
+    """'If onset happens within 24 h, when?': the first five bands renormalised. Returns
+    (band probabilities (5,), median hours within that window)."""
+    p = np.asarray(probs, float)[:len(PROG_EDGES)]
+    tot = p.sum()
+    if tot <= 1e-9:
+        return np.full(len(PROG_EDGES), 1.0 / len(PROG_EDGES)), None
+    c = p / tot
+    med = median_onset_hours(np.concatenate([c, [0.0]]))
+    return c, med
+
+
 def progression_summary(probs):
-    """Most likely onset band, its probability, expected hours, and chance of onset within 6 h."""
+    """Two questions, kept apart:
+      whether  p_within_6h, p_within_24h       (calibrated chance of onset within the horizon)
+      when     if_onset_band, if_onset_median_h (timing, assuming onset happens within 24 h)"""
     probs = np.asarray(probs, float)
     k = int(np.argmax(probs))
+    cond, cmed = conditional_timing(probs)
+    kc = int(np.argmax(cond))
     return {"band": PROG_LABELS[k], "p_band": float(probs[k]), "p_within_6h": float(probs[:3].sum()),
+            "p_within_24h": float(probs[:len(PROG_EDGES)].sum()), "median_h": median_onset_hours(probs),
+            "if_onset_band": PROG_LABELS[kc], "if_onset_p": float(cond[kc]), "if_onset_median_h": cmed,
             "expected_h": float((probs * PROG_MID).sum()), "probs": [float(v) for v in probs]}
 
 
