@@ -69,10 +69,17 @@ def test_group_conformal_thresholds_and_fallback(small):
     c, xs, y, idx, pr = small
     ens = ProdromeEnsemble([train_model(xs, y, epochs=1)])
     groups = np.array(["I-II" if i % 2 else "V-VI" for i in range(len(y))], dtype=object)
-    ens.calibrate(xs, y.numpy(), groups=groups, min_per_class=5)
+    ens.calibrate(xs, y.numpy(), groups=groups, min_patients=1, min_per_class=5)
     assert {"all", "I-II", "V-VI"} <= set(ens.q)
     ens.calibrate(xs, y.numpy(), groups=groups, min_per_class=10 ** 6)               # too little data -> pooled only
     assert set(ens.q) == {"all"}
+    # many windows but few PATIENTS must not count as enough evidence
+    pid = idx[:, 0]
+    n_sep = len(np.unique(pid[y.numpy() == 1]))
+    ens.calibrate(xs, y.numpy(), groups=groups, patients=pid, min_patients=n_sep + 1, min_per_class=5)
+    assert set(ens.q) == {"all"} and not any(v["own_thresholds"] for v in ens.group_support.values())
+    ens.calibrate(xs, y.numpy(), groups=groups, patients=pid, min_patients=1, min_per_class=5)
+    assert all(v["own_thresholds"] for v in ens.group_support.values())
     r = ens.predict(xs, groups=groups, progression=True)
     assert r["progression"].shape == (len(y), 6) and np.allclose(r["progression"].sum(1), 1, atol=1e-5)
 

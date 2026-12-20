@@ -262,6 +262,7 @@ class ProdromeEnsemble:
         self.a, self.b = 1.0, 0.0          # Platt scaling on mean logit
         self.q = None                      # conformal thresholds: {"all": {0: q0, 1: q1}, "V-VI": {...}, ...}
         self.alpha = 0.1
+        self.group_support = {}            # per group: patients available and whether it got own thresholds
 
     def raw(self, xs, drop=None):
         L = np.stack([predict_logits(m, xs, drop) for m in self.members])
@@ -278,10 +279,12 @@ class ProdromeEnsemble:
         k = int(np.ceil((len(s) + 1) * (1 - alpha))) - 1
         return float(s[min(k, len(s) - 1)])
 
-    def calibrate(self, xs, y, alpha=0.1, groups=None, min_per_class=30):
-        """Platt scaling, then split-conformal thresholds per class (Mondrian). If `groups` (e.g. skin
-        band per window) is given, each group with at least `min_per_class` windows of each class
-        gets its own thresholds; others fall back to the pooled ones."""
+    def calibrate(self, xs, y, alpha=0.1, groups=None, patients=None, min_patients=20, min_per_class=30):
+        """Platt scaling, then split-conformal thresholds per class (Mondrian).
+        If `groups` (e.g. skin band per window) is given, a group gets its own thresholds only when it
+        has enough independent evidence: at least `min_patients` septic AND `min_patients` non-septic
+        patients (windows from one patient are strongly correlated, so windows alone overstate it),
+        and at least `min_per_class` windows per class. Other groups use the pooled thresholds."""
         from sklearn.linear_model import LogisticRegression
         logit, _ = self.raw(xs)
         lr = LogisticRegression(C=1e4).fit(logit[:, None], y)
@@ -289,11 +292,18 @@ class ProdromeEnsemble:
         p = self.prob_from_logit(logit)
         nonconf = {1: 1 - p, 0: p}                     # 1 - p(true class)
         self.q = {"all": {c: self._q(nonconf[c][y == c], alpha) for c in (0, 1)}}
+        self.group_support = {}
         if groups is not None:
             groups = np.asarray(groups)
+            pid = np.arange(len(y)) if patients is None else np.asarray(patients)
             for g in np.unique(groups[groups != None]):  # noqa: E711
                 m = groups == g
-                if all(((y == c) & m).sum() >= min_per_class for c in (0, 1)):
+                n_pat = {c: len(np.unique(pid[m & (y == c)])) for c in (0, 1)}
+                n_win = {c: int(((y == c) & m).sum()) for c in (0, 1)}
+                use = all(n_pat[c] >= min_patients and n_win[c] >= min_per_class for c in (0, 1))
+                self.group_support[str(g)] = {"septic_patients": n_pat[1], "other_patients": n_pat[0],
+                                              "own_thresholds": bool(use)}
+                if use:
                     self.q[str(g)] = {c: self._q(nonconf[c][(y == c) & m], alpha) for c in (0, 1)}
         self.alpha = alpha
         return self

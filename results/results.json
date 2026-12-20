@@ -10,25 +10,45 @@
     "seed": 0,
     "max_fa": 0.3,
     "max_reviews": 0.5,
-    "pretrain": 1
+    "pretrain": 1,
+    "data": null,
+    "min_group_patients": 20,
+    "external": null
   },
   "threshold": 0.09732615508139124,
   "policy": {
     "threshold": 0.09732615508139124,
-    "sustain": 3,
-    "max_spread": null,
+    "sustain": 6,
+    "max_spread": 0.0884107768535614,
     "refractory": 48
   },
   "policy_validation": {
     "patients_detected": 1.0,
     "septic_review_only": 0.0,
-    "median_hours_warning": 3.6666666666666665,
+    "median_hours_warning": 3.25,
     "patients_flagged_alert_or_review": 1.0,
-    "median_hours_first_flag": 3.9166666666666665,
-    "false_alarms_per_patient_day": 0.1165107458912768,
+    "median_hours_first_flag": 3.6666666666666665,
+    "false_alarms_per_patient_day": 0.24758533501896318,
     "reviews_per_patient_day": 0.47271235125153854,
-    "alert_precision": 0.8848580718040466,
-    "review_precision": 0.033582091331481934
+    "alert_precision": 0.6985583305358887,
+    "review_precision": 0.0401606410741806
+  },
+  "conformal_groups": {
+    "I-II": {
+      "septic_patients": 2,
+      "other_patients": 22,
+      "own_thresholds": false
+    },
+    "III-IV": {
+      "septic_patients": 8,
+      "other_patients": 20,
+      "own_thresholds": false
+    },
+    "V-VI": {
+      "septic_patients": 3,
+      "other_patients": 6,
+      "own_thresholds": false
+    }
   },
   "test_siteA": {
     "Prodrome": {
@@ -38,13 +58,13 @@
       "specificity": 0.9688625484385684,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.8333333333333335,
+      "median_hours_warning": 2.9166666666666665,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.3333333333333335,
-      "false_alarms_per_patient_day": 0.23020268341421626,
-      "reviews_per_patient_day": 0.37307310332915916,
-      "alert_precision": 0.681640625,
-      "review_precision": 0.1678321659564972,
+      "median_hours_first_flag": 3.0833333333333335,
+      "false_alarms_per_patient_day": 0.27953182986011976,
+      "reviews_per_patient_day": 0.47255926421693495,
+      "alert_precision": 0.771789014339447,
+      "review_precision": 0.10769230872392654,
       "ECE": 0.015667231907971788
     },
     "Prodrome, no abstention": {
@@ -54,12 +74,12 @@
       "specificity": 0.9688625484385684,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 3.3333333333333335,
+      "median_hours_warning": 3.0833333333333335,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.3333333333333335,
-      "false_alarms_per_patient_day": 0.4275192691978302,
+      "median_hours_first_flag": 3.0833333333333335,
+      "false_alarms_per_patient_day": 0.3453040251213244,
       "reviews_per_patient_day": 0.0,
-      "alert_precision": 0.5694656372070312,
+      "alert_precision": 0.619257926940918,
       "review_precision": NaN
     },
     "Prodrome, threshold only": {
@@ -131,13 +151,13 @@
       "specificity": 0.9793752557631974,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 4.0,
+      "median_hours_warning": 3.8333333333333335,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 4.083333333333333,
-      "false_alarms_per_patient_day": 0.31983342009370097,
-      "reviews_per_patient_day": 0.11150401362826827,
-      "alert_precision": 0.7052023410797119,
-      "review_precision": 0.33070865273475647,
+      "median_hours_first_flag": 3.8333333333333335,
+      "false_alarms_per_patient_day": 0.1998958875585631,
+      "reviews_per_patient_day": 0.38654724724466333,
+      "alert_precision": 0.8535469174385071,
+      "review_precision": 0.16546761989593506,
       "ECE": 0.013579033338835589
     },
     "Prodrome, no abstention": {
@@ -147,12 +167,12 @@
       "specificity": 0.9793752557631974,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 4.083333333333333,
+      "median_hours_warning": 3.8333333333333335,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 4.083333333333333,
-      "false_alarms_per_patient_day": 0.3997917751171262,
+      "median_hours_first_flag": 3.8333333333333335,
+      "false_alarms_per_patient_day": 0.3098386257157728,
       "reviews_per_patient_day": 0.0,
-      "alert_precision": 0.6795907616615295,
+      "alert_precision": 0.7331655025482178,
       "review_precision": NaN
     },
     "Prodrome, threshold only": {
@@ -225,19 +245,19 @@
   "uncertainty_siteA": {
     "group_calibrated": {
       "I-II": {
-        "coverage": 0.9902808738296923,
-        "abstain": 0.1374944271065537,
-        "coverage_septic": 0.75
+        "coverage": 0.8507356219349086,
+        "abstain": 0.06446723138653589,
+        "coverage_septic": 0.8083333333333333
       },
       "III-IV": {
-        "coverage": 0.7530926111668338,
-        "abstain": 0.25593447007689735,
-        "coverage_septic": 0.7662037037037037
+        "coverage": 0.7550986292209964,
+        "abstain": 0.06268806419257773,
+        "coverage_septic": 0.7013888888888888
       },
       "V-VI": {
-        "coverage": 0.9553840992955384,
-        "abstain": 0.14961422341496142,
-        "coverage_septic": 0.7129629629629629
+        "coverage": 0.8171754444817175,
+        "abstain": 0.08252264340825226,
+        "coverage_septic": 0.7546296296296297
       }
     },
     "pooled": {
@@ -267,19 +287,19 @@
   "uncertainty_siteB": {
     "group_calibrated": {
       "I-II": {
-        "coverage": 0.9923345884884346,
-        "abstain": 0.12560516406670252,
-        "coverage_septic": 0.8416666666666667
+        "coverage": 0.871301775147929,
+        "abstain": 0.058230231307154386,
+        "coverage_septic": 0.8944444444444445
       },
       "III-IV": {
-        "coverage": 0.828142200349673,
-        "abstain": 0.2627080230525157,
-        "coverage_septic": 0.9270833333333334
+        "coverage": 0.8344881175937318,
+        "abstain": 0.07718707505018454,
+        "coverage_septic": 0.8888888888888888
       },
       "V-VI": {
-        "coverage": 0.9501386787695411,
-        "abstain": 0.21898638426626324,
-        "coverage_septic": 0.6539351851851852
+        "coverage": 0.7423096318709027,
+        "abstain": 0.09877710539586484,
+        "coverage_septic": 0.6840277777777778
       }
     },
     "pooled": {
@@ -318,13 +338,13 @@
       "AUROC": 0.8197666125620973,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 3.1666666666666665,
+      "median_hours_warning": 2.9166666666666665,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.1666666666666665,
-      "false_alarms_per_patient_day": 0.25486725663716814,
-      "reviews_per_patient_day": 0.20176544766708698,
-      "alert_precision": 0.6551724076271057,
-      "review_precision": 0.0,
+      "median_hours_first_flag": 2.9166666666666665,
+      "false_alarms_per_patient_day": 0.3058407079646017,
+      "reviews_per_patient_day": 0.3631778058007566,
+      "alert_precision": 0.7846715450286865,
+      "review_precision": 0.013698630034923553,
       "signal_observed": 0.9868544936180115
     },
     "age 50-75": {
@@ -332,13 +352,13 @@
       "AUROC": 0.8274003547287861,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.8333333333333335,
+      "median_hours_warning": 2.9166666666666665,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.3333333333333335,
-      "false_alarms_per_patient_day": 0.18535800482703135,
-      "reviews_per_patient_day": 0.5463743676222597,
-      "alert_precision": 0.8804877996444702,
-      "review_precision": 0.08284023404121399,
+      "median_hours_first_flag": 3.0833333333333335,
+      "false_alarms_per_patient_day": 0.3707160096540627,
+      "reviews_per_patient_day": 0.4249578414839797,
+      "alert_precision": 0.7976744174957275,
+      "review_precision": 0.0694444477558136,
       "signal_observed": 0.9768603444099426
     },
     "age >75": {
@@ -346,13 +366,13 @@
       "AUROC": 0.9227237287936877,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.4166666666666665,
+      "median_hours_warning": 3.0,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.5,
-      "false_alarms_per_patient_day": 0.25486725663716814,
-      "reviews_per_patient_day": 0.3085399449035812,
-      "alert_precision": 0.40977442264556885,
-      "review_precision": 0.45945945382118225,
+      "median_hours_first_flag": 3.25,
+      "false_alarms_per_patient_day": 0.15292035398230086,
+      "reviews_per_patient_day": 0.6611570247933883,
+      "alert_precision": 0.6845238208770752,
+      "review_precision": 0.19130434095859528,
       "signal_observed": 0.9783186316490173
     },
     "sex F": {
@@ -360,13 +380,13 @@
       "AUROC": 0.8280683812458244,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.7916666666666665,
+      "median_hours_warning": 2.958333333333333,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.333333333333333,
+      "median_hours_first_flag": 3.083333333333333,
       "false_alarms_per_patient_day": 0.2718584070796459,
-      "reviews_per_patient_day": 0.3398803000927252,
-      "alert_precision": 0.6098654866218567,
-      "review_precision": 0.24637681245803833,
+      "reviews_per_patient_day": 0.6312062716007754,
+      "alert_precision": 0.8012170195579529,
+      "review_precision": 0.11386138945817947,
       "signal_observed": 0.9780983328819275
     },
     "sex M": {
@@ -374,13 +394,13 @@
       "AUROC": 0.859739393966136,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.8333333333333335,
+      "median_hours_warning": 2.9166666666666665,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.3333333333333335,
-      "false_alarms_per_patient_day": 0.19115044247787605,
-      "reviews_per_patient_day": 0.40793201133144463,
-      "alert_precision": 0.8169013857841492,
-      "review_precision": 0.09459459781646729,
+      "median_hours_first_flag": 3.0833333333333335,
+      "false_alarms_per_patient_day": 0.28672566371681407,
+      "reviews_per_patient_day": 0.3059490084985835,
+      "alert_precision": 0.7335092425346375,
+      "review_precision": 0.08620689809322357,
       "signal_observed": 0.9827182292938232
     },
     "skin I-II": {
@@ -388,13 +408,13 @@
       "AUROC": 0.8624438302881418,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.8333333333333335,
+      "median_hours_warning": 3.0,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.5,
-      "false_alarms_per_patient_day": 0.1199375325351379,
-      "reviews_per_patient_day": 0.7703967900133747,
-      "alert_precision": 0.906862735748291,
-      "review_precision": 0.1678321659564972,
+      "median_hours_first_flag": 3.25,
+      "false_alarms_per_patient_day": 0.35981259760541373,
+      "reviews_per_patient_day": 0.5135978600089165,
+      "alert_precision": 0.6237941980361938,
+      "review_precision": 0.26213592290878296,
       "signal_observed": 0.9937881231307983
     },
     "skin III-IV": {
@@ -402,13 +422,13 @@
       "AUROC": 0.7963734567901234,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 3.5,
+      "median_hours_warning": 3.25,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.5,
-      "false_alarms_per_patient_day": 0.5097345132743363,
-      "reviews_per_patient_day": 0.0,
-      "alert_precision": 0.5055350661277771,
-      "review_precision": NaN,
+      "median_hours_first_flag": 3.25,
+      "false_alarms_per_patient_day": 0.29127686472819214,
+      "reviews_per_patient_day": 0.7221664994984954,
+      "alert_precision": 0.7963525652885437,
+      "review_precision": 0.0,
       "signal_observed": 0.9846228957176208
     },
     "skin V-VI": {
@@ -416,13 +436,13 @@
       "AUROC": 0.852844333936106,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 2.7916666666666665,
+      "median_hours_warning": 2.5416666666666665,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 2.7916666666666665,
-      "false_alarms_per_patient_day": 0.2184576485461441,
-      "reviews_per_patient_day": 0.0,
-      "alert_precision": 0.8597122430801392,
-      "review_precision": NaN,
+      "median_hours_first_flag": 2.5416666666666665,
+      "false_alarms_per_patient_day": 0.07281921618204804,
+      "reviews_per_patient_day": 0.1449178128144918,
+      "alert_precision": 0.9353448152542114,
+      "review_precision": 0.09090909361839294,
       "signal_observed": 0.9507913589477539
     }
   },
@@ -432,13 +452,13 @@
       "AUROC": 0.7834783600573589,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 1.6666666666666667,
+      "median_hours_warning": 1.5833333333333335,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 1.8333333333333335,
+      "median_hours_first_flag": 1.5833333333333335,
       "false_alarms_per_patient_day": 0.25486725663716814,
-      "reviews_per_patient_day": 0.2132543502406516,
-      "alert_precision": 0.7346938848495483,
-      "review_precision": 1.0,
+      "reviews_per_patient_day": 0.1066271751203258,
+      "alert_precision": 0.9047619104385376,
+      "review_precision": 0.0,
       "signal_observed": 0.9741067886352539
     },
     "age 50-75": {
@@ -446,13 +466,13 @@
       "AUROC": 0.896639930250171,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 3.916666666666667,
+      "median_hours_warning": 3.666666666666667,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.916666666666667,
-      "false_alarms_per_patient_day": 0.3528931245745403,
-      "reviews_per_patient_day": 0.10579345088161204,
-      "alert_precision": 0.7053455114364624,
-      "review_precision": 0.1764705926179886,
+      "median_hours_first_flag": 3.666666666666667,
+      "false_alarms_per_patient_day": 0.21565690946221908,
+      "reviews_per_patient_day": 0.3778337531486144,
+      "alert_precision": 0.8480565547943115,
+      "review_precision": 0.19594594836235046,
       "signal_observed": 0.9750427007675171
     },
     "age >75": {
@@ -460,13 +480,13 @@
       "AUROC": 0.8524083329840592,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 5.083333333333333,
+      "median_hours_warning": 4.583333333333333,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 5.416666666666667,
-      "false_alarms_per_patient_day": 0.29127686472819203,
-      "reviews_per_patient_day": 0.10173083716001408,
-      "alert_precision": 0.7035011053085327,
-      "review_precision": 0.4313725531101227,
+      "median_hours_first_flag": 5.166666666666667,
+      "false_alarms_per_patient_day": 0.16991150442477868,
+      "reviews_per_patient_day": 0.4408336276933943,
+      "alert_precision": 0.8549075126647949,
+      "review_precision": 0.13385826349258423,
       "signal_observed": 0.9742050766944885
     },
     "sex F": {
@@ -474,13 +494,13 @@
       "AUROC": 0.8880910633809485,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 4.0,
+      "median_hours_warning": 3.75,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 4.0,
-      "false_alarms_per_patient_day": 0.3209439528023597,
-      "reviews_per_patient_day": 0.08531648069517128,
-      "alert_precision": 0.6975666284561157,
-      "review_precision": 0.1964285671710968,
+      "median_hours_first_flag": 3.75,
+      "false_alarms_per_patient_day": 0.20766961651917393,
+      "reviews_per_patient_day": 0.3697047496790755,
+      "alert_precision": 0.8729903697967529,
+      "review_precision": 0.16875000298023224,
       "signal_observed": 0.9758509397506714
     },
     "sex M": {
@@ -490,11 +510,11 @@
       "septic_review_only": 0.0,
       "median_hours_warning": 4.0,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 4.708333333333334,
-      "false_alarms_per_patient_day": 0.31858407079646,
-      "reviews_per_patient_day": 0.14019146519552161,
-      "alert_precision": 0.7128027677536011,
-      "review_precision": 0.43661972880363464,
+      "median_hours_first_flag": 4.291666666666666,
+      "false_alarms_per_patient_day": 0.19115044247787602,
+      "reviews_per_patient_day": 0.4049975661203958,
+      "alert_precision": 0.8359941840171814,
+      "review_precision": 0.16101695597171783,
       "signal_observed": 0.9732509851455688
     },
     "skin I-II": {
@@ -502,13 +522,13 @@
       "AUROC": 0.9513468846178005,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 3.75,
+      "median_hours_warning": 4.0,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 5.416666666666667,
-      "false_alarms_per_patient_day": 0.0,
-      "reviews_per_patient_day": 0.580957504034427,
-      "alert_precision": 1.0,
-      "review_precision": 0.33070865273475647,
+      "median_hours_first_flag": 5.166666666666667,
+      "false_alarms_per_patient_day": 0.2038938053097345,
+      "reviews_per_patient_day": 0.387305002689618,
+      "alert_precision": 0.9145299196243286,
+      "review_precision": 0.25925925374031067,
       "signal_observed": 0.9927954077720642
     },
     "skin III-IV": {
@@ -516,13 +536,13 @@
       "AUROC": 0.9260426272695632,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 5.416666666666667,
+      "median_hours_warning": 4.625,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 5.416666666666667,
-      "false_alarms_per_patient_day": 0.40778761061946883,
-      "reviews_per_patient_day": 0.0,
-      "alert_precision": 0.6767895817756653,
-      "review_precision": NaN,
+      "median_hours_first_flag": 4.875,
+      "false_alarms_per_patient_day": 0.22938053097345124,
+      "reviews_per_patient_day": 0.46623065466554414,
+      "alert_precision": 0.8540706634521484,
+      "review_precision": 0.18243242800235748,
       "signal_observed": 0.9849596619606018
     },
     "skin V-VI": {
@@ -530,13 +550,13 @@
       "AUROC": 0.7600650077160493,
       "patients_detected": 1.0,
       "septic_review_only": 0.0,
-      "median_hours_warning": 3.25,
+      "median_hours_warning": 3.0,
       "patients_flagged_alert_or_review": 1.0,
-      "median_hours_first_flag": 3.25,
-      "false_alarms_per_patient_day": 0.3883691529709227,
-      "reviews_per_patient_day": 0.0,
-      "alert_precision": 0.6495867967605591,
-      "review_precision": NaN,
+      "median_hours_first_flag": 3.0,
+      "false_alarms_per_patient_day": 0.16991150442477868,
+      "reviews_per_patient_day": 0.30862329803328276,
+      "alert_precision": 0.8192488551139832,
+      "review_precision": 0.06578947603702545,
       "signal_observed": 0.9560113549232483
     }
   },
@@ -549,10 +569,10 @@
   "edge": {
     "ensemble_params": 43874,
     "ensemble_AUROC": 0.84243738183671,
-    "ensemble_latency_ms_cpu": 5.832408000133,
+    "ensemble_latency_ms_cpu": 5.482178000092972,
     "student_params": 5729,
     "student_AUROC": 0.8413365543770885,
-    "student_latency_ms_cpu": 1.664644000120461,
+    "student_latency_ms_cpu": 1.6447360001620837,
     "note": "Laptop CPU latency. Jetson numbers need TensorRT conversion on the device."
   }
 }

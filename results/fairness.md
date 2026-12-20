@@ -9,34 +9,36 @@ Evaluation cohort: 450 new simulated patients (half skin type V-VI), 48 h each. 
 | Group | vs | Metric | Difference (95% CI) | Direction |
 |---|---|---|---|---|
 | V-VI (skin tone) | I-II | PPG rejected for poor quality | +10 pts (+10 pts to +11 pts) | worse |
+| V-VI (skin tone) | I-II | AUROC | -0.04 (-0.07 to -0.01) | worse |
+| V-VI (skin tone) | I-II | "I don't know" rate | +3 pts (+2 pts to +4 pts) | worse |
 | III-IV (skin tone) | I-II | PPG rejected for poor quality | +2 pts (+1 pts to +2 pts) | worse |
 | >75 (age) | 50-75 | Calibration error (ECE) | +0.01 (+0.00 to +0.02) | worse |
 | V-VI (skin tone) | I-II | SpO2 bias (measured - true) | +1.31 (+1.27 to +1.35) | n/a |
 | III-IV (skin tone) | I-II | SpO2 bias (measured - true) | +0.66 (+0.62 to +0.71) | n/a |
-| V-VI (skin tone) | I-II | False alarms per patient-day | -0.08 (-0.17 to -0.00) | better |
+| >75 (age) | 50-75 | "I don't know" rate | -1 pts (-2 pts to -0 pts) | better |
 
 ## By skin tone (reference: I-II)
 
 | Group | n (septic) | Septic patients detected | Median hours of warning | False alarms per patient-day | "I don't know" rate | AUROC | Calibration error (ECE) | PPG rejected for poor quality | SpO2 bias (measured - true) |
 |---|---|---|---|---|---|---|---|---|---|
-| I-II | 120 (32) | 100% (100%-100%) | 4.38 (3.58-5.33) | 0.20 (0.13-0.28) | 1% (1%-1%) | 0.915 (0.886-0.942) | 0.007 (0.004-0.011) | 1% (1%-1%) | 0.17 (0.14-0.21) |
-| III-IV | 121 (41) | 100% (100%-100%) | 4.17 (3.08-4.75) | 0.20 (0.12-0.28) | 1% (1%-1%) | 0.875 (0.847-0.910) | 0.006 (0.003-0.010) | 3% (3%-3%) | 0.84 (0.81-0.87) |
-| V-VI | 209 (67) | 100% (100%-100%) | 3.75 (3.00-4.29) | 0.12 (0.08-0.17) | 1% (1%-1%) | 0.879 (0.857-0.903) | 0.005 (0.002-0.008) | 12% (11%-12%) | 1.49 (1.46-1.51) |
+| I-II | 120 (32) | 100% (100%-100%) | 4.38 (3.33-5.67) | 0.25 (0.15-0.39) | 6% (6%-7%) | 0.925 (0.901-0.949) | 0.012 (0.008-0.017) | 1% (1%-1%) | 0.17 (0.14-0.21) |
+| III-IV | 121 (41) | 100% (100%-100%) | 3.58 (2.92-4.42) | 0.23 (0.15-0.32) | 7% (6%-7%) | 0.884 (0.859-0.914) | 0.009 (0.006-0.015) | 3% (3%-3%) | 0.84 (0.81-0.87) |
+| V-VI | 209 (67) | 100% (100%-100%) | 3.75 (3.17-4.29) | 0.14 (0.09-0.18) | 9% (9%-10%) | 0.885 (0.866-0.909) | 0.010 (0.005-0.015) | 12% (11%-12%) | 1.49 (1.46-1.51) |
 
 ## By age (reference: 50-75)
 
 | Group | n (septic) | Septic patients detected | Median hours of warning | False alarms per patient-day | "I don't know" rate | AUROC | Calibration error (ECE) | PPG rejected for poor quality | SpO2 bias (measured - true) |
 |---|---|---|---|---|---|---|---|---|---|
-| <50 | 114 (37) | 100% (100%-100%) | 3.83 (3.25-4.50) | 0.12 (0.06-0.18) | 1% (1%-1%) | 0.900 (0.871-0.937) | 0.004 (0.002-0.008) | 6% (5%-7%) | 0.95 (0.84-1.05) |
-| 50-75 | 255 (69) | 100% (100%-100%) | 4.00 (3.08-4.42) | 0.19 (0.14-0.24) | 1% (1%-1%) | 0.891 (0.867-0.912) | 0.004 (0.002-0.007) | 7% (6%-7%) | 0.96 (0.89-1.03) |
-| >75 | 81 (34) | 100% (100%-100%) | 4.21 (3.25-5.42) | 0.14 (0.07-0.23) | 1% (1%-1%) | 0.864 (0.824-0.901) | 0.012 (0.005-0.020) | 6% (5%-8%) | 0.98 (0.85-1.10) |
+| <50 | 114 (37) | 100% (100%-100%) | 3.75 (2.92-4.38) | 0.25 (0.13-0.41) | 8% (7%-9%) | 0.894 (0.862-0.922) | 0.009 (0.006-0.015) | 6% (5%-7%) | 0.95 (0.84-1.05) |
+| 50-75 | 255 (69) | 100% (100%-100%) | 4.00 (3.33-4.42) | 0.18 (0.13-0.22) | 8% (8%-9%) | 0.905 (0.886-0.922) | 0.005 (0.005-0.009) | 7% (6%-7%) | 0.96 (0.89-1.03) |
+| >75 | 81 (34) | 100% (100%-100%) | 3.79 (2.92-4.75) | 0.16 (0.07-0.29) | 7% (6%-8%) | 0.876 (0.839-0.913) | 0.018 (0.010-0.026) | 6% (5%-8%) | 0.98 (0.85-1.10) |
 
 ## By sex (reference: female)
 
 | Group | n (septic) | Septic patients detected | Median hours of warning | False alarms per patient-day | "I don't know" rate | AUROC | Calibration error (ECE) | PPG rejected for poor quality | SpO2 bias (measured - true) |
 |---|---|---|---|---|---|---|---|---|---|
-| female | 199 (65) | 100% (100%-100%) | 3.75 (3.12-4.25) | 0.17 (0.11-0.24) | 1% (1%-1%) | 0.878 (0.854-0.906) | 0.005 (0.002-0.009) | 7% (6%-8%) | 0.94 (0.86-1.02) |
-| male | 251 (75) | 100% (100%-100%) | 4.25 (3.54-5.00) | 0.16 (0.12-0.20) | 1% (1%-1%) | 0.895 (0.873-0.918) | 0.003 (0.002-0.006) | 6% (6%-7%) | 0.98 (0.91-1.05) |
+| female | 199 (65) | 100% (100%-100%) | 3.75 (3.17-4.33) | 0.17 (0.12-0.23) | 8% (7%-8%) | 0.894 (0.875-0.916) | 0.009 (0.005-0.015) | 7% (6%-8%) | 0.94 (0.86-1.02) |
+| male | 251 (75) | 100% (100%-100%) | 3.92 (3.25-4.62) | 0.21 (0.14-0.29) | 8% (7%-8%) | 0.895 (0.877-0.919) | 0.007 (0.006-0.010) | 6% (6%-7%) | 0.98 (0.91-1.05) |
 
 ## Does the optical sensor cause the skin-tone gap?
 
@@ -44,11 +46,11 @@ Same patients, PPG sensor removed from the model input:
 
 | Skin tone | Detection (with PPG) | Detection (no PPG) | AUROC (with PPG) | AUROC (no PPG) | False alarms/day (with) | (no PPG) |
 |---|---|---|---|---|---|---|
-| I-II | 100% (100%-100%) | 100% (100%-100%) | 0.915 (0.886-0.942) | 0.917 (0.887-0.946) | 0.20 (0.13-0.28) | 0.23 (0.12-0.35) |
-| III-IV | 100% (100%-100%) | 100% (100%-100%) | 0.875 (0.847-0.910) | 0.886 (0.859-0.918) | 0.20 (0.12-0.28) | 0.20 (0.13-0.27) |
-| V-VI | 100% (100%-100%) | 100% (100%-100%) | 0.879 (0.857-0.903) | 0.889 (0.871-0.913) | 0.12 (0.08-0.17) | 0.13 (0.08-0.17) |
+| I-II | 100% (100%-100%) | 97% (89%-100%) | 0.925 (0.901-0.949) | 0.923 (0.902-0.948) | 0.25 (0.15-0.39) | 0.31 (0.19-0.47) |
+| III-IV | 100% (100%-100%) | 100% (100%-100%) | 0.884 (0.859-0.914) | 0.896 (0.871-0.921) | 0.23 (0.15-0.32) | 0.21 (0.15-0.27) |
+| V-VI | 100% (100%-100%) | 99% (95%-100%) | 0.885 (0.866-0.909) | 0.880 (0.861-0.902) | 0.14 (0.09-0.18) | 0.19 (0.14-0.24) |
 
-Significant skin-tone gaps without PPG: PPG rejected for poor quality (V-VI), PPG rejected for poor quality (III-IV), SpO2 bias (measured - true) (V-VI), SpO2 bias (measured - true) (III-IV), Calibration error (ECE) (V-VI), Calibration error (ECE) (III-IV).
+Significant skin-tone gaps without PPG: PPG rejected for poor quality (V-VI), AUROC (V-VI), PPG rejected for poor quality (III-IV), "I don't know" rate (V-VI), SpO2 bias (measured - true) (V-VI), SpO2 bias (measured - true) (III-IV), False alarms per patient-day (V-VI).
 
 ## Camera heart rate (rPPG) and pulse board, measured on raw signals
 
@@ -76,11 +78,11 @@ Same patients. All pulse-board measures removed; heart rate from the camera only
 
 | Skin tone | Detected: all sensors | Detected: pulse off, no camera | Detected: pulse off + camera HR | AUROC: all | AUROC: pulse off | AUROC: + camera HR | False alarms/day: + camera HR |
 |---|---|---|---|---|---|---|---|
-| I-II | 100% (100%-100%) | 100% (100%-100%) | 97% (89%-100%) | 0.915 (0.886-0.942) | 0.917 (0.887-0.946) | 0.912 (0.885-0.941) | 0.05 (0.02-0.08) |
-| III-IV | 100% (100%-100%) | 100% (100%-100%) | 95% (87%-100%) | 0.875 (0.847-0.910) | 0.886 (0.859-0.918) | 0.882 (0.854-0.917) | 0.04 (0.01-0.07) |
-| V-VI | 100% (100%-100%) | 100% (100%-100%) | 97% (93%-100%) | 0.879 (0.857-0.903) | 0.889 (0.871-0.913) | 0.886 (0.868-0.909) | 0.02 (0.00-0.03) |
+| I-II | 100% (100%-100%) | 97% (89%-100%) | 91% (79%-100%) | 0.925 (0.901-0.949) | 0.923 (0.902-0.948) | 0.924 (0.899-0.953) | 0.05 (0.02-0.09) |
+| III-IV | 100% (100%-100%) | 100% (100%-100%) | 93% (84%-100%) | 0.884 (0.859-0.914) | 0.896 (0.871-0.921) | 0.888 (0.865-0.918) | 0.03 (0.01-0.05) |
+| V-VI | 100% (100%-100%) | 99% (95%-100%) | 91% (84%-97%) | 0.885 (0.866-0.909) | 0.880 (0.861-0.902) | 0.872 (0.853-0.898) | 0.06 (0.03-0.09) |
 
-Significant skin-tone gaps with camera heart rate only: none.
+Significant skin-tone gaps with camera heart rate only: AUROC (V-VI), "I don't know" rate (V-VI).
 
 ## What to do with this
 

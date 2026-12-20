@@ -110,6 +110,9 @@ def main(argv=None):
     ap.add_argument("--max-reviews", type=float, default=0.5, help="'please review' flags per patient-day allowed")
     ap.add_argument("--pretrain", type=int, default=None, help="self-supervised pretraining epochs (0 = off)")
     ap.add_argument("--data", help="real cohort .npz from prodrome-mimic (default: simulated patients)")
+    ap.add_argument("--min-group-patients", type=int, default=20,
+                    help="septic (and non-septic) validation patients a skin-tone group needs for its own "
+                         "'I don't know' thresholds; fewer -> shared thresholds")
     ap.add_argument("--external", help="second real cohort .npz for external testing")
     args = ap.parse_args(argv)
     args.pretrain = args.pretrain if args.pretrain is not None else (1 if args.quick else 2)
@@ -137,19 +140,22 @@ def main(argv=None):
 
     ens = train_ensemble(xtr, ytr, n_members=args.members, epochs=args.epochs, verbose=True, prog=ptr,
                          pretrain_epochs=args.pretrain)
-    ens.calibrate(xva, yva.numpy(), alpha=args.alpha, groups=bands(A, iva))
+    ens.calibrate(xva, yva.numpy(), alpha=args.alpha, groups=bands(A, iva), patients=iva[:, 0],
+                  min_patients=args.min_group_patients)
     # plain Python floats only, so older NumPy/PyTorch (Jetson Nano) can load the checkpoint
     torch.save({"state_dicts": [m.state_dict() for m in ens.members], "a": float(ens.a), "b": float(ens.b),
                 "q": {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()},
                 "alpha": float(args.alpha), "arch": {"d": 32, "layers": 2, "history": True}},
                OUT / "prodrome_ensemble.pt", _use_new_zipfile_serialization=True)
-    log("trained + calibrated (conformal groups: %s)" % ", ".join(ens.q))
+    log("trained + calibrated; own thresholds for: %s; support %s"
+        % (", ".join(g for g in ens.q if g != "all") or "no group (shared thresholds)", ens.group_support))
 
     rv = ens.predict(xva, quality=observed_fraction(xva), groups=bands(A, iva))
     policy, val_m = tune_policy(iva, rv["risk"], rv["spread"], rv["abstain"], yva.numpy(), A.onset,
                                 args.max_fa, args.max_reviews)
     thr = policy.threshold
-    results = {"config": vars(args), "threshold": thr, "policy": policy.to_dict(), "policy_validation": val_m}
+    results = {"config": vars(args), "threshold": thr, "policy": policy.to_dict(), "policy_validation": val_m,
+               "conformal_groups": ens.group_support}
     log(f"alert policy tuned on validation: {policy.to_dict()}")
 
     def evaluate(name, cohort, xs, y, idx, prog=None):
@@ -291,6 +297,9 @@ def render_report(R):
     s += ("\n## Is \"I don't know\" equally reliable for every skin tone?\n\n"
           f"Target coverage {1 - R['config']['alpha']:.0%} (true answer inside the model's prediction set). "
           "Pooled thresholds vs thresholds calibrated per skin-tone group.\n\n"
+          + "".join(f"- {g}: {v['septic_patients']} septic / {v['other_patients']} other validation patients -> "
+                    f"{'own thresholds' if v['own_thresholds'] else 'shared thresholds (not enough patients)'}\n"
+                    for g, v in (R.get("conformal_groups") or {}).items()) + "\n"
           "| Site | Skin tone | Coverage, pooled | Coverage, per group | Abstain, pooled | Abstain, per group |\n|---|---|---|---|---|---|\n")
     for k, name in (("uncertainty_siteA", "A"), ("uncertainty_siteB", "B")):
         u = R.get(k) or {}
