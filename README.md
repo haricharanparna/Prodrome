@@ -16,6 +16,7 @@ review"** instead of raising an alarm when it isn't confident.
 ```bash
 pip install -e ".[model,dev]"        # or: pip install numpy scipy scikit-learn pandas torch pytest
 prodrome-train --quick               # train + evaluate on simulated patients -> results/report.md
+prodrome-train --quick --reuse-model # recalibrate + re-evaluate the saved model (~3 min, no retraining)
 prodrome-audit                       # fairness audit (skin tone, age, sex; camera heart rate) -> results/fairness.md
 prodrome-app                         # local web app -> http://127.0.0.1:8765
 python -m pytest -q                  # tests
@@ -45,8 +46,11 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
 - **Memory:** the last hour in detail, plus 12 hourly summaries covering the 12 hours before.
 - **Network:** transformer attention across time, across sensors and across the hourly history.
   Whole sensors can be missing.
-- **Outputs:** risk of sepsis within 6 h, and a **progression estimate**: when onset is likely (<2 h,
-  2–4 h, 4–6 h, 6–12 h, 12–24 h, later), with the risk trend.
+- **Outputs:** risk of sepsis within 6 h, and a **progression estimate** from a calibrated survival
+  model (probability of onset within 2, 4, 6, 12 and 24 h). It answers two separate questions:
+  *whether* (chance of onset within 6 h / 24 h) and *when* (timing if onset happens within 24 h),
+  plus the risk trend. On simulated data the timing is within one band 86% of the time, with a
+  median error of about 4 h.
 - **Training:** optional **self-supervised pretraining** (rebuild hidden signals, no labels needed),
   then a deep ensemble.
 - **Uncertainty:** calibrated risk, plus conformal "I don't know" thresholds calibrated **per skin-tone
