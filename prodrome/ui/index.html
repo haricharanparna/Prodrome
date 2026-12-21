@@ -349,6 +349,41 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 .sbarv b.L{flex:0 0 30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:15px}
 .sbarv .foot{background:none;border:0;padding:0 4px;color:var(--mute);font-size:12px}
 #medRows td{vertical-align:middle}
+
+/* ---- v8: model + about ---- */
+.subtabs{display:inline-flex;gap:3px;background:var(--card);padding:4px;border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.subtabs button.b,[data-site].b,[data-fs].b{border:0;box-shadow:none;background:none;color:var(--mute);border-radius:8px}
+.subtabs button.b.on,[data-site].b.on,[data-fs].b.on{background:var(--accent);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 40%,transparent)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;background:var(--kc,var(--accent));opacity:.08}
+.kpi .n{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:28px;font-weight:800;color:var(--kc,var(--accent));font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.kpi .c{font-size:12px;color:var(--mute)}.kpi .c b{color:var(--ok)}.kpi .c b.worse{color:var(--alert)}
+.pchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pchip{display:flex;flex-direction:column;padding:8px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);min-width:120px}
+.pchip span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.3px}.pchip b{font-size:17px;font-variant-numeric:tabular-nums}
+#perf tr.me td{background:var(--accent-soft)}#perf tr.me td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+#perf td.best{color:var(--accent);font-weight:800}
+.edgecmp .tile{cursor:default}
+.sizebar{height:10px;border-radius:99px;background:var(--grid);overflow:hidden;margin:8px 0 4px}.sizebar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.ahero{display:flex;gap:20px;align-items:center;padding:26px;border-radius:16px;margin-bottom:14px;color:#fff;
+  background:radial-gradient(500px 200px at 90% 0%,#ffffff22,transparent),linear-gradient(135deg,#0b5f6a,#0b7a87 45%,#2f6fb3);box-shadow:var(--shadow)}
+.ahero svg{width:72px;height:72px;flex:0 0 72px;filter:drop-shadow(0 4px 12px #0005)}
+.ahero h1{margin:0;font-size:28px;letter-spacing:.3px}.ahero p{margin:6px 0 0;opacity:.92;max-width:640px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.flow span{padding:7px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;font-weight:600}
+.flow span.k{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.flow i{color:var(--mute);font-style:normal}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:760px){.feats{grid-template-columns:1fr}}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);transition:transform .15s}
+.feat:hover{transform:translateY(-2px)}
+.feat .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;margin-bottom:8px;background:var(--accent-soft)}
+.feat b{display:block;margin-bottom:4px}.feat p{margin:0;font-size:13px;color:var(--mute)}
+.limits{border-left:4px solid var(--review)}
+.limits li{margin:6px 0}
 </style>
 </head>
 <body>
@@ -568,6 +603,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 <!-- ============================== MODEL -->
 <section id="model" hidden>
   <div class="subtabs"><button class="b on" data-sub="model">Performance</button><button class="b" data-sub="fairness">Fairness</button></div>
+  <div class="kpis" id="kpis" style="margin-top:14px"></div>
   <div class="card"><h2>Alert policy</h2><div id="policy"></div></div>
   <div class="card"><h2>Held-out test patients</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Site A</button><button class="b" data-site="external_siteB">External site B</button></div><div id="perf"></div></div>
   <div class="grid g2">
@@ -647,16 +683,25 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 
 <!-- ============================== ABOUT -->
 <section id="about" hidden>
+  <div class="ahero"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a99"/><stop offset="1" stop-color="#c8243a"/></linearGradient></defs><path d="M16 2.5C16 2.5 5.5 14 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 14 16 2.5 16 2.5z" fill="url(#lg2)"/><path d="M8 20.5h4.2l1.8-4 2.6 8 2.1-5.5 1.3 1.5H24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>Prodrome</h1><p>Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't sure instead of sounding an alarm.</p></div></div>
+  <div class="feats">
+    <div class="feat"><div class="ico">👤</div><b>Learns your normal</b><p>A personal baseline for every signal, so a beta blocker or an athlete's slow heart doesn't fool it.</p></div>
+    <div class="feat"><div class="ico">❔</div><b>Honest about uncertainty</b><p>An ensemble with calibrated risk and conformal "I don't know", so nurses aren't buried in false alarms.</p></div>
+    <div class="feat"><div class="ico">⏱️</div><b>Warns hours early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
+    <div class="feat"><div class="ico">⚖️</div><b>Audited for fairness</b><p>Checked by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
+    <div class="feat"><div class="ico">🩺</div><b>Built for the bedside</b><p>Hour-1 bundle, medication log and SBAR handover, with NEWS2, qSOFA and SIRS for comparison.</p></div>
+    <div class="feat"><div class="ico">🔌</div><b>Runs on a Jetson</b><p>A distilled model small enough for a low-cost edge device. No cloud, no patient data leaves the bed.</p></div>
+  </div>
   <div class="card">
-    <h2>What this is</h2>
-    <p>New here? Read the <a href="https://github.com/haricharanparna/Prodrome/blob/main/MANUAL.md" target="_blank" rel="noopener">user manual</a>, or press <kbd>?</kbd> for keyboard shortcuts.</p>
-    <p>Prodrome is a research prototype of a wearable patch and bedside early-warning system for sepsis. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't confident instead of sounding an alarm.</p>
-    <h2>Pipeline</h2>
-    <p>Bedside sensors on a Jetson Nano (pulse board, chest and fingertip temperature, and a camera for breathing and movement) → signal quality checks → vital signs plus derived signs (temperature trend, breathing variability, relative tachycardia) → personal baseline and drift detector → multimodal transformer ensemble → calibrated risk with an "I don't know" option → alert policy → this screen. Nurse observations and blood tests feed NEWS2, qSOFA and SIRS for comparison.</p>
+    <h2>How it works</h2>
+    <div class="flow"><span>Pulse, temperature, camera</span><i>→</i><span>Signal quality</span><i>→</i><span>Vitals + derived signs</span><i>→</i><span class="k">Personal baseline</span><i>→</i><span class="k">Transformer ensemble</span><i>→</i><span class="k">Calibrated risk + "I don't know"</span><i>→</i><span>Alert policy</span><i>→</i><span>This screen</span></div>
+    <p class="hint">Nurse observations and blood tests feed NEWS2, qSOFA and SIRS for comparison. New here? Read the <a href="https://github.com/haricharanparna/Prodrome/blob/main/MANUAL.md" target="_blank" rel="noopener">user manual</a>, or press <kbd>?</kbd> for keyboard shortcuts.</p>
+  </div>
+  <div class="card limits">
     <h2>Limits</h2>
     <ul>
       <li>All data here is simulated. No real patient has been monitored.</li>
-      <li>The hardware is not built yet. The "Full" signal path simulates raw pulse, temperature and camera signals.</li>
+      <li>The hardware is being built. The "Full" signal path simulates raw pulse, temperature and camera signals.</li>
       <li>The model will be retrained on MIMIC/eICU once access is granted. Retrospective results do not prove clinical benefit.</li>
       <li>Not a medical device. Not for clinical decisions.</li>
     </ul>
@@ -1069,15 +1114,21 @@ $$("#history input").forEach(i=>i.addEventListener("input",updateHistory)); setT
 
 function renderModel(){
   if(!S.meta) return; const R=S.meta.results, p=R.policy;
-  $("#policy").innerHTML=`<p>Alert when calibrated risk ≥ <b>${p.threshold.toFixed(3)}</b> for <b>${p.sustain}</b> × 5-min epoch(s). If ensemble members disagree (spread &gt; <b>${p.max_spread==null?"∞":p.max_spread.toFixed(3)}</b>), the conformal prediction is ambiguous, or the signal is poor, show <b>REVIEW</b> instead. No repeat alarm for <b>${(p.refractory*5/60).toFixed(0)} h</b>. Tuned on validation patients only.</p>`;
+  const P0=R.test_siteA.Prodrome, N0=R.test_siteA.NEWS2||{}, cmp=(a,b,lower)=>b==null||a==null?"":`<b class="${(lower?a>b:a<b)?"worse":""}">${lower?(b-a>=0?"−":"+")+Math.abs(b-a).toFixed(2):(a-b>=0?"+":"−")+Math.abs(a-b).toFixed(2)}</b> vs NEWS2`;
+  $("#kpis").innerHTML=[["AUROC",fmt(P0.AUROC,3),cmp(P0.AUROC,N0.AUROC),"var(--accent)"],["Septic patients detected",Math.round(100*P0.patients_detected)+"%",cmp(P0.patients_detected,N0.patients_detected),"var(--ok)"],
+    ["Median warning",fmt(P0.median_hours_warning,1)+" h","before onset","var(--accent2)"],["False alarms / day",fmt(P0.false_alarms_per_patient_day,2),cmp(P0.false_alarms_per_patient_day,N0.false_alarms_per_patient_day,true),"var(--review)"]]
+    .map(([n,v,c,k])=>`<div class="kpi" style="--kc:${k}"><div class="n">${n}</div><div class="v">${v}</div><div class="c">${c}</div></div>`).join("");
+  $("#policy").innerHTML=`<div class="pchips"><div class="pchip"><span>Alert threshold</span><b>${p.threshold.toFixed(3)}</b></div><div class="pchip"><span>Sustain</span><b>${p.sustain} × 5 min</b></div><div class="pchip"><span>Max disagreement</span><b>${p.max_spread==null?"∞":p.max_spread.toFixed(3)}</b></div><div class="pchip"><span>Quiet period</span><b>${(p.refractory*5/60).toFixed(0)} h</b></div></div><p class="hint" style="margin-top:10px">Alert when calibrated risk ≥ <b>${p.threshold.toFixed(3)}</b> for <b>${p.sustain}</b> × 5-min epoch(s). If ensemble members disagree (spread &gt; <b>${p.max_spread==null?"∞":p.max_spread.toFixed(3)}</b>), the conformal prediction is ambiguous, or the signal is poor, show <b>REVIEW</b> instead. No repeat alarm for <b>${(p.refractory*5/60).toFixed(0)} h</b>. Tuned on validation patients only.</p>`;
   const site=$("#model [data-site].on").dataset.site, T=R[site];
   const cols=[["AUROC","AUROC",3],["patients_detected","Detected",2],["median_hours_warning","Warning (h)",1],["false_alarms_per_patient_day","False alarms/day",2],["reviews_per_patient_day","Reviews/day",2],["alert_precision","Alert precision",2]];
-  $("#perf").innerHTML=`<table><thead><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${Object.entries(T).map(([k,r])=>`<tr><td><b>${k}</b></td>${cols.map(c=>`<td>${fmt(r[c[0]],c[2])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const lowGood=new Set(["false_alarms_per_patient_day","reviews_per_patient_day"]), best={};
+  cols.forEach(c=>{ const v=Object.values(T).map(r=>r[c[0]]).filter(x=>x!=null&&isFinite(x)); if(v.length&&c[0]!=="reviews_per_patient_day") best[c[0]]=lowGood.has(c[0])?Math.min(...v):Math.max(...v); });
+  $("#perf").innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${Object.entries(T).map(([k,r])=>`<tr class="${k==="Prodrome"?"me":""}"><td><b>${k}</b></td>${cols.map(c=>`<td class="${r[c[0]]!=null&&r[c[0]]===best[c[0]]?"best":""}">${fmt(r[c[0]],c[2])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="hint">Bold teal = best in column.</p>`;
   const F=R[$("#model [data-fs].on").dataset.fs];
   bars($("#fair"),Object.entries(F).map(([g,r])=>[`${g} (n=${r.n_patients})`,r.patients_detected??0]),{max:1,sign:false,color:(l)=>l.startsWith("skin")?"#d68910":l.startsWith("age")?"#3a8fd8":css("--accent")});
   const A=R.ablations_AUROC, full=A["full model"];
   bars($("#abl"),Object.entries(A),{max:1,sign:false,d:3,color:(l,v)=>l==="full model"?css("--accent"):v<full-0.01?css("--alert"):css("--mute")});
-  const e=R.edge; $("#edge").innerHTML=`<div class="grid g2"><div class="tile"><div class="n">Ensemble</div><div class="v">${e.ensemble_params.toLocaleString()} <small>params</small></div><div class="d flat">AUROC ${fmt(e.ensemble_AUROC,3)} · ${fmt(e.ensemble_latency_ms_cpu,1)} ms</div></div><div class="tile"><div class="n">Distilled student (for Jetson)</div><div class="v">${e.student_params.toLocaleString()} <small>params</small></div><div class="d flat">AUROC ${fmt(e.student_AUROC,3)} · ${fmt(e.student_latency_ms_cpu,1)} ms</div></div></div><p class="hint">${e.note}</p>`;
+  const e=R.edge; $("#edge").innerHTML=`<div class="grid g2 edgecmp"><div class="tile"><div class="n">Ensemble</div><div class="v">${e.ensemble_params.toLocaleString()} <small>params</small></div><div class="d flat">AUROC ${fmt(e.ensemble_AUROC,3)} · ${fmt(e.ensemble_latency_ms_cpu,1)} ms</div></div><div class="tile"><div class="n">Distilled student (for Jetson)</div><div class="v">${e.student_params.toLocaleString()} <small>params</small></div><div class="d flat">AUROC ${fmt(e.student_AUROC,3)} · ${fmt(e.student_latency_ms_cpu,1)} ms</div><div class="sizebar"><i style="width:${Math.max(2,e.student_params/e.ensemble_params*100)}%"></i></div><div class="hint">${(e.ensemble_params/e.student_params).toFixed(0)}× smaller than the ensemble</div></div></div><p class="hint">${e.note}</p>`;
 }
 $$("#model [data-site]").forEach(b=>b.onclick=()=>{$$("#model [data-site]").forEach(x=>x.classList.toggle("on",x===b));renderModel();});
 $$("#model [data-fs]").forEach(b=>b.onclick=()=>{$$("#model [data-fs]").forEach(x=>x.classList.toggle("on",x===b));renderModel();});
