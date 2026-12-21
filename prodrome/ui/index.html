@@ -176,6 +176,49 @@ dialog::backdrop{background:#0007;backdrop-filter:blur(2px)}
 kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;background:var(--bg)}
 .keys td{padding:5px 8px}
 @media print{header,nav,.player,.warn,button,.skip,.noprint{display:none!important}main{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}section[hidden]{display:none!important}}
+
+/* ---- v3: richer controls ---- */
+input[type=range]{height:30px}
+input[type=range]::-webkit-slider-runnable-track{height:10px;box-shadow:inset 0 1px 2px #0003,inset 0 0 0 1px var(--line)}
+input[type=range]::-moz-range-track{height:10px}
+input[type=range]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-7px;border-width:4px;box-shadow:0 0 0 0 var(--fill),0 3px 10px #0005;transition:transform .15s,box-shadow .25s}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 7px color-mix(in srgb,var(--fill) 22%,transparent),0 3px 10px #0005}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12);box-shadow:0 0 0 10px color-mix(in srgb,var(--fill) 28%,transparent),0 3px 12px #0006}
+#severity{--track:linear-gradient(90deg,var(--ok),var(--review) 55%,var(--alert))}
+.rwrap{position:relative;padding-top:30px;margin-bottom:2px}
+.rwrap .bub{position:absolute;top:0;left:calc(12px + (100% - 24px)*var(--p,.5));transform:translateX(-50%);background:var(--fill,var(--accent));color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px #0004;transition:background .2s,transform .15s;font-variant-numeric:tabular-nums}
+.rwrap .bub::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px}
+.rwrap:active .bub{transform:translateX(-50%) scale(1.1)}
+.rwrap .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:-2px}
+.preview{margin:14px 0 4px;border:1px solid var(--line);border-radius:10px;padding:10px 12px 6px;background:linear-gradient(180deg,var(--accent-soft),transparent 70%)}
+.preview canvas{cursor:default}
+.preview .cap{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);gap:10px;flex-wrap:wrap}
+.preview .cap b{color:var(--ink)}
+.seg{background:var(--bg);padding:3px;gap:3px;border-radius:10px}
+.seg label{border:0!important;border-radius:7px;transition:background .2s,color .2s,box-shadow .2s;color:var(--mute)}
+.seg label:hover{color:var(--ink);background:var(--accent-soft)}
+.seg label:has(input:checked){background:var(--accent);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.swatches{gap:10px}
+.swatches span{width:42px;height:42px;border-radius:50%;line-height:38px;font-weight:700;transition:transform .15s,box-shadow .15s;box-shadow:inset 0 -3px 6px #0002,0 2px 6px #0002}
+.swatches label:hover span{transform:translateY(-2px) scale(1.05)}
+.swatches input:checked+span{transform:scale(1.12);border-color:#fff;box-shadow:0 0 0 3px var(--accent),0 4px 14px #0004}
+.swatches input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+form input[type=text],form input[type=number],form select,select.b{transition:border-color .15s,box-shadow .15s}
+form input[type=text]:hover,form input[type=number]:hover,form select:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;vertical-align:-3px}
+button.primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#7b5cd6));border:0;padding:10px 22px;border-radius:10px;font-size:15px;box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 40%,transparent);position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s}
+button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 50%,transparent)}
+button.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#fff4 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s}
+button.primary:hover::after{transform:translateX(120%)}
+.card>h2:first-child{display:flex;align-items:center;gap:8px}
+.card>h2:first-child::before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(var(--accent),#7b5cd6)}
+main canvas{animation:wipe .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.tile{position:relative;overflow:hidden}
+.tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent);opacity:0;transition:opacity .2s}
+.tile:hover::after{opacity:1}
+.tip{border-radius:10px;backdrop-filter:blur(8px);background:color-mix(in srgb,var(--card) 88%,transparent);padding:8px 11px}
 </style>
 </head>
 <body>
@@ -257,9 +300,10 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border
         <div class="seg"><label><input type="radio" name="scenario" value="sepsis" checked><span>Develops sepsis</span></label><label><input type="radio" name="scenario" value="control"><span>Stays well</span></label></div></div>
       <div class="field" id="sepsisOpts">
         <label for="onset_hour">Sepsis onset at hour <b id="onsetV">20</b></label>
-        <input type="range" id="onset_hour" name="onset_hour" min="10" max="34" value="20" style="width:100%">
+        <div class="rwrap"><span class="bub" id="onsetB">hour 20</span><input type="range" id="onset_hour" name="onset_hour" min="10" max="34" value="20" style="width:100%"><div class="ends"><span id="onsetMin">10 h</span><span id="onsetMax">34 h</span></div></div>
         <label for="severity" style="margin-top:8px">Severity <b id="sevV">moderate</b></label>
-        <input type="range" id="severity" name="severity" min="0.5" max="1.1" step="0.05" value="0.8" style="width:100%">
+        <div class="rwrap"><span class="bub" id="sevB">moderate</span><input type="range" id="severity" name="severity" min="0.5" max="1.1" step="0.05" value="0.8" style="width:100%"><div class="ends"><span>mild</span><span>moderate</span><span>severe</span></div></div>
+        <div class="preview" aria-hidden="true"><div class="cap"><span><b>Preview:</b> expected risk curve</span><span id="pvCap"></span></div><canvas id="pv" height="96"></canvas></div>
         <label for="source" style="margin-top:8px">Where the infection starts</label>
         <select id="source" name="source" class="b" style="width:100%"><option value="">Random</option><option value="chest">Chest (pneumonia)</option><option value="urinary">Urinary</option><option value="abdominal">Abdominal</option><option value="skin">Skin / wound</option></select>
         <label style="margin-top:8px"><input type="checkbox" name="hypothermic"> Temperature falls instead of fever (common in older adults)</label>
@@ -516,7 +560,7 @@ function showTab(id){
   const navId = id==="fairness" ? "model" : id;
   $$("nav button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navId));
   $$("main section").forEach(s=>s.hidden = s.id!==id);
-  location.hash = id; renderAll();
+  location.hash = id; renderAll(); if(id==="details") setTimeout(drawPreview);
 }
 $$("nav button").forEach(b=>b.onclick=()=>!b.disabled&&showTab(b.dataset.tab));
 
@@ -640,6 +684,10 @@ function chart(cv, {series, ymin, ymax, tmax, shade=[], vlines=[], hlines=[], yf
       if(s.glow){ g.shadowColor=rgba(s.color,.55); g.shadowBlur=8; }
       g.stroke(); g.shadowBlur=0; g.setLineDash([]);
     }
+    if(s.heat && upto!=null && segs.length){ const [lx,ly]=segs.at(-1).at(-1), v=1-(ly-top)/(bot-top), c=v>.66?css("--alert"):v>.4?css("--review"):s.color;
+      const rg=g.createRadialGradient(lx,ly,0,lx,ly,16); rg.addColorStop(0,rgba(c,.45)); rg.addColorStop(1,rgba(c,0));
+      g.fillStyle=rg; g.beginPath(); g.arc(lx,ly,16,0,7); g.fill(); g.fillStyle=c; g.beginPath(); g.arc(lx,ly,4.5,0,7); g.fill();
+      g.strokeStyle=css("--card"); g.lineWidth=2; g.stroke(); }
     if(S.hover!=null){ let best=null; for(const p of pts) if(p[1]!=null&&isFinite(p[1])&&(!best||Math.abs(p[0]-S.hover)<Math.abs(best[0]-S.hover))) best=p;
       if(best) hoverPts.push([X(best[0]),Y(Math.max(ymin,Math.min(ymax,best[1]))),s.color]); }
   }
@@ -1122,6 +1170,36 @@ function sbar(){
 }
 $("#sbarCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("#sbar").textContent); $("#sbarCopy").textContent="Copied ✓"; setTimeout(()=>$("#sbarCopy").textContent="Copy",1500);}catch{} };
 $("#sbarPrint").onclick=()=>print();
+
+
+/* ---------------- slider bubbles + scenario preview */
+function bubble(el,b,text){ const p=((+el.value-(+el.min))/((+el.max)-(+el.min)||1)); b.parentElement.style.setProperty("--p",p); b.textContent=text;
+  b.style.background=getComputedStyle(el).getPropertyValue("--fill")||css("--accent"); }
+function drawPreview(){
+  const cv=$("#pv"); if(!cv||!cv.clientWidth) return;
+  const H=+$("#hours").value||36, on=+$("#onset_hour").value, sev=+$("#severity").value, sep=$("input[name=scenario]:checked").value==="sepsis";
+  const warn=Math.max(1,on-(2+3*(sev-0.5)/0.6)), pts=[];
+  for(let t=0;t<=H;t+=H/120){ let r=0.03+0.015*Math.sin(t*1.7);
+    if(sep){ const x=(t-warn)/(1.2+1.5*(1.1-sev)); r+= (0.55+0.4*(sev-0.5)/0.6)/(1+Math.exp(-x*2.2)); }
+    pts.push([t,Math.min(.99,Math.max(0,r))]); }
+  const keep=S.hover; S.hover=null;
+  chart(cv,{series:[{pts,color:css("--accent"),heat:.5,fill:true,glow:true,width:2.5}],ymin:0,ymax:1,tmax:H,pad:{l:8,r:8,t:8,b:18},axes:false,
+    hlines:[{v:.5,color:css("--mute")}],
+    vlines:sep?[{t:warn,color:css("--review"),label:"warns ~"+warn.toFixed(0)+" h",dash:[3,3]},{t:on,color:css("--alert"),label:"onset "+on+" h",row:1}]:[]});
+  S.hover=keep;
+  const g=cv.getContext("2d"); g.fillStyle=css("--mute"); g.font="500 10px system-ui"; g.textAlign="left"; g.fillText("0 h",8,94); g.textAlign="right"; g.fillText(H+" h",cv.clientWidth-8,94);
+  $("#pvCap").innerHTML = sep ? `about <b>${(on-warn).toFixed(0)} h</b> of warning before onset` : `<b>stays low</b>: no alert expected`;
+}
+function syncSliders(){
+  const o=$("#onset_hour"), v=$("#severity");
+  $("#onsetMin").textContent=o.min+" h"; $("#onsetMax").textContent=o.max+" h";
+  v.style.setProperty("--fill", +v.value<0.65?css("--ok"):+v.value<0.9?css("--review"):css("--alert"));
+  bubble(o,$("#onsetB"),"hour "+o.value); bubble(v,$("#sevB"),sevName(+v.value)); drawPreview();
+}
+for(const id of ["onset_hour","severity","hours"]) $("#"+id).addEventListener("input",syncSliders);
+$$("input[name=scenario]").forEach(r=>r.addEventListener("change",syncSliders));
+addEventListener("resize",()=>drawPreview());
+setTimeout(syncSliders,50);
 
 fetch("/api/meta").then(r=>r.json()).then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(["model","about","fairness","ward","details","settings"].includes(h)?h:"ward"); renderModel(); loadWard(11);})
   .catch(()=>{$("#runMsg").textContent="Can't reach the Prodrome server. Start it with: python -m prodrome.server";});
