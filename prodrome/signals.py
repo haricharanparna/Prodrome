@@ -82,6 +82,37 @@ def ppg_resp_rate(ppg_f, fs=FS_PPG):
     return float(fp * 60), float(np.clip((conf - 0.2) / 0.4, 0, 1))
 
 
+def ppg_resp_rate_fused(ppg_f, fs=FS_PPG, lo=0.2, hi=0.7):
+    """Breathing rate from three ways breathing changes the pulse wave, combined:
+    pulse height (AM), baseline wander (BW) and beat-to-beat timing (FM). Their spectra are
+    multiplied, so only a rhythm present in all three wins. The 0.2 Hz (12/min) floor rejects slow
+    blood-vessel tone swings; it was chosen on odd-numbered BIDMC patients and checked on even ones
+    (see validate_bidmc.py). It cannot report breathing slower than 12/min.
+    Returns (breaths/min, confidence 0..1) or (None, 0)."""
+    pk = ppg_peaks(ppg_f, fs)
+    if len(pk) < 8:
+        return None, 0.0
+    h = int(0.5 * fs)
+    tr = np.array([max(p - h, 0) + int(np.argmin(ppg_f[max(p - h, 0):p])) if p > 0 else 0 for p in pk])
+    t = pk / fs
+    series = (ppg_f[pk] - ppg_f[tr], (ppg_f[pk] + ppg_f[tr]) / 2, np.r_[np.diff(t), np.diff(t)[-1]])
+    tt = np.arange(t[0], t[-1], 0.25)
+    if len(tt) < 16:
+        return None, 0.0
+    spec = None
+    for v in series:
+        a = np.interp(tt, t, v)
+        a = (a - a.mean()) / (a.std() + 1e-9)
+        f, pxx = welch(a, fs=4, nperseg=min(len(a), 128), nfft=1024)
+        m = (f >= lo) & (f <= hi)
+        q = pxx[m] / (pxx[m].sum() + 1e-12)
+        spec = q if spec is None else spec * q
+    f = f[m]
+    spec = spec / (spec.sum() + 1e-12)
+    i = int(np.argmax(spec))
+    return float(f[i] * 60), float(spec[np.abs(f - f[i]) <= 0.04].sum())
+
+
 # ------------------------------------------------------------ feature extraction
 def _has(win, key, names=None):
     """Is this channel really present in the window (not flagged missing, not all zeros)?"""
