@@ -277,6 +277,40 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 .chip{display:inline-flex;align-items:center;gap:6px}
 .chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gc,var(--mute))}
 .chip.on{background:color-mix(in srgb,var(--gc) 14%,var(--card));border-color:var(--gc)}
+
+/* ---- v6: why + clinical ---- */
+.bar{margin:9px 0}
+.bar .l{width:150px;color:var(--ink);font-weight:500}
+.bar .track{height:14px;border-radius:99px;background:var(--grid);overflow:hidden}
+.bar .fill{border-radius:99px;box-shadow:inset 0 -2px 4px #0002}
+.bar .num{font-weight:700}
+.zrow{display:grid;grid-template-columns:minmax(110px,150px) 1fr 48px;align-items:center;gap:8px;margin:9px 0;font-size:13px}
+.zrow .zt{position:relative;height:14px;background:var(--grid);border-radius:99px}
+.zrow .zt::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mute);opacity:.5}
+.zrow .zt i{position:absolute;top:0;bottom:0;border-radius:99px;transition:all .4s}
+.zrow .zn{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.zaxis{display:grid;grid-template-columns:minmax(110px,150px) 1fr 48px;gap:8px;font-size:11px;color:var(--mute)}
+.zaxis div{display:flex;justify-content:space-between}
+.explain{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:12px;margin-bottom:14px;background:linear-gradient(90deg,var(--accent-soft),transparent);border:1px solid var(--line)}
+.explain .ic{flex:0 0 38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:800;font-size:18px}
+.explain p{margin:2px 0 0}
+.race{position:relative;height:74px;margin:6px 8px 4px}
+.race .ln{position:absolute;left:0;right:0;top:34px;height:4px;border-radius:99px;background:var(--grid)}
+.race .mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:11px;white-space:nowrap}
+.race .mk b{display:block;font-size:12px}
+.race .mk i{display:block;width:14px;height:14px;border-radius:50%;margin:5px auto 0;border:3px solid var(--card);box-shadow:0 0 0 2px currentColor;background:currentColor}
+.race .mk.on i{border-radius:3px;transform:rotate(45deg)}
+.race .ax{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;font-size:10px;color:var(--mute)}
+.lead{border-top:3px solid var(--lc,var(--mute))}
+.lead .v{color:var(--lc,var(--ink))}
+#obsTable{font-size:13px}#obsTable td{white-space:nowrap}
+#obsTable thead th{position:sticky;top:0;background:var(--card);z-index:1;border-bottom:2px solid var(--line)}
+#obsTable td.hi{color:var(--alert)}
+#obsTable td.hi::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--alert);margin-left:4px;vertical-align:2px}
+#obsTable tbody tr:hover td{background:var(--accent-soft)}
+.sc{display:inline-block;min-width:26px;text-align:center;padding:1px 7px;border-radius:99px;font-weight:700;font-size:12px;color:#fff;background:var(--ok)}
+.sc.m{background:var(--review)}.sc.h{background:var(--alert)}
+#obsForm{background:var(--accent-soft);border:1px dashed var(--accent);border-radius:10px;padding:12px}
 </style>
 </head>
 <body>
@@ -435,6 +469,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
   <div class="card player">
     <span>Explaining the moment at</span><input type="range" id="scrub2" min="0" value="0"><span class="time" id="clock2"></span>
   </div>
+  <div class="explain" id="whyText"></div>
   <div class="grid g2">
     <div class="card"><h2>Risk added by each sensor</h2><div id="contrib"></div><p class="hint">How much the risk drops if that sensor's data is removed. Only computed when risk is elevated.</p></div>
     <div class="card"><h2>Furthest from your normal</h2><div id="zbars"></div><p class="hint">Standard deviations from your personal baseline, learned while you were well.</p></div>
@@ -447,6 +482,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 <!-- ============================== COMPARE -->
 <section id="compare" hidden>
   <div class="grid g3" id="cmpStats"></div>
+  <div class="card"><h2>Who raised the alarm first?</h2><div class="race" id="race"></div><p class="hint">Diamond = simulated sepsis onset. Earlier (further left) is better, as long as it isn't a false alarm.</p></div>
   <div class="card"><h2>Prodrome vs ward early-warning scores</h2><canvas id="cmpChart" height="240"></canvas>
     <div class="legend"><span><i style="background:var(--accent)"></i>Prodrome risk (×10)</span><span><i style="background:#8a63d2"></i>NEWS2</span><span><i style="background:#3a8fd8"></i>qSOFA</span><span><i style="background:#d68910"></i>SIRS</span><span><i style="background:var(--ink)"></i>onset</span></div>
     <p class="hint">Ward scores come from nurse observations every 4 h and blood tests every 12 h. Prodrome scores every 5 min.</p></div>
@@ -860,7 +896,15 @@ function renderWhy(){
     $("#contrib").insertAdjacentHTML("afterbegin",`<p class="hint">Last elevated-risk moment: ${r.t.toFixed(1)} h (risk ${fmt(r.risk,2)})</p>`);
   } else $("#contrib").innerHTML='<div class="empty">Risk hasn\'t been elevated yet at this point in the replay.</div>';
   const cur=recs[S.now], zs=Object.entries(cur.z).filter(([f])=>cur.f[f]!=null).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,7);
-  bars($("#zbars"),zs.map(([f,v])=>[L[f],v]),{max:4,d:1,color:(l,v)=>Math.abs(v)<1.5?css("--mute"):v>0?css("--alert"):css("--accent")});
+  $("#zbars").innerHTML=zs.map(([f,v])=>{ const w=Math.min(50,Math.abs(v)/4*50), c=Math.abs(v)<1.5?css("--mute"):v>0?css("--alert"):css("--accent");
+    return `<div class="zrow"><span>${L[f]}</span><span class="zt"><i style="${v>=0?`left:50%`:`left:${50-w}%`};width:${w}%;background:${c}"></i></span><span class="zn" style="color:${c}">${v>0?"+":""}${(+v).toFixed(1)}</span></div>`; }).join("")
+    + `<div class="zaxis"><span></span><div><span>−4 SD</span><span>normal</span><span>+4 SD</span></div><span></span></div>`;
+  const top=r&&r.why?Object.entries(r.why.sensor_contribution).filter(x=>x[1]>0.005).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([g])=>GNAME[g]||g):[];
+  const kk=kind(cur.status), big=zs.filter(([,v])=>Math.abs(v)>=1.5).slice(0,3).map(([f,v])=>`${L[f].toLowerCase()} (${v>0?"+":""}${(+v).toFixed(1)} SD)`);
+  $("#whyText").innerHTML=`<div class="ic">i</div><div><b>${kk==="ALERT"?"Why the alert":kk==="REVIEW"?"Why a review":"What the model sees"} at ${cur.t.toFixed(1)} h</b><p>${
+    kk==="warm"?"Still learning this person's normal, so nothing is compared yet.":
+    (cur.risk!=null&&cur.risk>=S.data.policy.threshold||kk!=="ok") && top.length ? `Risk is ${fmt(cur.risk,2)}, driven mostly by <b>${top.join("</b> and <b>")}</b>.` : `Risk is low (${fmt(cur.risk,2)}).`}
+    ${big.length?` Furthest from normal: ${big.join(", ")}.`:" All signals are close to this person's normal."}</p></div>`;
   const tmax=recs.at(-1).t, on=S.data.info.onset_hours, cs=recs.map(r=>[r.t,r.cusum]);
   // CUSUM keeps accumulating while drift persists, so cap the axis at 3x the alarm level;
   // what matters clinically is the climb toward and across the line, not how far beyond it.
@@ -908,14 +952,17 @@ function renderCompare(){
   const firstT = f => { const i=recs.findIndex(f); return i<0?null:recs[i].t; };
   const sT=firstT(r=>kind(r.status)==="ALERT"), nT=firstT((r,i)=>inf.news2[i]>=5), qT=firstT((r,i)=>inf.qsofa[i]>=2);
   const lead = t => t==null?"never triggered": on==null? `triggered at ${t.toFixed(1)} h (false alarm)` : t<on?`${(on-t).toFixed(1)} h before onset`:`${(t-on).toFixed(1)} h after onset`;
-  $("#cmpStats").innerHTML=[["Prodrome alert",sT],["NEWS2 ≥ 5",nT],["qSOFA ≥ 2",qT]].map(([n,t])=>`<div class="tile"><div class="n">${n}</div><div class="v" style="font-size:18px">${lead(t)}</div></div>`).join("");
+  const lc=t=>t==null?(on==null?css("--ok"):css("--alert")):on==null?css("--review"):t<on?css("--ok"):css("--alert");
+  $("#cmpStats").innerHTML=[["Prodrome alert",sT],["NEWS2 ≥ 5",nT],["qSOFA ≥ 2",qT]].map(([n,t])=>`<div class="tile lead" style="--lc:${lc(t)}"><div class="n">${n}</div><div class="v" style="font-size:20px">${lead(t)}</div><div class="hint">${t==null?(on==null?"correctly quiet":"missed"):on==null?"false alarm":t<on?"early warning ✓":"late"}</div></div>`).join("");
+  const X=t=>`${Math.max(0,Math.min(100,t/tmax*100))}%`, mk=(t,l,c,cls="")=>t==null?"":`<div class="mk ${cls}" style="left:${X(t)};color:${c}"><b>${l}</b>${t.toFixed(1)} h<i></i></div>`;
+  $("#race").innerHTML=`<div class="ln"></div>${mk(on,"Onset",css("--ink"),"on")}${mk(sT,"Prodrome",css("--accent"))}${mk(nT,"NEWS2",css("--accent2"))}${mk(qT,"qSOFA",css("--review"))}<div class="ax"><span>0 h</span><span>${(tmax/2).toFixed(0)} h</span><span>${tmax.toFixed(0)} h</span></div>`;
   // observation table (simulated nurse checks + readings entered here)
   const added=JSON.parse(sessionStorage.getItem("obs:"+S.runId)||"[]");
   const rows=[...inf.observations.map(o=>({...o})),...added.map(o=>({...o,entered:true}))].sort((a,b)=>a.t-b.t);
   const hi={hr:v=>v>90||v<50,rr:v=>v>20||v<10,sbp:v=>v<=100,spo2:v=>v<(inf.copd?88:94),temp:v=>v>38||v<36,shock_index:v=>v>0.9,lactate:v=>v>2,wbc:v=>v>12||v<4,news2:v=>v>=5,qsofa:v=>v>=2,sirs:v=>v>=2};
   const cell=(k,v,d=0)=>`<td class="${v!=null&&hi[k]&&hi[k](v)?"hi":""}">${v==null?"–":(+v).toFixed(d)}</td>`;
   $("#obsTable").innerHTML=`<thead><tr><th>Hour</th><th>HR</th><th>RR</th><th>SBP</th><th>SpO₂</th><th>Temp</th><th>AVPU</th><th>Shock index</th><th>Lactate</th><th>WBC</th><th>NEWS2</th><th>qSOFA</th><th>SIRS</th></tr></thead><tbody>${
-    rows.map(o=>`<tr class="${o.entered?"entered":""}"><td>${o.t.toFixed(1)}${o.entered?' <span class="hint">entered</span>':""}</td>${cell("hr",o.hr)}${cell("rr",o.rr)}${cell("sbp",o.sbp)}<td class="${hi.spo2(o.spo2)?"hi":""}">${fmt(o.spo2,0)}${o.o2?" (O₂)":""}</td>${cell("temp",o.temp,1)}<td class="${o.avpu!=="A"?"hi":""}">${o.avpu}</td>${cell("shock_index",o.shock_index,2)}${cell("lactate",o.lactate,1)}${cell("wbc",o.wbc,1)}${cell("news2",o.news2)}${cell("qsofa",o.qsofa)}${cell("sirs",o.sirs)}</tr>`).join("")}</tbody>`;
+    rows.map(o=>`<tr class="${o.entered?"entered":""}"><td>${o.t.toFixed(1)}${o.entered?' <span class="hint">entered</span>':""}</td>${cell("hr",o.hr)}${cell("rr",o.rr)}${cell("sbp",o.sbp)}<td class="${hi.spo2(o.spo2)?"hi":""}">${fmt(o.spo2,0)}${o.o2?" (O₂)":""}</td>${cell("temp",o.temp,1)}<td class="${o.avpu!=="A"?"hi":""}">${o.avpu}</td>${cell("shock_index",o.shock_index,2)}${cell("lactate",o.lactate,1)}${cell("wbc",o.wbc,1)}<td><span class="sc ${o.news2>=7?"h":o.news2>=5?"m":""}">${o.news2}</span></td><td><span class="sc ${o.qsofa>=2?"h":o.qsofa>=1?"m":""}">${o.qsofa}</span></td><td><span class="sc ${o.sirs>=2?"h":o.sirs>=1?"m":""}">${o.sirs}</span></td></tr>`).join("")}</tbody>`;
 }
 $("#addObsBtn").onclick=()=>{ const f=$("#obsForm"); f.hidden=!f.hidden; if(!f.hidden&&S.data) f.t.value=S.data.records[S.now].t.toFixed(1); };
 $("#obsForm").onsubmit=e=>{ e.preventDefault(); const fd=new FormData(e.target), o={};
