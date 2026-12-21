@@ -134,9 +134,53 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--grid) 50%,transpa
 .banner{box-shadow:0 1px 2px #0000000a}
 ::-webkit-scrollbar{width:10px;height:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- settings / accessibility ---- */
+html{zoom:var(--zoom,1)}
+html[data-theme=light]:root{--bg:#f6f6f4;--card:#fff;--ink:#1c1c1e;--mute:#6c6c72;--line:#e4e4e0;--accent:#2f5fb3;--accent-soft:#2f5fb31f;--grid:#00000012;color-scheme:light}
+html[data-theme=dark]:root{--bg:#121214;--card:#1c1c1f;--ink:#ececef;--mute:#9b9ba2;--line:#323236;--accent:#6f9ce9;--accent-soft:#6f9ce926;--grid:#ffffff14;color-scheme:dark}
+html[data-cb=on]:root{--alert:#d55e00;--review:#e69f00;--ok:#009e73;--accent:#0072b2;--accent-soft:#0072b226}
+html[data-contrast=high]:root{--mute:var(--ink);--line:var(--ink)}
+html[data-contrast=high] .card,html[data-contrast=high] .tile,html[data-contrast=high] .bed{border-width:2px}
+html[data-contrast=high] a,html[data-contrast=high] nav button[aria-selected=true]{text-decoration:underline}
+html[data-font=readable] body{font-family:"Atkinson Hyperlegible",Verdana,Tahoma,sans-serif;letter-spacing:.02em;word-spacing:.08em;line-height:1.6}
+html[data-motion=reduce] *{animation:none!important;transition:none!important}
+.skip{position:absolute;left:-999px;top:8px;z-index:30;background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px}
+.skip:focus{left:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.setgrid{grid-template-columns:1fr}}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow select,#medRoute{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font:inherit;min-width:130px}.setrow .hint{display:block}
+.switch{position:relative;width:42px;height:24px;flex:0 0 42px}
+.switch input{opacity:0;width:100%;height:100%;margin:0;position:absolute;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.switch input:checked+span{background:var(--accent)}.switch input:checked+span::after{transform:translateX(18px)}
+.switch input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+/* ---- care tab ---- */
+.bundle{list-style:none;margin:0;padding:0}
+.bundle li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.bundle li:last-child{border-bottom:0}
+.bundle input{width:20px;height:20px;margin-top:1px;accent-color:var(--ok);flex:0 0 20px}
+.bundle .when{margin-left:auto;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bundle li.done .what{text-decoration:line-through;color:var(--mute)}
+.bundle li.na{opacity:.55}
+.clockbig{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.clockbig.late{color:var(--alert)}
+.medeff{border-left:3px solid var(--review);padding:6px 10px;margin:6px 0;background:color-mix(in srgb,var(--review) 8%,transparent);border-radius:0 6px 6px 0;font-size:13px}
+pre.sbar{white-space:pre-wrap;font:13px/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0 0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px 22px;max-width:560px;width:92vw;box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0007;backdrop-filter:blur(2px)}
+kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;background:var(--bg)}
+.keys td{padding:5px 8px}
+@media print{header,nav,.player,.warn,button,.skip,.noprint{display:none!important}main{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}section[hidden]{display:none!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="sr" aria-live="assertive" id="announce"></div>
 <header>
   <div class="top">
     <span class="brand">Prodrome</span><span class="simtag" title="All numbers come from simulated patients, not real people">simulated data</span>
@@ -151,12 +195,15 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--grid) 50%,transpa
     <button role="tab" data-tab="why" disabled>Why</button>
     <button role="tab" data-tab="compare" disabled>Clinical</button>
     <button role="tab" data-tab="alerts" disabled>Alerts</button>
+    <button role="tab" data-tab="care" disabled>Care</button>
     <button role="tab" data-tab="model">Model</button>
     <button role="tab" data-tab="about">About</button>
+    <button role="tab" data-tab="settings">Settings</button>
+    <button class="b" id="helpBtn" title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts" style="margin:4px 0 4px auto;padding:4px 11px">?</button>
   </nav>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
 <!-- ============================== WARD -->
 <section id="ward" hidden>
   <div class="card row" style="justify-content:space-between;align-items:center">
@@ -351,9 +398,76 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--grid) 50%,transpa
 </section>
 
 <!-- ============================== ABOUT -->
+<!-- ============================== CARE -->
+<section id="care" hidden>
+  <div class="banner" id="careBanner"></div>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Sepsis hour-1 bundle</h2>
+      <div class="row" style="align-items:baseline;gap:14px;margin-bottom:6px">
+        <div><div class="hint">Time since first alert</div><div class="clockbig" id="bundleClock">–</div></div>
+        <div><div class="hint">Bundle complete</div><div class="clockbig" id="bundlePct">0/5</div></div>
+      </div>
+      <ul class="bundle" id="bundle"></ul>
+      <p class="hint">Based on the Surviving Sepsis Campaign hour-1 bundle. Ticks are stamped with the replay time. Always follow your local protocol.</p>
+    </div>
+    <div class="card">
+      <h2>Triggers right now</h2>
+      <div id="triggers"></div>
+      <h2 style="margin-top:16px">Medicines and the readings</h2>
+      <div id="medEffects"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Medication log</h2><button class="b" id="medCsv">Export CSV</button></div>
+    <form id="medForm" class="row noprint" style="margin:10px 0;align-items:flex-end">
+      <div class="field" style="flex:2;min-width:160px;margin:0"><label for="medName">Medicine</label><input type="text" id="medName" list="medList" required placeholder="Start typing…" autocomplete="off"></div>
+      <div class="field" style="flex:1;min-width:110px;margin:0"><label for="medDose">Dose (as prescribed)</label><input type="text" id="medDose" placeholder="e.g. 1 g"></div>
+      <div class="field" style="flex:1;min-width:110px;margin:0"><label for="medRoute">Route</label><select id="medRoute"><option>IV</option><option>Oral</option><option>IM</option><option>Subcut</option><option>Inhaled</option></select></div>
+      <button class="b primary" type="submit">Log at current time</button>
+    </form>
+    <datalist id="medList"><option value="Broad-spectrum antibiotic"><option value="Piperacillin-tazobactam"><option value="Ceftriaxone"><option value="Meropenem"><option value="Vancomycin"><option value="Gentamicin"><option value="Crystalloid bolus (balanced)"><option value="Sodium chloride 0.9% bolus"><option value="Noradrenaline infusion"><option value="Paracetamol"><option value="Hydrocortisone"><option value="Oxygen"></datalist>
+    <table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th>Since first alert</th><th></th></tr></thead><tbody id="medRows"></tbody></table>
+    <p class="hint" id="abxNote"></p>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Handover (SBAR)</h2>
+      <div class="row"><button class="b" id="sbarCopy">Copy</button><button class="b" id="sbarPrint">Print</button></div></div>
+    <pre class="sbar" id="sbar"></pre>
+  </div>
+</section>
+
+<!-- ============================== SETTINGS -->
+<section id="settings" hidden>
+  <div class="setgrid">
+    <div class="card">
+      <h2>Display</h2>
+      <div class="setrow"><div><b>Theme</b><span class="hint">Follow the computer, or force light or dark</span></div>
+        <select id="setTheme" aria-label="Theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div class="setrow"><div><b>Text size</b><span class="hint">Makes the whole app bigger</span></div>
+        <select id="setZoom" aria-label="Text size"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select></div>
+      <div class="setrow"><div><b>High contrast</b><span class="hint">Stronger text, borders and underlined links</span></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
+      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">Okabe-Ito palette: alerts stay distinguishable</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
+      <div class="setrow"><div><b>Readable font</b><span class="hint">Wider letters and spacing, helps with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Readable font"><span></span></label></div>
+      <div class="setrow"><div><b>Reduce motion</b><span class="hint">No animations</span></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
+    </div>
+    <div class="card">
+      <h2>Alerts and sound</h2>
+      <div class="setrow"><div><b>Alert sound</b><span class="hint">A short tone when a patient moves to ALERT or REVIEW</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
+      <div class="setrow"><div><b>Spoken alerts</b><span class="hint">Reads status changes out loud</span></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
+      <div class="setrow"><div><b>Test</b><span class="hint">Play the alert tone and voice</span></div><button class="b" id="setTest">Test alert</button></div>
+      <h2 style="margin-top:14px">Privacy</h2>
+      <p class="hint">Settings are saved in this browser only. Patient details, ticks and the medication log stay in this tab and are never sent anywhere except the local Prodrome server.</p>
+      <button class="b" id="setReset">Reset all settings</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ABOUT -->
 <section id="about" hidden>
   <div class="card">
     <h2>What this is</h2>
+    <p>New here? Read the <a href="https://github.com/haricharanparna/Prodrome/blob/main/MANUAL.md" target="_blank" rel="noopener">user manual</a>, or press <kbd>?</kbd> for keyboard shortcuts.</p>
     <p>Prodrome is a research prototype of a wearable patch and bedside early-warning system for sepsis. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't confident instead of sounding an alarm.</p>
     <h2>Pipeline</h2>
     <p>Bedside sensors on a Jetson Nano (pulse board, chest and fingertip temperature, and a camera for breathing and movement) → signal quality checks → vital signs plus derived signs (temperature trend, breathing variability, relative tachycardia) → personal baseline and drift detector → multimodal transformer ensemble → calibrated risk with an "I don't know" option → alert policy → this screen. Nurse observations and blood tests feed NEWS2, qSOFA and SIRS for comparison.</p>
@@ -368,6 +482,20 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--grid) 50%,transpa
 </section>
 <div class="warn">Prodrome research prototype · simulated data · not for clinical use</div>
 </main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <h2 id="helpTitle" style="font-size:18px">Help and keyboard shortcuts</h2>
+  <table class="keys"><tbody>
+    <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Open a tab (in the order shown)</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play or pause the replay</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step back or forward 1 hour (hold <kbd>Shift</kbd> for 6 hours)</td></tr>
+    <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Jump to the start or the latest reading</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Settings</td></tr>
+    <tr><td><kbd>?</kbd></td><td>This help</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
+  </tbody></table>
+  <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/MANUAL.md" target="_blank" rel="noopener">user manual</a>.</p>
+  <div style="text-align:right"><button class="b primary" id="helpClose">Close</button></div>
+</dialog>
 <div class="tip" id="tip"></div>
 
 <script>
@@ -418,7 +546,7 @@ $("#form").onsubmit = async e=>{
 };
 function openRun(j, name, scenario){
     if(scenario!=="live") S.isLive=false;
-    S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36);
+    S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[]}; S.lastKind = null;
     const firstRisk = j.records.findIndex(r=>r.risk!=null);
     $("#scrub").max = $("#scrub2").max = j.records.length-1;
     $$("nav button").forEach(b=>b.disabled=false);
@@ -445,7 +573,7 @@ function setNow(i){
   S.now = Math.max(0,Math.min(n-1,i|0)); $("#scrub").value=$("#scrub2").value=S.now;
   const t=S.data.records[S.now].t; $("#clock").textContent=$("#clock2").textContent=`${t.toFixed(1)} h`;
   paintScrub(); paintRange($("#scrub2"));
-  renderAll();
+  renderAll(); announce();
 }
 function play(on){
   S.playing = on ?? !S.playing; $("#play").textContent = S.playing?"❚❚ Pause":"▶ Replay";
@@ -455,8 +583,7 @@ function play(on){
 }
 $("#play").onclick=()=>play(); $("#toEnd").onclick=()=>{play(false);setNow(1e9)};
 $("#scrub").oninput=e=>{play(false);setNow(+e.target.value)}; $("#scrub2").oninput=e=>{play(false);setNow(+e.target.value)};
-document.addEventListener("keydown",e=>{ if(!S.data||["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName))return;
-  if(e.code==="Space"){e.preventDefault();play();} if(e.key==="ArrowRight")setNow(S.now+12); if(e.key==="ArrowLeft")setNow(S.now-12); });
+
 
 /* ---------------- chart engine */
 function setup(cv){
@@ -545,7 +672,7 @@ function renderAll(){
   if(!S.data){ renderModel(); const t=$$("main section").find(x=>!x.hidden)?.id; if(t==="fairness") renderFairness(); if(t==="ward") renderWard(); return; }
   const tab=$$("main section").find(x=>!x.hidden).id, cur=S.data.records[S.now], k=kind(cur.status);
   const pill=$("#pill"); pill.className="pill "+(k==="warm"?"":k==="ALERT"?"alert":k==="REVIEW"?"review":"ok"); pill.textContent = k==="warm"?"learning baseline":k==="ok"?"OK":k;
-  ({monitor:renderMonitor, vitals:renderVitals, alerts:renderAlerts, why:renderWhy, compare:renderCompare, model:renderModel, fairness:renderFairness, ward:renderWard})[tab]?.();
+  ({monitor:renderMonitor, vitals:renderVitals, alerts:renderAlerts, why:renderWhy, compare:renderCompare, model:renderModel, fairness:renderFairness, ward:renderWard, care:renderCare})[tab]?.();
 }
 function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${fmt(r.f.hr,0)} · RR ${fmt(r.f.resp_rate,0)} · T ${fmt(r.f.t_core,1)}°C`; }
 function renderMonitor(){
@@ -831,7 +958,172 @@ setInterval(checkLive,15000); setTimeout(checkLive,500);
 addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>renderAll());
 
-fetch("/api/meta").then(r=>r.json()).then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(["model","about","fairness","ward","details"].includes(h)?h:"ward"); renderModel(); loadWard(11);})
+/* ---------------- settings + accessibility */
+const SET_DEF = {theme:"auto", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false};
+let SET = {...SET_DEF};
+try{ SET = {...SET_DEF, ...JSON.parse(localStorage.getItem("prodrome-settings")||"{}")}; }catch{}
+function applySettings(){
+  const r = document.documentElement;
+  r.dataset.theme = SET.theme==="auto" ? "" : SET.theme;
+  if(SET.theme==="auto") delete r.dataset.theme;
+  r.style.setProperty("--zoom", SET.zoom);
+  r.dataset.contrast = SET.contrast ? "high" : "";
+  r.dataset.cb = SET.cb ? "on" : "";
+  r.dataset.font = SET.font ? "readable" : "";
+  r.dataset.motion = SET.motion || matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "";
+  $("#setTheme").value=SET.theme; $("#setZoom").value=SET.zoom;
+  for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]]) $("#"+id).checked=!!SET[k];
+  try{ localStorage.setItem("prodrome-settings", JSON.stringify(SET)); }catch{}
+  setTimeout(renderAll);
+}
+$("#setTheme").onchange=e=>{SET.theme=e.target.value; applySettings();};
+$("#setZoom").onchange=e=>{SET.zoom=e.target.value; applySettings();};
+for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]])
+  $("#"+id).onchange=e=>{SET[k]=e.target.checked; applySettings();};
+$("#setReset").onclick=()=>{SET={...SET_DEF}; applySettings();};
+$("#setTest").onclick=()=>{ beep("ALERT"); say("Test. Bed one is now on alert."); };
+applySettings();
+
+let AC=null;
+function beep(k){
+  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const tones = k==="ALERT" ? [880,660,880] : [660];
+    tones.forEach((f,i)=>{ const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+i*0.22;
+      o.frequency.value=f; o.type="sine"; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.18); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+0.2); });
+  }catch{}
+}
+function say(text){ try{ if(!("speechSynthesis" in window)) return; speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); }catch{} }
+function announce(){
+  if(!S.data) return;
+  const k = kind(S.data.records[S.now].status);
+  if(S.lastKind!=null && k!==S.lastKind && (k==="ALERT"||k==="REVIEW")){
+    const who = S.name || "This patient";
+    const msg = k==="ALERT" ? `${who} is now on alert. Sepsis risk is high.` : `${who} needs review. The system is not sure.`;
+    $("#announce").textContent = msg;
+    if(SET.sound) beep(k);
+    if(SET.speak) say(msg);
+  }
+  S.lastKind = k;
+}
+
+/* ---------------- help + keyboard */
+$("#helpBtn").onclick=()=>$("#help").showModal();
+$("#helpClose").onclick=()=>$("#help").close();
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)||$("#help").open&&e.key!=="?") return;
+  const tabs=$$("nav button[data-tab]");
+  if(/^[0-9]$/.test(e.key)){ const b=tabs[e.key==="0"?9:+e.key-1]; if(b&&!b.disabled){ showTab(b.dataset.tab); b.focus(); } return; }
+  if(e.key==="?"){ e.preventDefault(); const d=$("#help"); d.open?d.close():d.showModal(); return; }
+  if(e.key==="s"||e.key==="S"){ showTab("settings"); return; }
+  if(!S.data) return;
+  const perH = Math.round(1/((S.data.records[1]?.t ?? 1/12) - S.data.records[0].t)) || 12;
+  if(e.code==="Space" && e.target.tagName!=="BUTTON"){ e.preventDefault(); play(); }
+  else if(e.key==="ArrowRight"){ play(false); setNow(S.now + (e.shiftKey?6:1)*perH); }
+  else if(e.key==="ArrowLeft"){ play(false); setNow(S.now - (e.shiftKey?6:1)*perH); }
+  else if(e.key==="Home"){ play(false); setNow(0); }
+  else if(e.key==="End"){ play(false); setNow(1e9); }
+});
+// arrow keys move between tabs when the tab bar has focus (ARIA tabs pattern)
+$("#tabs").addEventListener("keydown",e=>{
+  if(!["ArrowLeft","ArrowRight"].includes(e.key) || !e.target.dataset.tab) return;
+  e.stopPropagation(); e.preventDefault();
+  const tabs=$$("nav button[data-tab]").filter(b=>!b.disabled), i=tabs.indexOf(e.target);
+  const b=tabs[(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length]; b.focus(); showTab(b.dataset.tab);
+},true);
+
+/* ---------------- care: hour-1 bundle, triggers, medicines, handover */
+const BUNDLE = [
+  {id:"lactate", what:"Measure lactate", why:"Re-measure within 2–4 h if the first value is above 2 mmol/L."},
+  {id:"cultures", what:"Take blood cultures", why:"Before antibiotics, as long as that does not delay them."},
+  {id:"abx", what:"Give broad-spectrum antibiotics", why:"Choice and dose follow the local antimicrobial guideline."},
+  {id:"fluids", what:"Give 30 mL/kg crystalloid", why:"If blood pressure is low or lactate is 4 mmol/L or more.", cond:"fluids"},
+  {id:"pressors", what:"Start vasopressors", why:"If blood pressure stays low during or after fluids, to keep MAP at 65 mmHg or more.", cond:"pressors"},
+];
+const MED_EFFECTS = {
+  beta_blocker:"<b>Beta blocker:</b> the heart rate may not rise during sepsis. Prodrome watches <i>relative</i> tachycardia (heart rate against this person's own baseline) rather than a fixed threshold, so look at the trend, not the number.",
+  antipyretic:"<b>Paracetamol:</b> can hide a fever for 4–6 hours after each dose. The temperature <i>trend</i> and the core-to-finger gap are more useful than a single reading.",
+  steroids:"<b>Steroids:</b> can blunt fever and raise the white cell count on their own, which makes SIRS less reliable.",
+  immunosuppressed:"<b>Weak immunity:</b> may not mount a fever or a high white count at all. Breathing rate and heart rate changes matter more.",
+};
+const tH = h => h==null ? "–" : `${Math.floor(h)}:${String(Math.round((h%1)*60)).padStart(2,"0")}`;
+function careNow(){ return S.data.records[S.now].t; }
+function firstAlertT(){ const r=S.data.records.slice(0,S.now+1).find(r=>kind(r.status)==="ALERT"); return r?r.t:null; }
+function latestObs(){ const t=careNow(), obs=(S.data.info.observations||[]).filter(o=>o.t<=t+1e-9);
+  const last=obs.at(-1)||{}, lab=[...obs].reverse().find(o=>o.lactate!=null)||{}; return {...last, lactate:lab.lactate, wbc:lab.wbc, labT:lab.t}; }
+function weightKg(){ return +(S.data.info.weight_kg || $("#weight_kg").value) || 70; }
+
+function renderCare(){
+  const t=careNow(), fa=firstAlertT(), o=latestObs(), cur=S.data.records[S.now], k=kind(cur.status);
+  const hypot = o.sbp!=null && o.sbp<90, lac4 = o.lactate!=null && o.lactate>=4;
+  const need = {fluids: hypot||lac4, pressors: hypot && !!S.care.done.fluids};
+  $("#careBanner").className="banner "+(k==="warm"?"":k);
+  $("#careBanner").innerHTML = fa==null
+    ? `<b>No alert yet.</b> The bundle clock starts at the first ALERT. You can still tick items and log medicines at any time.`
+    : `<b>First alert at ${fa.toFixed(1)} h.</b> In sepsis, every hour of delay to antibiotics is linked to higher mortality, so the bundle aims to finish within 1 hour.`;
+  // bundle
+  const since = fa==null ? null : t-fa, done = BUNDLE.filter(b=>S.care.done[b.id]!=null).length;
+  const cl=$("#bundleClock"); cl.textContent = since==null ? "–" : tH(since); cl.classList.toggle("late", since!=null && since>1 && done<BUNDLE.length);
+  $("#bundlePct").textContent = `${done}/${BUNDLE.length}`;
+  $("#bundle").innerHTML = BUNDLE.map(b=>{ const d=S.care.done[b.id], na=b.cond && !need[b.cond] && d==null;
+    return `<li class="${d!=null?"done":""} ${na?"na":""}"><input type="checkbox" id="b_${b.id}" ${d!=null?"checked":""} aria-describedby="w_${b.id}">
+      <label for="b_${b.id}" style="margin:0;color:var(--ink)"><div class="what"><b>${b.what}</b></div><div class="hint" id="w_${b.id}">${b.why}${na?" Not indicated by the current readings.":""}</div></label>
+      <span class="when">${d!=null?`done ${d.toFixed(1)} h${fa!=null?` (+${tH(Math.max(0,d-fa))})`:""}`:""}</span></li>`; }).join("");
+  BUNDLE.forEach(b=>$("#b_"+b.id).onchange=e=>{ if(e.target.checked) S.care.done[b.id]=t; else delete S.care.done[b.id]; renderCare(); });
+  // triggers
+  const row=(l,v,bad,note="")=>`<div class="bar"><span class="l">${l}</span><b style="${bad?"color:var(--alert)":""}">${v}</b><span class="hint" style="margin-left:auto">${note}</span></div>`;
+  $("#triggers").innerHTML =
+    row("Systolic BP", o.sbp!=null?`${fmt(o.sbp,0)} mmHg`:"–", hypot, hypot?"below 90: low":"") +
+    row("Lactate", o.lactate!=null?`${fmt(o.lactate,1)} mmol/L`:"not measured yet", o.lactate>=2, o.labT!=null?`at ${o.labT.toFixed(0)} h`:"") +
+    row("Shock index", fmt(o.shock_index,2), o.shock_index>=1, o.shock_index>=1?"1 or more: concerning":"") +
+    row("qSOFA / NEWS2", o.qsofa!=null?`${o.qsofa} / ${o.news2}`:"–", o.qsofa>=2||o.news2>=5) +
+    `<div class="medeff" style="border-color:var(--accent);background:var(--accent-soft)"><b>Fluid volume for ${fmt(weightKg(),0)} kg:</b> 30 mL/kg = <b>${Math.round(30*weightKg()/10)*10} mL</b> ${need.fluids?"<b style='color:var(--alert)'>· indicated now</b>":"· not indicated by current readings"}. Give in boluses and reassess after each; be cautious with heart or kidney failure.</div>`;
+  // medicine effects
+  const keys=[...(S.data.info.medications||[]),...(S.data.info.conditions||[])].filter(k=>MED_EFFECTS[k]);
+  $("#medEffects").innerHTML = keys.length ? keys.map(k=>`<div class="medeff">${MED_EFFECTS[k]}</div>`).join("")
+    : `<p class="hint">None of this patient's medicines or conditions are known to mask sepsis signs. Beta blockers, paracetamol, steroids and weak immunity would show a note here.</p>`;
+  // med log
+  $("#medRows").innerHTML = S.care.meds.length ? S.care.meds.map((m,i)=>`<tr><td>${m.t.toFixed(1)} h</td><td>${esc(m.name)}</td><td>${esc(m.dose)||"–"}</td><td>${m.route}</td><td>${fa!=null&&m.t>=fa?"+"+tH(m.t-fa):"–"}</td><td><button class="b" data-del="${i}" aria-label="Remove ${esc(m.name)}" style="padding:2px 8px">✕</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="hint">Nothing logged yet. Medicines are stamped with the current replay time.</td></tr>`;
+  $$("#medRows [data-del]").forEach(b=>b.onclick=()=>{ S.care.meds.splice(+b.dataset.del,1); renderCare(); });
+  const abx = S.care.meds.find(m=>/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test(m.name));
+  $("#abxNote").textContent = abx && fa!=null ? `First antibiotic ${abx.t>=fa?tH(abx.t-fa)+" after the first alert":"before the first alert"}${abx.t-fa>1?" (later than the 1-hour target)":""}.` : "";
+  $("#sbar").textContent = sbar();
+}
+function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]); }
+$("#medForm").onsubmit=e=>{ e.preventDefault(); if(!S.data) return;
+  S.care.meds.push({t:careNow(), name:$("#medName").value.trim(), dose:$("#medDose").value.trim(), route:$("#medRoute").value});
+  S.care.meds.sort((a,b)=>a.t-b.t);
+  if(/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test($("#medName").value) && S.care.done.abx==null) S.care.done.abx=careNow();
+  if(/bolus|crystalloid|chloride|hartmann|plasma-?lyte/i.test($("#medName").value) && S.care.done.fluids==null) S.care.done.fluids=careNow();
+  if(/noradrenaline|norepinephrine|vasopressin/i.test($("#medName").value) && S.care.done.pressors==null) S.care.done.pressors=careNow();
+  e.target.reset(); renderCare(); $("#medName").focus(); };
+$("#medCsv").onclick=()=>{ if(!S.data) return;
+  const rows=[["time_h","medicine","dose","route"],...S.care.meds.map(m=>[m.t.toFixed(2),m.name,m.dose,m.route])];
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"}));
+  a.download="prodrome_medications.csv"; a.click(); };
+function sbar(){
+  const i=S.data.info, cur=S.data.records[S.now], k=kind(cur.status), o=latestObs(), fa=firstAlertT(), f=cur.f;
+  const ctx=[...(i.conditions||[]),...(i.medications||[])].map(c=>CONDN[c]||c).join(", ")||"none recorded";
+  const doneL=BUNDLE.filter(b=>S.care.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${S.care.done[b.id].toFixed(1)} h)`);
+  const rec = k==="ALERT" ? "Urgent review by a clinician now. Screen for sepsis and complete the hour-1 bundle. Escalate if blood pressure is low."
+    : k==="REVIEW" ? "The system is not sure. Please review within the hour and repeat a full set of observations."
+    : k==="warm" ? "Still learning this person's baseline. Continue routine observations."
+    : "Continue routine monitoring. Re-check if the trend changes.";
+  return [
+`S  ${S.name||"Patient"} — Prodrome status ${k==="warm"?"learning baseline":k} at ${cur.t.toFixed(1)} h, risk ${fmt(cur.risk,2)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
+`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):"Live bed"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
+`A  HR ${fmt(f.hr,0)}, RR ${fmt(f.resp_rate,0)}, SpO2 ${fmt(f.spo2,0)}%, temp ${fmt(f.t_core,1)} °C. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${cur.prog?" "+cur.prog.summary+".":""}`,
+`   Bundle: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${S.care.meds.length?S.care.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${m.t.toFixed(1)} h)`).join("; "):"none"}.`,
+`R  ${rec}`,
+``,
+`Generated by Prodrome, a research prototype using simulated data. Not for clinical decisions.`].join("\n");
+}
+$("#sbarCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("#sbar").textContent); $("#sbarCopy").textContent="Copied ✓"; setTimeout(()=>$("#sbarCopy").textContent="Copy",1500);}catch{} };
+$("#sbarPrint").onclick=()=>print();
+
+fetch("/api/meta").then(r=>r.json()).then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(["model","about","fairness","ward","details","settings"].includes(h)?h:"ward"); renderModel(); loadWard(11);})
   .catch(()=>{$("#runMsg").textContent="Can't reach the Prodrome server. Start it with: python -m prodrome.server";});
 </script>
 </body>

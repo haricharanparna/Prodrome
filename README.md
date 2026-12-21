@@ -11,6 +11,9 @@ review"** instead of raising an alarm when it isn't confident.
 > simulated patients. The sensors still need validation on healthy volunteers, and the model on
 > MIMIC-IV/eICU.
 
+**Using the app:** see the [user manual](MANUAL.md). The dashboard has a Care tab (sepsis hour-1 bundle,
+medication log, SBAR handover), accessibility settings and keyboard shortcuts (press `?`).
+
 ## Quick start
 
 ```bash
