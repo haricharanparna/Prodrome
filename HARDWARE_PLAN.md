@@ -17,34 +17,50 @@ side of the wireless design exists too.
 
 ---
 
-## Step 1: Buy the parts
+## Step 1: Buy the parts (budget: about $120)
 
-**Core set: three boards plus the camera you already have**
+You already have the Jetson Nano 2GB and the Raspberry Pi HQ camera. Prices are approximate US
+prices: check each listing before ordering.
 
-| What it measures | Part | Connects by | Notes |
+**Shopping list**
+
+| What it does | Part | Connects by | ~Price |
 |---|---|---|---|
-| Pulse, heart rate and its variability, SpO2, perfusion | **MAX30102** or **MAX30101** breakout | I2C, address 0x57 | Finger pad, or taped to a fingertip. Both chips use the same driver. |
-| Core (chest) temperature | **TMP117** breakout | I2C, address 0x48 | ADD0 pin to GND |
-| Finger temperature | **TMP117** breakout | I2C, address 0x49 | ADD0 pin to 3.3 V |
-| Breathing, movement, backup heart rate | **Raspberry Pi HQ camera** (you have it) + a C/CS-mount lens | CSI ribbon | Breathing from chest movement, heart rate from face colour (rPPG). Needs Arducam's IMX477 driver for Jetson Nano. |
+| Pulse, heart rate and its variability, SpO2, perfusion | **SparkFun MAX30101 Particle Sensor (Qwiic)** | I2C, address 0x57 | $20-25 |
+| Chest skin temperature (±0.1 °C) | **SparkFun TMP117 (Qwiic)** | I2C, address 0x48 (ADD0 to GND, the default) | $15 |
+| Movement, breathing backup, motion cancelling | **Adafruit LSM6DSOX** (or any LSM6DSO breakout) | I2C, address 0x6A or 0x6B (see Step 3) | $12 |
+| Wiring | Adafruit 40-pin female-female jumpers + break-away male headers | | $10 |
+| Steady light for camera heart rate | Small dimmable USB LED light, daylight colour | USB | $15 |
+| SpO2 reference for the accuracy and fairness tests | Basic fingertip pulse oximeter: the listing must say **FDA cleared** | | $25 |
+| Heart-rate reference | Bluetooth chest strap (e.g. Coospo H6); logs to a phone app | | $25 |
+| **Total** | | | **~$125** |
 
-**Optional upgrades (the code uses them automatically if attached)**
+To get under $120, skip the LED light (use a steady desk lamp, no daylight from a window).
 
-| What it adds | Part | Connects by | Notes |
-|---|---|---|---|
-| ECG: most accurate heart-rate variability | **MAX30003** breakout | SPI | Choose a board with an on-board 32.768 kHz clock (ProtoCentral's is one). Needs electrodes, so more safety care. |
-| Breathing when the camera can't see the chest | **LSM6DSO** breakout | I2C, address 0x6B | Taped to the chest. |
+**Only if you don't already have them**
+- **USB-C power bank, 5 V / 3 A** (~$20). Required: see the safety rules.
+- A 6 mm C/CS-mount lens for the HQ camera (~$25)
+- A 64 GB+ microSD card (~$10)
 
-Also buy:
-- Female-female jumper wires, plus a small breadboard or I2C hub to share the bus
-- A basic 6 mm CS-mount lens for the HQ camera, if you don't have one
-- (Only with the ECG upgrade: disposable Ag/AgCl ECG electrodes and snap leads)
-- 1-2 m of thin 4-core cable to extend I2C sensors to the person (keep I2C runs short, under 1 m if possible)
-- **USB-C power bank, 5 V / 3 A**
-- 64 GB+ high-endurance microSD card (if your friend's doesn't already have one)
+**Why these and not the cheapest boards**
+- Avoid the cheap purple MAX30102 modules. Many have their I2C pull-ups tied to 1.8 V, which needs a
+  trace cut to work reliably. The SparkFun MAX30101 uses the same driver and works first time.
+- Qwiic boards need soldered header pins (or a Qwiic-to-jumper cable) to reach the Jetson's pins.
+- All the boards above run at 3.3 V, which matches the Jetson's header.
 
-Reference devices to borrow for testing: a fingertip pulse oximeter, an ECG chest strap or
-monitor, and a clinical thermometer.
+**Left for later (the code already supports them)**
+
+| What it adds | Part | Notes |
+|---|---|---|
+| ECG: the most accurate heart-rate variability | ProtoCentral MAX30003 breakout (~$50) + electrodes | SPI. Driver written. Needs extra safety care. |
+| Finger temperature (core-to-periphery gap) | Second TMP117 (~$15) | Address 0x49: ADD0 to 3.3 V. The code uses it automatically. |
+
+### Future work: the wearable version
+
+For a demo the bedside setup is more reliable: no Bluetooth drop-outs or batteries to fail, and it
+matches the hospital-bed use case. The wearable step is: sensors wired to a **Seeed XIAO nRF52840
+Sense** (~$16, motion sensor built in) with a small LiPo (~$8), streaming over Bluetooth to the Jetson.
+The Jetson side (`prodrome/receiver.py`, `prodrome/protocol.py`) is written and tested; the XIAO firmware is not.
 
 ## Step 2: Prepare the Jetson
 
@@ -58,15 +74,16 @@ Follow [JETSON_SETUP.md](JETSON_SETUP.md): flash, swap, Python packages, enable 
 |---|---|---|
 | 3.3 V | 1 (or 17) | VIN/VCC on every board (check each board accepts 3.3 V) |
 | GND | 6, 9, 14, 20, 25 | GND on every board |
-| I2C SDA (bus 1) | 3 | SDA on the pulse board and both TMP117s (and the LSM6DSO if used) |
+| I2C SDA (bus 1) | 3 | SDA on the pulse board, the TMP117 and the LSM6DSO |
 | I2C SCL (bus 1) | 5 | SCL on the same boards |
 | CSI camera port | ribbon | Raspberry Pi HQ camera (blue side of the ribbon as the Jetson's connector shows) |
 | SPI MOSI / MISO / SCLK / CS0 | 19 / 21 / 23 / 24 | MAX30003 SDI / SDO / SCLK / CSB (only with the ECG upgrade) |
 
 After each sensor, check it:
 ```bash
-sudo i2cdetect -y -r 1                                  # should list 48 49 57 6b
+sudo i2cdetect -y -r 1                                  # should list 48 57 and 6a or 6b
 python3 -m prodrome.jetson_sensors --check              # OK / NOT FOUND per sensor
+# Adafruit's LSM6DSOX sits at 0x6A by default: add --imu-addr 0x6A to every jetson_sensors command
 ```
 
 ### Setting up the camera
