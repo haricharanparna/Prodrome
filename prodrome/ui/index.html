@@ -311,6 +311,44 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 .sc{display:inline-block;min-width:26px;text-align:center;padding:1px 7px;border-radius:99px;font-weight:700;font-size:12px;color:#fff;background:var(--ok)}
 .sc.m{background:var(--review)}.sc.h{background:var(--alert)}
 #obsForm{background:var(--accent-soft);border:1px dashed var(--accent);border-radius:10px;padding:12px}
+
+/* ---- v7: alerts + care ---- */
+.fbar{display:flex;gap:3px;background:var(--bg);padding:3px;border-radius:10px}
+.fbar button{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:6px 12px;border-radius:7px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.fbar button.on{background:var(--accent);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 40%,transparent)}
+.fbar .ct{font-size:11px;font-weight:700;padding:0 6px;border-radius:99px;background:#0002}
+.strip{position:relative;height:34px;border-radius:8px;background:var(--grid);margin:10px 0 4px;overflow:hidden;cursor:pointer}
+.strip span{position:absolute;top:0;bottom:0;border-radius:3px}
+.strip .onm{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.strip .nowm{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.stripax{display:flex;justify-content:space-between;font-size:10px;color:var(--mute)}
+.tl{list-style:none;margin:6px 0 0;padding:0 0 0 22px;position:relative}
+.tl::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl li{position:relative;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:border-color .15s,transform .15s}
+.tl li:hover{border-color:var(--accent);transform:translateX(2px)}
+.tl li::before{content:"";position:absolute;left:-20px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--kc);box-shadow:0 0 0 3px var(--card),0 0 0 5px color-mix(in srgb,var(--kc) 35%,transparent)}
+.tl .eh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tl .eh .t{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.tl .em{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:6px 0 8px}
+.tl .em b{color:var(--ink)}
+.tl .before{margin-left:auto;font-size:12px;font-weight:600;color:var(--kc)}
+.bundle{counter-reset:st}
+.bundle li{counter-increment:st;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--card);transition:background .2s,border-color .2s}
+.bundle li:last-child{border-bottom:1px solid var(--line)}
+.bundle li::before{content:counter(st);flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--accent-soft);color:var(--accent)}
+.bundle li.done{background:color-mix(in srgb,var(--ok) 10%,var(--card));border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.bundle li.done::before{content:"✓";background:var(--ok);color:#fff}
+.bundle input{order:9;margin-left:8px;width:22px;height:22px}
+.bundle li{flex-wrap:wrap}.bundle label{flex:1;min-width:0}.bundle .when{order:10;flex-basis:100%;margin:2px 0 0 38px;text-align:left;color:var(--ok);font-weight:600}.bundle .when:empty{display:none}
+.bprog{height:10px;border-radius:99px;background:var(--grid);overflow:hidden;margin:4px 0 8px}
+.bprog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .4s}
+#triggers .bar{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;background:var(--card)}
+#triggers .bar .l{width:auto;flex:1}
+.sbarv{display:grid;gap:8px;margin-top:10px}
+.sbarv div{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px}
+.sbarv b.L{flex:0 0 30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:15px}
+.sbarv .foot{background:none;border:0;padding:0 4px;color:var(--mute);font-size:12px}
+#medRows td{vertical-align:middle}
 </style>
 </head>
 <body>
@@ -457,10 +495,11 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0">Event log</h2>
-      <div class="row"><button class="b on" data-f="all">All</button><button class="b" data-f="ALERT">Alerts</button><button class="b" data-f="REVIEW">Reviews</button></div>
+      <div class="fbar" id="fbar"><button class="on" data-f="all">All <span class="ct" id="ctAll"></span></button><button data-f="ALERT">Alerts <span class="ct" id="ctA"></span></button><button data-f="REVIEW">Reviews <span class="ct" id="ctR"></span></button></div>
     </div>
-    <table><thead><tr><th>Start</th><th>Type</th><th>Lasted</th><th>Peak risk</th><th>Main driver</th><th>Before onset</th><th>Note</th></tr></thead><tbody id="events"></tbody></table>
-    <p class="hint">Click a row to jump the replay to that moment.</p>
+    <div class="strip" id="strip" title="Click to jump the replay"></div><div class="stripax" id="stripax"></div>
+    <ul class="tl" id="events"></ul>
+    <p class="hint">Click an event to jump the replay to that moment. Notes stay in this browser tab.</p>
   </div>
 </section>
 
@@ -550,6 +589,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
         <div><div class="hint">Time since first alert</div><div class="clockbig" id="bundleClock">–</div></div>
         <div><div class="hint">Bundle complete</div><div class="clockbig" id="bundlePct">0/5</div></div>
       </div>
+      <div class="bprog"><i id="bprog"></i></div>
       <ul class="bundle" id="bundle"></ul>
       <p class="hint">Based on the Surviving Sepsis Campaign hour-1 bundle. Ticks are stamped with the replay time. Always follow your local protocol.</p>
     </div>
@@ -575,7 +615,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Handover (SBAR)</h2>
       <div class="row"><button class="b" id="sbarCopy">Copy</button><button class="b" id="sbarPrint">Print</button></div></div>
-    <pre class="sbar" id="sbar"></pre>
+    <pre class="sbar" id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
   </div>
 </section>
 
@@ -918,17 +958,27 @@ function renderWhy(){
   hookHover($("#cusumChart"),r=>`<b>${r.t.toFixed(1)} h</b><br>CUSUM ${fmt(r.cusum,1)}${r.cusum>CAP?" (off scale)":""}`);
 }
 function renderAlerts(){
-  const recs=S.data.records, on=S.data.info.onset_hours;
-  const ev=[...spans(recs,"ALERT").map(s=>({...s,k:"ALERT"})),...spans(recs,"REVIEW").map(s=>({...s,k:"REVIEW"}))].sort((a,b)=>a.t0-b.t0).filter(e=>S.filter==="all"||e.k===S.filter);
-  const notes=JSON.parse(sessionStorage.getItem("notes:"+S.runId)||"{}");
+  const recs=S.data.records, on=S.data.info.onset_hours, tmax=recs.at(-1).t;
+  const all=[...spans(recs,"ALERT").map(s=>({...s,k:"ALERT"})),...spans(recs,"REVIEW").map(s=>({...s,k:"REVIEW"}))].sort((a,b)=>a.t0-b.t0);
+  $("#ctAll").textContent=all.length; $("#ctA").textContent=all.filter(e=>e.k==="ALERT").length; $("#ctR").textContent=all.filter(e=>e.k==="REVIEW").length;
+  $$("#fbar button").forEach(b=>b.classList.toggle("on",b.dataset.f===S.filter));
+  const X=t=>(t/tmax*100)+"%", kc=k=>k==="ALERT"?css("--alert"):css("--review");
+  $("#strip").innerHTML=all.map(e=>`<span style="left:${X(e.t0)};width:max(3px,${(e.t1-e.t0)/tmax*100}%);background:${kc(e.k)}"></span>`).join("")
+    +(on!=null?`<i class="onm" style="left:${X(on)}" title="onset"></i>`:"")+`<i class="nowm" style="left:${X(recs[S.now].t)}"></i>`;
+  $("#stripax").innerHTML=`<span>0 h</span>${on!=null?`<span>◆ onset ${on.toFixed(1)} h</span>`:""}<span>${tmax.toFixed(0)} h</span>`;
+  $("#strip").onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(), t=(e.clientX-r.left)/r.width*tmax; play(false); setNow(recs.findIndex(x=>x.t>=t)); };
+  const ev=all.filter(e=>S.filter==="all"||e.k===S.filter), notes=JSON.parse(sessionStorage.getItem("notes:"+S.runId)||"{}");
   $("#events").innerHTML = ev.length? ev.map(e=>{ const seg=recs.slice(e.i0,e.i1+1), peak=seg.reduce((a,r)=>r.risk>a.risk?r:a,seg[0]);
-      const drv=peak.why?Object.entries(peak.why.sensor_contribution).sort((a,b)=>b[1]-a[1])[0]:null;
-      const note=(notes[e.i0]||"").replace(/"/g,"&quot;");
-      return `<tr class="click" data-i="${e.i0}"><td>${e.t0.toFixed(1)} h</td><td><span class="tag ${e.k}">${e.k}</span></td><td>${((e.t1-e.t0)*60).toFixed(0)} min</td><td>${fmt(peak.risk,2)}</td><td>${drv?(GNAME[drv[0]]||drv[0])+` (+${drv[1].toFixed(2)})`:"–"}</td><td>${on!=null?(on-e.t0>0?(on-e.t0).toFixed(1)+" h before":"after onset"):"no sepsis"}</td><td><input class="note" data-i="${e.i0}" placeholder="e.g. checked, patient in pain" value="${note}"></td></tr>`;}).join("")
-    : `<tr><td colspan="7" class="empty">No ${S.filter==="all"?"alerts or reviews":S.filter.toLowerCase()+"s"} in this run.</td></tr>`;
-  $$("#events tr.click").forEach(tr=>tr.onclick=e=>{ if(e.target.tagName==="INPUT") return; play(false); setNow(+tr.dataset.i); showTab("monitor");});
+      const drv=peak.why?Object.entries(peak.why.sensor_contribution).sort((a,b)=>b[1]-a[1])[0]:null, note=(notes[e.i0]||"").replace(/"/g,"&quot;");
+      const bo=on!=null?(on-e.t0>0?`${(on-e.t0).toFixed(1)} h before onset`:"after onset"):"no sepsis in this run";
+      return `<li data-i="${e.i0}" style="--kc:${kc(e.k)}"><div class="eh"><span class="t">${e.t0.toFixed(1)} h</span><span class="tag ${e.k}">${e.k}</span><span class="before">${bo}</span></div>
+        <div class="em"><span>Lasted <b>${(e.t1-e.t0)>=2?(e.t1-e.t0).toFixed(1)+" h":((e.t1-e.t0)*60).toFixed(0)+" min"}</b></span><span>Peak risk <b>${fmt(peak.risk,2)}</b></span><span>Main driver <b>${drv?(GNAME[drv[0]]||drv[0])+` (+${drv[1].toFixed(2)})`:"–"}</b></span></div>
+        <input class="note" data-i="${e.i0}" placeholder="Add a note, e.g. checked, patient in pain" value="${note}" aria-label="Note for event at ${e.t0.toFixed(1)} h"></li>`;}).join("")
+    : `<li style="--kc:var(--ok);cursor:default"><b>No ${S.filter==="all"?"alerts or reviews":S.filter.toLowerCase()+"s"} in this run.</b></li>`;
+  $$("#events li[data-i]").forEach(li=>li.onclick=e=>{ if(e.target.tagName==="INPUT") return; play(false); setNow(+li.dataset.i); showTab("monitor");});
   $$("#events input.note").forEach(inp=>inp.oninput=()=>{ const n=JSON.parse(sessionStorage.getItem("notes:"+S.runId)||"{}"); n[inp.dataset.i]=inp.value; sessionStorage.setItem("notes:"+S.runId,JSON.stringify(n)); });
 }
+$$("#fbar button").forEach(b=>b.onclick=()=>{ S.filter=b.dataset.f; renderAlerts(); });
 
 /* ---------------- clinical */
 function bandScore(x,edges,pts){ for(let i=0;i<edges.length;i++) if(x<=edges[i]) return pts[i]; return pts[pts.length-1]; }
@@ -1238,7 +1288,7 @@ function renderCare(){
   // bundle
   const since = fa==null ? null : t-fa, done = BUNDLE.filter(b=>S.care.done[b.id]!=null).length;
   const cl=$("#bundleClock"); cl.textContent = since==null ? "–" : tH(since); cl.classList.toggle("late", since!=null && since>1 && done<BUNDLE.length);
-  $("#bundlePct").textContent = `${done}/${BUNDLE.length}`;
+  $("#bundlePct").textContent = `${done}/${BUNDLE.length}`; $("#bprog").style.width=(done/BUNDLE.length*100)+"%";
   $("#bundle").innerHTML = BUNDLE.map(b=>{ const d=S.care.done[b.id], na=b.cond && !need[b.cond] && d==null;
     return `<li class="${d!=null?"done":""} ${na?"na":""}"><input type="checkbox" id="b_${b.id}" ${d!=null?"checked":""} aria-describedby="w_${b.id}">
       <label for="b_${b.id}" style="margin:0;color:var(--ink)"><div class="what"><b>${b.what}</b></div><div class="hint" id="w_${b.id}">${b.why}${na?" Not indicated by the current readings.":""}</div></label>
@@ -1263,6 +1313,9 @@ function renderCare(){
   const abx = S.care.meds.find(m=>/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test(m.name));
   $("#abxNote").textContent = abx && fa!=null ? `First antibiotic ${abx.t>=fa?tH(abx.t-fa)+" after the first alert":"before the first alert"}${abx.t-fa>1?" (later than the 1-hour target)":""}.` : "";
   $("#sbar").textContent = sbar();
+  const SC={S:"var(--accent)",B:"var(--accent2)",A:"var(--review)",R:"var(--alert)"};
+  $("#sbarv").innerHTML=sbar().split("\n").filter(l=>l.trim()).map(l=>{ const m=l.match(/^([SBAR])  (.*)$/);
+    return m?`<div><b class="L" style="background:${SC[m[1]]}">${m[1]}</b><span>${esc(m[2])}</span></div>`:l.startsWith("   ")?`<div><b class="L" style="background:transparent"></b><span>${esc(l.trim())}</span></div>`:`<div class="foot">${esc(l)}</div>`; }).join("");
 }
 function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]); }
 $("#medForm").onsubmit=e=>{ e.preventDefault(); if(!S.data) return;
