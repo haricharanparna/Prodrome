@@ -238,6 +238,45 @@ nav button[aria-selected=true]{color:var(--accent)}
 button.b{box-shadow:0 1px 2px #0f2a3d0d}
 .banner{box-shadow:var(--shadow)}
 .empty{color:var(--mute)}
+
+/* ---- v5: monitor + vitals ---- */
+.player{gap:12px}
+#play{width:46px;height:46px;border-radius:50%;padding:0;font-size:0;background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 40%,transparent);position:relative;flex:0 0 46px}
+#play::before{content:"";position:absolute;left:18px;top:14px;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent}
+#play.on::before{left:15px;top:15px;width:5px;height:16px;border:0;background:#fff;box-shadow:10px 0 0 #fff}
+#play:hover{transform:scale(1.06)}
+.time{font-size:18px;font-weight:700;color:var(--ink);min-width:70px;text-align:right}
+.hero{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:auto 1fr}.hero .odds{grid-column:1/-1}}
+.ring{--v:0;--c:var(--accent);width:128px;height:128px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:conic-gradient(from -120deg,var(--c) calc(var(--v)*240deg),var(--grid) 0 240deg,transparent 0);transition:--v .5s}
+.ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card);box-shadow:inset 0 2px 8px #0000000f}
+.ring div{position:relative;text-align:center;line-height:1.1}
+.ring b{display:block;font-size:30px;font-variant-numeric:tabular-nums;color:var(--c)}
+.ring span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+.hero .banner{margin:0;box-shadow:none;border-left-width:4px;background:transparent;padding:4px 0 4px 14px}
+.hero .stat{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}
+.hero .stat b{color:var(--ink);font-size:14px}
+.odds{min-width:210px}
+.odds .o{margin:4px 0 10px}.odds .o div{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.odds .o div b{color:var(--ink);font-size:15px}
+.odds .meter{height:8px;border-radius:99px;background:var(--grid);overflow:hidden;margin-top:4px}
+.odds .meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--review),var(--alert));transition:width .4s}
+.trend{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--grid);color:var(--mute)}
+.trend.rising{background:color-mix(in srgb,var(--alert) 15%,transparent);color:var(--alert)}
+.trend.falling{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+#tiles .tile{border-left:3px solid var(--gc,var(--accent));padding:10px 12px 6px}
+#tiles .tile canvas{height:30px;margin-top:4px;cursor:pointer;animation:none}
+.zc{display:inline-block;padding:0 7px;border-radius:99px;font-size:11px;font-weight:600;background:var(--grid)}
+.zc.up{background:color-mix(in srgb,var(--alert) 14%,transparent)}.zc.down{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.vcard{border:1px solid var(--line);border-left:4px solid var(--gc);border-radius:10px;padding:10px 14px 6px;margin:10px 0;background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 6%,var(--card)),var(--card) 40%)}
+.vcard .vh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.vcard .vh .nm{font-weight:700}.vcard .vh .nm small{color:var(--mute);font-weight:400;margin-left:6px}
+.vcard .vh .now{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gc)}
+.vcard .vh .now small{font-size:12px;color:var(--mute);font-weight:400;margin-left:3px}
+.chip{display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gc,var(--mute))}
+.chip.on{background:color-mix(in srgb,var(--gc) 14%,var(--card));border-color:var(--gc)}
 </style>
 </head>
 <body>
@@ -351,13 +390,17 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
     <button class="b" id="csv" title="Download every 5-minute record as a spreadsheet">Export CSV</button>
   </div>
   <div class="ctx" id="ctx"></div>
-  <div class="banner" id="banner"></div>
+  <div class="card hero">
+    <div class="ring" id="ring"><div><b id="ringV">–</b><span>risk</span></div></div>
+    <div><div class="banner" id="banner"></div><div class="stat" id="heroStat"></div></div>
+    <div class="odds" id="odds"></div>
+  </div>
   <div class="card">
     <h2>Sepsis risk, next 6 hours</h2>
     <canvas id="riskChart" height="240"></canvas>
     <div class="legend"><span><i style="background:var(--accent)"></i>calibrated risk</span><span><i style="background:var(--accent);opacity:.3;height:8px"></i>ensemble uncertainty (±2 SD)</span><span><i style="background:var(--review);opacity:.5;height:8px"></i>REVIEW: model unsure</span><span><i style="background:var(--alert)"></i>ALERT</span><span><i style="background:var(--mute)"></i>alert threshold</span><span id="onsetLeg"><i style="background:var(--ink)"></i>simulated sepsis onset</span></div>
   </div>
-  <h3>Now: click a tile to open its chart</h3>
+  <h3>Now: click a tile to open its chart (last 6 h shown)</h3>
   <div class="grid g4" id="tiles"></div>
 </section>
 
@@ -639,7 +682,7 @@ function setNow(i){
   renderAll(); announce();
 }
 function play(on){
-  S.playing = on ?? !S.playing; $("#play").textContent = S.playing?"❚❚ Pause":"▶ Replay";
+  S.playing = on ?? !S.playing; $("#play").textContent = S.playing?"Pause":"Replay"; $("#play").classList.toggle("on",S.playing); $("#play").setAttribute("aria-label",S.playing?"Pause replay":"Play replay");
   clearInterval(S.timer);
   if(S.playing){ if(S.now>=S.data.records.length-1) setNow(0);
     S.timer=setInterval(()=>{ if(S.now>=S.data.records.length-1) return play(false); setNow(S.now + +$("#speed").value); }, 60); }
@@ -761,16 +804,32 @@ function renderMonitor(){
   hookHover($("#riskChart"),riskTip);
   const L=S.meta.labels,U=S.meta.units;
   $("#tiles").innerHTML = KEY.map(f=>{ const v=cur.f[f], z=cur.z[f]??0, cls=Math.abs(z)<1?"flat":z>0?"up":"down";
-    return `<div class="tile" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div><div class="v">${(v!=null&&v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${fmt(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d ${cls}">${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD vs your normal</div></div>`;}).join("");
+    return `<div class="tile" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div><div class="v">${(v!=null&&v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${fmt(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d"><span class="zc ${cls}">${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD</span> <span class="hint">vs your normal</span></div><canvas height="30"></canvas></div>`;}).join("");
   $$("#tiles .tile").forEach(t=>t.onclick=()=>{ if(!S.vsel.includes(t.dataset.f)) S.vsel.unshift(t.dataset.f); showTab("vitals"); });
+  renderHero(cur,k,thr,recs);
+  const perH=Math.round(1/((recs[1]?.t??1/12)-recs[0].t))||12, i0=Math.max(0,S.now-6*perH);
+  $$("#tiles .tile").forEach(t=>{ const f=t.dataset.f, c=GCOL[GROUP_OF[f]]||css("--accent"); t.style.setProperty("--gc",c);
+    const cv=t.querySelector("canvas"), pts=recs.slice(i0,S.now+1).map(r=>[r.t-recs[i0].t,r.f[f]]), vals=pts.map(p=>p[1]).filter(v=>v!=null&&isFinite(v));
+    if(vals.length<2) return; const lo=Math.min(...vals), hi=Math.max(...vals), m=(hi-lo)*.15||1, keep=S.hover; S.hover=null;
+    chart(cv,{tmax:Math.max(.5,recs[S.now].t-recs[i0].t),ymin:lo-m,ymax:hi+m,series:[{pts,color:c,fill:true,width:1.6,gap:0.2}],pad:{l:1,r:4,t:3,b:3},axes:false}); S.hover=keep; });
+}
+function renderHero(cur,k,thr,recs){
+  const r=cur.risk, c=k==="ALERT"?css("--alert"):k==="REVIEW"?css("--review"):k==="warm"?css("--mute"):r!=null&&r>=thr*.7?css("--review"):css("--ok");
+  const ring=$("#ring"); ring.style.setProperty("--v",r==null?0:Math.max(.02,r)); ring.style.setProperty("--c",c); $("#ringV").textContent=r==null?"–":Math.round(r*100)+"%";
+  const pr=cur.prog||{}, tr=pr.trend||"steady", fa=recs.slice(0,S.now+1).find(x=>kind(x.status)==="ALERT");
+  $("#heroStat").innerHTML=`<span>Trend <span class="trend ${tr}">${tr==="rising"?"▲ rising":tr==="falling"?"▼ falling":"● steady"}</span></span>
+    <span>Uncertainty <b>±${fmt(2*(cur.spread||0),2)}</b></span><span>Threshold <b>${fmt(thr,2)}</b></span>${fa?`<span>First alert <b>${fa.t.toFixed(1)} h</b></span>`:""}`;
+  const m=(l,p)=>`<div class="o"><div><span>${l}</span><b>${p==null?"–":Math.round(p*100)+"%"}</b></div><div class="meter"><i style="width:${p==null?0:Math.max(2,p*100)}%"></i></div></div>`;
+  $("#odds").innerHTML=`<h3 style="margin-bottom:4px">Chance of sepsis onset</h3>${m("within 6 hours",pr.p_within_6h)}${m("within 24 hours",pr.p_within_24h)}<div class="hint">${pr.if_onset_median_h!=null&&(pr.p_within_24h??0)>.2?`If it develops: most likely in about <b>${Math.round(pr.if_onset_median_h)} h</b>`:"No onset expected soon"}</div>`;
 }
 function renderVitals(){
   const recs=S.data.records, tmax=recs.at(-1).t, L=S.meta.labels, U=S.meta.units, feats=S.meta.features;
-  $("#vchips").innerHTML = feats.map(f=>`<span class="chip ${S.vsel.includes(f)?"on":""}" data-f="${f}" style="${S.vsel.includes(f)?`border-color:${GCOL[GROUP_OF[f]]}`:""}">${L[f]}</span>`).join("");
+  $("#vchips").innerHTML = feats.map(f=>`<span class="chip ${S.vsel.includes(f)?"on":""}" data-f="${f}" style="--gc:${GCOL[GROUP_OF[f]]||"var(--mute)"}">${L[f]}</span>`).join("");
   $$("#vchips .chip").forEach(c=>c.onclick=()=>{const f=c.dataset.f; S.vsel=S.vsel.includes(f)?S.vsel.filter(x=>x!==f):[...S.vsel,f]; renderVitals();});
   const box=$("#vcharts"), want=S.vsel.join(",");
-  if(box.dataset.sel!==want){ box.dataset.sel=want; box.innerHTML=S.vsel.map(f=>`<div style="margin:10px 0 2px;font-size:13px"><b>${L[f]}</b> <span class="hint">${U[f]}</span></div><canvas data-f="${f}" height="110"></canvas>`).join("")||'<div class="empty">Pick signals above.</div>'; }
-  const on=S.data.info.onset_hours;
+  if(box.dataset.sel!==want){ box.dataset.sel=want; box.innerHTML=S.vsel.map(f=>`<div class="vcard" style="--gc:${GCOL[GROUP_OF[f]]||"var(--accent)"}"><div class="vh"><span class="nm">${L[f]}<small>${GNAME[GROUP_OF[f]]||""}</small></span><span class="now" data-now="${f}"></span></div><canvas data-f="${f}" height="110"></canvas></div>`).join("")||'<div class="empty">Pick signals above.</div>'; }
+  const on=S.data.info.onset_hours, curR=recs[S.now];
+  $$("#vcharts [data-now]").forEach(e=>{ const f=e.dataset.now, z=curR.z[f]; e.innerHTML=S.vmode==="z"?`${z>=0?"+":""}${fmt(z,1)}<small>SD</small>`:`${fmt(curR.f[f],{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)}<small>${U[f]}</small>`; });
   $$("#vcharts canvas").forEach(cv=>{ const f=cv.dataset.f, z=S.vmode==="z";
     const pts=recs.map(r=>[r.t, z?(r.f[f]!=null?r.z[f]:null):r.f[f]]); const vals=pts.map(p=>p[1]).filter(v=>v!=null&&isFinite(v));
     let lo=Math.min(...vals), hi=Math.max(...vals); if(z){lo=Math.min(lo,-3);hi=Math.max(hi,3);} const m=(hi-lo)*.08||1;
