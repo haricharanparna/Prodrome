@@ -33,3 +33,5 @@ results/*.onnx
 results/*.trt
 study/
 build/
+results_c2019/*.pt
+results_c2019/*.onnx

@@ -30,9 +30,10 @@ def load_cohort(args):
     gives a second database/site for external testing, otherwise a quarter of --data is held out."""
     if getattr(args, "data", None):
         from prodrome.datasets import load_cohort_file
-        a = load_cohort_file(args.data)
+        a = _cap(load_cohort_file(args.data), getattr(args, "max_patients", None), args.seed)
         if getattr(args, "external", None):
-            return a, load_cohort_file(args.external)
+            nb = getattr(args, "max_external", None) or getattr(args, "max_patients", None)
+            return a, _cap(load_cohort_file(args.external), nb, args.seed + 7)
         n = a.n_patients
         perm = np.random.default_rng(args.seed + 1).permutation(n)
         return a.subset(perm[: int(0.75 * n)]), a.subset(perm[int(0.75 * n):])
@@ -41,6 +42,13 @@ def load_cohort(args):
     b = simulate_cohort(args.patients // 3, args.hours, seed=args.seed + 99, site="B",
                         age_mean=70, dark_skin_frac=0.45, noise_scale=1.3)
     return a, b
+
+
+def _cap(cohort, n, seed):
+    """Random subset of n patients (same prevalence on average), so large real cohorts fit in memory/time."""
+    if not n or cohort.n_patients <= n:
+        return cohort
+    return cohort.subset(np.sort(np.random.default_rng(seed).choice(cohort.n_patients, n, replace=False)))
 
 
 def seqs(cohort, ix, stride, use_personal=True, prog=False, cache={}):
@@ -139,7 +147,12 @@ def main(argv=None):
                     help="septic (and non-septic) validation patients a skin-tone group needs for its own "
                          "'I don't know' thresholds; fewer -> shared thresholds")
     ap.add_argument("--external", help="second real cohort .npz for external testing")
+    ap.add_argument("--max-patients", type=int, help="real data: random subset of this many stays per cohort")
+    ap.add_argument("--max-external", type=int, help="real data: cap for the external cohort (default: --max-patients)")
+    ap.add_argument("--out", default="results", help="folder for the model, results.json and report.md")
     args = ap.parse_args(argv)
+    global OUT
+    OUT = Path(args.out)
     args.pretrain = args.pretrain if args.pretrain is not None else (1 if args.quick else 2)
     args.patients = args.patients or (240 if args.quick else 600)
     args.members = args.members or (2 if args.quick else 3)
@@ -325,10 +338,20 @@ def render_report(R):
     fcols = ["n_patients", "AUROC", "patients_detected", "patients_flagged_alert_or_review",
              "false_alarms_per_patient_day", "reviews_per_patient_day", "alert_precision", "signal_observed"]
     p = R["policy"]
-    s = "# Prodrome - simulated-data results\n\n"
-    s += ("> **All numbers come from SIMULATED patients.** They test that the software works end to end. "
-          "They say nothing about clinical performance. Label: sepsis onset within 6 h (simulated Sepsis-3-like onset). "
-          "Baselines use 4-hourly ward spot checks and 12-hourly blood tests (SIRS includes WBC; NEWS2 includes oxygen and Scale 2 for COPD).\n\n")
+    data = R["config"].get("data")
+    if data:
+        s = "# Prodrome - real-data results\n\n"
+        s += (f"> **Real, de-identified ICU records** (`{data}`; external site `{R['config'].get('external')}`). "
+              "Challenge 2019 data are hourly, so the model sees hourly vitals and labs only (no raw waveforms). "
+              "Label: sepsis onset within 6 h (Sepsis-3 onset from the dataset's labels). "
+              "Source: PhysioNet/CinC Challenge 2019 (Reyna et al., Crit Care Med 2020), ODbL licence. "
+              "This is a research result, not a clinical validation. "
+              "Baselines use the same hourly measurements.\n\n")
+    else:
+        s = "# Prodrome - simulated-data results\n\n"
+        s += ("> **All numbers come from SIMULATED patients.** They test that the software works end to end. "
+              "They say nothing about clinical performance. Label: sepsis onset within 6 h (simulated Sepsis-3-like onset). "
+              "Baselines use 4-hourly ward spot checks and 12-hourly blood tests (SIRS includes WBC; NEWS2 includes oxygen and Scale 2 for COPD).\n\n")
     s += (f"**Alert policy** (tuned on validation patients only): risk >= {p['threshold']:.3f} for {p['sustain']} "
           f"consecutive 5-min epochs; if ensemble spread > {p['max_spread'] if p['max_spread'] is None else round(p['max_spread'], 3)}, "
           f"conformal set ambiguous, or signal poor, raise REVIEW instead of ALERT; no repeat alarm for "
@@ -364,6 +387,8 @@ def render_report(R):
             if g in u.get("pooled", {}):
                 a_, b_ = u["pooled"][g], u["group_calibrated"][g]
                 s += f"| {name} | {g} | {a_['coverage']:.1%} | {b_['coverage']:.1%} | {a_['abstain']:.1%} | {b_['abstain']:.1%} |\n"
+    if not any((R.get(k) or {}).get("pooled") for k in ("uncertainty_siteA", "uncertainty_siteB")):
+        s += "| - | not recorded in this dataset | - | - | - | - |\n"
     s += "\n"
     s += "## Ablations (test AUROC)\n\n| variant | AUROC |\n|---|---|\n" + "".join(
         f"| {k} | {v:.3f} |\n" for k, v in R["ablations_AUROC"].items())

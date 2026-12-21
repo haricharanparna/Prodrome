@@ -5,6 +5,7 @@ A stay is a dict:
   series: {name: (times_h, values)} for any of
           hr, rr, spo2, temp, sbp, map, gcs, fio2, pao2, o2flow, lactate, wbc, platelets, bilirubin, creatinine
   antibiotics: [times_h], cultures: [times_h]
+  onset_h (optional): Sepsis-3 onset in hours, or None, when the dataset already labels it
 
 What MIMIC/eICU can and cannot supply: heart rate, SpO2, breathing rate and core temperature
 come from the bedside monitor; the pulse-board waveform measures (variability, perfusion,
@@ -53,8 +54,11 @@ def assemble(stays, max_hours=72, min_hours=16, min_onset_h=4.0, site="real"):
         sofa_t = sofa(pf_ratio=_pf(s, grid), platelets=sample(s, "platelets", grid, 24),
                       bilirubin=sample(s, "bilirubin", grid, 24), map_=sample(s, "map", grid, 4),
                       gcs=sample(s, "gcs", grid, 12), creatinine=sample(s, "creatinine", grid, 24), n=T)
-        t_susp = suspicion_time(st.get("antibiotics", []), st.get("cultures", []))
-        onset_h = onset_time(grid, sofa_t, t_susp)
+        if "onset_h" in st:                                  # dataset gives its own Sepsis-3 onset
+            onset_h = st["onset_h"]
+        else:
+            t_susp = suspicion_time(st.get("antibiotics", []), st.get("cultures", []))
+            onset_h = onset_time(grid, sofa_t, t_susp)
         if onset_h is not None and onset_h < min_onset_h:
             continue
         rows.append((st, s, hours, onset_h))

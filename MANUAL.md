@@ -108,7 +108,8 @@ Settings are saved in this browser only.
 
 1. Wire the sensors and check them: `python3 -m prodrome.jetson_sensors --check`
    (see [HARDWARE_PLAN.md](HARDWARE_PLAN.md) and [JETSON_SETUP.md](JETSON_SETUP.md)).
-2. Start recording: `prodrome-record --camera` (add `--imu-addr 0x6A` for the Adafruit LSM6DSOX).
+2. Start recording: `prodrome-record --camera csi --continuous --sink model`. The pulse board (SEN-15219)
+   and motion board (LIS3DH, MPU-6050 or LSM6DSO) are found automatically.
 3. Start the app with `prodrome-app --host 0.0.0.0 --live`.
 4. A **Live bed** card appears on the Ward tab and updates every 15 seconds. The first hours show
    *learning baseline* while Prodrome learns the person's normal.

@@ -26,9 +26,9 @@ prices: check each listing before ordering.
 
 | What it does | Part | Connects by | ~Price |
 |---|---|---|---|
-| Pulse, heart rate and its variability, SpO2, perfusion | **SparkFun MAX30101 Particle Sensor (Qwiic)** | I2C, address 0x57 | $20-25 |
+| Pulse, heart rate and its variability, SpO2, perfusion | **SparkFun Pulse Oximeter and Heart Rate Sensor, SEN-15219** (MAX30101 behind a MAX32664 hub) | I2C, address 0x55, plus RST to pin 31 and MFIO to pin 29 | $48.95 |
 | Chest skin temperature (±0.1 °C) | **SparkFun TMP117 (Qwiic)** | I2C, address 0x48 (ADD0 to GND, the default) | $15 |
-| Movement, breathing backup, motion cancelling | **Adafruit LSM6DSOX** (or any LSM6DSO breakout) | I2C, address 0x6A or 0x6B (see Step 3) | $12 |
+| Movement, breathing backup, motion cancelling | **Adafruit LIS3DH** (SKU 008896; solder the header pins). An MPU-6050 or LSM6DSO also works | I2C, address 0x18 | $4.95 |
 | Wiring | Adafruit 40-pin female-female jumpers + break-away male headers | | $10 |
 | Steady light for camera heart rate | Small dimmable USB LED light, daylight colour | USB | $15 |
 | SpO2 reference for the accuracy and fairness tests | Basic fingertip pulse oximeter: the listing must say **FDA cleared** | | $25 |
@@ -77,13 +77,14 @@ Follow [JETSON_SETUP.md](JETSON_SETUP.md): flash, swap, Python packages, enable 
 | I2C SDA (bus 1) | 3 | SDA on the pulse board, the TMP117 and the LSM6DSO |
 | I2C SCL (bus 1) | 5 | SCL on the same boards |
 | CSI camera port | ribbon | Raspberry Pi HQ camera (blue side of the ribbon as the Jetson's connector shows) |
+| GPIO 29 / GPIO 31 | 29 / 31 | SEN-15219 MFIO / RST (pulse board hub; needs `pip3 install Jetson.GPIO`, usually preinstalled) |
 | SPI MOSI / MISO / SCLK / CS0 | 19 / 21 / 23 / 24 | MAX30003 SDI / SDO / SCLK / CSB (only with the ECG upgrade) |
 
 After each sensor, check it:
 ```bash
-sudo i2cdetect -y -r 1                                  # should list 48 57 and 6a or 6b
+sudo i2cdetect -y -r 1                                  # should list 18, 48 and 55
 python3 -m prodrome.jetson_sensors --check              # OK / NOT FOUND per sensor
-# Adafruit's LSM6DSOX sits at 0x6A by default: add --imu-addr 0x6A to every jetson_sensors command
+# --check names the chip it found for each slot, e.g. 'ppg OK (MAX32664)', 'imu OK (MPU6050)'
 ```
 
 ### Setting up the camera

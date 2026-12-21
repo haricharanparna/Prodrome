@@ -124,3 +124,54 @@ def test_eicu_loader_end_to_end(tmp_path):
     c = assemble(stays, max_hours=40, site="eicu")
     assert c.n_patients == 1 and 23.5 <= c.onset[0] / EPOCHS_PER_HOUR <= 24.6
     assert np.isfinite(c.X[0, :, BASE_FEATURES.index("hr")]).mean() > 0.9     # 5-min vitals fill the grid
+
+
+# ------------------------------------------------------------------ Challenge 2019 (open data)
+C19_HEAD = ("HR|O2Sat|Temp|SBP|MAP|DBP|Resp|EtCO2|BaseExcess|HCO3|FiO2|pH|PaCO2|SaO2|AST|BUN|Alkalinephos|"
+            "Calcium|Chloride|Creatinine|Bilirubin_direct|Glucose|Lactate|Magnesium|Phosphate|Potassium|"
+            "Bilirubin_total|TroponinI|Hct|Hgb|PTT|WBC|Fibrinogen|Platelets|Age|Gender|Unit1|Unit2|"
+            "HospAdmTime|ICULOS|SepsisLabel")
+
+
+def _c19_file(path, hours, first_label=None, age=70, sex=1):
+    cols = C19_HEAD.split("|")
+    lines = [C19_HEAD]
+    for h in range(hours):
+        v = {c: "NaN" for c in cols}
+        v.update(HR=str(80 + h), O2Sat="96", Temp="37.1" if h % 4 == 0 else "NaN", SBP="120", MAP="85", Resp="16",
+                 Age=str(age), Gender=str(sex), ICULOS=str(h + 1),
+                 SepsisLabel="1" if first_label is not None and h >= first_label else "0")
+        if h == 2:
+            v["Lactate"], v["WBC"] = "1.4", "9.0"
+        lines.append("|".join(v[c] for c in cols))
+    path.write_text("\n".join(lines) + "\n")
+
+
+def test_challenge2019_loader_and_labels(tmp_path):
+    from prodrome.datasets.challenge2019 import load_challenge, LABEL_LEAD_H
+    a = tmp_path / "training_setA"
+    a.mkdir()
+    _c19_file(a / "p000001.psv", 40, first_label=14)            # onset at 14 + 6 = 20 h
+    _c19_file(a / "p000002.psv", 30)                             # never septic
+    _c19_file(a / "p000003.psv", 30, first_label=0)              # onset in first 6 h: dropped
+    _c19_file(a / "p000004.psv", 8)                              # too short: dropped
+    stays = load_challenge(str(tmp_path), "A")
+    assert [s["id"] for s in stays] == ["p000001", "p000002", "p000003", "p000004"]
+    assert stays[0]["onset_h"] == 14 + LABEL_LEAD_H and stays[1]["onset_h"] is None
+    assert stays[0]["age"] == 70 and stays[0]["sex"] == 1
+    t, v = stays[0]["series"]["hr"]
+    assert t[0] == 0 and v[0] == 80 and len(t) == 40
+    c = assemble(stays, max_hours=48, site="challenge2019")
+    assert list(c.meta["stay_ids"]) == ["p000001", "p000002"]
+    k0 = 20 * EPOCHS_PER_HOUR
+    assert c.onset[0] == k0 and c.onset[1] == -1
+    assert c.y[0, k0 - 1] == 1 and c.y[0, k0] == -1 and c.y[1, :30 * EPOCHS_PER_HOUR].max() == 0
+    hr = c.X[0, :, BASE_FEATURES.index("hr")]
+    assert np.isfinite(hr[0]) and np.isnan(hr[45 * EPOCHS_PER_HOUR])  # after the stay ends
+    assert np.isnan(c.X[0, :, BASE_FEATURES.index("perf_index")]).all()  # no pulse waveform in this data
+
+
+def test_challenge2019_missing_folder(tmp_path):
+    from prodrome.datasets.challenge2019 import load_challenge
+    with pytest.raises(FileNotFoundError):
+        load_challenge(str(tmp_path), "A")

@@ -96,3 +96,11 @@ A wired bedside prototype on a Jetson Nano 2GB. See [HARDWARE_PLAN.md](HARDWARE_
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
+
+## Real-data results and credit
+
+Results on real ICU records are in [results_c2019/report.md](results_c2019/report.md). They use the open
+PhysioNet/CinC Challenge 2019 sepsis data (Reyna MA et al., *Early Prediction of Sepsis From Clinical Data:
+The PhysioNet/Computing in Cardiology Challenge 2019*, Crit Care Med 2020; Goldberger et al., PhysioNet,
+Circulation 2000), made available under the Open Database License (ODbL). The data themselves are not stored in
+this repository; download them with `python -m prodrome.datasets.cli challenge2019 --help`.

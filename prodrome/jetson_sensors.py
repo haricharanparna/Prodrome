@@ -6,7 +6,9 @@ Core set (three boards + camera):
   Raspberry Pi HQ camera     CSI ribbon (breathing + movement; see prodrome/camera.py)
 Optional upgrades, used automatically when present:
   MAX30003  ECG      SPI  /dev/spidev0.0   pins 19 MOSI, 21 MISO, 23 SCLK, 24 CS0
-  LSM6DSO   motion   I2C  bus 1, addr 0x6B (0x6A if SDO/SA0 -> GND)
+  LSM6DSO   motion   I2C  bus 1, addr 0x6B (0x6A if SDO/SA0 -> GND), or MPU-6050 at 0x68, or LIS3DH at 0x18/0x19
+  SparkFun SEN-15219 pulse (MAX32664 hub) I2C 0x55, plus RST -> pin 31, MFIO -> pin 29
+The station uses whichever pulse and motion board answers.
 Power from pin 1 or 17 (3.3 V), ground from pin 6/9/14/20/25.
 
 Each sensor buffers samples in its own FIFO; we drain the FIFOs every ~100 ms, so Linux timing
@@ -39,16 +41,19 @@ def log(msg):
     print(time.strftime("%H:%M:%S ") + msg, file=sys.stderr, flush=True)
 
 
-from .drivers import I2C, SPI, MAX30101, TMP117, LSM6DSO, MAX30003  # noqa: F401
+from .drivers import I2C, SPI, GPIO, MAX30101, MAX32664, TMP117, LSM6DSO, MPU6050, LIS3DH, MAX30003  # noqa: F401
 
 
 # ============================================================================ window recorder
 class Station:
     """Owns the drivers. Collects one window by polling FIFOs, then resamples to target rates."""
 
-    def __init__(self, i2c=None, spi=None, core_addr=0x48, periph_addr=0x49, imu_addr=0x6B, camera=None):
+    def __init__(self, i2c=None, spi=None, core_addr=0x48, periph_addr=0x49, imu_addr=0x6B, camera=None, gpio=None):
         self.camera = camera                                         # camera.CameraSource or None
         self.ppg = MAX30101(i2c) if i2c else None
+        # alternatives tried when the first choice does not answer
+        self.alternatives = {"ppg": [MAX32664(i2c, gpio)] if i2c else [],
+                             "imu": [LSM6DSO(i2c, 0x6A if imu_addr == 0x6B else 0x6B), MPU6050(i2c), LIS3DH(i2c), LIS3DH(i2c, 0x19)] if i2c else []}
         self.t_core = TMP117(i2c, core_addr) if i2c else None
         self.t_periph = TMP117(i2c, periph_addr) if i2c else None
         self.imu = LSM6DSO(i2c, imu_addr) if i2c else None
@@ -68,15 +73,33 @@ class Station:
             if dev is None:
                 res[name] = "bus not available"
                 continue
-            try:
-                res[name] = bool(dev.probe())
-            except OSError as e:
-                # 121 Remote I/O / 6 ENXIO = nothing answered at that address: not wired or wrong address
-                res[name] = False if getattr(e, "errno", None) in (121, 6, 5) else "error: %s" % e
-            except Exception as e:
-                res[name] = "error: %s" % e
+            res[name] = self._probe(dev)
+            for alt in self.alternatives.get(name, []) if res[name] is not True else []:
+                r = self._probe(alt)
+                if r is True:
+                    setattr(self, name, alt)
+                    res[name] = True
+                    break
         self.present = {k: v is True for k, v in res.items()}
         return res
+
+    @staticmethod
+    def _probe(dev):
+        try:
+            return bool(dev.probe())
+        except OSError as e:
+            # 121 Remote I/O / 6 ENXIO = nothing answered at that address: not wired or wrong address
+            return False if getattr(e, "errno", None) in (121, 6, 5) else "error: %s" % e
+        except Exception as e:
+            return "error: %s" % e
+
+    def nominal_fs(self):
+        return {"ecg": _fs(self.ecg, MAX30003.FS), "ppg_ir": _fs(self.ppg, MAX30101.FS), "ppg_red": _fs(self.ppg, MAX30101.FS),
+                "acc": _fs(self.imu, LSM6DSO.FS), "t_core": 1, "t_periph": 1}
+
+    def describe(self):
+        """Which chip is in use for each slot, e.g. {'ppg': 'MAX32664', 'imu': 'MPU6050'}."""
+        return {k: type(getattr(self, k)).__name__ for k, v in self.present.items() if v and k != "camera"}
 
     def setup(self):
         for name, ok in self.present.items():
@@ -122,7 +145,7 @@ class Station:
             buf["ppg_ir"].append(ir)
         if self.present.get("imu"):
             buf["acc"].append(self.imu.read())
-        win = build_window(buf, seconds)
+        win = build_window(buf, seconds, self.nominal_fs())
         win.update(self.camera.stop(seconds) if cam_on else {"chest": None, "camera_missing": True})
         return win
 
@@ -138,6 +161,10 @@ def _resample(x, n_target):
     if x.ndim == 1:
         return np.interp(dst, src, x)
     return np.stack([np.interp(dst, src, x[:, k]) for k in range(x.shape[1])], -1)
+
+
+def _fs(dev, default):
+    return getattr(dev, "FS", default) if dev is not None else default
 
 
 def build_window(buf, seconds=WINDOW_S, nominal_fs=None):
@@ -203,10 +230,15 @@ def main(argv=None):
             cam = CameraSource(usb=int(a.camera[3:]) if a.camera.startswith("usb") else None)
         except Exception as e:
             log("camera not available (%s): breathing will come from the pulse sensor" % e)
-    st = Station(i2c, spi, imu_addr=a.imu_addr, camera=cam)
+    gpio = None
+    try:
+        gpio = GPIO()
+    except Exception as e:
+        log("Jetson.GPIO not available (%s): the SEN-15219 pulse board's reset pin won't be driven" % e)
+    st = Station(i2c, spi, imu_addr=a.imu_addr, camera=cam, gpio=gpio)
     res = st.check()
     for k, v in res.items():
-        log("%-9s %s" % (k, "OK" if v is True else "NOT FOUND" if v is False else v))
+        log("%-9s %s" % (k, ("OK (%s)" % st.describe().get(k, k)) if v is True else "NOT FOUND" if v is False else v))
     if a.check:
         return
     if not any(st.present.values()):
