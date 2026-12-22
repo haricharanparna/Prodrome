@@ -9,7 +9,7 @@ description = "Personalised, uncertainty-aware early sepsis warning: bedside sen
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.6"
-dependencies = ["numpy", "scipy>=1.1"]
+dependencies = ["numpy", "scipy>=1.1", "dataclasses; python_version < '3.7'"]
 
 [project.optional-dependencies]
 model = ["torch", "scikit-learn"]

@@ -38,7 +38,15 @@ def _t(v):
     try:
         return float(v)
     except ValueError:
-        return datetime.fromisoformat(v).timestamp()
+        pass
+    # datetime.fromisoformat needs Python 3.7; the Jetson (JetPack 4) has 3.6, so parse the usual forms by hand
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M",
+                "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S.%f"):
+        try:
+            return datetime.strptime(v, fmt).timestamp()
+        except ValueError:
+            continue
+    raise ValueError("time %r: use 'YYYY-MM-DD HH:MM:SS' or Unix seconds" % v)
 
 
 def _f(v):

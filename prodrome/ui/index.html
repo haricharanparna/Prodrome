@@ -488,14 +488,58 @@ html[data-motion=reduce] #splash .sp-beat{stroke-dashoffset:0}
 .sitem{margin:10px 0}
 .sitem .lab{font-size:.86rem;font-weight:600;margin-bottom:5px;display:flex;justify-content:space-between}
 .sitem .lab .pts{color:var(--mute);font-weight:500}
-.seg{display:flex;flex-wrap:wrap;gap:4px}
-.seg button{flex:1 1 auto;min-width:54px;min-height:38px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.84rem;
+.sseg{display:flex;flex-wrap:wrap;gap:4px}
+.sseg button{flex:1 1 auto;min-width:54px;min-height:38px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.84rem;
   border-radius:9px;padding:6px 8px;cursor:pointer}
-.seg button:hover{border-color:var(--accent)}
-.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
-.seg button[aria-pressed=true].p2{background:var(--review);border-color:var(--review)}
-.seg button[aria-pressed=true].p3{background:var(--alert);border-color:var(--alert)}
+.sseg button:hover{border-color:var(--accent)}
+.sseg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
+.sseg button[aria-pressed=true].p2{background:var(--review);border-color:var(--review)}
+.sseg button[aria-pressed=true].p3{background:var(--alert);border-color:var(--alert)}
 @media (max-width:880px){.sresult,.bbar{position:static}.sresult{gap:6px}.sresult .sr1{padding:8px 10px}.sresult .sr1 .v{font-size:1.4rem}.sresult .sr1 .m{font-size:.75rem}}
+
+/* ---- v7: Patient tab ---- */
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
+.preset{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;
+  border-radius:12px;padding:10px 12px;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.preset b{font-size:.92rem}.preset span{font-size:.8rem;color:var(--mute)}
+.preset:hover{border-color:var(--accent);transform:translateY(-1px)}
+.preset.on{border-color:var(--accent);background:var(--accent-soft)}
+.preset.on b{color:var(--accent)}
+h2.step{display:flex;align-items:center;gap:10px}
+h2.step .sn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;font-weight:700;color:#fff;background:var(--accent);flex:none}
+#details .seg{display:inline-flex;flex-wrap:wrap;max-width:100%}
+#form.grid.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+#form .card{min-width:0}
+#details .seg label{padding:8px 14px}
+#details .field{margin-bottom:12px}
+.startbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:12px;
+  background:color-mix(in srgb,var(--accent) 7%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}
+.startbar .sum{font-size:.88rem;line-height:1.45;flex:1;min-width:200px}
+.startbar .sum b{color:var(--accent)}
+button.b.big{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;font-size:1rem;font-weight:650;border-radius:11px}
+button.b.big svg{width:16px;height:16px;fill:currentColor}
+
+/* ---- v8: Settings tab ---- */
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.setgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+h2.sh{display:flex;align-items:center;gap:10px}
+h2.sh .si{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.setlabel{margin:12px 0 7px}.setlabel .hint{display:block}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.choices button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 6px;border:1.5px solid var(--line);border-radius:12px;
+  background:var(--bg);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer;transition:border-color .15s,background .15s}
+.choices button:hover{border-color:var(--accent)}
+.choices button[aria-checked=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}
+.choices button span{font-weight:700;line-height:1;height:24px;display:flex;align-items:flex-end}
+.tp{display:flex;width:56px;height:34px;border-radius:7px;overflow:hidden;border:1px solid #0002;font-style:normal}
+.tp em{flex:1}
+.tp.light em:first-child{background:#f2f7f8}.tp.light em:last-child{background:#ffffff;box-shadow:inset 2px 0 0 #2a9d8f}
+.tp.dark em:first-child{background:#0e1d26}.tp.dark em:last-child{background:#16303d;box-shadow:inset 2px 0 0 #4fd1c5}
+.tp.auto em:first-child{background:#f2f7f8}.tp.auto em:last-child{background:#0e1d26}
+.spreview{margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--line)}
+.spreview .pvrow{display:flex;gap:8px}
+.spreview .pill.ok{background:var(--ok);color:#fff}.spreview .pill.review{background:var(--review);color:#fff}.spreview .pill.alert{background:var(--alert);color:#fff}
 </style>
 </head>
 <body>
@@ -645,9 +689,20 @@ html[data-motion=reduce] #splash .sp-beat{stroke-dashoffset:0}
 
 <!-- ============================== DETAILS FORM -->
 <section id="details">
+  <div class="card presets-card">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Quick start</h2><span class="hint">Pick a typical patient, then adjust anything below.</span></div>
+    <div class="presets" id="presets">
+      <button type="button" class="preset" data-p="typical"><b>Typical adult</b><span>45 y, moderate sepsis at hour 20</span></button>
+      <button type="button" class="preset" data-p="older"><b>Older adult, no fever</b><span>82 y, temperature falls, severe</span></button>
+      <button type="button" class="preset" data-p="beta"><b>On a beta blocker</b><span>Heart rate can't rise much</span></button>
+      <button type="button" class="preset" data-p="copd"><b>COPD, chest infection</b><span>Low usual SpO₂, pneumonia</span></button>
+      <button type="button" class="preset" data-p="dark"><b>Darker skin tone</b><span>Type VI, tests the optical sensors</span></button>
+      <button type="button" class="preset" data-p="well"><b>Stays well</b><span>No sepsis: checks false alarms</span></button>
+    </div>
+  </div>
   <form id="form" class="grid g2" autocomplete="off">
     <div class="card">
-      <h2>About you</h2>
+      <h2 class="step"><span class="sn">1</span>About the patient</h2>
       <div class="field"><label for="name">Name (shown on screen only, never saved)</label><input type="text" id="name" name="name" placeholder="optional"></div>
       <div class="row">
         <div class="field" style="flex:1"><label for="age">Age</label><input type="number" id="age" name="age" min="18" max="100" value="45" required></div>
@@ -681,7 +736,7 @@ html[data-motion=reduce] #splash .sp-beat{stroke-dashoffset:0}
       </details>
     </div>
     <div class="card">
-      <h2>Scenario to simulate</h2>
+      <h2 class="step"><span class="sn">2</span>What happens next</h2>
       <div class="field"><label>What happens</label>
         <div class="seg"><label><input type="radio" name="scenario" value="sepsis" checked><span>Develops sepsis</span></label><label><input type="radio" name="scenario" value="control"><span>Stays well</span></label></div></div>
       <div class="field" id="sepsisOpts">
@@ -700,7 +755,10 @@ html[data-motion=reduce] #splash .sp-beat{stroke-dashoffset:0}
       </div>
       <div class="field"><label>Signal path</label>
         <div class="seg"><label><input type="radio" name="mode" value="fast" checked><span>Fast (features)</span></label><label><input type="radio" name="mode" value="raw"><span>Full (raw pulse, temperature and camera signals, ~20 s)</span></label></div></div>
-      <button class="b primary" id="run" type="submit">Start monitoring</button>
+      <div class="startbar">
+        <div class="sum" id="formSum" aria-live="polite"></div>
+        <button class="b primary big" id="run" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Start monitoring</button>
+      </div>
       <span class="hint" id="runMsg"></span>
     </div>
   </form>
@@ -891,25 +949,48 @@ html[data-motion=reduce] #splash .sp-beat{stroke-dashoffset:0}
 <!-- ============================== SETTINGS -->
 <section id="settings" hidden>
   <div class="setgrid">
-    <div class="card">
-      <h2>Display</h2>
-      <div class="setrow"><div><b>Theme</b><span class="hint">Follow the computer, or force light or dark</span></div>
-        <select id="setTheme" aria-label="Theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
-      <div class="setrow"><div><b>Text size</b><span class="hint">Makes the whole app bigger</span></div>
-        <select id="setZoom" aria-label="Text size"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select></div>
-      <div class="setrow"><div><b>High contrast</b><span class="hint">Stronger text, borders and underlined links</span></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
-      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">Okabe-Ito palette: alerts stay distinguishable</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
-      <div class="setrow"><div><b>Readable font</b><span class="hint">Wider letters and spacing, helps with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Readable font"><span></span></label></div>
-      <div class="setrow"><div><b>Reduce motion</b><span class="hint">No animations</span></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></span>Display</h2>
+      <div class="setlabel"><b>Theme</b><span class="hint">Follow the computer, or choose light or dark</span></div>
+      <div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
+        <button type="button" data-v="auto" role="radio"><i class="tp auto"><em></em><em></em></i>Automatic</button>
+        <button type="button" data-v="light" role="radio"><i class="tp light"><em></em><em></em></i>Light</button>
+        <button type="button" data-v="dark" role="radio"><i class="tp dark"><em></em><em></em></i>Dark</button>
+      </div>
+      <select id="setTheme" class="vh" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      <div class="setlabel"><b>Text size</b><span class="hint">Makes the whole app bigger</span></div>
+      <div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
+        <button type="button" data-v="1" role="radio"><span style="font-size:14px">Aa</span>Normal</button>
+        <button type="button" data-v="1.15" role="radio"><span style="font-size:18px">Aa</span>Large</button>
+        <button type="button" data-v="1.3" role="radio"><span style="font-size:22px">Aa</span>Extra large</button>
+      </div>
+      <select id="setZoom" class="vh" aria-hidden="true" tabindex="-1"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select>
+      <div class="setrow"><div><b>Compact sidebar</b><span class="hint">Icons only. Same as pressing <kbd>[</kbd></span></div><label class="switch"><input type="checkbox" id="setNav" aria-label="Compact sidebar"><span></span></label></div>
     </div>
-    <div class="card">
-      <h2>Alerts and sound</h2>
-      <div class="setrow"><div><b>Alert sound</b><span class="hint">A short tone when a patient moves to ALERT or REVIEW</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 8l8 2 8-2M12 10v5l-3 7M12 15l3 7"/></svg></span>Accessibility</h2>
+      <div class="setrow"><div><b>High contrast</b><span class="hint">Stronger text, borders and underlined links</span></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
+      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">Okabe-Ito palette: alert states stay distinguishable</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
+      <div class="setrow"><div><b>Readable font</b><span class="hint">Wider letters and spacing, helps with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Readable font"><span></span></label></div>
+      <div class="setrow"><div><b>Reduce motion</b><span class="hint">No animations, including the loading screen</span></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
+      <div class="spreview" aria-hidden="true"><div class="hint" style="margin-bottom:6px">Preview</div>
+        <div class="pvrow"><span class="pill ok">OK</span><span class="pill review">REVIEW</span><span class="pill alert">ALERT</span></div>
+        <div class="banner ALERT" style="margin:8px 0 0"><b>ALERT: sustained rise in sepsis risk (0.91).</b> Check the patient. See <a href="#" onclick="return false">Why</a>.</div>
+      </div>
+    </div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg></span>Alerts and sound</h2>
+      <div class="setrow"><div><b>Alert sound</b><span class="hint">A short tone for ALERT, REVIEW and an overdue bundle</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
       <div class="setrow"><div><b>Spoken alerts</b><span class="hint">Reads status changes out loud</span></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
-      <div class="setrow"><div><b>Test</b><span class="hint">Play the alert tone and voice</span></div><button class="b" id="setTest">Test alert</button></div>
-      <h2 style="margin-top:14px">Privacy</h2>
-      <p class="hint">Settings are saved in this browser only. Patient details, ticks and the medication log stay in this tab and are never sent anywhere except the local Prodrome server.</p>
-      <button class="b" id="setReset">Reset all settings</button>
+      <div class="setrow"><div><b>Try it</b><span class="hint">Plays the alert tone and voice once</span></div><button class="b" id="setTest">Test alert</button></div>
+    </div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10"/></svg></span>Keyboard</h2>
+      <p class="hint" style="margin-top:0">Number keys open pages in sidebar order, <kbd>Space</kbd> plays or pauses, the arrow keys step through time, <kbd>[</kbd> folds the sidebar and <kbd>?</kbd> lists everything.</p>
+      <button class="b" onclick="$('#help').showModal()">Show all shortcuts</button>
+      <h2 class="sh" style="margin-top:18px"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Privacy</h2>
+      <p class="hint" style="margin-top:0">Settings are saved in this browser only. Patient details, ticks and the medication log stay in this tab and go nowhere except the local Prodrome server. No cloud, no tracking.</p>
+      <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><span class="hint" id="resetMsg"></span></div>
     </div>
   </div>
 </section>
@@ -977,7 +1058,7 @@ const fmt = (v,d=1) => v==null||!isFinite(v) ? "–" : (+v).toFixed(d);
 /* ---------------- page headers: say which page you are on */
 const PAGES = {
   ward:["Patients","Ward","Every bed at the same moment. Click a bed to open that patient."],
-  details:["Patients","Patient","Describe a patient, then press Simulate to watch Prodrome follow them."],
+  details:["Patients","Patient","Describe a patient, then press Start monitoring to watch Prodrome follow them."],
   monitor:["This patient","Monitor","The current risk, how sure the model is, and where it is heading."],
   vitals:["This patient","Vitals","Heart rate, breathing, temperature and oxygen over time."],
   why:["This patient","Why","Which signals pushed the risk up, in plain language."],
@@ -1007,6 +1088,7 @@ function setNavMin(on){
   const t=$("#navToggle"); t.setAttribute("aria-expanded",!on);
   t.title=on?"Expand sidebar ([)":"Collapse sidebar ([)"; t.querySelector("span").textContent=on?"Expand":"Collapse";
   try{localStorage.setItem("prodrome-navmin",on?"1":"0")}catch{}
+  const sw=document.getElementById("setNav"); if(sw) sw.checked=on;
 }
 $("#navToggle").onclick=()=>setNavMin(!document.documentElement.classList.contains("navmin"));
 try{ if(localStorage.getItem("prodrome-navmin")==="1") setNavMin(true); }catch{}
@@ -1068,11 +1150,11 @@ function renderScores(){
   const box=$("#scoreCards");
   if(!box.dataset.built){ box.dataset.built=1;
     box.innerHTML=Object.entries(SCORE_DEF).map(([k,d])=>`<div class="card"><h2>${d.name}</h2>${d.items.map(i=>`<div class="sitem"><div class="lab">${i.label}<span class="pts" data-pts="${k}-${i.id}"></span></div>
-      <div class="seg" role="group" aria-label="${d.name}: ${i.label}">${i.opts.map((o,j)=>`<button type="button" data-k="${k}" data-i="${i.id}" data-j="${j}" class="${o[1]>=3?"p3":o[1]===2&&k==="news2"?"p2":""}" aria-pressed="false">${o[0]}</button>`).join("")}</div></div>`).join("")}</div>`).join("");
-    box.addEventListener("click",e=>{ const b=e.target.closest(".seg button"); if(!b) return; const {k,i,j}=b.dataset;
+      <div class="sseg" role="group" aria-label="${d.name}: ${i.label}">${i.opts.map((o,j)=>`<button type="button" data-k="${k}" data-i="${i.id}" data-j="${j}" class="${o[1]>=3?"p3":o[1]===2&&k==="news2"?"p2":""}" aria-pressed="false">${o[0]}</button>`).join("")}</div></div>`).join("")}</div>`).join("");
+    box.addEventListener("click",e=>{ const b=e.target.closest(".sseg button"); if(!b) return; const {k,i,j}=b.dataset;
       SC[k][i] = SC[k][i]===+j ? null : +j; renderScores(); });
   }
-  $$("#scoreCards .seg button").forEach(b=>b.setAttribute("aria-pressed", SC[b.dataset.k][b.dataset.i]===+b.dataset.j));
+  $$("#scoreCards .sseg button").forEach(b=>b.setAttribute("aria-pressed", SC[b.dataset.k][b.dataset.i]===+b.dataset.j));
   $$("#scoreCards [data-pts]").forEach(e=>{ const [k,i]=e.dataset.pts.split("-"), it=SCORE_DEF[k].items.find(x=>x.id===i), j=SC[k][i];
     e.textContent = j==null ? "" : `+${it.opts[j][1]}`; });
   $("#scoreBar").innerHTML=Object.keys(SCORE_DEF).map(k=>{ const r=scoreOf(k), [m,c]=scoreMeaning(k,r), full=r.n===r.of;
@@ -1109,6 +1191,45 @@ function renderBundleBar(tab){
     ${tab==="care"?"":`<button class="b bgo" onclick="showTab('care')">Open bundle</button>`}`;
   const key=S.runId+"-late"; if(late&&!S[key]){ S[key]=1; if(SET.sound) beep("ALERT"); if(SET.speak) say("The sepsis bundle is overdue."); }
 }
+
+/* ---------------- Patient tab: quick-start presets and a live plain-language summary */
+const PRESETS = {
+  typical:{age:45,sex:"F",skin_tone:3,scenario:"sepsis",onset_hour:20,severity:0.8,source:"",hypothermic:false,checks:[]},
+  older:{age:82,sex:"M",skin_tone:2,scenario:"sepsis",onset_hour:18,severity:1.0,source:"urinary",hypothermic:true,checks:[]},
+  beta:{age:63,sex:"M",skin_tone:3,scenario:"sepsis",onset_hour:20,severity:0.85,source:"",hypothermic:false,checks:["beta_blocker"]},
+  copd:{age:71,sex:"F",skin_tone:2,scenario:"sepsis",onset_hour:22,severity:0.85,source:"chest",hypothermic:false,checks:["copd"]},
+  dark:{age:38,sex:"F",skin_tone:6,scenario:"sepsis",onset_hour:20,severity:0.8,source:"",hypothermic:false,checks:[]},
+  well:{age:52,sex:"M",skin_tone:4,scenario:"control",onset_hour:20,severity:0.8,source:"",hypothermic:false,checks:[]},
+};
+const CHECK_NAMES=["copd","diabetes","immunosuppressed","recent_surgery","beta_blocker","antipyretic","steroids"];
+function applyPreset(k){
+  const p=PRESETS[k], f=$("#form"), fire=(el,ev="input")=>el&&el.dispatchEvent(new Event(ev,{bubbles:true}));
+  f.age.value=p.age; fire(f.age);
+  $(`[name=sex][value=${p.sex}]`).checked=true;
+  const st=$(`[name=skin_tone][value="${p.skin_tone}"]`); if(st){ st.checked=true; fire(st,"change"); }
+  const sc=$(`[name=scenario][value=${p.scenario}]`); sc.checked=true; fire(sc,"change");
+  f.onset_hour.value=p.onset_hour; fire(f.onset_hour); f.severity.value=p.severity; fire(f.severity);
+  f.source.value=p.source; f.hypothermic.checked=p.hypothermic;
+  CHECK_NAMES.forEach(n=>{ const c=f[n]; if(c){ c.checked=p.checks.includes(n); fire(c,"change"); } });
+  if(p.checks.length) $("#history").open=true;
+  $$("#presets .preset").forEach(b=>b.classList.toggle("on",b.dataset.p===k));
+  formSummary(); try{ drawPreview(); }catch{}
+}
+$$("#presets .preset").forEach(b=>b.onclick=()=>applyPreset(b.dataset.p));
+function formSummary(){
+  const f=$("#form"); if(!f) return; const fd=new FormData(f);
+  const roman=["I","II","III","IV","V","VI"][(+fd.get("skin_tone")||3)-1], sex=fd.get("sex")==="M"?"man":"woman";
+  const cond=CHECK_NAMES.filter(n=>fd.has(n)).map(n=>(typeof CONDN!=="undefined"&&CONDN[n])||n);
+  const sep=fd.get("scenario")==="sepsis", sev=+fd.get("severity"), sevW=sev<0.65?"mild":sev<0.9?"moderate":"severe";
+  const src={chest:"a chest",urinary:"a urinary",abdominal:"an abdominal",skin:"a skin"}[fd.get("source")]||"an";
+  $("#formSum").innerHTML = `${fd.get("name")?`<b>${fd.get("name").replace(/[<>&]/g,"")}</b>, a`:"A"} <b>${fd.get("age")||"?"}-year-old ${sex}</b>, skin type ${roman}${cond.length?`, with ${cond.join(", ").toLowerCase()}`:""}.<br>`
+    + (sep ? `Develops <b>${sevW} sepsis</b> from ${src} infection at <b>hour ${fd.get("onset_hour")}</b>${f.hypothermic.checked?", with a falling temperature":""}.`
+           : `<b>Stays well</b> for the whole stay.`)
+    + ` Monitored for ${fd.get("hours")||36} h.`;
+}
+$("#form").addEventListener("input",()=>{ formSummary(); $$("#presets .preset").forEach(b=>b.classList.remove("on")); });
+$("#form").addEventListener("change",formSummary);
+setTimeout(formSummary);
 
 /* ---------------- tabs */
 function showTab(id){
@@ -1626,6 +1747,9 @@ function applySettings(){
   r.dataset.font = SET.font ? "readable" : "";
   r.dataset.motion = SET.motion || matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "";
   $("#setTheme").value=SET.theme; $("#setZoom").value=SET.zoom;
+  $$("#themeChoices button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===SET.theme));
+  $$("#zoomChoices button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===String(SET.zoom)));
+  $("#setNav").checked=document.documentElement.classList.contains("navmin");
   for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]]) $("#"+id).checked=!!SET[k];
   try{ localStorage.setItem("prodrome-settings", JSON.stringify(SET)); }catch{}
   setTimeout(renderAll);
@@ -1634,7 +1758,11 @@ $("#setTheme").onchange=e=>{SET.theme=e.target.value; applySettings();};
 $("#setZoom").onchange=e=>{SET.zoom=e.target.value; applySettings();};
 for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]])
   $("#"+id).onchange=e=>{SET[k]=e.target.checked; applySettings();};
-$("#setReset").onclick=()=>{SET={...SET_DEF}; applySettings();};
+$("#setReset").onclick=()=>{SET={...SET_DEF}; if(document.documentElement.classList.contains("navmin")) setNavMin(false); applySettings();
+  $("#resetMsg").textContent="Settings reset."; setTimeout(()=>$("#resetMsg").textContent="",2500);};
+$$("#themeChoices button").forEach(b=>b.onclick=()=>{ SET.theme=b.dataset.v; applySettings(); });
+$$("#zoomChoices button").forEach(b=>b.onclick=()=>{ SET.zoom=b.dataset.v; applySettings(); });
+$("#setNav").onchange=e=>setNavMin(e.target.checked);
 $("#setTest").onclick=()=>{ beep("ALERT"); say("Test. Bed one is now on alert."); };
 applySettings();
 

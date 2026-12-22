@@ -56,6 +56,7 @@ python3 -c "import cv2; print(cv2.__version__)"
 - `scipy` may compile from source on the Nano and take a long time. Let it finish.
   Ubuntu 18.04's own `python3-scipy` is too old (the code needs `find_peaks`, scipy 1.1+).
 - `dataclasses` is a backport needed on Python 3.6.
+- Python 3.6 is checked automatically: `tests/test_py36_compat.py` fails if code the Jetson runs uses newer Python.
 
 Copy this project folder to the Nano (`scp -r` from the laptop, or a USB stick).
 
@@ -68,12 +69,13 @@ python3 -m prodrome.camera                # 30 s: breathing, movement, heart rat
 
 
 ```bash
-sudo i2cdetect -y -r 1                      # expect 48 49 57 6b
+sudo i2cdetect -y -r 1                      # expect 18 48 55 (LIS3DH, TMP117, SEN-15219 pulse board)
 cd prodrome-project
 python3 -m prodrome.jetson_sensors --check
 ```
 Each sensor prints `OK` or `NOT FOUND`. For NOT FOUND, check 3.3 V/GND, SDA/SCL swapped, the
-TMP117 ADD0 pins, and that the LSM6DSO is on 0x6B (use `--imu-addr 0x6A` if its SA0 pin is grounded).
+TMP117 ADD0 pins, and the pulse board's RST/MFIO wires (pins 31/29). The motion board is found automatically
+(LIS3DH at 0x18/0x19, MPU-6050 at 0x68 or LSM6DSO at 0x6A/0x6B).
 No ECG attached yet? Add `--spi none`.
 
 ## 6. Record
