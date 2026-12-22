@@ -114,3 +114,18 @@ def _pf(series, grid):
     fio2 = _fio2_pct(sample(series, "fio2", grid, 6.0)) / 100.0
     fio2 = np.where(np.isfinite(fio2), fio2, 0.21)
     return pao2 / fio2
+
+
+def to_hourly(stays):
+    """Average every measurement within each clock hour, timestamped at the hour start (row i = hour i),
+    so frequently charted data (eICU: every 5 min) looks like hourly data (Challenge 2019) to the model."""
+    for st in stays:
+        for name, (t, v) in list(st["series"].items()):
+            t, v = np.asarray(t, float), np.asarray(v, float)
+            ok = np.isfinite(t) & np.isfinite(v)
+            if not ok.any():
+                continue
+            h = np.floor(t[ok])
+            u, inv = np.unique(h, return_inverse=True)
+            st["series"][name] = (u, np.bincount(inv, v[ok]) / np.bincount(inv))
+    return stays

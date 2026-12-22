@@ -36,3 +36,6 @@ build/
 results_c2019/*.pt
 results_c2019/*.onnx
 replay/
+results_*/*.pt
+results_*/*.onnx
+results_multi/

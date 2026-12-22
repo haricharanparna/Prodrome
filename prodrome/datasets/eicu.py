@@ -29,7 +29,10 @@ def _age(a):
         return np.nan
 
 
-def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print):
+def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=False):
+    """abx_only: eICU's microLab table lists cultures for few hospitals, so the culture + antibiotic rule
+    rarely fires. With abx_only, a stay with antibiotics but no culture record counts as suspected infection
+    from its first antibiotic (a weaker, commonly used eICU proxy; it also catches some prophylaxis)."""
     from .mimic import _read
     p = lambda f: os.path.join(root, f)
     pt = _read(p("patient.csv.gz"), ["patientunitstayid", "age", "gender", "ethnicity", "unitdischargeoffset"])
@@ -87,4 +90,11 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print):
                       "race": str(r.ethnicity), "hours": float(r.unitdischargeoffset) / 60.0, "series": series,
                       "antibiotics": list(h(med_g[sid]["drugstartoffset"])) if sid in med_g else [],
                       "cultures": list(h(mic_g[sid]["culturetakenoffset"])) if sid in mic_g else []})
+    if abx_only:
+        n = 0
+        for st in stays:
+            if st["antibiotics"] and not st["cultures"]:
+                st["cultures"] = [min(st["antibiotics"])]
+                n += 1
+        log("abx_only: %d stays use first antibiotic as suspected-infection time" % n)
     return stays

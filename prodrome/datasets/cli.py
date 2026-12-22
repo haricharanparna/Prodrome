@@ -20,6 +20,10 @@ from .build import assemble
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--hourly", action="store_true",
+                    help="average measurements per hour before building (match hourly training data)")
+    ap.add_argument("--abx-only", action="store_true",
+                    help="eICU: antibiotic alone marks suspected infection when no culture is recorded")
     ap.add_argument("--source", choices=["mimic", "eicu", "challenge2019"], required=True)
     ap.add_argument("--root", required=True, help="folder with the downloaded database files")
     ap.add_argument("--out", required=True, help="output .npz (keep it private)")
@@ -35,7 +39,10 @@ def main(argv=None):
         stays = load_challenge(a.root, a.sets, a.max_stays)
     else:
         from .eicu import load_eicu
-        stays = load_eicu(a.root, a.max_stays)
+        stays = load_eicu(a.root, a.max_stays, abx_only=a.abx_only)
+    if a.hourly:
+        from .build import to_hourly
+        stays = to_hourly(stays)
     c = assemble(stays, max_hours=a.max_hours, site=a.source)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     save_cohort(c, a.out)
