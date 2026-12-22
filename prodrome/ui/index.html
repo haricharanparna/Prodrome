@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prodrome · sepsis early warning</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2.5C16 2.5 5.5 14 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 14 16 2.5 16 2.5z' fill='%23c8243a'/%3E%3Cpath d='M8 20.5h4.2l1.8-4 2.6 8 2.1-5.5 1.3 1.5H24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 44a17 17 0 1 1 15.2-24.6' fill='none' stroke='%231f8f9e' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z' fill='%23c8243a'/%3E%3Cpath d='M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29.2' cy='21.2' r='2.6' fill='%23ffc94d'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0b7a87">
 <style>
 :root{--bg:#eef4f7;--card:#ffffff;--ink:#0f2a3d;--mute:#5a7185;--line:#d6e2ea;--accent:#0b7a87;--accent-soft:#0b7a871f;--grid:#0f2a3d12;--hdr:#ffffffd9;--shadow:0 1px 2px #0f2a3d0f,0 8px 24px #0f2a3d14;--wash:9%;--pillidle:#8aa0b2;
@@ -113,7 +113,7 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
 /* ---- polish ---- */
 header{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
 .brand{display:flex;align-items:center;gap:8px}
-.brand svg{width:28px;height:28px;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--alert) 35%,transparent))}
+.brand svg{width:36px;height:36px;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--alert) 35%,transparent))}
 .simtag{font-size:11px;font-weight:600;color:var(--review);border:1px solid color-mix(in srgb,var(--review) 45%,transparent);border-radius:99px;padding:1px 8px}
 .pill{transition:background .25s;box-shadow:0 1px 6px #0002}
 nav button{border-radius:8px 8px 0 0;transition:color .15s,background .15s}
@@ -380,42 +380,263 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 @media(max-width:760px){.feats{grid-template-columns:1fr}}
 .feat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);transition:transform .15s}
 .feat:hover{transform:translateY(-2px)}
-.feat .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;margin-bottom:8px;background:var(--accent-soft)}
+.feat .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;margin-bottom:8px;background:var(--accent-soft);color:var(--accent)}
+.feat .ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .feat b{display:block;margin-bottom:4px}.feat p{margin:0;font-size:13px;color:var(--mute)}
 .limits{border-left:4px solid var(--review)}
 .limits li{margin:6px 0}
+
+/* ---- v5: sidebar navigation + page headers ---- */
+.shell{display:flex;max-width:1440px;margin:auto;align-items:flex-start}
+nav.side{position:sticky;top:var(--hh,60px);height:calc(100vh - var(--hh,60px));width:236px;flex:0 0 236px;flex-direction:column;
+  overflow-y:auto;padding:10px 10px 24px;margin:0;max-width:none;gap:2px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,var(--bg))}
+.ngroup{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:16px 10px 6px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.ngroup:first-child{margin-top:6px}
+.nwho{font-weight:600;text-transform:none;letter-spacing:0;font-size:11px;color:var(--accent);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.side button{display:flex;gap:11px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;padding:8px 10px;color:var(--ink);line-height:1.2;position:relative}
+nav.side button svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}
+nav.side button small{display:block;font-size:11.5px;color:var(--mute);font-weight:400;margin-top:2px}
+nav.side button:not(:disabled):hover{background:var(--accent-soft)}
+nav.side button[aria-selected=true]{background:var(--accent-soft);color:var(--accent);font-weight:650}
+nav.side button[aria-selected=true] svg{color:var(--accent)}
+nav.side button[aria-selected=true]::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+nav.side button:disabled{opacity:.42}
+.shell>main{flex:1;min-width:0;margin:0 auto}
+.phead{display:flex;gap:14px;align-items:center;margin:2px 0 16px}
+.phead .pico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.phead .pico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.phead .crumb{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.phead h1{font-size:1.45rem;margin:1px 0 2px;line-height:1.2}
+.phead p{margin:0;color:var(--mute);font-size:.93rem}
+@media (max-width:880px){
+  .shell{display:block}
+  nav.side{position:sticky;top:var(--hh,60px);z-index:4;height:auto;width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;background:var(--bg)}
+  nav.side .ngroup,nav.side button small{display:none}
+  nav.side button{width:auto;flex:none;padding:7px 10px}
+  nav.side button[aria-selected=true]::before{display:none}
+}
+
+/* ---- v5b: collapsible sidebar ---- */
+nav.side{transition:width .2s ease,flex-basis .2s ease}
+.ncollapse{margin-top:auto;display:flex;gap:11px;align-items:center;border:0;background:none;color:var(--mute);font:inherit;font-size:.85rem;
+  padding:8px 10px;border-radius:10px;cursor:pointer;width:100%;text-align:left}
+.ncollapse:hover{background:var(--accent-soft);color:var(--ink)}
+.ncollapse svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+html.navmin nav.side{width:64px;flex-basis:64px;padding-left:8px;padding-right:8px}
+html.navmin nav.side button>span,html.navmin .ncollapse span,html.navmin .nwho{display:none}
+html.navmin .ngroup{font-size:0;margin:12px 6px 6px;height:1px;background:var(--line)}
+html.navmin .ngroup:first-child{height:0;margin-top:4px}
+html.navmin nav.side button{justify-content:center;padding:10px 0}
+html.navmin nav.side button[aria-selected=true]::before{left:-8px}
+html.navmin .ncollapse{justify-content:center;padding:10px 0}
+html.navmin .ncollapse svg{transform:rotate(180deg)}
+@media (max-width:880px){.ncollapse{display:none}}
+
+/* ---- splash / loading screen ---- */
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;color:#fff;
+  font-family:inherit;transition:opacity .6s ease,visibility .6s;background:#1c5d6e}
+#splash.gone{opacity:0;visibility:hidden}
+#splash .sp-bg{position:absolute;inset:-4%;width:108%;height:108%;animation:spDrift 14s ease-in-out infinite alternate}
+#splash .sp-tint{position:absolute;inset:0;background:radial-gradient(ellipse 38% 34% at 50% 52%,#06283280 0%,#0628324d 60%,#06283200 100%),linear-gradient(180deg,#0e4a5833,#0b3d4a4d 55%,#06283280)}
+#splash .sp-center{position:relative;text-align:center;padding:24px;max-width:560px}
+#splash .sp-ring{width:132px;height:132px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 40%,#ffffff40,#ffffff14 60%,#ffffff08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 0 0 1px #ffffff55 inset,0 18px 60px #04202a55,0 0 0 0 #ffffff66;animation:spPulse 2.2s ease-out infinite}
+#splash .sp-ring svg{width:92px;height:92px;filter:drop-shadow(0 6px 14px #6a0d1a55)}
+#splash .sp-beat{stroke-dasharray:40;stroke-dashoffset:40;animation:spDraw 1.6s ease-in-out infinite}
+#splash .sp-title{font-size:clamp(2.4rem,6vw,4rem);font-weight:300;letter-spacing:.22em;margin:0 0 6px;padding-left:.22em;
+  text-shadow:0 2px 4px #04202a55,0 6px 34px #04202acc;animation:spUp .8s ease both .1s}
+#splash .sp-by{font-size:1.05rem;letter-spacing:.06em;opacity:.95;animation:spUp .8s ease both .25s}
+#splash .sp-by b{font-weight:700;color:#ffd27a}
+#splash .sp-tag{margin:14px 0 26px;opacity:.85;font-size:.98rem;animation:spUp .8s ease both .4s}
+#splash .sp-bar{width:220px;height:4px;margin:0 auto;border-radius:4px;background:#ffffff33;overflow:hidden}
+#splash .sp-bar i{display:block;height:100%;width:40%;border-radius:4px;background:linear-gradient(90deg,#ffd27a,#ffffff);animation:spLoad 1.6s ease-in-out infinite}
+#splash .sp-status{margin-top:12px;font-size:.85rem;opacity:.8}
+#splash .sp-foot{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:.78rem;opacity:.7;pointer-events:none}
+@keyframes spDrift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.2%,-1%)}}
+@keyframes spPulse{0%{box-shadow:0 0 0 1px #ffffff55 inset,0 18px 60px #04202a55,0 0 0 0 #ffffff55}100%{box-shadow:0 0 0 1px #ffffff55 inset,0 18px 60px #04202a55,0 0 0 34px #ffffff00}}
+@keyframes spDraw{0%{stroke-dashoffset:40}60%,100%{stroke-dashoffset:0}}
+@keyframes spUp{from{transform:translateY(12px)}to{transform:none}}
+@keyframes spLoad{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .sp-beat{stroke-dashoffset:0}}
+html[data-motion=reduce] #splash *{animation:none!important}
+html[data-motion=reduce] #splash .sp-beat{stroke-dashoffset:0}
+
+/* ---- v6: bundle bar, next steps, score calculator ---- */
+.bbar{position:sticky;top:calc(var(--hh,60px) + 6px);z-index:3;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  margin:0 0 14px;padding:10px 14px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);border-left:5px solid var(--bc,var(--review))}
+.bbar .bt{font-weight:700}
+.bbar .bclock{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--bc,var(--review));min-width:74px}
+.bbar .bsteps{display:flex;gap:6px;flex-wrap:wrap}
+.bbar .bs{font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--pillidle);color:var(--mute)}
+.bbar .bs.done{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);font-weight:600}
+.bbar .bs.skip{opacity:.5}
+.bbar .bgo{margin-left:auto}
+.bbar.late{animation:bbPulse 1.6s ease-in-out infinite}
+@keyframes bbPulse{50%{box-shadow:var(--shadow),0 0 0 4px color-mix(in srgb,var(--alert) 25%,transparent)}}
+.nextsteps{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nextsteps .b{font-size:.85rem}
+.nextsteps .b.primary{background:var(--bc2,var(--accent));border-color:var(--bc2,var(--accent));color:#fff}
+.grid.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.sresult{position:sticky;top:calc(var(--hh,60px) + 6px);z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sresult .sr1{background:var(--card);box-shadow:var(--shadow);border-radius:14px;padding:10px 14px;border-top:4px solid var(--sc,var(--mute))}
+.sresult .sr1 .n{font-size:.8rem;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.sresult .sr1 .v{font-size:1.9rem;font-weight:800;color:var(--sc,var(--ink));line-height:1.1;font-variant-numeric:tabular-nums}
+.sresult .sr1 .v small{font-size:.9rem;color:var(--mute);font-weight:600}
+.sresult .sr1 .m{font-size:.85rem;font-weight:600}
+.sresult .sr1 .todo{font-size:.78rem;color:var(--mute)}
+.sitem{margin:10px 0}
+.sitem .lab{font-size:.86rem;font-weight:600;margin-bottom:5px;display:flex;justify-content:space-between}
+.sitem .lab .pts{color:var(--mute);font-weight:500}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;min-width:54px;min-height:38px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.84rem;
+  border-radius:9px;padding:6px 8px;cursor:pointer}
+.seg button:hover{border-color:var(--accent)}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
+.seg button[aria-pressed=true].p2{background:var(--review);border-color:var(--review)}
+.seg button[aria-pressed=true].p3{background:var(--alert);border-color:var(--alert)}
+@media (max-width:880px){.sresult,.bbar{position:static}.sresult{gap:6px}.sresult .sr1{padding:8px 10px}.sresult .sr1 .v{font-size:1.4rem}.sresult .sr1 .m{font-size:.75rem}}
 </style>
 </head>
 <body>
+<div id="splash" role="dialog" aria-label="Prodrome is loading" aria-live="polite">
+  <svg class="sp-bg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="spWallL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8f9c"/><stop offset="1" stop-color="#8ccbd2"/></linearGradient>
+      <linearGradient id="spWallR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#357f8d"/><stop offset="1" stop-color="#82c3cb"/></linearGradient>
+      <linearGradient id="spFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6e8"/><stop offset="1" stop-color="#2b6f7e"/></linearGradient>
+      <linearGradient id="spCeil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff3f3"/><stop offset="1" stop-color="#f7ffff"/></linearGradient>
+      <radialGradient id="spGlow" cx=".5" cy=".47" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#e8fbfb" stop-opacity=".22"/><stop offset="1" stop-color="#e8fbfb" stop-opacity="0"/></radialGradient>
+      <filter id="spBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+    <g filter="url(#spBlur)">
+      <rect width="1600" height="1000" fill="#5ea7b2"/>
+      <!-- ceiling, walls, floor (one-point perspective, vanishing point 800,480) -->
+      <polygon points="0,0 1600,0 940,400 660,400" fill="url(#spCeil)"/>
+      <polygon points="0,0 660,400 660,575 0,1000" fill="url(#spWallL)"/>
+      <polygon points="1600,0 940,400 940,575 1600,1000" fill="url(#spWallR)"/>
+      <polygon points="0,1000 660,575 940,575 1600,1000" fill="url(#spFloor)"/>
+      <!-- double doors at the end, with round windows -->
+      <rect x="660" y="400" width="280" height="175" fill="#eefafa"/>
+      <rect x="700" y="425" width="96" height="150" fill="#9fd3d8"/><rect x="804" y="425" width="96" height="150" fill="#9fd3d8"/>
+      <circle cx="748" cy="470" r="20" fill="#f6ffff"/><circle cx="852" cy="470" r="20" fill="#f6ffff"/>
+      <!-- ICU sign with red cross above the doors -->
+      <rect x="742" y="372" width="116" height="24" rx="4" fill="#1f5f6d"/>
+      <rect x="752" y="378" width="12" height="12" fill="#e0364c"/><rect x="755" y="375" width="6" height="18" fill="#e0364c"/>
+      <rect x="749" y="381" width="18" height="6" fill="#e0364c"/>
+      <rect x="774" y="379" width="72" height="10" rx="2" fill="#e9f7f7"/>
+      <!-- ceiling light panels -->
+      <g fill="#ffffff">
+        <polygon points="560,30 1040,30 992,70 608,70"/>
+        <polygon points="640,145 960,145 936,175 664,175"/>
+        <polygon points="700,245 900,245 888,265 712,265"/>
+        <polygon points="738,318 862,318 856,330 744,330"/>
+      </g>
+      <!-- wall stripe and handrails -->
+      <polygon points="0,610 660,505 660,515 0,640" fill="#246a78" opacity=".55"/>
+      <polygon points="1600,610 940,505 940,515 1600,640" fill="#246a78" opacity=".55"/>
+      <polygon points="0,560 660,480 660,486 0,574" fill="#e8f6f6" opacity=".7"/>
+      <polygon points="1600,560 940,480 940,486 1600,574" fill="#e8f6f6" opacity=".7"/>
+      <!-- patient room doors with window strips and room-number plates -->
+      <g fill="#2c7381">
+        <polygon points="90,250 290,205 290,790 90,885"/>
+        <polygon points="420,315 545,290 545,655 420,705"/>
+        <polygon points="1510,250 1310,205 1310,790 1510,885"/>
+        <polygon points="1180,315 1055,290 1055,655 1180,705"/>
+      </g>
+      <g fill="#cfeef1" opacity=".85">
+        <polygon points="200,300 250,289 250,450 200,465"/>
+        <polygon points="480,345 505,340 505,440 480,448"/>
+        <polygon points="1400,300 1350,289 1350,450 1400,465"/>
+        <polygon points="1120,345 1095,340 1095,440 1120,448"/>
+      </g>
+      <g fill="#f4ffff"><rect x="305" y="300" width="34" height="18" rx="3"/><rect x="1261" y="300" width="34" height="18" rx="3"/><rect x="556" y="340" width="20" height="11" rx="2"/><rect x="1024" y="340" width="20" height="11" rx="2"/></g>
+      <!-- wall monitor showing a heartbeat on the left wall -->
+      <polygon points="340,380 405,368 405,420 340,436" fill="#0f3440"/>
+      <polyline points="346,412 360,410 366,396 372,420 378,404 400,400" fill="none" stroke="#5df0b0" stroke-width="3"/>
+      <!-- nurses' station counter on the right -->
+      <polygon points="1060,600 1330,640 1330,760 1060,690" fill="#e7f6f7"/>
+      <polygon points="1060,600 1330,640 1350,628 1078,590" fill="#ffffff"/>
+      <polygon points="1100,560 1150,566 1150,600 1100,593" fill="#123f4c"/>
+      <!-- IV pole with drip bag -->
+      <rect x="566" y="430" width="4" height="190" fill="#d9eef0"/>
+      <rect x="552" y="430" width="32" height="3" fill="#d9eef0"/>
+      <rect x="573" y="434" width="16" height="26" rx="5" fill="#f4ffff" opacity=".9"/>
+      <rect x="548" y="618" width="40" height="4" fill="#d9eef0"/>
+      <!-- hospital bed being wheeled, with a figure on each side -->
+      <g>
+        <rect x="700" y="520" width="200" height="22" rx="6" fill="#f4ffff"/>
+        <rect x="700" y="510" width="60" height="16" rx="6" fill="#ffffff"/>
+        <rect x="704" y="542" width="192" height="8" fill="#7fb7c0"/>
+        <rect x="712" y="550" width="5" height="22" fill="#5e98a3"/><rect x="883" y="550" width="5" height="22" fill="#5e98a3"/>
+        <circle cx="714" cy="575" r="5" fill="#2b5f6b"/><circle cx="886" cy="575" r="5" fill="#2b5f6b"/>
+        <rect x="900" y="496" width="4" height="46" fill="#cfe7ea"/>
+      </g>
+      <g fill="#1d5866">
+        <rect x="622" y="420" width="56" height="150" rx="24"/><circle cx="650" cy="398" r="22"/>
+        <rect x="628" y="560" width="18" height="40" rx="6"/><rect x="654" y="560" width="18" height="40" rx="6"/>
+      </g>
+      <g fill="#2a6f7d">
+        <rect x="928" y="432" width="50" height="136" rx="22"/><circle cx="953" cy="412" r="20"/>
+        <rect x="932" y="560" width="16" height="36" rx="6"/><rect x="956" y="560" width="16" height="36" rx="6"/>
+      </g>
+      <!-- wheelchair parked on the left -->
+      <g fill="none" stroke="#174b58" stroke-width="5" opacity=".8">
+        <circle cx="330" cy="760" r="38"/><path d="M300 690v50h70l20 50M300 690h-14"/>
+      </g>
+      <!-- polished-floor reflections of the lights -->
+      <polygon points="700,575 900,575 1120,1000 480,1000" fill="#eafafa" opacity=".28"/>
+      <rect width="1600" height="1000" fill="url(#spGlow)"/>
+    </g>
+  </svg>
+  <div class="sp-tint"></div>
+  <div class="sp-center">
+    <div class="sp-ring"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl1d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl1r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl1r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl1d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg></div>
+    <h1 class="sp-title">PRODROME</h1>
+    <div class="sp-by">by <b>FutureMinds SI</b></div>
+    <p class="sp-tag">Personal, uncertainty-aware early warning for sepsis</p>
+    <div class="sp-bar" aria-hidden="true"><i></i></div>
+    <div class="sp-status" id="spStatus">Loading the ward…</div>
+  </div>
+  <div class="sp-foot">Research prototype · simulated data · not for clinical use</div>
+</div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
 <header>
   <div class="top">
-    <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b7d"/><stop offset="1" stop-color="#b3172e"/></linearGradient></defs><path d="M16 2.5C16 2.5 5.5 14 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 14 16 2.5 16 2.5z" fill="url(#lg)"/><path d="M8 20.5h4.2l1.8-4 2.6 8 2.1-5.5 1.3 1.5H24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Prodrome</span><span class="simtag" title="All numbers come from simulated patients, not real people">simulated data</span>
+    <span class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl2d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl2r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl2r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl2d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg>Prodrome</span><span class="simtag" title="All numbers come from simulated patients, not real people">simulated data</span>
     <span class="who" id="who">No patient open. Pick a bed in <b>Ward</b> or fill in <b>Patient</b>.</span>
     <span class="pill" id="pill">idle</span>
+    <button class="b" id="helpBtn" title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts" style="padding:4px 11px">?</button>
   </div>
-  <nav role="tablist" id="tabs">
-    <button role="tab" data-tab="ward">Ward</button>
-    <button role="tab" data-tab="details" aria-selected="true">Patient</button>
-    <button role="tab" data-tab="monitor" disabled>Monitor</button>
-    <button role="tab" data-tab="vitals" disabled>Vitals</button>
-    <button role="tab" data-tab="why" disabled>Why</button>
-    <button role="tab" data-tab="compare" disabled>Clinical</button>
-    <button role="tab" data-tab="alerts" disabled>Alerts</button>
-    <button role="tab" data-tab="care" disabled>Care</button>
-    <button role="tab" data-tab="model">Model</button>
-    <button role="tab" data-tab="about">About</button>
-    <button role="tab" data-tab="settings">Settings</button>
-    <button class="b" id="helpBtn" title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts" style="margin:4px 0 4px auto;padding:4px 11px">?</button>
-  </nav>
 </header>
 
+<div class="shell">
+  <nav role="tablist" id="tabs" class="side" aria-label="Sections" aria-orientation="vertical">
+    <div class="ngroup">Patients</div>
+    <button role="tab" data-tab="ward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M8 20v-6h8v6M3 20h18"/></svg><span>Ward<small>All beds at a glance</small></span></button>
+    <button role="tab" data-tab="details" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Patient<small>Set up a patient</small></span></button>
+    <div class="ngroup">This patient <span class="nwho" id="nwho">none open</span></div>
+    <button role="tab" data-tab="monitor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>Monitor<small>Live risk right now</small></span></button>
+    <button role="tab" data-tab="vitals" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span>Vitals<small>Heart, breathing, temp</small></span></button>
+    <button role="tab" data-tab="why" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Why<small>What drove the risk</small></span></button>
+    <button role="tab" data-tab="compare" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg><span>Clinical<small>vs NEWS2, qSOFA, SIRS</small></span></button>
+    <button role="tab" data-tab="alerts" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg><span>Alerts<small>Every alarm, in order</small></span></button>
+    <button role="tab" data-tab="care" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg><span>Care<small>Sepsis bundle, handover</small></span></button>
+    <div class="ngroup">Tools</div>
+    <button role="tab" data-tab="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 14h1M12 14h1M15 14v3M9 17h1M12 17h1"/></svg><span>Scores<small>NEWS2, qSOFA, SIRS calculator</small></span></button>
+    <div class="ngroup">System</div>
+    <button role="tab" data-tab="model"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Model<small>How well it works</small></span></button>
+    <button role="tab" data-tab="about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5v.5"/></svg><span>About<small>What Prodrome is</small></span></button>
+    <button role="tab" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span>Settings<small>Display, sound, access</small></span></button>
+    <button class="ncollapse" id="navToggle" aria-expanded="true" aria-controls="tabs" title="Collapse sidebar ([)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Collapse</span></button>
+  </nav>
 <main id="main" tabindex="-1">
+<div class="bbar" id="bundleBar" hidden role="status" aria-live="polite"></div>
 <!-- ============================== WARD -->
 <section id="ward" hidden>
   <div class="card row" style="justify-content:space-between;align-items:center">
-    <div><h2 style="margin:0">Ward overview</h2><span class="hint" id="wardHint">Six simulated beds at the same moment. Click a bed to open it.</span></div>
+    <div><span class="hint" id="wardHint">Six simulated beds at the same moment. Click a bed to open it.</span></div>
     <div class="row"><button class="b" id="wardNew">New ward</button></div>
   </div>
   <div id="liveBed"></div>
@@ -655,6 +876,18 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
   </div>
 </section>
 
+
+<!-- ============================== SCORES (calculator) -->
+<section id="scores" hidden>
+  <div class="sresult" id="scoreBar"></div>
+  <div class="card row" style="justify-content:space-between;align-items:center">
+    <span class="hint">Tap a value for each item: no typing. Scores update as you go. Use <b>Fill from patient</b> to copy the open patient's latest readings, then adjust.</span>
+    <div class="row"><button class="b" id="scFill">Fill from patient</button><button class="b" id="scClear">Clear</button></div>
+  </div>
+  <div class="grid g3" id="scoreCards"></div>
+  <p class="hint">NEWS2 uses SpO₂ Scale 1 (use Scale 2 only for patients with a prescribed lower target, such as some COPD patients). qSOFA and SIRS follow their published criteria. These are screening aids: they support, never replace, clinical judgement and your local sepsis protocol.</p>
+</section>
+
 <!-- ============================== SETTINGS -->
 <section id="settings" hidden>
   <div class="setgrid">
@@ -683,14 +916,14 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 
 <!-- ============================== ABOUT -->
 <section id="about" hidden>
-  <div class="ahero"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a99"/><stop offset="1" stop-color="#c8243a"/></linearGradient></defs><path d="M16 2.5C16 2.5 5.5 14 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 14 16 2.5 16 2.5z" fill="url(#lg2)"/><path d="M8 20.5h4.2l1.8-4 2.6 8 2.1-5.5 1.3 1.5H24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>Prodrome</h1><p>Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't sure instead of sounding an alarm.</p></div></div>
+  <div class="ahero"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl3d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl3r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl3r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl3d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg><div><h1>Prodrome</h1><p>Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't sure instead of sounding an alarm.</p></div></div>
   <div class="feats">
-    <div class="feat"><div class="ico">👤</div><b>Learns your normal</b><p>A personal baseline for every signal, so a beta blocker or an athlete's slow heart doesn't fool it.</p></div>
-    <div class="feat"><div class="ico">❔</div><b>Honest about uncertainty</b><p>An ensemble with calibrated risk and conformal "I don't know", so nurses aren't buried in false alarms.</p></div>
-    <div class="feat"><div class="ico">⏱️</div><b>Warns hours early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
-    <div class="feat"><div class="ico">⚖️</div><b>Audited for fairness</b><p>Checked by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
-    <div class="feat"><div class="ico">🩺</div><b>Built for the bedside</b><p>Hour-1 bundle, medication log and SBAR handover, with NEWS2, qSOFA and SIRS for comparison.</p></div>
-    <div class="feat"><div class="ico">🔌</div><b>Runs on a Jetson</b><p>A distilled model small enough for a low-cost edge device. No cloud, no patient data leaves the bed.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></div><b>Learns your normal</b><p>A personal baseline for every signal, so a beta blocker or an athlete's slow heart doesn't fool it.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg></div><b>Honest about uncertainty</b><p>An ensemble with calibrated risk and conformal "I don't know", so nurses aren't buried in false alarms.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M10 2h4M12 2v3"/></svg></div><b>Warns hours early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg></div><b>Audited for fairness</b><p>Checked by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2M20 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></div><b>Built for the bedside</b><p>Hour-1 bundle, medication log and SBAR handover, with NEWS2, qSOFA and SIRS for comparison.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v6a5 5 0 0 1-10 0V7zM9 3v4M15 3v4M12 18v3"/></svg></div><b>Runs on a Jetson</b><p>A distilled model small enough for a low-cost edge device. No cloud, no patient data leaves the bed.</p></div>
   </div>
   <div class="card">
     <h2>How it works</h2>
@@ -709,6 +942,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
 </section>
 <div class="warn">Prodrome research prototype · simulated data · not for clinical use</div>
 </main>
+</div>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle" style="font-size:18px">Help and keyboard shortcuts</h2>
   <table class="keys"><tbody>
@@ -717,6 +951,7 @@ button.b{box-shadow:0 1px 2px #0f2a3d0d}
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step back or forward 1 hour (hold <kbd>Shift</kbd> for 6 hours)</td></tr>
     <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Jump to the start or the latest reading</td></tr>
     <tr><td><kbd>S</kbd></td><td>Settings</td></tr>
+    <tr><td><kbd>[</kbd></td><td>Collapse or expand the sidebar</td></tr>
     <tr><td><kbd>?</kbd></td><td>This help</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
   </tbody></table>
@@ -738,14 +973,151 @@ const CONDN = {copd:"COPD",diabetes:"Diabetes",immunosuppressed:"Weak immunity",
 const SKIN = ["#f6dcc7","#eac3a0","#d3a27a","#a87650","#7a4f31","#4a2f1f"];
 const fmt = (v,d=1) => v==null||!isFinite(v) ? "–" : (+v).toFixed(d);
 
+
+/* ---------------- page headers: say which page you are on */
+const PAGES = {
+  ward:["Patients","Ward","Every bed at the same moment. Click a bed to open that patient."],
+  details:["Patients","Patient","Describe a patient, then press Simulate to watch Prodrome follow them."],
+  monitor:["This patient","Monitor","The current risk, how sure the model is, and where it is heading."],
+  vitals:["This patient","Vitals","Heart rate, breathing, temperature and oxygen over time."],
+  why:["This patient","Why","Which signals pushed the risk up, in plain language."],
+  compare:["This patient","Clinical","Prodrome side by side with the scores wards use today (NEWS2, qSOFA, SIRS)."],
+  fairness:["System","Fairness","Does it work equally well for every skin tone?"],
+  alerts:["This patient","Alerts","Every alarm and \u201cplease review\u201d, in time order."],
+  care:["This patient","Care","Hour-1 sepsis bundle, medicines given, and the handover note."],
+  model:["System","Model","How well the model works, and how it compares to existing scores."],
+  about:["System","About","What Prodrome is, how it works, and its limits."],
+  settings:["System","Settings","Theme, text size, contrast, sound and keyboard."],
+  scores:["Tools","Scores","Tap-to-score NEWS2, qSOFA and SIRS, with live results. Works with or without a patient open."],
+};
+for(const [id,[crumb,title,desc]] of Object.entries(PAGES)){
+  const sec=document.getElementById(id); if(!sec) continue;
+  const ico=$(`nav button[data-tab="${id==="fairness"?"model":id}"] svg`);
+  const h=document.createElement("div"); h.className="phead";
+  h.innerHTML=`<div class="pico">${ico?ico.outerHTML:""}</div><div><div class="crumb">${crumb}</div><h1>${title}</h1><p>${desc}</p></div>`;
+  sec.prepend(h);
+}
+const setHH=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");
+setHH(); addEventListener("resize",setHH);
+
+/* ---------------- collapsible sidebar (remembered in this browser) */
+$$("nav.side button[data-tab]").forEach(b=>b.title=b.querySelector("span")?.firstChild?.textContent||"");
+function setNavMin(on){
+  document.documentElement.classList.toggle("navmin",on);
+  const t=$("#navToggle"); t.setAttribute("aria-expanded",!on);
+  t.title=on?"Expand sidebar ([)":"Collapse sidebar ([)"; t.querySelector("span").textContent=on?"Expand":"Collapse";
+  try{localStorage.setItem("prodrome-navmin",on?"1":"0")}catch{}
+}
+$("#navToggle").onclick=()=>setNavMin(!document.documentElement.classList.contains("navmin"));
+try{ if(localStorage.getItem("prodrome-navmin")==="1") setNavMin(true); }catch{}
+document.addEventListener("keydown",e=>{
+  if(e.key!=="["||e.ctrlKey||e.metaKey||e.altKey||["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)) return;
+  $("#navToggle").click();
+});
+
+/* ---------------- splash screen: every page load, about 4 s, skippable */
+(function(){
+  const sp=$("#splash"); if(!sp) return;
+  const t0=performance.now(), steps=["Connecting to the bedside sensors…","Loading the ward…","Learning each patient's normal…","Calibrating the model…","Ready"];
+  let k=0; const tick=setInterval(()=>{ k=Math.min(k+1,steps.length-2); $("#spStatus").textContent=steps[k]; },950);
+  const hide=()=>{ if(sp.classList.contains("gone")) return; clearInterval(tick); $("#spStatus").textContent="Ready";
+    sp.classList.add("gone"); setTimeout(()=>sp.remove(),700); };
+  sp.addEventListener("keydown",e=>{ if(e.key==="Escape"||e.key==="Enter") hide(); });
+  const done=()=>setTimeout(hide, Math.max(0,3800-(performance.now()-t0)));
+  if(document.readyState==="complete") done(); else addEventListener("load",done);
+  setTimeout(hide,9000);   // never block the app for long
+})();
+
+/* ================= Scores calculator: tap-to-select, live results (NEWS2 Scale 1, qSOFA, SIRS) */
+const SCORE_DEF = {
+  news2:{name:"NEWS2", items:[
+    {id:"rr",  label:"Breathing rate (/min)", opts:[["≤8",3],["9–11",1],["12–20",0],["21–24",2],["≥25",3]]},
+    {id:"spo2",label:"SpO₂ (%), Scale 1",     opts:[["≤91",3],["92–93",2],["94–95",1],["≥96",0]]},
+    {id:"o2",  label:"Air or oxygen",         opts:[["Air",0],["Oxygen",2]]},
+    {id:"sbp", label:"Systolic BP (mmHg)",    opts:[["≤90",3],["91–100",2],["101–110",1],["111–219",0],["≥220",3]]},
+    {id:"hr",  label:"Pulse (/min)",          opts:[["≤40",3],["41–50",1],["51–90",0],["91–110",1],["111–130",2],["≥131",3]]},
+    {id:"acvpu",label:"Consciousness",        opts:[["Alert",0],["New confusion, V, P or U",3]]},
+    {id:"temp",label:"Temperature (°C)",      opts:[["≤35.0",3],["35.1–36.0",1],["36.1–38.0",0],["38.1–39.0",1],["≥39.1",2]]},
+  ]},
+  qsofa:{name:"qSOFA", items:[
+    {id:"rr",  label:"Breathing rate ≥ 22/min",     opts:[["No",0],["Yes",1]]},
+    {id:"ment",label:"Altered mental state",        opts:[["No",0],["Yes",1]]},
+    {id:"sbp", label:"Systolic BP ≤ 100 mmHg",      opts:[["No",0],["Yes",1]]},
+  ]},
+  sirs:{name:"SIRS", items:[
+    {id:"temp",label:"Temperature > 38 °C or < 36 °C", opts:[["No",0],["Yes",1]]},
+    {id:"hr",  label:"Heart rate > 90/min",            opts:[["No",0],["Yes",1]]},
+    {id:"rr",  label:"Breathing > 20/min or PaCO₂ < 32 mmHg", opts:[["No",0],["Yes",1]]},
+    {id:"wbc", label:"WBC > 12 or < 4 ×10⁹/L (or > 10% bands)", opts:[["No",0],["Yes",1]]},
+  ]},
+};
+let SC = {news2:{}, qsofa:{}, sirs:{}};
+function scoreOf(k){ const d=SCORE_DEF[k], v=SC[k]; const picked=d.items.filter(i=>v[i.id]!=null);
+  return {total:picked.reduce((a,i)=>a+i.opts[v[i.id]][1],0), n:picked.length, of:d.items.length,
+          any3:k==="news2"&&picked.some(i=>i.opts[v[i.id]][1]===3)}; }
+function scoreMeaning(k,r){
+  if(k==="news2"){ if(r.total>=7) return ["High risk: urgent clinical response",css("--alert")];
+    if(r.total>=5) return ["Medium risk: urgent ward review",css("--review")];
+    if(r.any3) return ["Low–medium: a single 3, urgent ward review",css("--review")];
+    return ["Low risk: continue routine monitoring",css("--ok")]; }
+  const lim=2, pos=r.total>=lim;
+  return [pos? (k==="qsofa"?"Positive: higher risk of poor outcome, assess for sepsis":"Positive: meets SIRS, consider infection")
+             : "Negative (does not rule sepsis out)", pos?css("--alert"):css("--ok")];
+}
+function renderScores(){
+  const box=$("#scoreCards");
+  if(!box.dataset.built){ box.dataset.built=1;
+    box.innerHTML=Object.entries(SCORE_DEF).map(([k,d])=>`<div class="card"><h2>${d.name}</h2>${d.items.map(i=>`<div class="sitem"><div class="lab">${i.label}<span class="pts" data-pts="${k}-${i.id}"></span></div>
+      <div class="seg" role="group" aria-label="${d.name}: ${i.label}">${i.opts.map((o,j)=>`<button type="button" data-k="${k}" data-i="${i.id}" data-j="${j}" class="${o[1]>=3?"p3":o[1]===2&&k==="news2"?"p2":""}" aria-pressed="false">${o[0]}</button>`).join("")}</div></div>`).join("")}</div>`).join("");
+    box.addEventListener("click",e=>{ const b=e.target.closest(".seg button"); if(!b) return; const {k,i,j}=b.dataset;
+      SC[k][i] = SC[k][i]===+j ? null : +j; renderScores(); });
+  }
+  $$("#scoreCards .seg button").forEach(b=>b.setAttribute("aria-pressed", SC[b.dataset.k][b.dataset.i]===+b.dataset.j));
+  $$("#scoreCards [data-pts]").forEach(e=>{ const [k,i]=e.dataset.pts.split("-"), it=SCORE_DEF[k].items.find(x=>x.id===i), j=SC[k][i];
+    e.textContent = j==null ? "" : `+${it.opts[j][1]}`; });
+  $("#scoreBar").innerHTML=Object.keys(SCORE_DEF).map(k=>{ const r=scoreOf(k), [m,c]=scoreMeaning(k,r), full=r.n===r.of;
+    return `<div class="sr1" style="--sc:${r.n?c:"var(--mute)"}"><div class="n">${SCORE_DEF[k].name}</div><div class="v">${r.n?r.total:"–"}<small> / ${k==="news2"?20:r.of}</small></div>
+      <div class="m">${r.n?(full?m:"Provisional: "+m):"Not started"}</div>${full?"":`<div class="todo">${r.of-r.n} item${r.of-r.n===1?"":"s"} left</div>`}</div>`; }).join("");
+  $("#scFill").disabled=!S.data;
+  $("#scFill").title=S.data?"Copy the open patient's latest readings":"Open a patient first";
+}
+function bucket(v,cuts){ if(v==null||!isFinite(v)) return null; for(let i=0;i<cuts.length;i++) if(v<=cuts[i]) return i; return cuts.length; }
+$("#scFill").onclick=()=>{
+  if(!S.data) return; const o=latestObs(), f=S.data.records[S.now].f;
+  const hr=o.hr??f.hr, rr=o.rr??f.resp_rate, t=o.temp??f.t_core, sbp=o.sbp, spo2=o.spo2??f.spo2, avpu=o.avpu||"A", o2=!!o.o2, wbc=o.wbc;
+  SC.news2={rr:bucket(rr,[8,11,20,24]), spo2:bucket(spo2,[91,93,95]), o2:o2?1:0, sbp:bucket(sbp,[90,100,110,219]),
+            hr:bucket(hr,[40,50,90,110,130]), acvpu:avpu==="A"?0:1, temp:bucket(t==null?null:Math.round(t*10)/10,[35.0,36.0,38.0,39.0])};
+  SC.qsofa={rr:rr==null?null:+(rr>=22), ment:avpu==="A"?0:1, sbp:sbp==null?null:+(sbp<=100)};
+  SC.sirs={temp:t==null?null:+(t>38||t<36), hr:hr==null?null:+(hr>90), rr:rr==null?null:+(rr>20), wbc:wbc==null?null:+(wbc>12||wbc<4)};
+  renderScores();
+};
+$("#scClear").onclick=()=>{ SC={news2:{},qsofa:{},sirs:{}}; renderScores(); };
+
+/* ================= Sticky hour-1 bundle bar (shown on every patient page once an ALERT has fired) */
+const PATIENT_TABS=["monitor","vitals","why","compare","alerts","care"];
+function renderBundleBar(tab){
+  const bar=$("#bundleBar"); let fa=null, B=[];
+  try{ B=BUNDLE; fa=S.data?firstAlertT():null; }catch{ bar.hidden=true; return; }
+  if(fa==null || !PATIENT_TABS.includes(tab)){ bar.hidden=true; return; }
+  const since=careNow()-fa, done=B.filter(b=>S.care.done[b.id]!=null).length, all=done===B.length;
+  const late=!all&&since>1, soon=!all&&since>0.75;
+  bar.hidden=false; bar.classList.toggle("late",late);
+  bar.style.setProperty("--bc", all?css("--ok"):late?css("--alert"):soon?css("--review"):css("--accent"));
+  const st=all?"Bundle complete":late?`Overdue by ${tH(since-1)}`:soon?`Due in ${Math.max(0,Math.round((1-since)*60))} min`:"On track";
+  bar.innerHTML=`<div class="bclock">${tH(since)}</div><div><div class="bt">Hour-1 sepsis bundle · ${st}</div><div class="hint">since first alert at ${fa.toFixed(1)} h · ${done}/${B.length} done</div></div>
+    <div class="bsteps">${B.map(b=>`<span class="bs ${S.care.done[b.id]!=null?"done":""}">${S.care.done[b.id]!=null?"✓ ":""}${b.what.replace(/^(Measure|Take|Give|Start) /,"")}</span>`).join("")}</div>
+    ${tab==="care"?"":`<button class="b bgo" onclick="showTab('care')">Open bundle</button>`}`;
+  const key=S.runId+"-late"; if(late&&!S[key]){ S[key]=1; if(SET.sound) beep("ALERT"); if(SET.speak) say("The sepsis bundle is overdue."); }
+}
+
 /* ---------------- tabs */
 function showTab(id){
   const navId = id==="fairness" ? "model" : id;
-  $$("nav button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navId));
+  $$("nav button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navId));
   $$("main section").forEach(s=>s.hidden = s.id!==id);
   location.hash = id; renderAll(); if(id==="details") setTimeout(drawPreview);
 }
-$$("nav button").forEach(b=>b.onclick=()=>!b.disabled&&showTab(b.dataset.tab));
+$$("nav button[data-tab]").forEach(b=>b.onclick=()=>!b.disabled&&showTab(b.dataset.tab));
 
 /* ---------------- form */
 $("#swatches").innerHTML = SKIN.map((c,i)=>`<label title="Type ${i+1}"><input type="radio" name="skin_tone" value="${i+1}" ${i==2?"checked":""}><span style="background:${c};${i>3?'color:#fffa':''}">${["I","II","III","IV","V","VI"][i]}</span></label>`).join("");
@@ -776,8 +1148,9 @@ function openRun(j, name, scenario){
     S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[]}; S.lastKind = null;
     const firstRisk = j.records.findIndex(r=>r.risk!=null);
     $("#scrub").max = $("#scrub2").max = j.records.length-1;
-    $$("nav button").forEach(b=>b.disabled=false);
+    $$("nav button[data-tab]").forEach(b=>b.disabled=false);
     const i = j.info;
+    $("#nwho").textContent = S.name||"You";
     $("#who").textContent = `${S.name||"You"} · ${Math.round(i.age)} y · ${i.sex? "M":"F"} · skin type ${["I","II","III","IV","V","VI"][i.skin_tone-1]} · ${scenario==="sepsis"?"sepsis scenario":"stays well"}`;
     const ctx=[...(i.conditions||[]),...(i.medications||[])].map(k=>`<span class="badge">${CONDN[k]||k}</span>`).join("");
     $("#ctx").innerHTML = `<span class="hint">BMI ${fmt(i.bmi,0)}${i.source?` · infection source: ${i.source}`:""}</span> ${ctx}`;
@@ -900,7 +1273,8 @@ function spans(recs, k){ const out=[]; let s=null; const dt=recs[1].t-recs[0].t;
 
 /* ---------------- renderers */
 function renderAll(){
-  if(!S.data){ renderModel(); const t=$$("main section").find(x=>!x.hidden)?.id; if(t==="fairness") renderFairness(); if(t==="ward") renderWard(); return; }
+  const tab0=$$("main section").find(x=>!x.hidden)?.id; renderBundleBar(tab0); if(tab0==="scores") renderScores();
+  if(!S.data){ renderModel(); const t=tab0; if(t==="fairness") renderFairness(); if(t==="ward") renderWard(); return; }
   const tab=$$("main section").find(x=>!x.hidden).id, cur=S.data.records[S.now], k=kind(cur.status);
   const pill=$("#pill"); pill.className="pill "+(k==="warm"?"":k==="ALERT"?"alert":k==="REVIEW"?"review":"ok"); pill.textContent = k==="warm"?"learning baseline":k==="ok"?"OK":k;
   ({monitor:renderMonitor, vitals:renderVitals, alerts:renderAlerts, why:renderWhy, compare:renderCompare, model:renderModel, fairness:renderFairness, ward:renderWard, care:renderCare})[tab]?.();
@@ -913,6 +1287,12 @@ function renderMonitor(){
     : k==="ALERT" ? `<b>ALERT: sustained rise in sepsis risk (${fmt(cur.risk,2)}).</b> ${cur.prog?"Estimate: "+cur.prog.summary+". ":""}Check the patient. See <a href="#why" onclick="showTab('why');return false">Why</a>.`
     : k==="REVIEW" ? `<b>REVIEW: risk is elevated but the model isn't sure.</b> Reason: ${cur.status.replace(/^REVIEW - risk elevated but uncertain \((.*)\)$/,"$1")}. A nurse check is suggested, not an alarm.`
     : `<b>No concern right now.</b> Risk ${fmt(cur.risk,2)}, below the alert threshold of ${fmt(thr,2)}.`;
+  const NS = {
+    ALERT:[["Start sepsis bundle","showTab('care')",1],["See why","showTab('why')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
+    REVIEW:[["Add a nurse reading","showTab('compare');$('#obsForm').hidden=false;$('#obsForm').t.value=S.data.records[S.now].t.toFixed(1)",1],["See why","showTab('why')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
+    ok:[["View vitals","showTab('vitals')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
+  }[k];
+  if(NS) b.insertAdjacentHTML("beforeend",`<div class="nextsteps" style="--bc2:${k==="ALERT"?css("--alert"):k==="REVIEW"?css("--review"):css("--accent")}">${NS.map(([l,a,p])=>`<button class="b ${p?"primary":""}" onclick="${a}">${l}</button>`).join("")}</div>`);
   const sh=[...spans(recs,"REVIEW").map(s=>({...s,color:css("--review"),alpha:.25})),...spans(recs,"ALERT").map(s=>({...s,color:css("--alert"),alpha:.12}))].filter(s=>s.t0<=cur.t).map(s=>({...s,t1:Math.min(s.t1,cur.t)}));
   const first=recs.find(r=>kind(r.status)==="ALERT"&&r.t<=cur.t);
   const vl=[{t:cur.t,color:css("--accent"),width:1,dash:[2,3]}];
@@ -1221,7 +1601,7 @@ function renderLiveCard(){
     <div class="hint">${j.records.length} windows recorded${age!=null?` · last update ${age<120?age+" s":Math.round(age/60)+" min"} ago`:""}</div>
     <div class="top" style="margin-top:6px"><span class="risk">${fmt(cur.risk,2)}</span><span class="hint">${cur.prog?cur.prog.summary:""}</span></div>
     <div class="mini"><span>HR <b>${fmt(cur.f.hr,0)}</b></span><span>RR <b>${fmt(cur.f.resp_rate,0)}</b></span><span>SpO₂ <b>${fmt(cur.f.spo2,0)}</b></span><span>T <b>${fmt(cur.f.t_core,1)}</b></span></div></div>`;
-  $("#liveCard").onclick=()=>{ S.isLive=true; openRun(j,"Live bed","live"); $("#who").textContent="Live bed · Jetson sensors · updates every 15 s"; };
+  $("#liveCard").onclick=()=>{ S.isLive=true; openRun(j,"Live bed","live"); $("#who").textContent="Live bed · Jetson sensors · updates every 15 s"; $("#nwho").textContent="Live bed"; };
 }
 function refreshLive(j){
   const atEnd=S.now>=S.data.records.length-1;
@@ -1301,10 +1681,10 @@ document.addEventListener("keydown",e=>{
 });
 // arrow keys move between tabs when the tab bar has focus (ARIA tabs pattern)
 $("#tabs").addEventListener("keydown",e=>{
-  if(!["ArrowLeft","ArrowRight"].includes(e.key) || !e.target.dataset.tab) return;
+  if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key) || !e.target.dataset.tab) return;
   e.stopPropagation(); e.preventDefault();
   const tabs=$$("nav button[data-tab]").filter(b=>!b.disabled), i=tabs.indexOf(e.target);
-  const b=tabs[(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length]; b.focus(); showTab(b.dataset.tab);
+  const b=tabs[(i+(["ArrowRight","ArrowDown"].includes(e.key)?1:-1)+tabs.length)%tabs.length]; b.focus(); showTab(b.dataset.tab);
 },true);
 
 /* ---------------- care: hour-1 bundle, triggers, medicines, handover */
