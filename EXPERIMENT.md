@@ -86,11 +86,17 @@ quality pass rates, overall, by skin tone and by phase, plus Bland–Altman plot
   with bootstrap confidence intervals (resample participants, not readings).
 - **H5–H6:** quality pass rate per skin-tone group and phase; compare *dim* with *rest*.
 - **H7:** plot the drift (CUSUM) score through *step* and *recover*; report peak and time back below the line.
-- **H8 (simulated deterioration on real noise):** take each volunteer's *rest* recording, repeat it to
-  make a 24-hour baseline, then add a sepsis-like trend (heart rate and breathing rising, temperature
-  changing) from the simulator, starting at a random hour. Run Prodrome on both the modified and the
-  unmodified versions and measure warning time and false alarms. This needs a small replay tool that is
-  not written yet.
+- **H8 (simulated deterioration on real noise):** the replay tool takes each volunteer's *rest*
+  recording, redraws its real 30-second windows in short blocks to make a 24-hour stay, adds a
+  sepsis-like trend from the simulator (heart and breathing rate rising, temperature changing) from a
+  random onset hour, and runs the full gateway on it. It also runs unmodified stays to count false alarms.
+  ```bash
+  prodrome-replay recordings/features.jsonl --from "2026-03-01 14:00:00" --to "2026-03-01 14:10:00" \
+      --skin-tone 4 --trials 20 --controls 5 --out replay/P01
+  ```
+  `--from`/`--to` pick the *rest* phase (times from your session sheet). The report
+  (`replay/P01/replay_report.md`) lists every injected stay, the warning time and the false-alarm rate,
+  and says whether H8 passes. 20 trials take about 3 minutes on a laptop. `replay/` is git-ignored.
 
 ## What this can and cannot show
 

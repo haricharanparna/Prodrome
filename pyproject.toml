@@ -27,6 +27,7 @@ prodrome-record = "prodrome.jetson_sensors:main"
 prodrome-receive = "prodrome.receiver:main"
 prodrome-camera = "prodrome.camera:main"
 prodrome-study = "prodrome.study:main"
+prodrome-replay = "prodrome.replay:main"
 prodrome-export = "prodrome.edge:main"
 prodrome-mimic = "prodrome.datasets.cli:main"
 
