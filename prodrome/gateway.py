@@ -82,10 +82,10 @@ class Gateway:
         """A reassembled window (protocol.packets_to_window). Packet loss, missing channels and
         device flags (lead-off, PPG saturation) lower that sensor's quality so it can be rejected."""
         feats, sqi = extract_features(win)
-        pen = quality_penalty(win)
+        pen = quality_penalty(win) if "channel_loss" in win else {}
         sqi = {k: v * pen.get(k, 1.0) for k, v in sqi.items()}
         rec = self.ingest_features(feats, sqi)
-        rec["link"] = {"lost_packets": win["lost_packets"], "missing": win["missing"],
+        rec["link"] = {"lost_packets": win.get("lost_packets", 0), "missing": win.get("missing", []),
                        "battery_pct": (win.get("status") or {}).get("battery_pct")}
         return rec
 
@@ -176,7 +176,7 @@ class Gateway:
         expls = {}
         if len(hot):
             Xh = {k: v[hot] for k, v in X.items()}
-            base = self.ens.prob_from_logit(self.ens.raw(Xh)[0])
+            base = out["risk"][hot]
             contrib = {}
             for gi, g in enumerate(GROUP_NAMES):
                 drop = torch.zeros(len(hot), len(GROUP_NAMES) + 1, dtype=torch.bool)

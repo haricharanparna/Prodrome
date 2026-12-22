@@ -6,7 +6,7 @@ import sys
 JETSON_FILES = ["prodrome/config.py", "prodrome/protocol.py", "prodrome/signals.py", "prodrome/receiver.py",
                 "prodrome/jetson_sensors.py", "prodrome/drivers.py", "prodrome/camera.py", "prodrome/rppg.py",
                 "prodrome/outputs.py", "prodrome/simulate.py", "prodrome/baseline.py", "prodrome/model.py",
-                "prodrome/gateway.py", "prodrome/alerting.py", "prodrome/edge.py"]
+                "prodrome/gateway.py", "prodrome/alerting.py", "prodrome/edge.py", "prodrome/server.py", "prodrome/scores.py"]
 bad = 0
 for f in JETSON_FILES:
     src = open(f, encoding="utf-8").read()
