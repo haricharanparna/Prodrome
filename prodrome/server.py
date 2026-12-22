@@ -9,6 +9,7 @@ not encrypted, so use a trusted network). Details entered in the form are never 
 import hmac
 import json
 import math
+import re
 import secrets
 import sys
 import threading
@@ -234,7 +235,7 @@ def live(_body=None):
         return {"records": [], "info": None, "policy": st["results"]["policy"]}
     updated = recs[-1].get("received_at")
     age = max(0.0, time.time() - updated) if updated else None
-    info = {"live": True, "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
+    info = {"live": True, "simulated": bool(recs[-1].get("simulated")), "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
             "source": None, "conditions": [], "medications": [], "news2": [], "qsofa": [], "sirs": [],
             "observations": [], "copd": False, "started_at": recs[0].get("received_at"), "updated_at": updated,
             "seconds_since_update": age, "stale": age is None or age > _live.stale_after()}
@@ -311,11 +312,16 @@ class Handler(BaseHTTPRequestHandler):
         """Refuse other websites, and other devices without the key. Sends the refusal itself."""
         key = getattr(self.server, "key", None)
         host = self.headers.get("Host", "")
-        if key is None and urlsplit("//" + host).hostname not in ("127.0.0.1", "localhost", "::1"):
+        origin = self.headers.get("Origin")
+        try:
+            name, origin_host = urlsplit("//" + host).hostname, urlsplit(origin or "").netloc
+        except ValueError:                                  # e.g. "Host: ["
+            self._send(400, {"error": "bad Host or Origin header"})
+            return False
+        if key is None and name not in ("127.0.0.1", "localhost", "::1"):
             self._send(403, {"error": "open the app at http://localhost"})      # DNS rebinding
             return False
-        origin = self.headers.get("Origin")
-        if origin and urlsplit(origin).netloc != host:
+        if origin and origin_host != host:
             self._send(403, {"error": "requests from other websites are not allowed"})
             return False
         if key is None:
@@ -406,6 +412,8 @@ def main(argv=None):
     ap.add_argument("--live", nargs="?", const=str(LIVE),
                     help="gateway.jsonl to show as the live bed (default recordings/gateway.jsonl)")
     a = ap.parse_args(argv)
+    if a.key is not None and not re.match(r"^[A-Za-z0-9_-]{8,}$", a.key):       # it travels in a link and a cookie
+        ap.error("--key needs at least 8 characters, using only letters, digits, - and _")
     if a.results:
         RESULTS = Path(a.results)
     if a.live:

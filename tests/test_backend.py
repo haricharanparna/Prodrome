@@ -129,6 +129,27 @@ def test_network_mode_needs_the_key(start):
     assert ask("GET", "/api/live", Cookie=h["Set-Cookie"].split(";")[0])[0] == 200
 
 
+def test_malformed_host_is_refused_cleanly(start):
+    assert start()("GET", "/", Host="[")[0] == 400
+
+
+@pytest.mark.parametrize("key", ["my key;12345", "k\u00e9ys-are-fun", "short", ""])
+def test_unusable_access_keys_are_refused_at_start(key):
+    with pytest.raises(SystemExit) as e:                         # these used to start, then lock everyone out
+        S.main(["--host", "0.0.0.0", "--key", key])
+    assert e.value.code == 2
+
+
+def test_live_flag_works_without_a_file_name(monkeypatch):
+    class Fake:
+        def __init__(self, *a): pass
+        def serve_forever(self): pass
+    monkeypatch.setattr(S, "Server", Fake)
+    monkeypatch.setattr(S, "LIVE", S.LIVE)
+    S.main(["--live"])
+    assert S.LIVE == Path("recordings") / "gateway.jsonl"
+
+
 def test_repeat_simulation_is_cached_and_identical():
     b = {"scenario": "sepsis", "hours": 16, "seed": 5}
     a = S.simulate(b)

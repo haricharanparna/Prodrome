@@ -150,13 +150,14 @@ class ModelSink:
     recording); None = every window is one epoch. In between epochs, "partial" lines keep the
     dashboard's vital signs fresh while risk and status stay those of the last full epoch."""
 
-    def __init__(self, results_dir="results", out=None, patient=None, period_s=None):
+    def __init__(self, results_dir="results", out=None, patient=None, period_s=None, simulated=False):
         from .gateway import Gateway, load_ensemble, load_policy      # imports torch
         ens, policy = load_ensemble(os.path.join(results_dir, "prodrome_ensemble.pt")), load_policy(results_dir)
         self.new_gateway = lambda: Gateway(ens, policy, patient=patient)
         self.gw = self.new_gateway()
         self.agg = EpochAggregator(period_s) if period_s and period_s < EPOCH_MIN * 60 else None
         self.last = None
+        self.simulated = simulated                       # simulated patch: the dashboard must say so
         self.out = open(out, "a") if out else None
 
     def __call__(self, win):
@@ -185,6 +186,11 @@ class ModelSink:
                  or any(k in GROUPS[g] and q.get(g, 0) >= 0.5 for g in ("pulse", "temp", "breath"))}
         rec.update(partial=True, epoch=self.gw.epoch, t_hours=self.gw.epoch * EPOCH_MIN / 60.0,
                    features=shown, sqi=q, received_at=t)
+        self._write(rec)
+
+    def _write(self, rec):
+        if self.simulated:
+            rec["simulated"] = True
         self.out.write(json.dumps(plain(rec)) + "\n")
         self.out.flush()
 
@@ -195,11 +201,11 @@ class ModelSink:
         log("gateway %-10s risk %s  %s %s" % ("[%s]" % rec["status"].split(" ")[0], fmt(risk, 2),
                                               "" if rec["status"] in ("ok", "warming up") else rec["status"], extra))
         if self.out:
-            self.out.write(json.dumps(plain(rec)) + "\n")
-            self.out.flush()
+            self._write(rec)
 
 
-def build_outputs(chosen, outdir="recordings", results="results", patient=None, period_s=None):
+def build_outputs(chosen, outdir="recordings", results="results", patient=None, period_s=None,
+                  simulated=False):
     chosen = chosen or ["features"]
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)
@@ -211,7 +217,7 @@ def build_outputs(chosen, outdir="recordings", results="results", patient=None, 
             sinks.append(FeatureSink(os.path.join(outdir, "features.jsonl") if "record" in chosen else None))
         elif s == "model":
             sinks.append(ModelSink(results, os.path.join(outdir, "gateway.jsonl"), patient=patient,
-                                   period_s=period_s))
+                                   period_s=period_s, simulated=simulated))
         else:
             raise ValueError("unknown output %r" % s)
     return sinks

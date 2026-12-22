@@ -55,6 +55,9 @@ def load_policy(results_dir="results"):
     return AlertPolicy(**{k: (float("inf") if v is None else v) for k, v in res["policy"].items()})
 
 
+NO_SIGNAL = "NO SIGNAL - no sensor is giving a usable reading"
+
+
 class Gateway:
     def __init__(self, ensemble, policy: AlertPolicy, defer=False, patient=None):
         """defer=True (simulations): collect every epoch, then score them all in one batch with
@@ -63,7 +66,8 @@ class Gateway:
         self.defer = defer
         self.band = skin_band((patient or {}).get("skin_tone"))
         self.hourly = deque(maxlen=EPOCHS_PER_HOUR)        # last hour of (personal z, drift)
-        self.r1h = []                                      # rolling 1-hour summary at every epoch
+        # rolling 1-hour summary at every epoch; only as far back as the model looks, so long runs stay small
+        self.r1h = deque(maxlen=EPOCHS_PER_HOUR * H_LONG + 1)
         self.risks = deque(maxlen=EPOCHS_PER_HOUR + 1)
         self.pending = []
         self.ens = ensemble
@@ -105,6 +109,8 @@ class Gateway:
             v = x[FEATURES.index(f)]
             feats[f] = None if np.isnan(v) else float(v)
         sqi = q
+        # measured features only: derived ones (e.g. temperature trend) outlive the sensor that fed them
+        lost = not obs[:len(BASE_FEATURES)].any()
         self.last_pop = np.where(obs, x, self.last_pop)
         pop = (self.last_pop - PRIOR_MU) / PRIOR_SD
         row = {g: np.concatenate([pop[idx], z[0, idx], obs[idx].astype(float)]) for g, idx in GIDX.items()}
@@ -114,20 +120,20 @@ class Gateway:
         self.hourly.append(np.concatenate([z[0], [drift[0]]]))
         self.r1h.append(np.mean(self.hourly, 0))
         rec = {"epoch": self.epoch, "t_hours": self.epoch * EPOCH_MIN / 60, "features": feats,
-               "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))), "cusum": float(cusum[0])}
+               "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))), "cusum": float(cusum[0]), "no_signal": lost}
         self.epoch += 1
         if len(self.buf) < SEQ_LEN:
-            rec.update(status="warming up", risk=None)
+            rec.update(status=NO_SIGNAL if lost else "warming up", risk=None)
             return rec
 
         xs = {k: torch.tensor(np.stack([r[k] for r in self.buf])[None], dtype=torch.float32)
               for k in self.buf[0]}
         t = self.epoch - 1
-        hist = np.zeros((H_LONG, len(self.r1h[0]) + 1))
+        hist = np.zeros((H_LONG, len(self.r1h[-1]) + 1))
         for k in range(1, H_LONG + 1):
             i = t - EPOCHS_PER_HOUR * k
             if i >= 0:
-                hist[k - 1, :-1], hist[k - 1, -1] = self.r1h[i], 1.0
+                hist[k - 1, :-1], hist[k - 1, -1] = self.r1h[-1 - EPOCHS_PER_HOUR * k], 1.0
         xs["hist"] = torch.tensor(hist[None], dtype=torch.float32)
         q = float(np.mean([r[g][-len(GROUPS[g]):].mean() for r in self.buf for g in GROUP_NAMES]))
         if self.defer:
@@ -148,6 +154,8 @@ class Gateway:
             rec["status"] = f"REVIEW - risk elevated but uncertain ({why})"
         elif st.startswith("ALERT"):
             rec["status"] = "ALERT"
+        elif rec["no_signal"]:                              # low risk from old readings is not reassurance
+            rec["status"] = NO_SIGNAL
         else:
             rec["status"] = "ok"
         if expl is not None:
@@ -161,8 +169,12 @@ class Gateway:
             pr["trend"] = trend
             when = ("if it develops, most likely in about %.0f h" % pr["if_onset_median_h"]
                     if pr["if_onset_median_h"] is not None else "")
-            pr["summary"] = ("%.0f%% chance of onset within 6 h; %s; risk %s" % (100 * pr["p_within_6h"], when, trend)
-                             if rec["status"] != "ok" or risk >= self.thr else "risk %s" % trend)
+            if rec["status"] == NO_SIGNAL:
+                pr["summary"] = "no current readings"
+            elif rec["status"] != "ok" or risk >= self.thr:
+                pr["summary"] = "%.0f%% chance of onset within 6 h; %s; risk %s" % (100 * pr["p_within_6h"], when, trend)
+            else:
+                pr["summary"] = "risk %s" % trend
             rec["progression"] = pr
 
     def finalize(self):
