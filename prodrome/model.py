@@ -60,8 +60,8 @@ def history_tokens(r1h, t_end):
 
 def build_inputs(cohort, use_personal=True):
     """-> per_group {g: (P,T,3*n_g)}, glob (P,T,2), r1h (P,T,F+1) hourly summaries."""
-    pb = PersonalBaseline(cohort.n_patients)
-    Z, D, C, _ = pb.run(cohort.X)                 # adds the derived features
+    pb = PersonalBaseline(cohort.n_patients, personal=use_personal)
+    Z, D, C, _ = pb.run(cohort.X, cohort.fresh)   # adds the derived features
     X = pb.X_full
     obs = ~np.isnan(X)
     Xf = X.copy()                                 # carry forward last good value for the population channel
