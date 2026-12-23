@@ -189,7 +189,7 @@ class ModelSink:
         if not self.out:
             return
         last = self.last or {"status": "warming up", "risk": None, "z": {}, "cusum": 0.0}
-        rec = {k: last.get(k) for k in ("status", "risk", "spread", "z", "cusum", "explanation", "progression")}
+        rec = {k: last.get(k) for k in ("status", "risk", "spread", "z", "normal", "cusum", "explanation", "progression")}
         shown = {k: v for k, v in feats.items() if k not in BASE_FEATURES
                  or any(k in GROUPS[g] and q.get(g, 0) >= SQI_REJECT for g in ("pulse", "temp", "breath"))}
         rec.update(partial=True, epoch=self.gw.epoch, t_hours=self.gw.epoch * EPOCH_MIN / 60.0,

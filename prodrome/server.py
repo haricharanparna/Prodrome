@@ -25,6 +25,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
+from .bedside import GROUP, annotate, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
@@ -161,10 +162,15 @@ def simulate(body):
     return {"records": recs, "info": info, "policy": st["results"]["policy"]}
 
 
+def _shown(r):
+    """Values to show: a reading whose signal was too poor to use counts as no reading, as it does for the model."""
+    return {f: usable(r, f) if f in GROUP else v for f, v in r["features"].items()}
+
+
 def slim_records(recs):
     return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
-             "f": r["features"], "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
-             "why": r.get("explanation"), "prog": r.get("progression")} for r in recs]
+             "changed": r["changed"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
+             "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 
 LIVE = Path("recordings") / "gateway.jsonl"

@@ -1,0 +1,99 @@
+"""The plain sentences on the bedside screen (prodrome/bedside.py), on small made-up records."""
+import copy
+
+import pytest
+
+from prodrome.bedside import annotate, usable, what_changed
+
+NORMAL = {"hr": 70.0, "resp_rate": 14.0, "spo2": 97.0, "t_core": 36.8, "t_periph": 32.0}
+GOOD = {"pulse": 0.9, "temp": 0.9, "breath": 0.9}
+
+
+def record(t, status="ok", risk=0.05, z=None, sqi=None, **values):
+    f = dict(NORMAL, **values)
+    return {"t_hours": t, "status": status, "risk": risk, "features": f, "sqi": dict(GOOD, **(sqi or {})),
+            "z": dict({k: 0.0 for k in NORMAL}, **(z or {})), "normal": dict(NORMAL)}
+
+
+def ramp(hours, rate, **kw):
+    """4 steady hours, then heart rate moving `rate` bpm per hour."""
+    n = int((4 + hours) * 12) + 1
+    up = [max(0.0, i / 12 - 4) * rate for i in range(n)]
+    return [record(i / 12, hr=70 + u, z={"hr": u / 5}, **kw) for i, u in enumerate(up)]
+
+
+def test_the_sentence_the_team_asked_for():
+    recs = ramp(3, 6.5)
+    s = what_changed(recs, len(recs) - 1)
+    assert s.startswith("Heart rate is 18 above this patient's normal and rising for ") and s.endswith(" hours.")
+
+
+def test_falling_below_normal_and_units():
+    recs = [record(i / 12, t_core=36.8 - i / 48, z={"t_core": -i / 10}) for i in range(49)]
+    s = what_changed(recs, 48)
+    assert "Body temperature is 0.9 °C below this patient's normal and falling for" in s
+
+
+def test_steady_and_nothing_unusual():
+    recs = [record(i / 12, hr=90, z={"hr": 3}) for i in range(40)]
+    assert what_changed(recs, 39) == "Heart rate is 20 above this patient's normal and steady over the last hour."
+    assert what_changed([record(i / 12) for i in range(40)], 39) == "No main vital sign is far from this patient's normal."
+
+
+def test_one_odd_reading_does_not_decide_the_sentence():
+    recs = [record(i / 12) for i in range(40)]
+    recs[-1] = record(39 / 12, hr=100, z={"hr": 6})
+    assert "Heart rate" not in what_changed(recs, 39)
+
+
+def test_no_change_is_claimed_without_readings():
+    warm = [record(0, status="warming up", risk=None)]
+    assert what_changed(warm, 0) == "Still learning this patient's normal."
+    lost = [record(i / 12, status="NO SIGNAL - no sensor is giving a usable reading") for i in range(20)]
+    assert "nothing new to compare" in what_changed(lost, 19)
+    poor = [record(i / 12, hr=120, z={"hr": 5}, sqi={"pulse": 0.2, "temp": 0.2, "breath": 0.2}) for i in range(20)]
+    assert what_changed(poor, 19).startswith("Too few good readings")
+
+
+def test_a_rejected_value_is_no_reading():
+    r = record(0, sqi={"pulse": 0.4})
+    assert usable(r, "hr") is None and usable(r, "t_core") == 36.8
+    r["features"]["t_core"] = float("nan")
+    assert usable(r, "t_core") is None
+
+
+def test_older_records_without_a_stored_normal_still_get_a_sentence():
+    recs = ramp(3, 6.5)
+    for r in recs:
+        del r["normal"]
+    assert what_changed(recs, len(recs) - 1).startswith("Heart rate is above this patient's normal and rising")
+
+
+def test_annotate_changes_nothing_else():
+    recs = ramp(2, 5)
+    before = copy.deepcopy(recs)
+    annotate(recs)
+    for a, b in zip(before, recs):
+        b = dict(b)
+        assert b.pop("changed")
+        assert a == b
+
+
+@pytest.fixture(scope="module")
+def ward():
+    pytest.importorskip("torch")
+    from prodrome import server
+    return {b["bed"]: (b, server.simulate(b["params"])) for b in server.ward({"seed": 11})["beds"]}
+
+
+def test_bed_4_still_alerts_before_onset(ward):
+    bed, run = ward["Bed 4"]
+    assert bed["status"] == "ALERT" and bed["first_alert"] == pytest.approx(14.33, abs=0.05)
+    assert run["info"]["onset_hours"] == pytest.approx(17.6, abs=0.1)
+
+
+def test_every_simulated_record_has_a_sentence_and_a_rejected_value_is_not_shown(ward):
+    for _, run in ward.values():
+        for r in run["records"]:
+            assert r["changed"].endswith(".") and "nan" not in r["changed"].lower()
+            assert all(r["f"].get(k) is None for k in ("hr", "spo2") if (r["sqi"].get("pulse") or 0) < 0.5)

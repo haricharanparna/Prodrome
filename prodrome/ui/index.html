@@ -542,6 +542,9 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
 .spreview .pill.ok{background:var(--ok);color:#fff}.spreview .pill.review{background:var(--review);color:#fff}.spreview .pill.alert{background:var(--alert);color:#fff}
 
 /* ---- v9: five tabs ---- */
+.changed{padding:14px 18px;border-radius:12px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:var(--shadow)}
+.changed span{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:2px}.changed b{font-size:19px;line-height:1.35;font-weight:650}
+#cmpStats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .part{scroll-margin-top:calc(var(--hh,60px) + 84px)}.part+.part{margin-top:30px}#medlog,#handover{scroll-margin-top:calc(var(--hh,60px) + 90px)}
 h2.pt{font-size:19px;margin:0 0 12px}h2.pt small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
 .jump{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.jump .demoBtn{margin-left:auto}
@@ -696,6 +699,7 @@ body.print-sbar #scores{display:none}
 <section id="patient" hidden>
   <div class="card empty" id="noPatient"><p>No patient open yet.</p><div class="row" style="justify-content:center"><button class="b primary" type="button" onclick="showTab('ward')">Choose a bed</button><button class="b demoBtn" type="button">Demo patient</button></div></div>
   <div id="patientBody" hidden>
+  <div class="changed" id="changed"></div>
   <div class="jump noprint" role="group" aria-label="On this page"><button class="b" type="button" onclick="showTab('monitor')">Status</button><button class="b" type="button" onclick="showTab('vitals')">Vitals</button><button class="b" type="button" onclick="showTab('why')">Why</button><button class="b" type="button" onclick="showTab('compare')">Score comparison</button><button class="b" type="button" onclick="showTab('alerts')">Alert history</button><button class="b demoBtn" type="button">Demo patient</button></div>
   <div class="card player">
     <button class="b" id="play" title="Play / pause (space)">▶ Replay</button>
@@ -1460,7 +1464,12 @@ function paintDataLabel(tab){
   $("#dataLabel").textContent=dataLabel(st); [$("#dataBadge").textContent,$("#dataBadge").title]=dataBadge(st);
 }
 function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${fmt(r.f.hr,0)} · RR ${fmt(r.f.resp_rate,0)} · T ${fmt(r.f.t_core,1)}°C`; }
+function renderChanged(){
+  const cur=S.data.records[S.now], old=stale()&&S.now>=S.data.records.length-1;
+  $("#changed").innerHTML=`<span>What changed</span><b>${esc(old?"No new readings from the sensors, so nothing new can be compared.":cur.changed)}</b>`;
+}
 function renderMonitor(){
+  renderChanged();
   const d=S.data, recs=d.records, cur=recs[S.now], tmax=recs.at(-1).t, thr=d.policy.threshold, on=d.info.onset_hours;
   const k=nowKind(cur.status,stale()), b=$("#banner"); b.className="banner "+kcls(k);
   b.innerHTML = k==="warm" ? `<b>Learning ${S.name||"your"}${S.name?"'s":""} normal.</b> Risk scoring starts after the first hour.`
