@@ -298,7 +298,7 @@ const placeLabels = (items, width, gap=7) => { let best=null; const n=items.leng
       const over=(x,k,s,a,b)=>s>0?x>items[k].x&&x<b+3:x<items[k].x&&x>a-3;      // a line under a label, or between it and its own line
       const clash=picked.some((p,j)=>(p.level===level&&a<p.b+gap&&p.a<b+gap)||(p.level<=level&&over(items[j].x,i,side,a,b))||(level<=p.level&&over(items[i].x,j,p.side,p.a,p.b)));
       if(!clash) go(i+1,[...picked,{level,side,a,b}],cost+level*4+(side<0?1:0)); } };
-  go(0,[],0); return best?best.picked:items.map((_,i)=>({level:i%3,side:1})); };
+  go(0,[],0); return best&&best.picked; };      // null when there is no room: the caller tries shorter labels
 // Only the exact status "ok" is OK. Anything this page doesn't recognise is a warning, never reassurance.
 const kind = s => { s=String(s??""); return s.startsWith("ALERT")?"ALERT":s.startsWith("REVIEW")?"REVIEW":s.startsWith("NO SIGNAL")?"LOST":s==="warming up"?"warm":s==="ok"?"ok":"UNKNOWN"; };
 // A vital with no usable reading says so: never a number, and never "0.0 SD".
@@ -480,7 +480,8 @@ function drawMon(){
   const stripY=top-11; for(const [k,c] of [["ALERT",M.alert],["REVIEW",M.review]]) for(const s of spans(recs,k)){ if(S.playing&&s.i0>live) continue; const a=xs[s.i0], b=xs[Math.min(n-1,(S.playing?Math.min(s.i1,live):s.i1)+1)]; g.fillStyle=c; g.fillRect(a,stripY,Math.max(2,b-a),7); }
   const ev=[]; for(const [k,c] of [["ALERT",M.alert],["REVIEW",M.review]]){ const s=spans(recs,k)[0]; if(s&&(!S.playing||s.i0<=live)) ev.push({t:s.t0,label:`${k} ${s.t0.toFixed(1)} h`,c,lw:3}); }
   if(on!=null&&on<=tmax&&(!S.playing||on<=recs[live].t)) ev.push({t:on,label:`${small?"Sepsis":"Sepsis starts"} ${on.toFixed(1)} h`,c:M.ink,lw:2,dash:[5,4]});
-  g.font=FONT(small?14:16,1); const it=ev.map(e=>({x:X(e.t),w:g.measureText(e.label).width})), at=placeLabels(it,small?w:w-20), lv=small?17:21;
+  g.font=FONT(small?14:16,1); const lv=small?17:21, fit=()=>ev.map(e=>({x:X(e.t),w:g.measureText(e.label).width})); let it=fit(), at=placeLabels(it,small?w:w-20);
+  if(!at){ ev.forEach(e=>e.label=e.label.split(" ")[0]); it=fit(); at=placeLabels(it,w)||it.map((_,i)=>({level:i%3,side:it[i].x+it[i].w+7>w?-1:1})); }      // a narrow phone: the word without the time
   ev.forEach((e,i)=>{ const p=at[i], y=(small?14:18)+p.level*lv; g.strokeStyle=e.c; g.lineWidth=e.lw; g.setLineDash(e.dash||[]); g.beginPath(); g.moveTo(it[i].x,y-12); g.lineTo(it[i].x,bot); g.stroke(); g.setLineDash([]); g.fillStyle=M.ink; g.textAlign=p.side>0?"left":"right"; g.fillText(e.label,it[i].x+p.side*7,y); g.textAlign="left"; });
   g.restore();
   const c=recs[ci], cx=xs[ci]; if(S.wipe==null){ g.strokeStyle=M.ink; g.lineWidth=2; g.beginPath(); g.moveTo(cx,stripY); g.lineTo(cx,bot+4); g.stroke();

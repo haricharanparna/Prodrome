@@ -135,7 +135,7 @@ def test_folded_sections_open_when_something_links_to_them():
     for part in ("medlog", "handover", "scores", "fairness"):
         assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
     for part in ("why", "compare", "alerts", "records"):                          # always open now
-        assert re.search(rf'<section class="part line" id="{part}">', HTML), part
+        assert re.search(rf'<div class="part line" id="{part}">', HTML), part
     assert 'fold?.tagName==="DETAILS") fold.open=true' in HTML
 
 
@@ -270,12 +270,13 @@ def test_low_oxygen_on_an_ok_bed_asks_for_a_check():
 
 @needs_node
 def test_event_labels_never_overlap_each_other_or_a_line():
-    check = """(()=>{ let bad=0, n=0; for(const w of [360,820]) for(let a=16;a<w-16;a+=w/23) for(let b=16;b<w-16;b+=w/29) for(let c=16;c<w-16;c+=w/19){
-      const it=[{x:a,w:92},{x:b,w:100},{x:c,w:104}], p=placeLabels(it,w); n++;
+    check = """(()=>{ let bad=0, n=0, short=0; for(const w of [360,820]) for(let a=16;a<w-16;a+=w/23) for(let b=16;b<w-16;b+=w/29) for(let c=16;c<w-16;c+=w/19){
+      let it=[{x:a,w:92},{x:b,w:100},{x:c,w:104}], p=placeLabels(it,w); n++;
+      if(!p){ short++; it=[{x:a,w:46},{x:b,w:56},{x:c,w:50}]; p=placeLabels(it,w); if(!p){ bad++; continue; } }
       const box=p.map((q,i)=>q.side>0?[it[i].x+7,it[i].x+7+it[i].w]:[it[i].x-7-it[i].w,it[i].x-7]);
       for(let i=0;i<3;i++){ if(box[i][0]<0||box[i][1]>w) bad++; for(let j=0;j<3;j++) if(i!==j){
         if(p[i].level===p[j].level&&box[i][0]<box[j][1]&&box[j][0]<box[i][1]) bad++;
-        if(p[j].level<=p[i].level&&it[j].x>box[i][0]&&it[j].x<box[i][1]) bad++; } } } return [bad,n]; })()"""
-    bad, n = js(check)
-    assert n > 10000 and bad == 0
+        if(p[j].level<=p[i].level&&it[j].x>box[i][0]&&it[j].x<box[i][1]) bad++; } } } return [bad,n,short]; })()"""
+    bad, n, short = js(check)
+    assert n > 10000 and bad == 0 and short < n / 100                             # the short words are a rare fallback
     assert [q["side"] for q in js("placeLabels([{x:180,w:92},{x:184,w:100}],360)")] == [-1, 1]      # close lines keep their order
