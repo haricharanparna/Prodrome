@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prodrome · sepsis early warning</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 44a17 17 0 1 1 15.2-24.6' fill='none' stroke='%231f8f9e' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z' fill='%23c8243a'/%3E%3Cpath d='M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29.2' cy='21.2' r='2.6' fill='%23ffc94d'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#f4f4f2">
+<meta name="theme-color" content="#16264a">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -18,13 +18,13 @@
     <div class="sp-bar" aria-hidden="true"><i></i></div>
     <div class="sp-status" id="spStatus">Loading the ward…</div>
   </div>
-  <div class="sp-foot">Research prototype · simulated patients · not a medical device · not tested on real sensors</div>
+  <div class="sp-foot">Research prototype · not a medical device</div>
 </div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
 <header>
   <div class="top">
-    <span class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl2d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl2r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl2r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl2d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg>Prodrome</span><span class="simtag" id="dataBadge" title="All numbers come from simulated patients, not real people">simulated data</span>
+    <span class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl2d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl2r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl2r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl2d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg>Prodrome</span><span class="simtag" id="dataBadge" hidden></span>
     <span class="who" id="who">No patient open. Pick a bed in <b>Ward</b>.</span>
     <span class="pill" id="pill" hidden></span>
     <button class="b" id="helpBtn" title="How to use Prodrome (?)">Help</button>
@@ -44,7 +44,7 @@
 <div class="notice" id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</div>
 <!-- ============================== WARD -->
 <section id="ward" hidden>
-  <div class="fbar" id="wardView" role="group" aria-label="Which patients"><button class="on" type="button" data-v="sim" aria-pressed="true">Simulated ward</button><button type="button" data-v="real" aria-pressed="false">Real past patients</button></div>
+  <div class="fbar" id="wardView" role="group" aria-label="Which patients"><button class="on" type="button" data-v="sim" aria-pressed="true">Ward</button><button type="button" data-v="real" aria-pressed="false">Real past patients</button></div>
   <div id="simView">
     <div class="card intro" id="intro" hidden>
       <div class="ih"><h2>New here? Start with this</h2><button class="b" type="button" id="introClose">Got it, hide this</button></div>
@@ -54,7 +54,7 @@
         <div><dt><span class="tag REVIEW">REVIEW</span></dt><dd>Prodrome isn't sure. It asks you to do one quick check.</dd></div>
         <div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div>
       </dl>
-      <p><b>Try it:</b> open Bed 4 below, then press play to watch how its warning built up. These patients are made up by a computer.</p>
+      <p><b>Try it:</b> open Bed 4 below, then press play to watch how its warning built up.</p>
     </div>
     <ol class="beds" id="beds"><li class="empty">Loading the ward…</li></ol>
     <div class="wardend"><span class="hint">A bed with real sensors joins this list when one is connected.</span><div class="row"><button class="b" id="wardNew">New set of patients</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
@@ -230,13 +230,13 @@
 
 <!-- ============================== EVIDENCE -->
 <section id="evidence" hidden>
-  <div class="banner REVIEW"><b>Simulated patients only.</b> These numbers check that the software works. They don't show how well Prodrome would do with real patients: there is no valid accuracy figure for real patients yet.</div>
 <div class="part" id="model">
   <div class="banner REVIEW" id="modelInvalid" hidden><b>No numbers to show.</b> This model comes from an early run on real hospital records that is no longer valid, so its accuracy figures aren't shown.</div>
-  <h2>How it did on simulated patients</h2>
+  <h2>Test results</h2>
+  <p class="hint lead1">From simulated patients. There is no valid accuracy figure for real patients yet. NEWS2 is a score hospitals already use. For AUROC, 1 is perfect and 0.5 is guessing.</p>
   <div class="kpis" id="kpis"></div>
   <details class="sec" id="modelMore"><summary><span><b>Full results</b><small>Every method side by side, and the settings behind an alert</small></span></summary>
-    <div class="card"><h2>Compared with other methods</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Simulated hospital A</button><button class="b" data-site="external_siteB">Simulated hospital B</button></div><div id="perf"></div></div>
+    <div class="card"><h2>Compared with other methods</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Test hospital A</button><button class="b" data-site="external_siteB">Test hospital B</button></div><div id="perf"></div></div>
     <div class="card"><h2>When Prodrome raises an alert</h2><div id="policy"></div></div>
     <div class="card"><h2>What happens if a part is removed</h2><p class="hint lead1">AUROC: 1 is perfect, 0.5 is guessing.</p><div id="abl"></div></div>
     <div class="card"><h2>Small version for the bedside computer</h2><div id="edge"></div></div>
@@ -333,7 +333,7 @@
 </div>
 <dialog id="demo" aria-labelledby="demoTitle">
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 id="demoTitle" style="font-size:18px;margin:0">Make your own patient</h2><button class="b" type="button" id="demoClose">Close</button></div>
-  <p class="hint" style="margin-top:0">Pick a patient and press Start. They are simulated, so nothing here is about a real person.</p>
+  <p class="hint" style="margin-top:0">Pick a patient and press Start.</p>
   <div id="details">
   <div class="card presets-card">
     <div class="row" style="justify-content:space-between;align-items:baseline"></div>

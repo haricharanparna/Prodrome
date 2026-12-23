@@ -202,3 +202,24 @@ def test_text_colours_are_readable_in_both_themes():
         for a, b in pairs + [("ons", "alert"), ("ons", "review"), ("ons", "ok"), ("onbtn", "btn")]:
             hi, lo = sorted((_light(t[a]), _light(t[b])), reverse=True)
             assert (hi + .05) / (lo + .05) >= 4.5, (a, b, t[a], t[b])
+
+
+def test_menu_text_is_readable_on_the_navy_frame_in_both_themes():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+
+    def light(c):
+        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+    themes = re.findall(r"--side:(#\w{6});--sideink:(#\w{6});--sidemute:(#\w{6});--sideon:(#\w{6})", css)
+    assert len(themes) == 3                                                       # light, dark by system, dark by choice
+    for side, ink, mute, on in themes:
+        for text, back in ((ink, side), (mute, side), (ink, on)):
+            assert (light(text) + 0.05) / (light(back) + 0.05) >= 4.5, (text, back)
+    assert "nav.side{background:var(--bg)" not in css.split("navy frame")[1]
+
+
+def test_simulated_data_is_quiet_but_still_said_on_every_page():
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    assert page.index('id="dataLabel"') < page.index('<section id="ward"')         # outside the tabs, so all five show it
+    assert "From simulated patients. There is no valid accuracy figure for real patients yet." in page

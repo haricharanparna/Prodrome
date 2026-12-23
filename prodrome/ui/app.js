@@ -216,7 +216,7 @@ $("#form").onsubmit = async e=>{
   const fd = new FormData(e.target), body = Object.fromEntries(fd.entries());
   for(const k of ["beta_blocker","hypothermic","copd","diabetes","immunosuppressed","recent_surgery","antipyretic","steroids"]) body[k]=fd.has(k);
   sessionStorage.setItem("prodrome-form", JSON.stringify(body));   // this browser tab only
-  const btn=$("#run"); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Simulating…';
+  const btn=$("#run"); btn.disabled=true; btn.innerHTML='<span class="spin"></span>Starting…';
   $("#runMsg").textContent = body.mode==="raw" ? "Full signal path takes about 25 seconds." : "";
   try{
     const r = await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -440,6 +440,7 @@ function paintDataLabel(tab){
   $("#patient .phead h1").textContent=S.data?(S.name||"Your patient"):"Patient";
   if(st.wardTab) $("#ward .phead p")?.replaceChildren(past?"Real intensive care patients from the past, to see how sepsis looks in real readings.":"Patients are sorted, most urgent at the top. Click one to open it.");
   $("#dataLabel").textContent=dataLabel(st); [$("#dataBadge").textContent,$("#dataBadge").title]=dataBadge(st);
+  $("#dataBadge").hidden=$("#dataBadge").textContent==="simulated data";      // said in the small print; the badge is for live sensors and real records
 }
 function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>Sepsis risk ${pct(r.risk)}<br>${KTEXT[kind(r.status)]}`; }
 // The top card: what is going on, and what to do about it.
@@ -641,7 +642,7 @@ $("#csv").onclick=()=>{ if(!S.data) return;
 
 /* ---------------- ward */
 async function loadWard(seed){
-  S.ward=null; S.wardFresh=true; S.wardMsg='<span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span> Simulating six beds…'; renderWard();
+  S.ward=null; S.wardFresh=true; S.wardMsg='<span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span> Loading six beds…'; renderWard();
   try{ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seed})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error); S.ward=j; }
   catch(err){ S.wardMsg="Couldn't load the ward: "+esc(err.message); }
@@ -781,7 +782,7 @@ function renderModel(){
   $("#kpis").innerHTML=[["Septic patients caught",pct(P0.patients_detected),vs(N0.patients_detected,pct)],
     ["Typical warning before sepsis",fmt(P0.median_hours_warning,1)+" h",vs(N0.median_hours_warning,v=>fmt(v,1)+" h")],
     ["False alarms per patient per day",fmt(P0.false_alarms_per_patient_day,2),vs(N0.false_alarms_per_patient_day,v=>fmt(v,2))],
-    ["Telling sepsis from no sepsis (AUROC)",fmt(P0.AUROC,2),vs(N0.AUROC,v=>fmt(v,2))+". 1 is perfect, 0.5 is guessing"]]
+    ["Telling sepsis from no sepsis (AUROC)",fmt(P0.AUROC,2),vs(N0.AUROC,v=>fmt(v,2))]]
     .map(([n,v,c])=>`<div class="kpi"><div class="n">${n}</div><div class="v">${v}</div><div class="c">${c}</div></div>`).join("");
   $("#policy").innerHTML=`<div class="pchips"><div class="pchip"><span>Alert level</span><b>${pct(p.threshold)}</b></div><div class="pchip"><span>Must last</span><b>${p.sustain*5} min</b></div><div class="pchip"><span>Max disagreement</span><b>${p.max_spread==null?"∞":p.max_spread.toFixed(3)}</b></div><div class="pchip"><span>Quiet time after</span><b>${(p.refractory*5/60).toFixed(0)} h</b></div></div><p class="hint" style="margin-top:10px">Prodrome alerts when the risk reaches <b>${pct(p.threshold)}</b> for <b>${p.sustain*5}</b> minutes. It says REVIEW instead when its models disagree too much or the signal is poor. After an alert, it stays quiet for <b>${(p.refractory*5/60).toFixed(0)} h</b> before alerting again. These settings were chosen on separate simulated patients.</p>`;
   const site=$("#model [data-site].on").dataset.site, T=R[site];

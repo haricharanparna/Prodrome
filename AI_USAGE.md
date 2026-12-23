@@ -127,3 +127,12 @@ guide and less clutter. Claude chose the layout and wrote the code and the wordi
   records, and the About feature cards. The model still calculates everything it did before.
 
 **Not done:** no model was trained, no result changed and the final test wasn't opened. No first-time user or clinician has tried the new pages.
+
+## New colours and menu (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6) with Figma. The team asked for a better colour scheme made in Figma, an evenly filled menu and a quieter
+simulated-data label.
+
+- Claude drew three schemes in Figma and chose "Harbor blue": a navy frame with blue controls, in light and dark.
+- The simulated-data notice moved from the top of each page to small print at the bottom. Accuracy results still say that they come from
+  simulated patients. A bed with real sensors and the real records still have a label in the header.

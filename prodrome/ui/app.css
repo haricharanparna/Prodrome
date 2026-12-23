@@ -1,17 +1,20 @@
 /* Prodrome dashboard styles.
-   Colour rule: the page is neutral, and controls are ink on paper. Red, amber and green appear only for ALERT, REVIEW and OK.
-   Cobalt marks the risk line, links and focus. The four --d colours belong to the sensors, and never mean good or bad. */
+   Colours come from the Figma file "Prodrome color schemes" (Harbor blue). The frame is navy and controls are blue. Red, amber and
+   green appear only for ALERT, REVIEW and OK. The four --d colours belong to the sensors, and never mean good or bad. */
 
 /* ---------- colours */
-:root{--bg:#f4f4f2;--card:#fff;--ink:#17191c;--mute:#5b5f64;--line:#dddeda;--accent:#2046c7;--accent-soft:#2046c714;--grid:#17191c12;
-  --alert:#c4271d;--review:#a05f06;--ok:#2a7548;--ons:#fff;--btn:#17191c;--onbtn:#fff;--pillidle:#5b5f64;--hdr:#f4f4f2;--wash:9%;
-  --d1:#2046c7;--d2:#a3327c;--d3:#0c7486;--d4:#6d4bb3;--shadow:none;--lift:0 8px 28px #17191c1f;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121314;--card:#1b1c1e;--ink:#eceded;--mute:#a3a6a8;--line:#323437;--accent:#8ea7ff;--accent-soft:#8ea7ff1f;--grid:#ffffff14;
-  --alert:#ff7a6e;--review:#e9ab4b;--ok:#6cc492;--ons:#141516;--btn:#eceded;--onbtn:#141516;--pillidle:#a3a6a8;--hdr:#121314;--wash:12%;
-  --d1:#8ea7ff;--d2:#ee8fc9;--d3:#5cc3d4;--d4:#b79cf2;--lift:0 10px 32px #0009;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#121314;--card:#1b1c1e;--ink:#eceded;--mute:#a3a6a8;--line:#323437;--accent:#8ea7ff;--accent-soft:#8ea7ff1f;--grid:#ffffff14;
-  --alert:#ff7a6e;--review:#e9ab4b;--ok:#6cc492;--ons:#141516;--btn:#eceded;--onbtn:#141516;--pillidle:#a3a6a8;--hdr:#121314;--wash:12%;
-  --d1:#8ea7ff;--d2:#ee8fc9;--d3:#5cc3d4;--d4:#b79cf2;--lift:0 10px 32px #0009;color-scheme:dark}
+:root{--bg:#eef2f8;--card:#fff;--ink:#14203a;--mute:#53607a;--line:#d5ddea;--accent:#1f5fd0;--accent-soft:#1f5fd014;--grid:#14203a12;
+  --alert:#c42032;--review:#965400;--ok:#1c7350;--ons:#fff;--btn:#1f5fd0;--onbtn:#fff;--pillidle:#53607a;--hdr:#16264a;--wash:9%;
+  --side:#16264a;--sideink:#f3f6fc;--sidemute:#a9b7d3;--sideon:#2c4170;
+  --d1:#1f5fd0;--d2:#a3327c;--d3:#0c7486;--d4:#6d4bb3;--shadow:none;--lift:0 8px 28px #14203a24;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a30;--card:#19253f;--ink:#edf2fb;--mute:#a9b6cf;--line:#31415f;--accent:#86b2ff;--accent-soft:#86b2ff1f;--grid:#ffffff14;
+  --alert:#ff7d80;--review:#f0b04e;--ok:#66cb99;--ons:#0a1122;--btn:#86b2ff;--onbtn:#0a1122;--pillidle:#a9b6cf;--hdr:#0a1122;--wash:12%;
+  --side:#0a1122;--sideink:#eef3fc;--sidemute:#9fb0d0;--sideon:#243a68;
+  --d1:#86b2ff;--d2:#f08fc4;--d3:#5fc9d6;--d4:#bba3f5;--lift:0 10px 32px #0009;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a30;--card:#19253f;--ink:#edf2fb;--mute:#a9b6cf;--line:#31415f;--accent:#86b2ff;--accent-soft:#86b2ff1f;--grid:#ffffff14;
+  --alert:#ff7d80;--review:#f0b04e;--ok:#66cb99;--ons:#0a1122;--btn:#86b2ff;--onbtn:#0a1122;--pillidle:#a9b6cf;--hdr:#0a1122;--wash:12%;
+  --side:#0a1122;--sideink:#eef3fc;--sidemute:#9fb0d0;--sideon:#243a68;
+  --d1:#86b2ff;--d2:#f08fc4;--d3:#5fc9d6;--d4:#bba3f5;--lift:0 10px 32px #0009;color-scheme:dark}
 html[data-cb=on]:root{--alert:#b34700;--review:#8a6100;--ok:#00735a;--accent:#0067a3;--accent-soft:#0067a31f}
 html[data-cb=on][data-theme=dark]:root{--alert:#ff8a3d;--review:#f0c04a;--ok:#4fcfae;--accent:#6fbdf2;--accent-soft:#6fbdf226}
 @media (prefers-color-scheme:dark){html[data-cb=on]:root:not([data-theme=light]){--alert:#ff8a3d;--review:#f0c04a;--ok:#4fcfae;--accent:#6fbdf2;--accent-soft:#6fbdf226}}
@@ -410,8 +413,8 @@ h2.sh{display:flex;align-items:center;gap:10px}
 .choices button span{font-weight:700;line-height:1;height:24px;display:flex;align-items:flex-end}
 .tp{display:flex;width:56px;height:34px;border-radius:7px;overflow:hidden;border:1px solid #0002;font-style:normal}
 .tp em{flex:1}
-.tp.light em:first-child{background:#f4f4f2}.tp.light em:last-child,.tp.auto em:first-child{background:#fff}
-.tp.dark em:first-child{background:#121314}.tp.dark em:last-child,.tp.auto em:last-child{background:#26282b}
+.tp.light em:first-child{background:#16264a}.tp.light em:last-child,.tp.auto em:first-child{background:#eef2f8}
+.tp.dark em:first-child{background:#0a1122}.tp.dark em:last-child,.tp.auto em:last-child{background:#19253f}
 .spreview{margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--line)}
 .spreview .pvrow{display:flex;gap:8px}
 .spreview .pill.ok{background:var(--ok);color:var(--ons)}.spreview .pill.review{background:var(--review);color:var(--ons)}.spreview .pill.alert{background:var(--alert);color:var(--ons)}
@@ -544,6 +547,21 @@ select.b{border:1px solid var(--line);background:var(--card);color:var(--ink);fo
 
 .top:has(#pill[hidden]) #helpBtn{margin-left:auto}
 
+/* ---------- navy frame; the menu fills its height evenly */
+header{background:var(--side);border-bottom:0;box-shadow:none;color:var(--sideink)}header .who{color:var(--sidemute)}header .simtag{color:var(--sideink);border-color:var(--sidemute)}
+#helpBtn{background:none;color:var(--sideink);border-color:var(--sidemute)}#helpBtn:hover{background:var(--sideon);border-color:var(--sideink)}
+nav.side{background:var(--side);border-right:0;gap:8px;padding:8px 12px 14px}
+nav.side button[data-tab]{color:var(--sideink)}nav.side button svg,nav.side button small,nav.side .ncollapse{color:var(--sidemute)}
+nav.side button[data-tab][aria-selected=true]{background:var(--sideon);color:var(--sideink)}nav.side button[aria-selected=true] small{opacity:1}
+nav.side button:not([aria-selected=true]):hover,.ncollapse:hover{background:color-mix(in srgb,var(--sideon) 55%,var(--side));color:var(--sideink)}
+nav.side button:focus-visible,#helpBtn:focus-visible{outline-color:var(--sideink)}
+@media (min-width:881px){nav.side button[data-tab]{flex:1 1 0;min-height:56px;max-height:170px;padding:8px 16px;gap:14px;font-size:17px}nav.side button[data-tab] svg{width:26px;height:26px}nav.side button[data-tab] small{font-size:13px;margin-top:3px}
+  nav.side{gap:0}nav.side button[data-tab]{border-radius:0;border-bottom:1px solid var(--sideon)}nav.side button[data-tab][aria-selected=true]{border-radius:8px;border-color:transparent}
+  nav.side .ncollapse{margin-top:auto;flex:none}html.navmin nav.side button[data-tab]{padding:8px 0}}
+@media (max-width:880px){nav.side{background:var(--side);border-bottom:0;padding:4px 10px 8px}}
+.shell>main{display:flex;flex-direction:column;min-height:calc(100vh - var(--hh,60px));padding-bottom:20px}
+.notice{order:99;margin:auto 0 0;padding:36px 0 0;border:0;font-size:12.5px;font-weight:400;color:var(--mute)}
+
 /* ---------- motion: short, and only where something changed. "Reduce motion" turns all of it off */
 main>section:not([hidden]){animation:none}
 header{view-transition-name:header}nav.side{view-transition-name:nav}main{view-transition-name:page}
@@ -561,7 +579,7 @@ dialog[open]{opacity:1;transform:none;transition:opacity .2s,transform .24s var(
 html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),html[data-motion=reduce]::view-transition-old(*),html[data-motion=reduce]::view-transition-new(*){animation:none!important;transition:none!important}
 
 /* ---------- small screens */
-@media (max-width:880px){.shell>main{padding:16px 16px 60px}.top{padding:10px 16px}nav.side{background:var(--bg);padding:6px 10px}.phead h1{font-size:25px}.changed b{font-size:19px}.changed{padding:14px 16px}}
+@media (max-width:880px){.shell>main{padding:16px 16px 60px}.top{padding:10px 16px}nav.side{padding:4px 10px 8px}.phead h1{font-size:25px}.changed b{font-size:19px}.changed{padding:14px 16px}}
 @media (max-width:760px){.beds .bed{grid-template-columns:18px minmax(0,1fr);gap:12px;padding:14px}}
 
 header.past #who,header.past #pill{visibility:hidden}
