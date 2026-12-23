@@ -108,21 +108,23 @@ def test_a_recent_alert_is_not_talked_down_by_a_normal_blood_pressure():
 
 @needs_node
 def test_distance_from_normal_is_said_in_words_and_never_hides_a_missing_reading():
-    assert js("[[70,0.4],[70,-1.6],[70,3],[70,-9]].map(a=>vsNormal(...a))") == ["usual", "a little lower", "higher", "much lower"]
-    assert js("[vsNormal(null,0),vsNormal(70,null),pct(null),pct(0.531)]") == ["no reading", "no reading", "–", "53%"]
+    assert js("[[70,0.4],[70,-1.6],[70,3],[70,-9]].map(a=>vsNormal(...a))") == ["within normal", "within normal", "above normal", "well below normal"]
+    assert js("[vsNormal(70,3,0),vsNormal(70,1.9,1)]") == ["within normal", "above normal"]      # a vital sign's range decides, not its z-score
+    assert js("[vsNormal(null,0),vsNormal(70,null),pct(null),pct(0.531)]") == ["no reading", "no reading", "\u2013", "53%"]
 
 
 @needs_node
 def test_a_high_risk_is_never_called_low():
-    assert js("riskText(0.97,0.13,[])").startswith("The risk is raised: 97%.")
-    assert js("riskText(0.5,0.13,['temperature'])") == "The risk is raised: 50%. It comes mostly from temperature."
-    assert js("riskText(0.01,0.13,['temperature'])") == "The risk is below the alert level: 1%."
+    assert js("riskText(0.97,0.13,[])").startswith("The risk is raised.")
+    assert js("riskText(0.5,0.13,['temperature'])") == "The risk is raised. It comes mostly from temperature."
+    assert js("riskText(0.01,0.13,['temperature'])") == "The risk is below the alert level."
     assert "The risk is low" not in HTML
 
 
-def test_a_bed_opens_at_its_latest_reading_so_it_matches_the_ward():
+def test_a_bed_opens_at_the_moment_the_ward_shows():
     part = HTML[HTML.index("function openRun("):HTML.index("/* ---------------- time / replay */")]
-    assert "setNow(j.records.length-1)" in part and "play(true)" not in part
+    assert "at==null?j.records.length-1:" in part and "r.t<=at" in part and "play(true)" not in part
+    assert "b.params.scenario,b.t,o.tab" in HTML and "at:DEMO_H" in HTML
 
 
 def test_ok_is_never_described_as_healthy():
@@ -132,10 +134,12 @@ def test_ok_is_never_described_as_healthy():
 def test_folded_sections_open_when_something_links_to_them():
     for part in ("vitals", "obs"):
         assert re.search(rf'<details class="more" id="{part}">', HTML), part
-    for part in ("medlog", "handover", "scores", "fairness"):
+    for part in ("careMore", "scores", "modelMore", "fairness", "about"):
         assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
     for part in ("why", "compare", "alerts", "records"):                          # always open now
         assert re.search(rf'<div class="part line" id="{part}">', HTML), part
+    for part in ("medlog", "handover"):                                           # beside the checklist, always open
+        assert '<section class="part" id="%s">' % part in HTML
     assert 'fold?.tagName==="DETAILS") fold.open=true' in HTML
 
 
@@ -202,15 +206,24 @@ def _tokens(css, start):
 def test_text_colours_are_readable_in_both_themes():
     css = (UI / "app.css").read_text(encoding="utf-8")
     light, dark = _tokens(css, ":root{--bg"), _tokens(css, ":root[data-theme=dark]{")
-    assert dark == _tokens(css, ":root:not([data-theme=light]){")                 # dark by choice and by system match
+    assert dark == _tokens(css, ":root:not([data-theme=light]){") == _tokens(css, "html.screen:root{")      # by choice, by system, and on Ward and Patient
     cb = _tokens(css, "html[data-cb=on]:root{")
     assert cb["alert"] != light["alert"] and cb["review"] != light["review"]
-    for base in (light, dark):
+    for base in (dict(light), dict(light, **dark)):
         for extra in ({}, cb):
             t = dict(base, **extra)
-            pairs = [(a, b) for a in ("ink", "mute", "green") for b in ("bg", "pale")]
-            for a, b in pairs + [("bg", "ink"), ("onalert", "alert"), ("onreview", "review"), ("onbtn", "btn"), ("onbar", "bar")]:
+            pairs = [(a, b) for a in ("ink", "mute") for b in ("bg", "soft")]
+            for a, b in pairs + [("onalert", "alert"), ("onreview", "review"), ("onbtn", "btn")]:
                 assert _ratio(t[a], t[b]) >= 4.5, (a, b, t[a], t[b])
+
+
+def test_pages_are_black_and_white_with_only_monitor_and_status_colours():
+    css = (UI / "app.css").read_text(encoding="utf-8").lower()
+    m = re.findall(r"#[0-9a-f]{6}", re.search(r"const M = \{.*", HTML).group(0))
+    status = [v for k, v in _tokens(css, ":root{--bg").items() if k in ("alert", "review", "alertline")] + \
+        [v for v in _tokens(css, "html[data-cb=on]:root{").values()]
+    for c in set(re.findall(r"#[0-9a-f]{6}\b", css)) - set(m) - set(status):
+        assert c[1:3] == c[3:5] == c[5:7], c + " isn't grey"
 
 
 def test_the_monitor_is_readable():
@@ -240,32 +253,56 @@ def test_the_page_asks_nothing_from_the_internet():
     css = (UI / "app.css").read_text(encoding="utf-8")
     page = (UI / "index.html").read_text(encoding="utf-8")
     fonts = re.findall(r"url\((.*?)\)", css)
-    assert len(fonts) == 3 and all((UI / f).is_file() for f in fonts)
+    assert len(fonts) == 2 and all((UI / f).is_file() for f in fonts)
     assert not re.search(r"(src|<link[^>]*href)=\"https?:", page) and "@import" not in css
     assert not re.search(r"fetch\([\"'`]https?:", HTML)
     server = (UI.parent / "server.py").read_text(encoding="utf-8")
     assert all(Path(f).name in server for f in fonts)
-    assert (UI / "fonts" / "OFL.txt").is_file() and (UI / "fonts" / "OFL-Mono.txt").is_file()
+    assert "SIL OPEN FONT LICENSE" in (UI / "fonts" / "OFL.txt").read_text(encoding="utf-8").upper()
 
 
 @needs_node
-def test_a_box_means_outside_the_range_that_is_printed():
-    assert js("normalRange([66.4,6.2])") == [54, 78]
-    assert js("normalRange([98.2,1.6],0,100)") == [95, 100]                       # oxygen can't pass 100
-    assert js("normalRange([36.94,.31],1)") == [36.4, 37.5]
-    assert js("[normalRange(null),normalRange([60,0]),normalRange([60,null])]") == [None] * 3
+def test_a_box_means_outside_the_range_the_server_sent():
     assert js("[53.6,53.4,78.4,78.6,null].map(v=>outside(v,[54,78]))") == [0, -1, 0, 1, 0]
-    assert js("outside(200,null)") == 0
+    assert js("[outside(200,null),outside(37.54,[36.4,37.5],1),outside(37.56,[36.4,37.5],1)]") == [0, 0, 1]
+    assert "2*n[1]" not in HTML and "normalRange" not in HTML                     # the page never works out a range itself
 
 
 @needs_node
 def test_low_oxygen_on_an_ok_bed_asks_for_a_check():
-    n = "[96.5,1.2]"
-    assert js("lowOxygen('ok',91,%s,false)" % n) == "Check the oxygen reading. 91% is 6 points below this patient's normal."
-    assert js("lowOxygen('ok',91,[91.5,3],false)") == "Check the oxygen reading. 91% is low."      # low for anyone
-    assert js("lowOxygen('ok',90,[90,2],true)") is None                           # usual for this patient with COPD
-    assert js("lowOxygen('ok',83,[84,3],true)") == "Check the oxygen reading. 83% is low."
+    n = "[94,99]"
+    assert js("lowOxygen('ok',91,%s,false)" % n) == "Check the oxygen reading. 91% is 3 points below this patient's normal."
+    assert js("lowOxygen('ok',91,[86,97],false)") == "Check the oxygen reading. 91% is low."       # low for anyone
+    assert js("lowOxygen('ok',90,[86,94],true)") is None                          # usual for this patient with COPD
+    assert js("lowOxygen('ok',83,[78,90],true)") == "Check the oxygen reading. 83% is low."
     assert js("[lowOxygen('ok',97,%s),lowOxygen('ok',null,%s),lowOxygen('ALERT',80,%s)]" % (n, n, n)) == [None] * 3
+
+
+@needs_node
+def test_a_strip_says_one_line_of_eight_words_at_most():
+    lines = js(
+        "(()=>{ const out=[]; for(const k of ['ALERT','REVIEW','LOST','UNKNOWN','ok','warm']) for(const first_alert of [null,11.7]) for(const stale of [true,false])"
+        " for(const check of [null,{kind:'bp'},{kind:'sensor',sensor:'temp'}]) for(const low of [null,'x']) for(const late of [[],['Breathing (camera): 40 min ago']])"
+        " for(const short of ['Oxygen 2 points below normal','Readings within normal']) out.push(stripLine({short,vitals:{spo2:88},first_alert,check,stale},k,low,late)); return out; })()")
+    assert len(lines) > 200 and all(line and len(line.split()) <= 8 for line in lines)
+    assert js("stripLine({short:'x',check:{kind:'bp'}},'REVIEW')") == "Take a blood pressure"
+    assert js("stripLine({short:'x',vitals:{spo2:91.2},first_alert:3},'ok','low')") == "Oxygen 91% is low: check it"
+
+
+def test_the_demo_checklist_never_says_hours_overdue():
+    part = HTML[HTML.index("function bundleSince("):HTML.index("setInterval(()=>{ if(tabNow()")]
+    assert "S.isLive?careNow()-fa:S.care.opened" in part and "opened:null" in HTML
+    assert "h ago" not in HTML[HTML.index("function renderBundleBar("):HTML.index("quick-start presets")]
+
+
+def test_evidence_shows_where_news2_is_better():
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    assert page.index('id="kpis"') < page.index('id="limits"') < page.index('id="modelMore"') < page.index('id="fairness"')
+    r = json.loads((UI.parents[1] / "results" / "results.json").read_text(encoding="utf-8"))
+    assert r["config"]["patients"] * 0.2 == 120 and "120 simulated" in page        # the held-out fifth
+    a, b = r["test_siteA"]["Prodrome"], r["test_siteA"]["NEWS2"]
+    assert b["patients_detected"] * 40 == pytest.approx(21) and "40 of them got sepsis" in page
+    assert a["false_alarms_per_patient_day"] > b["false_alarms_per_patient_day"] and '"NEWS2 better"' in HTML
 
 
 @needs_node

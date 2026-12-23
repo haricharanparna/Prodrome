@@ -1,16 +1,17 @@
 """Plain sentences for the bedside screen: what changed, what to check when Prodrome is unsure, and when each sensor
 last gave a good reading. They only describe records the gateway has already scored: nothing here changes a risk or a status.
 """
+import math
+
 from .config import BASE_FEATURES, GROUPS, SQI_REJECT
 
 GROUP = {f: g for g, fs in GROUPS.items() for f in fs if f in BASE_FEATURES}
 
-# the vital signs a nurse would recognise: name, unit, decimals, change per hour that counts as rising or falling
-PLAIN = [("hr", "Heart rate", "", 0, 2.0), ("resp_rate", "Breathing rate", "", 0, 1.0),
-         ("spo2", "Oxygen level", " points", 0, 1.0), ("t_core", "Body temperature", " °C", 1, 0.2),
-         ("t_periph", "Finger temperature", " °C", 1, 0.4)]
-FAR = 1.5                # standard deviations from this patient's normal before we call it a change
-WINDOW_H = 0.5           # average over half an hour, so that one odd reading doesn't decide the sentence
+# the four vital signs on the monitor: name, unit, decimals shown, change per hour that counts as rising or falling
+PLAIN = [("hr", "Heart rate", "", 0, 2.0), ("resp_rate", "Breathing", "", 0, 1.0),
+         ("spo2", "Oxygen", " points", 0, 1.0), ("t_core", "Temperature", " \u00b0C", 1, 0.2)]
+RANGE_SD = 2.0           # this patient's normal range is their own mean +/- this many standard deviations
+WINDOW_H = 0.5           # trends compare half-hour averages, so that one odd reading doesn't decide them
 MAX_TREND_H = 12
 MISSING_H = 0.25         # a sensor silent this long is asked about; a shorter gap is usually movement
 
@@ -30,14 +31,14 @@ def usable(rec, f):
     return float(v)
 
 
-def _mean(recs, i, f, end, key=None):
+def _mean(recs, i, f, end):
     """Mean over the half hour up to `end`, looking back from record i. None without at least 3 readings."""
     out = []
     while i >= 0 and recs[i]["t_hours"] > end - WINDOW_H - 1e-6:
         if recs[i]["t_hours"] <= end + 1e-6:
             v = usable(recs[i], f)
             if v is not None:
-                out.append(v if key is None else float((recs[i].get(key) or {}).get(f) or 0.0))
+                out.append(v)
         i -= 1
     return sum(out) / len(out) if len(out) >= 3 else None
 
@@ -56,31 +57,78 @@ def _trend(recs, i, f, tol):
     return sign, hours
 
 
+def shown(v, d):
+    """The number as the page prints it: rounded half up to d decimals, like JavaScript's toFixed."""
+    return math.floor(v * 10 ** d + 0.5) / 10 ** d
+
+
+def normal_range(mean, sd, f):
+    """[low, high] of this patient's normal for one vital sign, or None.
+
+    The only definition of "normal" in the app: the sentence, the box around a number and the shaded band all use it.
+    Rounded inward to the decimals shown, so a number called outside is never printed inside its own range."""
+    if mean is None or sd is None or not sd > 0:
+        return None
+    k = 10 ** next(p[3] for p in PLAIN if p[0] == f)
+    lo = math.ceil((mean - RANGE_SD * sd) * k - 1e-6) / k
+    hi = math.floor((mean + RANGE_SD * sd) * k + 1e-6) / k
+    if f == "spo2":
+        hi = min(100.0, hi)
+    return [lo, hi] if hi > lo else None
+
+
+def normal_ranges(rec):
+    """{vital: [low, high]} for a record. None if it stores no normal, as in older recordings."""
+    mean, sd = rec.get("normal"), rec.get("sd")
+    return {p[0]: normal_range(mean.get(p[0]), sd.get(p[0]), p[0]) for p in PLAIN} if mean and sd else None
+
+
+def outside(rec):
+    """Vital signs outside this patient's normal now, furthest first: [(entry of PLAIN, distance past the range)].
+    The distance is negative below the range. It is measured from the edge of the range, on the numbers as shown."""
+    rng, sd, out = normal_ranges(rec) or {}, rec.get("sd") or {}, []
+    for p in PLAIN:
+        f, d = p[0], p[3]
+        v, r = usable(rec, f), rng.get(f)
+        if v is None or r is None:
+            continue
+        x = shown(v, d)
+        by = x - r[1] if x > r[1] else x - r[0] if x < r[0] else 0
+        if by:
+            out.append((abs(by) / sd[f], p, round(by, d)))
+    return [(p, by) for _, p, by in sorted(out, key=lambda o: -o[0])]
+
+
+def _amount(p, by):
+    return "%.*f%s %s" % (p[3], abs(by), p[2][:-1] if p[2] == " points" and abs(by) == 1 else p[2], "above" if by > 0 else "below")
+
+
 def what_changed(recs, i):
-    """One sentence about record i: the vital sign furthest from this patient's normal, and where it is heading."""
+    """(sentence, short line) about record i: the vital sign furthest outside this patient's normal, and its trend."""
     r = recs[i]
     if str(r["status"]).startswith("NO SIGNAL"):
-        return "No sensor is giving a usable reading, so there is nothing new to compare."
+        return "No sensor is giving a usable reading, so there is nothing new to compare.", "No usable readings"
     if r.get("risk") is None:
-        return "Still learning this patient's normal."
-    best = None
-    for f, name, unit, d, tol in PLAIN:
-        z = _mean(recs, i, f, r["t_hours"], "z")
-        if z is not None and abs(z) >= FAR and (best is None or abs(z) > abs(best[0])):
-            best = (z, f, name, unit, d, tol)
-    if best is None:
-        if all(_mean(recs, i, p[0], r["t_hours"]) is None for p in PLAIN):
-            return "Too few good readings in the last half hour to say what changed."
-        return "No main vital sign is far from this patient's normal."
-    z, f, name, unit, d, tol = best
-    where = "above" if z > 0 else "below"
-    normal = (r.get("normal") or {}).get(f)
-    by = None if normal is None else round((_mean(recs, i, f, r["t_hours"]) - normal) * (1 if z > 0 else -1), d)
-    amount = "%.*f%s %s" % (d, by, unit, where) if by and by > 0 else "a little " + where if by is not None else where
-    sign, hours = _trend(recs, i, f, tol)
-    trend = "steady over the last hour" if not sign else "%s for %s" % (
-        "rising" if sign > 0 else "falling", "1 hour" if hours == 1 else "%d hours" % hours)
-    return "%s is %s this patient's normal and %s." % (name, amount, trend)
+        return "Still learning this patient's normal.", "Still learning normal"
+    if not normal_ranges(r):
+        return "This recording has no normal range to compare with.", "No normal range"
+    if all(usable(r, p[0]) is None for p in PLAIN):
+        return "There is no good reading right now.", "No good reading right now"
+    out = outside(r)
+    if not out:
+        gone = [p[1].lower() for p in PLAIN if usable(r, p[0]) is None]
+        if gone:
+            names = " or ".join([", ".join(gone[:-1]), gone[-1]] if len(gone) > 1 else gone)
+            return "There is no %s reading right now. The rest are within this patient's normal." % names, "No %s reading" % names
+        return "No reading is outside this patient's normal.", "Readings within normal"
+    p, by = out[0]
+    f, name, _, _, tol = p
+    sentence = "%s is %s this patient's normal" % (name, _amount(p, by))
+    if _mean(recs, i, f, r["t_hours"]) is not None:
+        sign, hours = _trend(recs, i, f, tol)
+        sentence += " and steady over the last hour" if not sign else " and %s for %s" % (
+            "rising" if sign > 0 else "falling", "1 hour" if hours == 1 else "%d hours" % hours)
+    return sentence + ".", "%s %s normal" % (name, _amount(p, by))
 
 
 def _seen(recs, i, g, hours):
@@ -111,10 +159,10 @@ def check_one_thing(recs, i):
 
 
 def annotate(recs):
-    """Add the sentence and the check to each record once (a live bed's older records keep theirs)."""
+    """Add the sentence, its short form and the check to each record once (a live bed's older records keep theirs)."""
     for i, r in enumerate(recs):
         if "changed" not in r:
-            r["changed"] = what_changed(recs, i)
+            r["changed"], r["short"] = what_changed(recs, i)
             r["check"] = check_one_thing(recs, i)
     return recs
 

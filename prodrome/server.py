@@ -26,7 +26,7 @@ import numpy as np
 import torch
 
 from . import records
-from .bedside import GROUP, annotate, last_good, status_hours, usable
+from .bedside import GROUP, annotate, last_good, normal_ranges, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
@@ -38,9 +38,9 @@ RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "
 UI = Path(__file__).resolve().parent / "ui"
 PAGES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
-PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/ttf") for f in
-              ("AtkinsonHyperlegible-Regular.ttf", "AtkinsonHyperlegible-Bold.ttf", "AtkinsonHyperlegibleMono.ttf")})
+PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
+TRACED = ("hr", "resp_rate")                # drawn on each bed's strip in the ward
 STARTED = time.time()
 torch.set_num_threads(4)
 _lock = threading.Lock()                    # one simulation at a time (it also guards _state and _cache)
@@ -175,15 +175,9 @@ def _shown(r):
     return {f: usable(r, f) if f in GROUP else v for f, v in r["features"].items()}
 
 
-def _normal(r):
-    """This patient's own mean and standard deviation for the four main vital signs (older recordings have no SD)."""
-    sd = r.get("sd")
-    return {f: [r["normal"][f], sd[f]] for f in VITALS} if sd and r.get("normal") else None
-
-
 def slim_records(recs):
     return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
-             "changed": r["changed"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "normal": _normal(r), "cusum": r["cusum"],
+             "changed": r["changed"], "short": r["short"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "normal": normal_ranges(r), "cusum": r["cusum"],
              "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 
@@ -267,9 +261,11 @@ WARD_NAMES = ["Bed 1", "Bed 2", "Bed 3", "Bed 4", "Bed 5", "Bed 6"]
 
 
 def ward(body):
-    """A simulated six-bed ward: a mix of patients, some developing sepsis, all at the same moment."""
+    """A simulated six-bed ward: a mix of patients, some developing sepsis, all at the same moment.
+    `at` is that moment in hours; without it, the latest reading."""
     seed = int(_num(body, "seed", 0, 1e6, 11))
     hours = int(_num(body, "hours", 16, 48, 30))
+    at = _num(body, "at", 1, hours, hours)
     rng = np.random.default_rng(seed)
     beds = []
     for i, name in enumerate(WARD_NAMES):
@@ -283,14 +279,18 @@ def ward(body):
             p[k] = bool(rng.random() < pr)
         ov = overrides_from(p, hours)
         recs, info = _run(hours, p["seed"], ov, False)
-        risk = [r.get("risk") for r in recs]
+        recs = [r for r in recs if r["t"] <= at + 1e-6]
         cur = recs[-1]
         first = next((r["t"] for r in recs if r["status"] == "ALERT"), None)
-        beds.append({"bed": name, "params": p, "status": cur["status"], "risk": cur.get("risk"),
-                     "spread": cur.get("spread"), "changed": cur["changed"], "check": cur["check"],
-                     "last_good": info["last_good"], "status_hours": info["status_hours"], "risk_trace": risk[::3], "first_alert": first,
+        raw = [{"t_hours": r["t"], "status": r["status"], "features": r["f"], "sqi": r["sqi"]} for r in recs]
+        last12 = [r for r in recs if r["t"] >= cur["t"] - 12 - 1e-6]
+        beds.append({"bed": name, "params": p, "t": cur["t"], "status": cur["status"], "risk": cur.get("risk"),
+                     "spread": cur.get("spread"), "changed": cur["changed"], "short": cur["short"], "check": cur["check"],
+                     "last_good": last_good(raw), "status_hours": status_hours(raw), "first_alert": first,
+                     "trace": [{"t": r["t"], "f": {k: r["f"].get(k) for k in TRACED},
+                                "normal": r["normal"] and {k: r["normal"][k] for k in TRACED}} for r in last12],
                      "vitals": {k: cur["f"].get(k) for k in VITALS}, "normal": cur["normal"],
-                     "news2": info["news2"][-1], "age": info["age"], "sex": info["sex"],
+                     "news2": info["news2"][len(recs) - 1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})
     return {"beds": beds}
 

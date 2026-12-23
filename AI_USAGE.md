@@ -152,3 +152,19 @@ and Claude wrote the code, the wording and the tests. This replaces the look des
 - The server now also sends each patient's normal range and the font files. The compact sidebar setting is gone because there is no sidebar.
 
 **Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.
+
+## Monitor-style pages and one rule for "normal" (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team rejected parts of the ward board (tall rows, green bar, long sentences, the font) and wrote the new
+direction: build every page around the black monitor. Claude wrote the code, the wording and the tests. This replaces the look described above.
+
+- Ward and Patient are black with monitor colours. Care, Evidence and Settings are plain white, or black in dark mode.
+- The font is IBM Plex Sans (SIL Open Font License, copy in `prodrome/ui/fonts`), taken from IBM's own GitHub repository. Atkinson was removed.
+- **Fixed a contradiction:** the sentence could call a value high while the box and the shaded range said it was normal. All three now use one
+  range from `prodrome/bedside.py`: this patient's mean plus or minus 2 standard deviations. Distances are measured from the edge of that range.
+  This replaces the 1.5 standard deviations used before for "changed". The sentence covers only the four vital signs on the monitor.
+- The server also sends a short line for each bed and 12 hours of heart rate and breathing, and can show the ward at a chosen hour.
+- The demo opens at 25.8 h, chosen because ALERT, REVIEW and OK all appear then. In the demo the checklist clock starts when it is opened.
+- Evidence now shows where NEWS2 did better: fewer false alarms and no REVIEWs. The numbers are from the same earlier simulated test.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.

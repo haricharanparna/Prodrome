@@ -37,12 +37,11 @@ Prodrome looks for early signs in four steps:
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
-2. **Read the "New here?" line** on the Ward page. Press **Hide** when you are done.
-3. **Click Bed 4.** Its page opens at the latest reading.
-4. **Read the big sentence** on the left. It says what to do. The lines under it say why.
-5. **Drag the slider** under the black monitor back to the start and press the play button. You will see the risk stay low, then climb.
+2. **Look at the Ward page.** It opens at hour 25.8 of the simulated stay, when some beds are on ALERT, one is on REVIEW and some are OK.
+3. **Click Bed 4.** The top left says what to do and why.
+4. **Drag the slider** under the monitor back to the start and press the play button. You will see the risk stay low, then climb.
    Prodrome alerts at about 14.3 hours, and sepsis starts at about 17.6 hours.
-6. **Press Open the checklist** to see the steps that follow an alert.
+5. **Press Open the checklist** to see the steps that follow an alert.
 
 To go back at any time, click **Ward**. For a short reminder, press **Help** at the top right.
 
@@ -62,32 +61,34 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
-The ward is one board, like the whiteboard in a hospital. Each row is one bed. The most urgent bed is at the top, and ALERT rows are bigger:
+The ward looks like the screen at a hospital's nursing station: one strip for each bed, with the most urgent bed at the top.
 
-1. Beds on ALERT.
+1. Beds on ALERT, with a red edge.
 2. Beds on REVIEW, with an unknown status, or with no signal.
 3. OK beds. Any that had an alert earlier come first.
 4. Beds still learning their normal.
 
-When two beds have the same status, the higher risk comes first. If a bed's place changes, its row slides to the new place.
+When two beds have the same status, the higher risk comes first. If a bed's place changes, its strip slides to the new place.
 
-| Column | Meaning |
+| Part of the strip | Meaning |
 |---|---|
-| What changed | Why the bed is in this place on the board, and how long it has been on alert |
+| Line under the bed name | The main reason or the next step, in a few words |
 | Risk | Prodrome's estimate, from 0 to 100%, that sepsis is developing |
-| Heart rate, oxygen, breathing, temperature | The latest readings. **A box around a number means it is outside this patient's normal range** |
-| Risk, last 12 h | How the risk changed. The dashed line is the level where Prodrome can alert |
+| Green and yellow lines | Heart rate and breathing over the last 12 hours. The grey band is this patient's normal range. The line is thicker outside it |
+| Four numbers | The latest readings. **A box means the number is outside this patient's normal range** |
 
-The sentence uses half-hour averages and the box uses the latest reading, so they sometimes point to different vital signs.
+**What "normal" means.** Prodrome uses one range for each vital sign: this patient's own average, plus or minus 2 standard deviations. The
+sentence, the boxes and the grey bands all use it. "Breathing 3 above normal" means 3 above the top of that range.
 
-**Low oxygen on an OK bed.** The row says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
+**Low oxygen on an OK bed.** The strip says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
 less with COPD, a long-term lung disease). Prodrome looks only for sepsis, so an OK bed can still need help.
 
-If a sensor has been silent for 15 minutes longer than the others, the row names it.
+If a sensor has been silent for 15 minutes longer than the others, the strip says to check it.
 
 **Links:**
 
-- **New set of patients** replaces the six beds with new simulated patients.
+- **Go to the latest time** moves the ward to the end of the simulated stay. Press it again to go back to hour 25.8.
+- **New patients** replaces the six beds with new simulated patients.
 - **Make your own patient** lets you pick a ready-made example and press **Start**. Open **Change the details** to set the age, conditions,
   medicines, how bad the sepsis is, and when it starts.
 - **Real past patients** shows hospital records from research datasets. See [section 10](#10-real-past-patients).
@@ -96,12 +97,12 @@ If a sensor has been silent for 15 minutes longer than the others, the row names
 
 ### What to do
 
-The left side says how the patient is:
+If no bed is open, this page opens the most urgent one. The left side gives the status, then:
 
-- **The big sentence** is the next step.
-- **The lines under it** say why. They name the main vital sign furthest from this patient's normal, and where it is heading. They use
-  half-hour averages, so one odd reading doesn't decide it.
-- **Sepsis risk** is the large number.
+- **The big sentence:** the next step.
+- **The line under it:** the reason. It names the main vital sign outside this patient's normal range, and where it is heading.
+
+The sepsis risk is at the bottom of the monitor.
 
 A high risk doesn't always mean ALERT. If the models disagree or a signal is poor, Prodrome says REVIEW instead.
 
@@ -124,8 +125,7 @@ This check never lowers an ALERT and never changes the risk. The reading is adde
 
 ### Sepsis checklist
 
-After the first alert, a line shows how many checklist steps are done and how much of the first hour is left. The checklist button takes you
-to Care.
+After an alert, **Open the checklist** takes you to Care.
 
 ### The monitor
 
@@ -163,10 +163,13 @@ means zero.
 > Always follow your hospital's own protocol. Prodrome never chooses a medicine or a dose. The only amount it works out is the published
 > fluid guide of 30 mL per kg.
 
-**First-hour sepsis checklist.** The clock starts at the first ALERT. Tick each step when it is done. The page says so if the steps
-aren't finished within an hour. Paler steps aren't needed by the current readings, but you can still tick them.
+If no bed is open, this page opens the most urgent one.
 
-**Numbers to watch.** The latest blood pressure, lactate, shock index and hospital scores. A box means a worrying value.
+**First-hour sepsis checklist.** Tick each step when it is done. For a simulated patient, the clock starts when you open the checklist. For a
+live bed, it starts at the first ALERT. The page says so if the steps aren't finished within an hour. Steps marked "Not needed now" can still
+be ticked.
+
+**Numbers to watch** (press to open). The latest blood pressure, lactate, shock index and hospital scores. A box means a worrying value.
 
 **Medicines that can hide sepsis.** Some medicines and conditions cover up the usual signs:
 
@@ -193,11 +196,12 @@ patients, and there is no valid accuracy figure for real patients yet.
 |---|---|
 | Septic patients caught | The share of patients with sepsis who got an alert |
 | Typical warning before sepsis | How long before sepsis the alert usually came |
+| Extra checks asked for | REVIEWs per patient per day. Lower is better |
 | False alarms per patient per day | Alerts for patients who weren't developing sepsis. Lower is better |
 | AUROC | How well the risk separates patients with and without sepsis. 1 is perfect, 0.5 is guessing |
 
-The smaller **NEWS2** number under each result is a score that hospitals already use. In this test Prodrome caught more patients than NEWS2
-but also gave more false alarms.
+The chart compares Prodrome with **NEWS2**, a score that hospitals already use. In this test Prodrome caught more patients and warned earlier.
+NEWS2 was better on false alarms and never asked for a REVIEW.
 
 **Full results** compares every method. **Fairness** checks whether it works equally well for every skin tone, age and sex. Light sensors can
 be less accurate on darker skin, so this matters. **What it can't do yet** lists the limits.
@@ -206,7 +210,7 @@ be less accurate on darker skin, so this matters. **What it can't do yet** lists
 
 | Setting | What it does |
 |---|---|
-| Theme | Light, dark, or the same as your computer |
+| Theme | Light, dark, or the same as your computer. Ward and Patient are always black, like a monitor |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
@@ -277,7 +281,6 @@ every 30 seconds and the risk every 5 minutes. If readings stop, the bed changes
 |---|---|
 | The page won't open | Check that the app is still running in its window, then open http://localhost:8765 again |
 | "Can't reach the Prodrome server" | Start the app again and reload the page |
-| The Patient page is empty | Open a bed from **Ward** first |
 | My ticks and notes are gone | They are cleared when the page reloads. Copy the handover note first |
 | The numbers look old | The slider may be in the past. Press **Latest** |
 | A vital sign says "no reading" | On a simulated patient this is normal and passes. On a live bed, check that sensor |

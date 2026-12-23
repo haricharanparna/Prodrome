@@ -3,16 +3,22 @@ import copy
 
 import pytest
 
-from prodrome.bedside import annotate, check_one_thing, last_good, status_hours, usable, what_changed
+from prodrome import bedside
+from prodrome.bedside import annotate, check_one_thing, last_good, normal_range, status_hours, usable
 
 NORMAL = {"hr": 70.0, "resp_rate": 14.0, "spo2": 97.0, "t_core": 36.8, "t_periph": 32.0}
+SD = {"hr": 5.0, "resp_rate": 1.0, "spo2": 1.0, "t_core": 0.2, "t_periph": 0.5}
 GOOD = {"pulse": 0.9, "temp": 0.9, "breath": 0.9}
 
 
 def record(t, status="ok", risk=0.05, z=None, sqi=None, **values):
     f = dict(NORMAL, **values)
     return {"t_hours": t, "status": status, "risk": risk, "features": f, "sqi": dict(GOOD, **(sqi or {})),
-            "z": dict({k: 0.0 for k in NORMAL}, **(z or {})), "normal": dict(NORMAL)}
+            "z": dict({k: 0.0 for k in NORMAL}, **(z or {})), "normal": dict(NORMAL), "sd": dict(SD)}
+
+
+def what_changed(recs, i):
+    return bedside.what_changed(recs, i)[0]
 
 
 def ramp(hours, rate, **kw):
@@ -23,27 +29,44 @@ def ramp(hours, rate, **kw):
 
 
 def test_the_sentence_the_team_asked_for():
-    recs = ramp(3, 6.5)
+    recs = ramp(3, 6.5)                                                         # 89.5 now; normal is 60 to 80
     s = what_changed(recs, len(recs) - 1)
-    assert s.startswith("Heart rate is 18 above this patient's normal and rising for ") and s.endswith(" hours.")
+    assert s.startswith("Heart rate is 10 above this patient's normal and rising for ") and s.endswith(" hours.")
+    assert bedside.what_changed(recs, len(recs) - 1)[1] == "Heart rate 10 above normal"
 
 
 def test_falling_below_normal_and_units():
-    recs = [record(i / 12, t_core=36.8 - i / 48, z={"t_core": -i / 10}) for i in range(49)]
+    recs = [record(i / 12, t_core=36.8 - i / 48) for i in range(49)]             # 35.8 now; normal is 36.4 to 37.2
     s = what_changed(recs, 48)
-    assert "Body temperature is 0.9 °C below this patient's normal and falling for" in s
+    assert "Temperature is 0.6 \u00b0C below this patient's normal and falling for" in s
+    assert bedside.what_changed([record(0, spo2=94)], 0)[1] == "Oxygen 1 point below normal"
 
 
 def test_steady_and_nothing_unusual():
-    recs = [record(i / 12, hr=90, z={"hr": 3}) for i in range(40)]
-    assert what_changed(recs, 39) == "Heart rate is 20 above this patient's normal and steady over the last hour."
-    assert what_changed([record(i / 12) for i in range(40)], 39) == "No main vital sign is far from this patient's normal."
+    recs = [record(i / 12, hr=90) for i in range(40)]
+    assert what_changed(recs, 39) == "Heart rate is 10 above this patient's normal and steady over the last hour."
+    assert what_changed([record(i / 12) for i in range(40)], 39) == "No reading is outside this patient's normal."
 
 
-def test_one_odd_reading_does_not_decide_the_sentence():
-    recs = [record(i / 12) for i in range(40)]
-    recs[-1] = record(39 / 12, hr=100, z={"hr": 6})
-    assert "Heart rate" not in what_changed(recs, 39)
+def test_a_value_inside_the_range_is_never_called_above_or_below():
+    for hr in range(60, 81):                                                    # up to 2 SD away, whatever the z-score says
+        s, short = bedside.what_changed([record(i / 12, hr=hr, z={"hr": 1.9}) for i in range(12)], 11)
+        assert "above" not in s + short and "below" not in s + short
+    assert bedside.what_changed([record(0, hr=80.4)], 0)[1] == "Readings within normal"      # shown as 80
+    assert bedside.what_changed([record(0, hr=80.6)], 0)[1] == "Heart rate 1 above normal"   # shown as 81
+
+
+def test_missing_readings_are_never_called_normal():
+    s, short = bedside.what_changed([record(0, sqi={"pulse": 0.1})], 0)
+    assert short == "No heart rate or oxygen reading" and s.startswith("There is no heart rate or oxygen reading right now.")
+    assert bedside.what_changed([record(0, sqi={"breath": 0.1})], 0)[1] == "No breathing reading"
+
+
+def test_the_range_is_rounded_inward_and_oxygen_stops_at_100():
+    assert normal_range(66.4, 6.2, "hr") == [54, 78]
+    assert normal_range(98.2, 1.6, "spo2") == [95, 100]
+    assert normal_range(36.94, .31, "t_core") == [36.4, 37.5]
+    assert normal_range(60, 0, "hr") is None and normal_range(None, 1, "hr") is None
 
 
 def test_no_change_is_claimed_without_readings():
@@ -52,7 +75,7 @@ def test_no_change_is_claimed_without_readings():
     lost = [record(i / 12, status="NO SIGNAL - no sensor is giving a usable reading") for i in range(20)]
     assert "nothing new to compare" in what_changed(lost, 19)
     poor = [record(i / 12, hr=120, z={"hr": 5}, sqi={"pulse": 0.2, "temp": 0.2, "breath": 0.2}) for i in range(20)]
-    assert what_changed(poor, 19).startswith("Too few good readings")
+    assert what_changed(poor, 19)== "There is no good reading right now."
 
 
 def test_a_rejected_value_is_no_reading():
@@ -62,11 +85,11 @@ def test_a_rejected_value_is_no_reading():
     assert usable(r, "t_core") is None
 
 
-def test_older_records_without_a_stored_normal_still_get_a_sentence():
+def test_older_records_without_a_stored_normal_claim_nothing():
     recs = ramp(3, 6.5)
     for r in recs:
         del r["normal"]
-    assert what_changed(recs, len(recs) - 1).startswith("Heart rate is above this patient's normal and rising")
+    assert what_changed(recs, len(recs) - 1) == "This recording has no normal range to compare with."
 
 
 def test_annotate_changes_nothing_else():
@@ -75,7 +98,7 @@ def test_annotate_changes_nothing_else():
     annotate(recs)
     for a, b in zip(before, recs):
         b = dict(b)
-        assert b.pop("changed") and b.pop("check") is None
+        assert b.pop("changed") and b.pop("short") and b.pop("check") is None
         assert a == b
 
 
@@ -154,4 +177,36 @@ def test_the_demo_uses_only_sensors_in_the_parts_list(ward):
 def test_every_record_carries_this_patients_normal_range(ward):
     for bed, run in ward.values():
         assert set(bed["normal"]) == {"hr", "resp_rate", "spo2", "t_core"}
-        assert all(sd > 0 for r in run["records"] for _, sd in r["normal"].values())
+        assert all(lo < hi for r in run["records"] for lo, hi in r["normal"].values())
+
+
+def test_sentence_box_and_band_agree_on_every_simulated_reading(ward):
+    """The box and the band compare the shown number with r["normal"]. The sentence must never say otherwise."""
+    names, seen = {p[1]: p for p in bedside.PLAIN}, 0
+    for _, run in ward.values():
+        for r in run["records"]:
+            assert len(r["short"].split()) <= 8
+            if r["risk"] is None or not r["status"].startswith(("ok", "ALERT", "REVIEW")):
+                continue
+            boxed = {}
+            for f, _, _, d, _ in bedside.PLAIN:
+                v, (lo, hi) = r["f"].get(f), r["normal"][f]
+                if v is not None and not lo <= bedside.shown(v, d) <= hi:
+                    boxed[f] = "above" if bedside.shown(v, d) > hi else "below"
+            said = next((n for n in names if r["changed"].startswith(n + " is ")), None)
+            assert (said is not None) == bool(boxed), r["changed"]
+            if said:
+                assert boxed[names[said][0]] in r["changed"] and boxed[names[said][0]] in r["short"]
+                seen += 1
+    assert seen > 100
+
+
+def test_the_demo_ward_opens_where_every_status_shows():
+    pytest.importorskip("torch")
+    from prodrome import server
+    beds = server.ward({"seed": 11, "at": 25.84})["beds"]
+    assert sorted(b["status"].split(" ")[0] for b in beds) == ["ALERT", "ALERT", "REVIEW", "ok", "ok", "ok"]
+    for b in beds:
+        assert b["t"] == pytest.approx(25.83, abs=.01) and (b["first_alert"] is None or b["first_alert"] <= b["t"])
+        assert b["trace"][-1]["t"] == b["t"] and b["trace"][0]["t"] == pytest.approx(b["t"] - 12, abs=.1)
+        assert b["trace"][-1]["f"]["hr"] == b["vitals"]["hr"]

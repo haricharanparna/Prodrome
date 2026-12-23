@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="screen">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prodrome · sepsis early warning</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%2312372a'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#12372a">
-<link rel="preload" href="fonts/AtkinsonHyperlegible-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%23000000'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -33,19 +33,19 @@
 </header>
 
 <main id="main" tabindex="-1">
-<!-- ============================== WARD: one board, most urgent row first -->
+<!-- ============================== WARD: one strip per bed, most urgent first -->
 <section id="ward" hidden>
-  <div class="band">
+  <div class="wbar">
     <h1 id="wardTitle">Demo ward</h1><span class="sim" id="dataBadge">simulated</span>
+    <p id="wardSum" role="status"></p>
+    <span id="wardTime"></span><button class="lk" type="button" id="wardLatest" hidden></button>
     <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="sim" aria-pressed="true">Demo ward</button><button class="lk" type="button" data-v="real" aria-pressed="false">Real past patients</button></div>
-    <p class="sum" id="wardSum" role="status"></p>
   </div>
   <div id="simView">
-    <div class="newhere" id="intro" hidden><b>New here?</b><span>ALERT: get a clinician now.</span><span>REVIEW: do one quick check.</span><span>OK: no warning right now.</span><span>A box around a number: outside that patient's normal.</span>
-      <button class="lk phone" type="button" onclick="$('#help').showModal()">New here? What the words mean</button><button class="lk" type="button" id="introClose">Hide</button></div>
-    <div class="cols" aria-hidden="true"><span>Bed</span><span>Status</span><span>What changed</span><span>Risk</span><span>Heart rate<br>/min</span><span>Oxygen<br>%</span><span>Breathing<br>/min</span><span>Temp °C</span><span>Risk, last 12 h</span></div>
     <ol class="beds" id="beds"><li class="empty">Loading the ward…</li></ol>
-    <div class="wardend"><button class="lk" type="button" id="wardNew">New set of patients</button><button class="lk demoBtn" type="button">Make your own patient</button><span class="hint">A bed with real sensors joins this board when one is connected.</span></div>
+    <div class="axis" aria-hidden="true"><div><span>12 h ago</span><span>6 h ago</span><span>now</span></div></div>
+    <div class="wardend"><span class="newhere" id="intro" hidden>New here? A box means outside that patient's normal. <button class="lk" type="button" onclick="$('#help').showModal()">What the words mean</button> <button class="lk" type="button" id="introClose">Hide</button></span>
+      <button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
   </div>
   <div id="recView" class="pad" hidden>
     <div id="recBrowse">
@@ -55,7 +55,7 @@
       </div>
       <div class="recs" id="recList"></div>
       <div class="pager"><span class="hint" id="recPage" role="status"></span><div class="row"><button class="b" type="button" id="recPrev">Previous</button><button class="b" type="button" id="recNext">Next</button></div></div>
-      <p class="hint">These come from open research datasets on this computer. Names and dates were removed before release. Patients kept for the final test are locked. In the eICU data, some sepsis labels rest on antibiotics alone, so they are weaker.</p>
+      <p class="hint">These come from open research datasets on this computer. Names and dates were removed before release. Final test patients are locked. Some eICU sepsis labels rest on antibiotics alone, so they are weaker.</p>
     </div>
     <div id="recOne" hidden>
       <button class="lk" type="button" id="recBack">Back to all patients</button>
@@ -81,16 +81,14 @@
     <div id="nowText"></div>
     <div class="check1" id="check1" hidden></div>
     <div class="bbar" id="bundleBar" hidden></div>
-    <div id="nowRisk"></div>
   </div>
   <div class="mon" id="mon">
-    <div class="plot"><canvas id="monCv" height="700" tabindex="0" role="img" aria-label="Monitor"></canvas><div id="rd"></div></div>
+    <div class="plot"><canvas id="monCv" height="700" tabindex="0" role="img" aria-label="Monitor" title="Point, tap or use the arrow keys to read any moment"></canvas><div id="rd"></div></div>
     <div class="player">
-      <button id="play" type="button" title="Play or pause (space)">Play</button>
       <input type="range" id="scrub" min="0" value="0" aria-label="Time in the stay">
-      <select id="speed" aria-label="Playback speed"><option value="1">Speed: slow</option><option value="4" selected>Speed: normal</option><option value="12">Speed: fast</option></select>
+      <button id="play" type="button" title="Play or pause (space)">Play</button>
+      <select id="speed" aria-label="Playback speed"><option value="1">Slow</option><option value="4" selected>Normal speed</option><option value="12">Fast</option></select>
       <button class="lk" type="button" id="toEnd">Latest</button>
-      <p>Hover, tap or use the arrow keys to read any moment. A thick trace is outside this patient's normal.</p>
       <span class="sr" id="clock"></span><span class="sr" id="monSay" aria-live="polite"></span>
     </div>
   </div>
@@ -116,7 +114,7 @@
   <p class="hint">Press a time to go to that moment. Notes stay in this browser tab.</p></div>
 </div>
 <div class="part line" id="records"><h2>Readings and records</h2><div>
-  <div class="row links"><button class="lk" type="button" onclick="go('vitals')">All other readings</button><button class="lk" type="button" id="addObsBtn">Add a reading</button><button class="lk" type="button" id="csv">Save as a spreadsheet</button></div>
+  <div class="row links"><button class="lk" type="button" id="addObsBtn">Add a reading</button><button class="lk" type="button" id="csv">Save as a spreadsheet</button></div>
   <details class="more" id="vitals"><summary>Every reading over the whole stay</summary>
     <div class="chips" id="vchips"></div>
     <div class="seg"><label><input type="radio" name="vmode" value="raw" checked><span>Readings</span></label><label><input type="radio" name="vmode" value="z"><span>Compared with their normal</span></label></div>
@@ -147,77 +145,74 @@
 
 <!-- ============================== CARE -->
 <section id="care" hidden>
-  <div class="none" id="noCare"><p>Open a patient to use the checklist, medication log and handover. The score calculator below works without one.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
-  <div id="careBody" class="part" hidden>
-  <div class="banner" id="careBanner"></div>
+  <div class="none" id="noCare"><h1>No patient open</h1><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
+  <div id="careBody" hidden>
+  <p class="banner" id="careBanner" hidden></p>
   <div class="careg">
-    <div class="card">
-      <h2>First-hour sepsis checklist</h2>
-      <div class="row clocks">
-        <div><div class="hint">Time since first alert</div><div class="clockbig" id="bundleClock">–</div></div>
-        <div><div class="hint">Steps done</div><div class="clockbig" id="bundlePct">0/5</div></div>
-      </div>
-      <div class="bprog"><i id="bprog"></i></div>
+    <div class="todo1">
+      <div class="ch"><h2>First-hour sepsis checklist</h2><span id="bundlePct"></span><span id="bundleClock"></span></div>
       <ul class="bundle" id="bundle"></ul>
-      <p class="hint">From the Surviving Sepsis Campaign hour-1 bundle. Always follow your hospital's own protocol.</p>
+      <p class="hint" style="margin-top:10px">From the Surviving Sepsis Campaign. Follow your hospital's own protocol.</p>
     </div>
-    <div class="card">
-      <h2>Numbers to watch</h2>
-      <div id="triggers"></div>
-      <h2>Medicines that can hide sepsis</h2>
-      <div id="medEffects"></div>
+    <div class="side">
+      <section class="part" id="medlog"><h2>Medicines given</h2>
+        <form id="medForm" class="noprint">
+          <div class="field"><label for="medName">Medicine</label><input type="text" id="medName" list="medList" required autocomplete="off"></div>
+          <div class="field"><label for="medDose">Dose</label><input type="text" id="medDose"></div>
+          <div class="field"><label for="medRoute">Route</label><select id="medRoute"><option>IV</option><option>Oral</option><option>IM</option><option>Subcut</option><option>Inhaled</option></select></div>
+          <button class="b" type="submit">Add</button>
+        </form>
+        <datalist id="medList"><option value="Broad-spectrum antibiotic"><option value="Piperacillin-tazobactam"><option value="Ceftriaxone"><option value="Meropenem"><option value="Vancomycin"><option value="Gentamicin"><option value="Crystalloid bolus (balanced)"><option value="Sodium chloride 0.9% bolus"><option value="Noradrenaline infusion"><option value="Paracetamol"><option value="Hydrocortisone"><option value="Oxygen"></datalist>
+        <div class="scroll" id="medTable" hidden><table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th></th></tr></thead><tbody id="medRows"></tbody></table></div>
+        <p class="hint" id="abxNote"></p>
+        <button class="lk" type="button" id="medCsv" hidden>Save as a spreadsheet</button>
+      </section>
+      <section class="part" id="handover">
+        <div class="row split"><h2>Handover note</h2><div class="row"><button class="lk" type="button" id="sbarCopy">Copy</button><button class="lk" type="button" id="sbarPrint">Print</button></div></div>
+        <pre id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
+      </section>
     </div>
   </div>
-  <details class="part sec" id="medlog">
-  <summary><span><b>Medicines given</b><small>Write down each medicine and when it was given</small></span></summary>
-  <div class="card">
-    <form id="medForm" class="row noprint">
-      <div class="field"><label for="medName">Medicine</label><input type="text" id="medName" list="medList" required placeholder="Start typing…" autocomplete="off"></div>
-      <div class="field"><label for="medDose">Dose (as prescribed)</label><input type="text" id="medDose" placeholder="e.g. 1 g"></div>
-      <div class="field"><label for="medRoute">Route</label><select id="medRoute"><option>IV</option><option>Oral</option><option>IM</option><option>Subcut</option><option>Inhaled</option></select></div>
-      <button class="b primary" type="submit">Add</button>
-    </form>
-    <datalist id="medList"><option value="Broad-spectrum antibiotic"><option value="Piperacillin-tazobactam"><option value="Ceftriaxone"><option value="Meropenem"><option value="Vancomycin"><option value="Gentamicin"><option value="Crystalloid bolus (balanced)"><option value="Sodium chloride 0.9% bolus"><option value="Noradrenaline infusion"><option value="Paracetamol"><option value="Hydrocortisone"><option value="Oxygen"></datalist>
-    <div class="scroll"><table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th>Since first alert</th><th></th></tr></thead><tbody id="medRows"></tbody></table></div>
-    <p class="hint" id="abxNote"></p>
-    <button class="b" id="medCsv">Download as CSV</button>
-  </div></details>
-  <details class="part sec" id="handover">
-  <summary><span><b>Handover note</b><small>A ready-made summary to pass to the next clinician</small></span></summary>
-  <div class="card">
-    <div class="row split"><span class="hint">Set out as SBAR: situation, background, assessment, recommendation.</span>
-      <div class="row"><button class="b" id="sbarCopy">Copy</button><button class="b" id="sbarPrint">Print</button></div></div>
-    <pre id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
-  </div></details>
+  <details class="part sec" id="careMore"><summary><span><b>Numbers to watch</b><small>Blood pressure, lactate, fluids, and medicines that can hide sepsis</small></span></summary>
+    <div class="duo"><div class="card" id="triggers"></div><div class="card"><h2>Medicines that can hide sepsis</h2><div id="medEffects"></div></div></div></details>
   </div>
 <details class="part sec" id="scores">
-  <summary><span><b>Score calculator</b><small>Work out NEWS2, qSOFA and SIRS by tapping. No patient needed</small></span></summary>
+  <summary><span><b>Score calculator</b><small>NEWS2, qSOFA and SIRS</small></span></summary>
   <div class="sresult" id="scoreBar"></div>
-  <div class="card row" style="justify-content:space-between;align-items:center">
-    <span class="hint">Tap one value on each line. The scores update as you go.</span>
+  <div class="card row split">
+    <span class="hint">Tap one value on each line.</span>
     <div class="row"><button class="b" id="scFill">Fill from patient</button><button class="b" id="scClear">Clear</button></div>
   </div>
   <div class="grid g3" id="scoreCards"></div>
-  <p class="hint">NEWS2 uses SpO₂ Scale 1 (use Scale 2 only for patients with a prescribed lower target, such as some COPD patients). qSOFA and SIRS follow their published criteria. These are screening aids: they support, never replace, clinical judgement and your local sepsis protocol.</p>
+  <p class="hint">NEWS2 uses SpO₂ Scale 1 (use Scale 2 only for patients with a prescribed lower target, such as some COPD patients). These scores support clinical judgement. They never replace it.</p>
 </details>
 </section>
 
 <!-- ============================== EVIDENCE -->
 <section id="evidence" hidden>
 <div class="part" id="model">
-  <div class="banner" id="modelInvalid" hidden><b>No numbers to show.</b> This model comes from an early run on real hospital records that is no longer valid, so its accuracy figures aren't shown.</div>
-  <h2>Test results</h2>
-  <p class="hint lead1">From simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have. NEWS2 is a score hospitals already use. For AUROC, 1 is perfect and 0.5 is guessing.</p>
-  <div class="kpis" id="kpis"></div>
-  <details class="sec" id="modelMore"><summary><span><b>Full results</b><small>Every method side by side, and the settings behind an alert</small></span></summary>
-    <div class="card"><h2>Compared with other methods</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Test hospital A</button><button class="b" data-site="external_siteB">Test hospital B</button></div><div id="perf"></div></div>
-    <div class="card"><h2>When Prodrome raises an alert</h2><div id="policy"></div></div>
-    <div class="card"><h2>What happens if a part is removed</h2><p class="hint lead1">AUROC: 1 is perfect, 0.5 is guessing.</p><div id="abl"></div></div>
-    <div class="card"><h2>Small version for the bedside computer</h2><div id="edge"></div></div>
-  </details>
+  <p class="banner" id="modelInvalid" hidden>No numbers to show. This model comes from an early run on real hospital records that is no longer valid.</p>
+  <p class="lead">We tested Prodrome against NEWS2, a score hospitals already use, on 120 simulated patients. 40 of them got sepsis.</p>
+  <div class="vs" id="kpis"></div>
+  <p class="hint" style="margin-top:10px;max-width:900px">From simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</p>
 </div>
+<div class="part" id="limits">
+  <h2>What it can't do yet</h2>
+  <ul>
+    <li>It isn't a medical device. Never use it to make decisions about a real person.</li>
+    <li>It has never watched a real patient. Only a bed marked "Live" shows sensor readings.</li>
+    <li>It hasn't been tested on real sensors. The hardware is still being built.</li>
+    <li>The test on past hospital records is planned but hasn't been run. Even that wouldn't prove it helps patients.</li>
+  </ul>
+</div>
+<details class="part sec" id="modelMore"><summary><span><b>Full results</b><small>Every method, and the settings behind an alert</small></span></summary>
+  <div class="card"><h2>Compared with other methods</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Test hospital A</button><button class="b" data-site="external_siteB">Test hospital B</button></div><div id="perf"></div></div>
+  <div class="card"><h2>When Prodrome raises an alert</h2><div id="policy"></div></div>
+  <div class="card"><h2>What happens if a part is removed</h2><p class="hint">AUROC: 1 is perfect, 0.5 is guessing.</p><div id="abl"></div></div>
+  <div class="card"><h2>Small version for the bedside computer</h2><div id="edge"></div></div>
+</details>
 <details class="part sec" id="fairness">
-  <summary><span><b>Fairness</b><small>Does it work equally well for every skin tone, age and sex?</small></span></summary>
+  <summary><span><b>Fairness</b><small>By skin tone, age and sex</small></span></summary>
   <div class="banner" id="fairNote"></div>
   <div class="card">
     <div class="row split">
@@ -234,27 +229,16 @@
     <p class="hint" id="fSensorHint"></p></div>
   <div class="card"><h2>All metrics</h2><div class="scroll"><table id="fTable"></table></div></div>
 </details>
-<div class="part" id="limits">
-  <h2>What it can't do yet</h2>
-  <div class="card limits">
-    <ul>
-      <li><b>It isn't a medical device.</b> Never use it to make decisions about a real person.</li>
-      <li><b>It has never watched a real patient.</b> The ward beds are simulated. Only a bed marked "Live" shows sensor readings.</li>
-      <li><b>It hasn't been tested on real sensors.</b> The hardware is still being built.</li>
-      <li><b>There is no valid accuracy figure for real patients.</b> The test on past hospital records is planned but hasn't been run, and even that wouldn't prove it helps patients.</li>
-    </ul>
-  </div>
-</div>
-<div class="part" id="about">
-  <h2>How it works</h2>
-  <ol class="how">
-    <li><b>Measure</b>Sensors read pulse, oxygen, temperature and breathing. Poor signals are thrown away.</li>
-    <li><b>Learn</b>Prodrome learns what is normal for this one patient.</li>
-    <li><b>Compare</b>Several AI models look for changes that fit sepsis, every 5 minutes.</li>
-    <li><b>Say so</b>If they agree, it raises an ALERT. If they don't, it says REVIEW and asks for a check.</li>
+<details class="part sec" id="about">
+  <summary><span><b>How it works</b><small>Four steps, every 5 minutes</small></span></summary>
+  <div class="card"><ol class="how">
+    <li>Sensors read pulse, oxygen, temperature and breathing. Poor signals are thrown away.</li>
+    <li>Prodrome learns what is normal for this one patient.</li>
+    <li>Several AI models look for changes that fit sepsis.</li>
+    <li>If they agree, it raises an ALERT. If they don't, it says REVIEW and asks for a check.</li>
   </ol>
-  <p class="hint">More in the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p>
-</div>
+  <p class="hint">More in the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p></div>
+</details>
 </section>
 
 <!-- ============================== SETTINGS -->
@@ -262,14 +246,14 @@
   <div class="setgrid">
     <div class="card scard">
       <h2 class="sh">Display</h2>
-      <div class="setlabel"><b>Theme</b><span class="hint">Follow the computer, or choose light or dark</span></div>
+      <div class="setlabel"><b>Theme for Care, Evidence and Settings</b></div>
       <div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
         <button type="button" data-v="auto" role="radio">Automatic</button>
         <button type="button" data-v="light" role="radio">Light</button>
         <button type="button" data-v="dark" role="radio">Dark</button>
       </div>
       <select id="setTheme" class="sr" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select>
-      <div class="setlabel"><b>Text size</b><span class="hint">Makes the whole app bigger</span></div>
+      <div class="setlabel"><b>Text size</b></div>
       <div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
         <button type="button" data-v="1" role="radio"><span style="font-size:14px">Aa</span>Normal</button>
         <button type="button" data-v="1.15" role="radio"><span style="font-size:18px">Aa</span>Large</button>
@@ -279,23 +263,20 @@
     </div>
     <div class="card scard">
       <h2 class="sh">Accessibility</h2>
-      <div class="setrow"><div><b>High contrast</b><span class="hint">Stronger text, borders and underlined links</span></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
-      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">A darker ALERT and a lighter REVIEW. The word is always there too</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
-      <div class="setrow"><div><b>Wider text spacing</b><span class="hint">More room between letters and lines, helps with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Wider text spacing"><span></span></label></div>
-      <div class="setrow"><div><b>Reduce motion</b><span class="hint">No animations, including the loading screen</span></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
-      <div class="spreview" aria-hidden="true"><div class="hint" style="margin-bottom:6px">Preview</div>
-        <div class="pvrow"><span class="tag ALERT">ALERT</span><span class="tag REVIEW">REVIEW</span><span class="tag ok">OK</span></div>
-      </div>
+      <div class="setrow"><div><b>High contrast</b></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
+      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">A darker ALERT and a lighter REVIEW</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
+      <div class="setrow"><div><b>Wider text spacing</b><span class="hint">Can help with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Wider text spacing"><span></span></label></div>
+      <div class="setrow"><div><b>Reduce motion</b></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
     </div>
     <div class="card scard">
       <h2 class="sh">Alerts and sound</h2>
-      <div class="setrow"><div><b>Alert sound</b><span class="hint">A short tone for ALERT, REVIEW and an overdue checklist</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
-      <div class="setrow"><div><b>Spoken alerts</b><span class="hint">Reads status changes out loud</span></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
-      <div class="setrow"><div><b>Try it</b><span class="hint">Plays the alert tone and voice once</span></div><button class="b" id="setTest">Test alert</button></div>
+      <div class="setrow"><div><b>Alert sound</b><span class="hint">For ALERT, REVIEW and a late checklist</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
+      <div class="setrow"><div><b>Spoken alerts</b></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
+      <div class="setrow"><div><b>Try it</b></div><button class="b" id="setTest">Test alert</button></div>
     </div>
     <div class="card scard">
       <h2 class="sh">Privacy</h2>
-      <p class="hint" style="margin-top:0">Settings are saved in this browser only. Patient details, ticks and the medication log stay in this tab and go nowhere except the local Prodrome server. No cloud, no tracking.</p>
+      <p class="hint" style="margin-top:0">Settings stay in this browser. Patient details, ticks and medicines stay in this tab and on this computer.</p>
       <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><span class="hint" id="resetMsg"></span></div>
     </div>
     <div class="card scard" id="sysCard"><h2 class="sh">System</h2><dl class="sys" id="sysRows"></dl></div>
@@ -305,10 +286,10 @@
 <footer id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</footer>
 <dialog id="demo" aria-labelledby="demoTitle">
   <div class="row split"><h2 id="demoTitle">Make your own patient</h2><button class="b" type="button" id="demoClose">Close</button></div>
-  <p class="hint" style="margin-top:0">Pick a patient and press Start.</p>
+  <p class="hint" style="margin-top:0">Pick one and press Start.</p>
   <div id="details">
   <div class="card presets-card">
-    <div class="row split"></div>
+    
     <div class="presets" id="presets">
       <button type="button" class="preset" data-p="typical"><b>Typical adult</b><span>45 y, moderate sepsis at hour 20</span></button>
       <button type="button" class="preset" data-p="older"><b>Older adult, no fever</b><span>82 y, temperature falls, severe</span></button>
@@ -388,7 +369,7 @@
 </dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use Prodrome</h2>
-  <ol class="steps"><li><b>Ward:</b> find the patient at the top of the list. They need help first.</li><li><b>Patient:</b> read the big sentence, then do what it says under it.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
+  <ol class="steps"><li><b>Ward:</b> find the patient at the top of the list. They need help first.</li><li><b>Patient:</b> do the one step in bold.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
   <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">REVIEW</span></dt><dd>Prodrome isn't sure. Do the one check it asks for.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
   <details class="more"><summary>What do the words mean?</summary>
     <dl class="words"><dt>Sepsis</dt><dd>The body's reaction to an infection starts to damage its own organs.</dd><dt>Sepsis risk</dt><dd>Prodrome's estimate, from 0 to 100%, that sepsis is about to start.</dd><dt>This patient's normal</dt><dd>What Prodrome learned from this patient's own earlier readings.</dd><dt>Oxygen (SpO₂)</dt><dd>How much oxygen the blood carries.</dd><dt>Onset</dt><dd>The moment sepsis starts.</dd><dt>NEWS2, qSOFA, SIRS</dt><dd>Scores hospitals already use to spot very ill patients.</dd><dt>Lactate</dt><dd>A blood test. A high value can mean organs aren't getting enough oxygen.</dd></dl></details>
