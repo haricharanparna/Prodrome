@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from prodrome.bedside import annotate, check_one_thing, usable, what_changed
+from prodrome.bedside import annotate, check_one_thing, last_good, status_hours, usable, what_changed
 
 NORMAL = {"hr": 70.0, "resp_rate": 14.0, "spo2": 97.0, "t_core": 36.8, "t_periph": 32.0}
 GOOD = {"pulse": 0.9, "temp": 0.9, "breath": 0.9}
@@ -104,6 +104,17 @@ def test_a_good_signal_asks_for_a_blood_pressure():
         assert c["kind"] == "bp" and "blood pressure" in c["ask"] and c["why"]
 
 
+def test_time_since_each_sensors_last_good_reading():
+    recs = [record(i / 12) for i in range(12)] + [record(1 + i / 12, sqi={"pulse": 0.1}) for i in range(6)]
+    assert last_good(recs) == {"pulse": 30, "temp": 0, "breath": 0}
+    assert last_good([record(0, sqi={"breath": 0})])["breath"] is None
+
+
+def test_how_long_the_status_has_lasted():
+    recs = [record(i / 12) for i in range(12)] + [record(1 + i / 12, status="ALERT") for i in range(13)]
+    assert status_hours(recs) == pytest.approx(1.0) and status_hours(recs[:1]) == 0
+
+
 @pytest.fixture(scope="module")
 def ward():
     pytest.importorskip("torch")
@@ -115,6 +126,12 @@ def test_bed_4_still_alerts_before_onset(ward):
     bed, run = ward["Bed 4"]
     assert bed["status"] == "ALERT" and bed["first_alert"] == pytest.approx(14.33, abs=0.05)
     assert run["info"]["onset_hours"] == pytest.approx(17.6, abs=0.1)
+
+
+def test_ward_beds_carry_what_the_priority_list_shows(ward):
+    for bed, _ in ward.values():
+        assert bed["changed"].endswith(".") and set(bed["last_good"]) == {"pulse", "temp", "breath"}
+        assert bed["status_hours"] >= 0 and (bed["check"] is not None) == bed["status"].startswith("REVIEW")
 
 
 def test_every_review_and_only_a_review_has_a_check(ward):

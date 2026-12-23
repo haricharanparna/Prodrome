@@ -25,7 +25,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
-from .bedside import GROUP, annotate, usable
+from .bedside import GROUP, annotate, last_good, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
@@ -147,6 +147,7 @@ def _run(hours, seed, ov, raw):
             _cache.move_to_end(key)
             return _cache[key]
         recs, info = demo_stream(st["ens"], st["policy"], hours=hours, seed=seed, overrides=ov, raw=raw)
+        info["last_good"], info["status_hours"] = last_good(recs), status_hours(recs)
         _cache[key] = (slim_records(recs), clinical(info))
         while len(_cache) > CACHE_SIZE:
             _cache.popitem(last=False)
@@ -244,6 +245,7 @@ def live(_body=None):
     info = {"live": True, "simulated": bool(recs[-1].get("simulated")), "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
             "source": None, "conditions": [], "medications": [], "news2": [], "qsofa": [], "sirs": [],
             "observations": [], "copd": False, "started_at": recs[0].get("received_at"), "updated_at": updated,
+            "last_good": last_good(recs), "status_hours": status_hours(recs),
             "seconds_since_update": age, "stale": age is None or age > _live.stale_after()}
     return {"records": slim_records(recs), "info": info, "policy": st["results"]["policy"]}
 
@@ -272,7 +274,8 @@ def ward(body):
         cur = recs[-1]
         first = next((r["t"] for r in recs if r["status"] == "ALERT"), None)
         beds.append({"bed": name, "params": p, "status": cur["status"], "risk": cur.get("risk"),
-                     "spread": cur.get("spread"), "risk_trace": risk[::3], "first_alert": first,
+                     "spread": cur.get("spread"), "changed": cur["changed"], "check": cur["check"],
+                     "last_good": info["last_good"], "status_hours": info["status_hours"], "risk_trace": risk[::3], "first_alert": first,
                      "vitals": {k: cur["f"].get(k) for k in ("hr", "resp_rate", "spo2", "t_core")},
                      "news2": info["news2"][-1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})

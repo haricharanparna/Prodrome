@@ -117,3 +117,26 @@ def annotate(recs):
             r["changed"] = what_changed(recs, i)
             r["check"] = check_one_thing(recs, i)
     return recs
+
+
+def last_good(recs):
+    """Minutes from each sensor's last usable reading to the newest record; None if it never gave one."""
+    out = dict.fromkeys(SENSOR)
+    for r in reversed(recs):
+        for g in out:
+            if out[g] is None and any(usable(r, f) is not None for f in GROUPS[g]):
+                out[g] = round((recs[-1]["t_hours"] - r["t_hours"]) * 60)
+        if None not in out.values():
+            break
+    return out
+
+
+def status_hours(recs):
+    """How long the newest record's kind of status (its first word) has lasted, in hours."""
+    first = str(recs[-1]["status"]).split(" ")[0]
+    since = recs[-1]["t_hours"]
+    for r in reversed(recs):
+        if str(r["status"]).split(" ")[0] != first:
+            break
+        since = r["t_hours"]
+    return recs[-1]["t_hours"] - since
