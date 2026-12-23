@@ -63,6 +63,19 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
   group** where there's enough data, so abstention is equally reliable for every group.
 - **Explanations:** how much each sensor raised the risk, and the vital signs furthest from normal.
 
+## Phase 3: the real-data test (planned, not run)
+
+[PHASE3_PLAN.md](PHASE3_PLAN.md) fixes the question, patients, comparisons and decision rules **before** any training. The code
+is in `prodrome/phase3/`, and [notebooks/phase3_colab.ipynb](notebooks/phase3_colab.ipynb) trains on a free cloud GPU. The final
+test patients are locked.
+
+```bash
+python -m prodrome.phase3.split --root <challenge2019> --used <used_patients.csv>     # patient lists, checked by checksum
+python -m prodrome.phase3.run build --root <challenge2019> --out <folder outside Git>  # model inputs, in pieces
+python -m prodrome.phase3.run all --out <same folder>                                  # train and choose; can be resumed
+```
+`prodrome-mimic --source challenge2019` needs the patient lists too: run the first command before it.
+
 ## Code map
 
 | Module | Role |
@@ -75,6 +88,7 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
 | `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
 | `fairness.py`, `audit.py` | Fairness audit |
 | `datasets/` | Challenge 2019, eICU demo and MIMIC-IV demo loaders; Sepsis-3 labels |
+| `phase3/` | The Phase 3 split, training in pieces, measures and decision rules |
 | `drivers.py`, `jetson_sensors.py` | Sensor chip drivers; wired recorder |
 | `outputs.py` | Record / features / model outputs shared by the recorder and receiver |
 | `gateway.py`, `server.py`, `ui/` | Live gateway runtime; web app server and UI |

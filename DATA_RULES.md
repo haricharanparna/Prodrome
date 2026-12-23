@@ -64,6 +64,8 @@ Known differences we can't remove:
 - Scaling uses fixed constants, never statistics from the data.
 - Calibration, "I don't know" limits and every alert threshold, including NEWS2's, use validation patients only.
 - A saved model may only be re-evaluated on the split it was trained with. The code checks this.
+- **Phase 3 final test:** 14,933 patients are locked, and the loaders skip or refuse them (`PHASE3_PLAN.md`, 2). Challenge
+  2019 has one file per patient and no person ID, so we can't check whether someone appears twice.
 - Hospital A of Challenge 2019 is Beth Israel Deaconess, which is also the source of MIMIC-IV. The MIMIC-IV demo is
   therefore **not** an independent hospital, and patients may overlap. The IDs are scrambled, so we can't check.
 - BIDMC recordings come from the same hospital. We use them only to check pulse and breathing extraction.

@@ -61,3 +61,23 @@ No model was trained and no accuracy result changed.
 
 Claude downloaded the open Challenge 2019, eICU demo and MIMIC-IV demo files to count affected patients, using the old
 and new code. No model was trained for a result, and no saved result was changed.
+
+## Phase 3, Part A: plan and preparation (22 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team set the questions, the comparisons, the locked final test and the rule that
+REVIEWs count as workload. Claude proposed the details below, for the team to check before training.
+
+- Rewrote parts of `DEMO_VIDEO.md`: "we", credit for AI tools, and a version of shots 4 and 5 with no sensors on anyone.
+- Dropped the old multi-hospital model. Its patient list is unknown. It wasn't loaded, tuned from or reported, and nothing from
+  it was used.
+- Split the patients (`prodrome/phase3/split.py`), chose the final test sizes from the precision needed, and locked the final
+  test. Making the split opened every patient's file, but used only length of stay, first vital sign time and onset.
+- Wrote `PHASE3_PLAN.md`. Claude chose the two alternatives to the 18 bpm limit, NEWS2 at 5 or more as the comparison, counting
+  only ALERTs as detection, the 0.01 AUROC margin and the extra same-size training set.
+- Wrote the training code (pieces, checkpoints, resuming), the measures, the decision rules, the Colab notebook and
+  `tests/test_phase3.py`. Small changes to `model.py`, `baseline.py` and the dataset loaders support this.
+- Found while preparing: Challenge 2019 doesn't record consciousness, so NEWS2 can't use it; and `prodrome-train` would call
+  every hour of hourly ICU data "poor signal". Phase 3 uses its own signal check. `prodrome-train` is unchanged.
+
+**Not done:** no network was trained for a result, no validation result was looked at, and the final test wasn't opened. The
+timing run used throwaway networks on 1,200 training patients. The notebook hasn't been run on a real GPU.
