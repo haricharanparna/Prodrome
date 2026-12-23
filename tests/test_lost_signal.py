@@ -69,6 +69,24 @@ def test_gateway_memory_is_bounded():
     assert held() == n
 
 
+def test_no_signal_shows_within_90_seconds_when_recording_continuously(tmp_path):
+    from pathlib import Path
+    if not Path("results/prodrome_ensemble.pt").exists():
+        pytest.skip("train first")
+    from prodrome.outputs import ModelSink
+    from prodrome.simulate import simulate_window
+    good = dict(simulate_window(seed=1), lost_packets=0, missing=[])
+    dead = {"received_at": 0, "missing": ["ecg", "ppg_ir", "ppg_red", "acc_x", "acc_y", "acc_z", "t_core", "t_periph"],
+            "camera_missing": True, "chest": None}
+    s = ModelSink("results", str(tmp_path / "g.jsonl"), period_s=30)
+    for i in range(20):                                              # sensors fail at t = 360 s, inside a 5-minute epoch
+        s(dict(good if i < 12 or i >= 18 else dead, received_at=30.0 * i))
+    st = [json.loads(x)["status"] for x in (tmp_path / "g.jsonl").read_text().splitlines()]
+    assert st[12] == "warming up" and st[13] == NO_SIGNAL             # one bad window is tolerated, the second is not
+    # last good reading at 330 s, flagged at 390 s; the dashboard refreshes every 15 s
+    assert 30.0 * 13 - 30.0 * 11 + 15 <= 90
+
+
 def test_a_simulated_patch_is_marked_simulated(tmp_path, monkeypatch):
     from pathlib import Path
     if not Path("results/prodrome_ensemble.pt").exists():

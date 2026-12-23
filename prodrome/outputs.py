@@ -16,7 +16,7 @@ import time
 import numpy as np
 
 from . import protocol as P
-from .config import BASE_FEATURES, EPOCH_MIN, GROUPS, group_quality
+from .config import BASE_FEATURES, EPOCH_MIN, GROUPS, SQI_REJECT, group_quality
 
 RAW_KEYS = ("ecg", "ppg_ir", "ppg_red", "acc", "t_core", "t_periph", "chest", "face_rgb")
 
@@ -143,6 +143,9 @@ class EpochAggregator:
         return feats, q
 
 
+LOST_WINDOWS = 2      # windows in a row without any usable reading (30 s each) before the bed shows NO SIGNAL
+
+
 class ModelSink:
     """Full gateway: baseline, risk, abstention, alert policy. Needs PyTorch + results/ from training.
     `patient` (optional) carries details such as skin_tone, used for group-calibrated uncertainty.
@@ -151,7 +154,8 @@ class ModelSink:
     dashboard's vital signs fresh while risk and status stay those of the last full epoch."""
 
     def __init__(self, results_dir="results", out=None, patient=None, period_s=None, simulated=False):
-        from .gateway import Gateway, load_ensemble, load_policy      # imports torch
+        from .gateway import Gateway, load_ensemble, load_policy, NO_SIGNAL      # imports torch
+        self.no_signal, self.bad = NO_SIGNAL, 0
         ens, policy = load_ensemble(os.path.join(results_dir, "prodrome_ensemble.pt")), load_policy(results_dir)
         self.new_gateway = lambda: Gateway(ens, policy, patient=patient)
         self.gw = self.new_gateway()
@@ -168,6 +172,10 @@ class ModelSink:
         feats, sqi = extract_features(win)
         pen = P.quality_penalty(win) if "channel_loss" in win else {}
         sqi = {k: v * pen.get(k, 1.0) for k, v in sqi.items()}
+        q = group_quality(sqi)
+        usable = any(q.get(g, 0) >= SQI_REJECT and any(feats.get(k) is not None and np.isfinite(feats[k]) for k in GROUPS[g])
+                     for g in ("pulse", "temp", "breath"))
+        self.bad = 0 if usable else self.bad + 1
         restart, epochs = self.agg.add(feats, sqi, t)
         if restart:
             self.gw, self.last = self.new_gateway(), None
@@ -175,7 +183,7 @@ class ModelSink:
             self.last = self.gw.ingest_features(f, q)
             self._emit(self.last, t)
         if not epochs:
-            self._write_partial(feats, group_quality(sqi), t)
+            self._write_partial(feats, q, t)
 
     def _write_partial(self, feats, q, t):
         if not self.out:
@@ -183,12 +191,15 @@ class ModelSink:
         last = self.last or {"status": "warming up", "risk": None, "z": {}, "cusum": 0.0}
         rec = {k: last.get(k) for k in ("status", "risk", "spread", "z", "cusum", "explanation", "progression")}
         shown = {k: v for k, v in feats.items() if k not in BASE_FEATURES
-                 or any(k in GROUPS[g] and q.get(g, 0) >= 0.5 for g in ("pulse", "temp", "breath"))}
+                 or any(k in GROUPS[g] and q.get(g, 0) >= SQI_REJECT for g in ("pulse", "temp", "breath"))}
         rec.update(partial=True, epoch=self.gw.epoch, t_hours=self.gw.epoch * EPOCH_MIN / 60.0,
                    features=shown, sqi=q, received_at=t)
         self._write(rec)
 
     def _write(self, rec):
+        # Don't wait for the 5-minute epoch to end: a lost bed must not look fine. ALERT and REVIEW stay.
+        if self.bad >= LOST_WINDOWS and rec["status"] in ("ok", "warming up"):
+            rec["status"] = self.no_signal
         if self.simulated:
             rec["simulated"] = True
         self.out.write(json.dumps(plain(rec)) + "\n")
