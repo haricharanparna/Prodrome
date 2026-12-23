@@ -1,7 +1,7 @@
 # Phase 3 plan
 
 Written on 22 December 2026, **before any Phase 3 model was trained and before any result was seen**. Status: planned and
-prepared (Part A). Training is Part B, the final test is Part C. `DATA_RULES.md` applies throughout.
+prepared (Part A), and approved by the team on 22 December 2026, before training. Training is Part B, the final test is Part C. `DATA_RULES.md` applies throughout.
 
 If anything here changes later, the change, its date and its reason go in the last section.
 
@@ -180,6 +180,7 @@ sessions can stop at any time, so checkpoints go to Google Drive about every 2 m
   runs on this laptop in Part C (about 2 hours).
 - Everything is processed in pieces of 300 patients. A run stopped halfway and continued gives exactly the same network as an
   unbroken one (tested on a laptop CPU).
+- The notebook uses one exact commit, so the code can't change partway through training.
 - Laptop and GPU results can differ in the last decimals, so **all 30 networks are trained in the same place**.
 
 ## 7. What this can't show
