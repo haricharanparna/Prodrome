@@ -98,4 +98,11 @@ def _load_settings():
     return applied
 
 
+def recordings_dir():
+    """Where recordings are saved and looked for: outside the project folder, so personal data can't be committed by
+    accident. $PRODROME_RECORDINGS changes it."""
+    import os
+    return os.environ.get("PRODROME_RECORDINGS") or os.path.join(os.path.expanduser("~"), "prodrome-recordings")
+
+
 SETTINGS_APPLIED = _load_settings()

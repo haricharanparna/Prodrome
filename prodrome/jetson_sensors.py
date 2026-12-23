@@ -195,11 +195,12 @@ def build_window(buf, seconds=WINDOW_S, nominal_fs=None):
 
 # ============================================================================ CLI
 def main(argv=None):
+    from .config import recordings_dir
     from .outputs import build_outputs, send
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="probe each sensor and exit")
     ap.add_argument("--sink", action="append", choices=["record", "features", "model"])
-    ap.add_argument("--outdir", default="recordings")
+    ap.add_argument("--outdir", default=recordings_dir(), help="default: %(default)s")
     ap.add_argument("--results", default="results")
     ap.add_argument("--continuous", action="store_true", help="a window every 30 s instead of every 5 min")
     ap.add_argument("--windows", type=int, default=0, help="stop after this many windows (0 = run forever)")

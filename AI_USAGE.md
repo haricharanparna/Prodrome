@@ -80,3 +80,20 @@ REVIEWs count as workload. Claude proposed the details below, for the team to ch
 
 **Not done:** no network was trained for a result, no validation result was looked at, and the final test wasn't opened. The
 timing run used throwaway networks on 1,200 training patients. The notebook hasn't been run on a real GPU.
+
+## Dashboard upgrade (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team chose the features, the five tabs, the qSOFA cutoff and the rule that a check never
+lowers an ALERT. Claude wrote the code, the wording and the tests.
+
+- Cut the 12 tabs to 5 and moved the simulated-patient form behind a **Demo patient** button.
+- **What changed**, **Check one thing** and the ward priority list (`prodrome/bedside.py`, `prodrome/server.py`, `prodrome/ui/index.html`).
+- Claude chose these details, for the team to check: half-hour averages, 1.5 standard deviations as "changed", 15 minutes as a missing
+  sensor, the ward order, the sensor instructions, and still asking for a clinician if there was an ALERT in the last 4 hours.
+- Missing or rejected vital signs say "no reading". Recordings save outside the project folder.
+- Fixed older faults found while testing: charts grew taller on screens with display scaling, clicks could be lost during a replay,
+  and some pages were too wide on a phone.
+- Short README, guides moved to `docs/`, and new tests: `tests/test_bedside.py`, `tests/test_docs.py` and more in `tests/test_ui_logic.py`.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. "Check one thing" is a prototype rule: no
+clinician has reviewed it, and it was only tried on simulated patients. Nothing was run on real sensors or a Jetson.

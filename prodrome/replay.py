@@ -1,7 +1,7 @@
 """Replay tool for hypothesis H8: does Prodrome warn before a (simulated) deterioration on REAL sensor noise?
 
 A healthy volunteer cannot develop sepsis, so we do the next best thing:
-  1. Take the volunteer's resting recording (recordings/features.jsonl, one line per 30 s window).
+  1. Take the volunteer's resting recording (~/prodrome-recordings/features.jsonl, one line per 30 s window).
   2. Stretch it into a long "baseline" stay by redrawing the real windows in short consecutive blocks
      (block bootstrap). Every value the model sees is a real measurement with real noise and real
      signal-quality scores; only their order is reshuffled.
@@ -10,7 +10,7 @@ A healthy volunteer cannot develop sepsis, so we do the next best thing:
   4. Run the full gateway (personal baseline, model, uncertainty, alert policy) on the modified stay
      AND on unmodified stays, then measure warning time and false alarms.
 
-  prodrome-replay recordings/features.jsonl --results results_c2019 --trials 20 --out replay/P01
+  prodrome-replay ~/prodrome-recordings/features.jsonl --results results_c2019 --trials 20 --out replay/P01
 
 H8 passes when most injected stays get an ALERT at least 2 h before onset and the unmodified stays have
 fewer than 0.5 false alarms per day. This shows the pipeline copes with real sensor noise; it is NOT evidence
@@ -230,7 +230,7 @@ def report(out, source, n_windows, results_dir):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="H8 replay: simulated deterioration on a volunteer's real recording.")
-    ap.add_argument("features", help="recordings/features.jsonl from prodrome-record --sink features --sink record")
+    ap.add_argument("features", help="features.jsonl from prodrome-record --sink features --sink record")
     ap.add_argument("--results", default="results", help="trained model folder (e.g. results_c2019)")
     ap.add_argument("--from", dest="t_from", help="only use windows from this time (Unix or 'YYYY-MM-DD HH:MM:SS')")
     ap.add_argument("--to", dest="t_to", help="only use windows up to this time")

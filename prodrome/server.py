@@ -30,7 +30,7 @@ from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
 from .simulate import SOURCES, CONDITIONS, MEDS
-from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED
+from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED, recordings_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "results"
@@ -174,11 +174,11 @@ def slim_records(recs):
              "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 
-LIVE = Path("recordings") / "gateway.jsonl"
+LIVE = Path(recordings_dir()) / "gateway.jsonl"
 
 
 class LiveReader:
-    """Follows recordings/gateway.jsonl, reading only what was added since last time.
+    """Follows gateway.jsonl, reading only what was added since last time.
     Keeps the latest recording session: full 5-minute epochs, plus the newest in-between reading."""
 
     def __init__(self):
@@ -235,7 +235,7 @@ _live = LiveReader()
 
 
 def live(_body=None):
-    """Records written by the Jetson recorder/receiver with --sink model (recordings/gateway.jsonl)."""
+    """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder)."""
     st = _load()
     recs = _live.read(LIVE)
     if not recs:
@@ -418,8 +418,8 @@ def main(argv=None):
     ap.add_argument("--results", help="folder with results.json and the trained model")
     ap.add_argument("--host", default="127.0.0.1", help="127.0.0.1 = this computer only (default)")
     ap.add_argument("--key", help="access key for other devices (default: a new random one each start)")
-    ap.add_argument("--live", nargs="?", const=str(LIVE),
-                    help="gateway.jsonl to show as the live bed (default recordings/gateway.jsonl)")
+    ap.add_argument("--live", nargs="?", const=str(LIVE), default=str(LIVE),
+                    help="gateway.jsonl to show as the live bed (default %(default)s)")
     a = ap.parse_args(argv)
     if a.key is not None and not re.match(r"^[A-Za-z0-9_-]{8,}$", a.key):       # it travels in a link and a cookie
         ap.error("--key needs at least 8 characters, using only letters, digits, - and _")

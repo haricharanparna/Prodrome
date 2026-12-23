@@ -64,6 +64,7 @@ def test_time_step_with_one_record():
 def test_simulated_data_label(state, simulated):
     text = js("dataLabel(%s)" % json.dumps(state))
     assert ("simulated data" in text) is simulated and "not for clinical use" in text
+    assert "not a medical device" in text and "not tested on real sensors" in text and "Research prototype" in text
     assert ("simulated data" in js("dataBadge(%s)[0]" % json.dumps(state))) is simulated
     if state.get("wardTab") and state.get("hasLive"):
         assert "live bed: sensor readings" in text and "other beds: simulated data" in text
@@ -114,6 +115,13 @@ def test_ward_order_puts_who_needs_attention_first():
     beds[0]["stale"] = True                                                     # a stopped feed is a problem, not a calm bed
     assert js("wardOrder(%s).map(b=>b.bed)" % json.dumps(beds)).index("calm") < 6
     assert js("wardOrder(%s)[0].bed" % json.dumps([dict(beds[3], stale=True), beds[5]])) == "alert low"
+
+
+@needs_node
+def test_a_missing_vital_says_no_reading():
+    assert js("[null,undefined,NaN].map(v=>reading(v,0))") == ["no reading"] * 3
+    assert js("sdText(null,0)") == "no reading" and js("sdText(72,1.24)") == "▲ 1.2 SD"
+    assert js("reading(0,0)") == "0"
 
 
 @needs_node

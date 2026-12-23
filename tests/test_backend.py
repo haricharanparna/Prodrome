@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from prodrome.config import recordings_dir
 from prodrome.outputs import EpochAggregator
 from prodrome.protocol import quality_penalty
 from prodrome.signals import extract_features
@@ -140,6 +141,19 @@ def test_unusable_access_keys_are_refused_at_start(key):
     assert e.value.code == 2
 
 
+def test_recordings_are_saved_outside_the_project_by_default(monkeypatch, tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.delenv("PRODROME_RECORDINGS", raising=False)
+    assert root not in [Path(recordings_dir()).resolve()] + list(Path(recordings_dir()).resolve().parents)
+    monkeypatch.setenv("PRODROME_RECORDINGS", str(tmp_path / "rec"))
+    from prodrome.outputs import build_outputs
+    for s in build_outputs(["record", "features"]):
+        for v in vars(s).values():
+            if hasattr(v, "close"):
+                v.close()
+    assert (tmp_path / "rec" / "features.jsonl").exists()
+
+
 def test_live_flag_works_without_a_file_name(monkeypatch):
     class Fake:
         def __init__(self, *a): pass
@@ -147,7 +161,7 @@ def test_live_flag_works_without_a_file_name(monkeypatch):
     monkeypatch.setattr(S, "Server", Fake)
     monkeypatch.setattr(S, "LIVE", S.LIVE)
     S.main(["--live"])
-    assert S.LIVE == Path("recordings") / "gateway.jsonl"
+    assert S.LIVE == Path(recordings_dir()) / "gateway.jsonl"
 
 
 def test_repeat_simulation_is_cached_and_identical():

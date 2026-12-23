@@ -107,7 +107,6 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
 @keyframes pulse{0%{box-shadow:0 0 0 0 #c0392b88}70%{box-shadow:0 0 0 8px #c0392b00}100%{box-shadow:0 0 0 0 #c0392b00}}
 .progbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 4px}
 .progbar span{display:block;height:100%}
-.warn{font-size:12px;color:var(--mute);margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
 /* ---- polish ---- */
 header{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
 .brand{display:flex;align-items:center;gap:8px}
@@ -176,7 +175,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 dialog::backdrop{background:#0007;backdrop-filter:blur(2px)}
 kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;background:var(--bg)}
 .keys td{padding:5px 8px}
-@media print{header,nav,.player,.warn,button,.skip,.noprint{display:none!important}main{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}section[hidden]{display:none!important}}
+@media print{header,nav,.player,button,.skip,.noprint{display:none!important}main{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}section[hidden]{display:none!important}}
 
 /* ---- v3: richer controls ---- */
 input[type=range]{height:30px}
@@ -540,6 +539,16 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
 .spreview .pill.ok{background:var(--ok);color:#fff}.spreview .pill.review{background:var(--review);color:#fff}.spreview .pill.alert{background:var(--alert);color:#fff}
 
 /* ---- v9: five tabs ---- */
+.notice{font-size:12.5px;font-weight:600;margin:0 0 12px;padding:7px 12px;border-radius:9px;background:color-mix(in srgb,var(--review) 13%,var(--card));border:1px solid color-mix(in srgb,var(--review) 40%,transparent)}
+.tile .v.none{font-size:16px;color:var(--review)}
+#model.invalid>:not(h2):not(#modelInvalid){display:none}
+.phead{margin-bottom:12px}h2.pt{padding-top:4px}
+@media (max-width:600px){.g2:not(#tiles),.grid.g3{grid-template-columns:minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr)}.ring{margin:auto}.seg,.fbar,.pchips{flex-wrap:wrap;max-width:100%}.seg label{flex:1 1 auto}
+  .bbar{gap:4px 12px;padding:8px 12px}.bbar .bsteps{display:none}.bbar .bclock{font-size:1.15rem;min-width:0}.bbar .bgo{margin-left:0}
+  .bar .l{width:112px}.card{padding:14px}.jump .b{padding:6px 10px;font-size:13px}.jump .demoBtn{margin-left:0}}
+.part,.card,.grid>*{min-width:0}
+@media (max-width:880px){.phead{margin-bottom:8px}.phead .pico,#patient .phead p{display:none}.phead h1{font-size:1.2rem}.changed b{font-size:17px}}
 .changed{padding:14px 18px;border-radius:12px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:var(--shadow)}
 .changed span{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:2px}.changed b{font-size:19px;line-height:1.35;font-weight:650}
 .changed .tag{font-style:normal;margin-right:4px}
@@ -566,7 +575,7 @@ body.print-sbar #scores{display:none}
 @media (max-width:880px){
   .part,#medlog,#handover{scroll-margin-top:calc(var(--hh,60px) + 64px)}
   #patient .player{position:static}
-  nav.side{overflow:visible;gap:2px}
+  nav.side{overflow:visible;gap:2px}nav.side .ncollapse{display:none}
   nav.side button[data-tab]{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:6px 2px;font-size:12px;text-align:center;justify-content:center}
   html.navmin nav.side{width:auto}html.navmin nav.side button>span{display:inline}
 }
@@ -672,7 +681,7 @@ body.print-sbar #scores{display:none}
     <div class="sp-bar" aria-hidden="true"><i></i></div>
     <div class="sp-status" id="spStatus">Loading the ward…</div>
   </div>
-  <div class="sp-foot">Research prototype · simulated data · not for clinical use</div>
+  <div class="sp-foot">Research prototype · simulated patients · not a medical device · not tested on real sensors</div>
 </div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
@@ -695,6 +704,7 @@ body.print-sbar #scores{display:none}
     <button class="ncollapse" id="navToggle" aria-expanded="true" aria-controls="tabs" title="Collapse sidebar ([)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Collapse</span></button>
   </nav>
 <main id="main" tabindex="-1">
+<div class="notice" id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</div>
 <div class="bbar" id="bundleBar" hidden role="status" aria-live="polite"></div>
 <!-- ============================== WARD -->
 <section id="ward" hidden>
@@ -833,7 +843,7 @@ body.print-sbar #scores{display:none}
       <button class="b primary" type="submit">Log at current time</button>
     </form>
     <datalist id="medList"><option value="Broad-spectrum antibiotic"><option value="Piperacillin-tazobactam"><option value="Ceftriaxone"><option value="Meropenem"><option value="Vancomycin"><option value="Gentamicin"><option value="Crystalloid bolus (balanced)"><option value="Sodium chloride 0.9% bolus"><option value="Noradrenaline infusion"><option value="Paracetamol"><option value="Hydrocortisone"><option value="Oxygen"></datalist>
-    <table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th>Since first alert</th><th></th></tr></thead><tbody id="medRows"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th>Since first alert</th><th></th></tr></thead><tbody id="medRows"></tbody></table></div>
     <p class="hint" id="abxNote"></p>
   </div>
   <div class="card" id="handover">
@@ -860,6 +870,7 @@ body.print-sbar #scores{display:none}
   <div class="banner REVIEW"><b>Simulated patients only.</b> These numbers check that the software works. They don't show how well Prodrome would do with real patients: there is no valid accuracy figure for real patients yet.</div>
 <div class="part " id="model">
   <h2 class="pt">Performance<small>On simulated test patients, compared with existing scores</small></h2>
+  <div class="banner REVIEW" id="modelInvalid" hidden><b>No numbers to show.</b> This model comes from an early run on real hospital records that is no longer valid, so its accuracy figures aren't shown.</div>
   <div class="kpis" id="kpis" style="margin-top:14px"></div>
   <div class="card"><h2>Alert policy</h2><div id="policy"></div></div>
   <div class="card"><h2>Held-out test patients</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Site A</button><button class="b" data-site="external_siteB">External site B</button></div><div id="perf"></div></div>
@@ -883,7 +894,7 @@ body.print-sbar #scores{display:none}
     <div class="legend"><span><i style="background:var(--accent)"></i>group estimate with 95% interval</span><span><i style="background:var(--mute)"></i>reference group</span><span><i style="background:var(--alert)"></i>significantly worse</span><span><i style="background:var(--ok)"></i>significantly better</span></div>
     <p class="hint" id="fHint"></p>
   </div>
-  <div class="card"><h2>Significant gaps</h2><div id="fFindings"></div></div>
+  <div class="card"><h2>Significant gaps</h2><div id="fFindings" style="overflow-x:auto"></div></div>
   <div class="card" id="fSensorCard"><h2>Optical sensors by skin tone</h2><div style="overflow-x:auto"><table id="fSensorTable"></table></div>
     <p class="hint" id="fSensorHint"></p></div>
   <div class="card"><h2>All metrics</h2><div style="overflow-x:auto"><table id="fTable"></table></div></div>
@@ -904,9 +915,9 @@ body.print-sbar #scores{display:none}
   <div class="ahero"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl3d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl3r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl3r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl3d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg><div><h1>Prodrome</h1><p>Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't sure instead of sounding an alarm.</p></div></div>
   <div class="feats">
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></div><b>Learns your normal</b><p>A personal baseline for every signal, so a beta blocker or an athlete's slow heart doesn't fool it.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg></div><b>Honest about uncertainty</b><p>An ensemble with calibrated risk and conformal "I don't know", so nurses aren't buried in false alarms.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M10 2h4M12 2v3"/></svg></div><b>Warns hours early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg></div><b>Audited for fairness</b><p>Checked by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg></div><b>Honest about uncertainty</b><p>When the models disagree or the signal is poor, it asks for a check instead of sounding an alarm.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M10 2h4M12 2v3"/></svg></div><b>Aims to warn early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg></div><b>Audited for fairness</b><p>Checked on simulated patients by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2M20 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></div><b>Built for the bedside</b><p>Hour-1 bundle, medication log and SBAR handover, with NEWS2, qSOFA and SIRS for comparison.</p></div>
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v6a5 5 0 0 1-10 0V7zM9 3v4M15 3v4M12 18v3"/></svg></div><b>Runs on a Jetson</b><p>A distilled model small enough for a low-cost edge device. No cloud, no patient data leaves the bed.</p></div>
   </div>
@@ -966,7 +977,6 @@ body.print-sbar #scores{display:none}
     </div>
   </div>
 </section>
-<div class="warn" id="dataLabel">Prodrome research prototype · simulated data · not for clinical use</div>
 </main>
 </div>
 <dialog id="demo" aria-labelledby="demoTitle">
@@ -1419,6 +1429,9 @@ function hookHover(cv, tipFn){
 /* pure:start (tests/test_ui_logic.py runs this block in Node, so keep it free of page access) */
 // Only the exact status "ok" is OK. Anything this page doesn't recognise is a warning, never reassurance.
 const kind = s => { s=String(s??""); return s.startsWith("ALERT")?"ALERT":s.startsWith("REVIEW")?"REVIEW":s.startsWith("NO SIGNAL")?"LOST":s==="warming up"?"warm":s==="ok"?"ok":"UNKNOWN"; };
+// A vital with no usable reading says so: never a number, and never "0.0 SD".
+const reading = (v, d=1) => v==null||!Number.isFinite(+v) ? "no reading" : (+v).toFixed(d);
+const sdText = (v, z) => v==null||!Number.isFinite(+v)||z==null ? "no reading" : `${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD`;
 const KTEXT = {ALERT:"ALERT", REVIEW:"REVIEW", LOST:"NO SIGNAL", UNKNOWN:"CHECK STATUS", warm:"learning baseline", ok:"OK"};
 const kcls = k => k==="LOST"||k==="UNKNOWN"?"REVIEW":k==="warm"?"":k;              // colour class: warnings share the review colour
 const nowKind = (status, stale) => { const k=kind(status); return stale&&k!=="ALERT"?"LOST":k; };   // a stopped feed is never "ok"
@@ -1428,7 +1441,7 @@ const dataLabel = ({patientTab, isLive, liveSimulated, wardTab, hasLive, trained
   const model=trainedOnReal?"":" · model trained on simulated patients";
   const what = patientTab&&isLive&&!liveSimulated ? "live sensor readings"+model
     : wardTab&&hasLive&&!liveSimulated ? "live bed: sensor readings"+model+" · other beds: simulated data" : "simulated data";
-  return "Prodrome research prototype · "+what+" · not for clinical use"; };
+  return "Research prototype · "+(what==="simulated data"?"simulated patients and simulated data":what)+" · not a medical device · not tested on real sensors · not for clinical use"; };
 // The badge beside the name in the header: same rule, shorter.
 const dataBadge = ({patientTab, isLive, liveSimulated, wardTab, hasLive}) =>
   patientTab&&isLive&&!liveSimulated ? ["live sensors","Readings from the sensors on this bed"]
@@ -1494,7 +1507,7 @@ function paintDataLabel(tab){
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=dataLabel(st); [$("#dataBadge").textContent,$("#dataBadge").title]=dataBadge(st);
 }
-function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${fmt(r.f.hr,0)} · RR ${fmt(r.f.resp_rate,0)} · T ${fmt(r.f.t_core,1)}°C`; }
+function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${reading(r.f.hr,0)} · RR ${reading(r.f.resp_rate,0)} · T ${reading(r.f.t_core,1)}${r.f.t_core==null?"":"°C"}`; }
 function renderChanged(){
   const cur=S.data.records[S.now], k=nowKind(cur.status,stale()), old=stale()&&S.now>=S.data.records.length-1;
   $("#changed").innerHTML=`<span><i class="tag ${kcls(k)}" style="${k==="ok"?"background:var(--ok)":k==="warm"?"background:var(--mute)":""}">${KTEXT[k]}</i> What changed</span><b>${esc(old?"No new readings from the sensors, so nothing new can be compared.":cur.changed)}</b>`;
@@ -1547,7 +1560,7 @@ function renderMonitor(){
   hookHover($("#riskChart"),riskTip);
   const L=S.meta.labels,U=S.meta.units;
   $("#tiles").innerHTML = KEY.map(f=>{ const v=cur.f[f], z=cur.z[f]??0, cls=Math.abs(z)<1?"flat":z>0?"up":"down";
-    return `<div class="tile" role="button" tabindex="0" data-key="tile-${f}" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div><div class="v">${(v!=null&&v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${fmt(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d"><span class="zc ${cls}">${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD</span> <span class="hint">vs your normal</span></div><canvas height="30"></canvas></div>`;}).join("");
+    return `<div class="tile" role="button" tabindex="0" data-key="tile-${f}" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div>${v==null?`<div class="v none">no reading</div><div class="d hint">Check this sensor</div>`:`<div class="v">${(v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${reading(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d"><span class="zc ${cls}">${sdText(v,z)}</span> <span class="hint">vs this patient's normal</span></div>`}<canvas height="30"></canvas></div>`;}).join("");
   $$("#tiles .tile").forEach(t=>t.onclick=()=>{ if(!S.vsel.includes(t.dataset.f)) S.vsel.unshift(t.dataset.f); showTab("vitals"); });
   renderHero(cur,k,thr,recs);
   const perH=Math.round(1/stepH(recs)), i0=Math.max(0,S.now-6*perH);
@@ -1572,14 +1585,14 @@ function renderVitals(){
   const box=$("#vcharts"), want=S.vsel.join(",");
   if(box.dataset.sel!==want){ box.dataset.sel=want; box.innerHTML=S.vsel.map(f=>`<div class="vcard" style="--gc:${GCOL[GROUP_OF[f]]||"var(--accent)"}"><div class="vh"><span class="nm">${L[f]}<small>${GNAME[GROUP_OF[f]]||""}</small></span><span class="now" data-now="${f}"></span></div><canvas data-f="${f}" height="110"></canvas></div>`).join("")||'<div class="empty">Pick signals above.</div>'; }
   const on=S.data.info.onset_hours, curR=recs[S.now];
-  $$("#vcharts [data-now]").forEach(e=>{ const f=e.dataset.now, z=curR.z[f]; e.innerHTML=S.vmode==="z"?`${z>=0?"+":""}${fmt(z,1)}<small>SD</small>`:`${fmt(curR.f[f],{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)}<small>${U[f]}</small>`; });
+  $$("#vcharts [data-now]").forEach(e=>{ const f=e.dataset.now, z=curR.z[f]; e.innerHTML=curR.f[f]==null?"<small>no reading</small>":S.vmode==="z"?`${z>=0?"+":""}${fmt(z,1)}<small>SD</small>`:`${fmt(curR.f[f],{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)}<small>${U[f]}</small>`; });
   $$("#vcharts canvas").forEach(cv=>{ const f=cv.dataset.f, z=S.vmode==="z";
     const pts=recs.map(r=>[r.t, z?(r.f[f]!=null?r.z[f]:null):r.f[f]]); const vals=pts.map(p=>p[1]).filter(v=>v!=null&&isFinite(v));
     let lo=Math.min(...vals), hi=Math.max(...vals); if(z){lo=Math.min(lo,-3);hi=Math.max(hi,3);} const m=(hi-lo)*.08||1;
     chart(cv,{tmax,ymin:lo-m,ymax:hi+m,series:[{pts,color:GCOL[GROUP_OF[f]],gap:0.2,fill:true}],
       hlines:z?[{v:0,color:css("--mute"),label:"your normal"}]:[], vlines:[{t:recs[S.now].t,color:css("--accent"),width:1,dash:[2,3]}, ...(on!=null?[{t:on,color:css("--ink"),dash:[6,3]}]:[])],
       yfmt:v=>z?v.toFixed(0):Math.abs(v)<10?v.toFixed(1):v.toFixed(0)});
-    hookHover(cv, r=>`<b>${r.t.toFixed(1)} h</b><br>`+S.vsel.map(g=>`${L[g]}: ${fmt(r.f[g],1)} ${U[g]} (${fmt(r.z[g],1)} SD)`).join("<br>")); });
+    hookHover(cv, r=>`<b>${r.t.toFixed(1)} h</b><br>`+S.vsel.map(g=>`${L[g]}: ${r.f[g]==null?"no reading":`${fmt(r.f[g],1)} ${U[g]} (${fmt(r.z[g],1)} SD)`}`).join("<br>")); });
   const sq=recs.map(r=>r.sqi), names=["pulse","temp","breath"];
   chart($("#sqiChart"),{tmax,ymin:0,ymax:1,yfmt:v=>v.toFixed(1),hlines:[{v:0.5,color:css("--mute"),label:"reject below"}],
     series:names.map(n=>({pts:recs.map((r,i)=>[r.t, avg(sq,i,n)]),color:GCOL[n],width:1.5}))});
@@ -1737,7 +1750,7 @@ function renderWard(){
         <div class="mini"><span>Last good reading: <b>${good}</b></span>${late.map(x=>`<span class="late">${x}</span>`).join("")}</div></div>
       <div class="br"><div class="bt"><span class="risk">${fmt(b.risk,2)}</span><span class="hint">risk${b.news2!=null?` · NEWS2 ${b.news2}`:""}</span></div>
         <canvas height="36" data-i="${i}"></canvas>
-        <div class="mini"><span>HR <b>${fmt(v.hr,0)}</b></span><span>RR <b>${fmt(v.resp_rate,0)}</b></span><span>SpO₂ <b>${fmt(v.spo2,0)}</b></span><span>T <b>${fmt(v.t_core,1)}</b></span></div></div></div></li>`;}).join("")
+        <div class="mini"><span>HR <b>${reading(v.hr,0)}</b></span><span>RR <b>${reading(v.resp_rate,0)}</b></span><span>SpO₂ <b>${reading(v.spo2,0)}</b></span><span>T <b>${reading(v.t_core,1)}</b></span></div></div></div></li>`;}).join("")
     +(S.ward?"":'<li class="empty">'+(S.wardMsg||"")+"</li>");
   $$("#beds canvas").forEach(cv=>{ if(!cv.clientWidth) return; const b=beds[+cv.dataset.i], n=b.risk_trace.length, k=nowKind(b.status,b.stale);
     chart(cv,{tmax:b.hours,ymin:0,ymax:1,series:[{pts:b.risk_trace.map((r,j)=>[n>1?j/(n-1)*b.hours:0,r]),color:k==="ALERT"?css("--alert"):kcls(k)==="REVIEW"?css("--review"):css("--accent"),fill:true,width:2}],
@@ -1760,6 +1773,8 @@ $$("#history input").forEach(i=>i.addEventListener("input",updateHistory)); setT
 
 function renderModel(){
   if(!S.meta) return; const R=S.meta.results, p=R.policy;
+  // The saved real-data runs broke the data rules (docs/DETAILS.md), so their accuracy is never shown.
+  $("#model").classList.toggle("invalid",!!R.config.data); $("#modelInvalid").hidden=!R.config.data; if(R.config.data) return;
   const P0=R.test_siteA.Prodrome, N0=R.test_siteA.NEWS2||{}, cmp=(a,b,lower)=>b==null||a==null?"":`<b class="${(lower?a>b:a<b)?"worse":""}">${lower?(b-a>=0?"−":"+")+Math.abs(b-a).toFixed(2):(a-b>=0?"+":"−")+Math.abs(a-b).toFixed(2)}</b> vs NEWS2`;
   $("#kpis").innerHTML=[["AUROC",fmt(P0.AUROC,3),cmp(P0.AUROC,N0.AUROC),"var(--accent)"],["Septic patients detected",Math.round(100*P0.patients_detected)+"%",cmp(P0.patients_detected,N0.patients_detected),"var(--ok)"],
     ["Median warning",fmt(P0.median_hours_warning,1)+" h","before onset","var(--accent2)"],["False alarms / day",fmt(P0.false_alarms_per_patient_day,2),cmp(P0.false_alarms_per_patient_day,N0.false_alarms_per_patient_day,true),"var(--review)"]]
@@ -2041,7 +2056,7 @@ function sbar(){
   return [
 `S  ${S.name||"Patient"} — Prodrome status ${KTEXT[k]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${fmt(cur.risk,2)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
 `B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):"Live bed"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
-`A  HR ${fmt(f.hr,0)}, RR ${fmt(f.resp_rate,0)}, SpO2 ${fmt(f.spo2,0)}%, temp ${fmt(f.t_core,1)} °C. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${cur.prog?" "+cur.prog.summary+".":""}`,
+`A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${reading(f.spo2,0)}${f.spo2==null?"":"%"}, temp ${reading(f.t_core,1)}${f.t_core==null?"":" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${cur.prog?" "+cur.prog.summary+".":""}`,
 `   Bundle: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${S.care.meds.length?S.care.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${m.t.toFixed(1)} h)`).join("; "):"none"}.`,
 `R  ${rec}`,
 ``,

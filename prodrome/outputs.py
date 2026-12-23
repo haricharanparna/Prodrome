@@ -5,7 +5,7 @@
   features  print vitals and per-sensor quality (numpy/scipy only, no PyTorch)
   model     full gateway: personal baseline, risk, "I don't know", alert policy (needs PyTorch)
 
-The model output also writes recordings/gateway.jsonl, which the dashboard's live mode reads.
+The model output also writes gateway.jsonl to the recordings folder (config.recordings_dir), which the dashboard's live mode reads.
 Python 3.6 compatible.
 """
 import json
@@ -16,7 +16,7 @@ import time
 import numpy as np
 
 from . import protocol as P
-from .config import BASE_FEATURES, EPOCH_MIN, GROUPS, SQI_REJECT, group_quality
+from .config import BASE_FEATURES, EPOCH_MIN, GROUPS, SQI_REJECT, group_quality, recordings_dir
 
 RAW_KEYS = ("ecg", "ppg_ir", "ppg_red", "acc", "t_core", "t_periph", "chest", "face_rgb")
 
@@ -215,11 +215,12 @@ class ModelSink:
             self._write(rec)
 
 
-def build_outputs(chosen, outdir="recordings", results="results", patient=None, period_s=None,
+def build_outputs(chosen, outdir=None, results="results", patient=None, period_s=None,
                   simulated=False):
-    chosen = chosen or ["features"]
+    chosen, outdir = chosen or ["features"], outdir or recordings_dir()
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)
+        log("saving to %s" % os.path.abspath(outdir))
     sinks = []
     for s in chosen:
         if s == "record":
