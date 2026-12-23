@@ -55,21 +55,9 @@ def assemble(stays, max_hours=72, min_hours=16, min_onset_h=4.0, site="real"):
     grid = np.arange(T) / EPOCHS_PER_HOUR
     rows = []
     for st in stays:
-        hours = float(st.get("hours", max_hours))
-        if hours < min_hours:
-            continue
-        s = st["series"]
-        if "onset_h" in st:                                  # dataset gives its own Sepsis-3 onset
-            onset_h = st["onset_h"]
-        else:
-            t_susp = suspicion_time(st.get("antibiotics", []), st.get("cultures", []))
-            onset_h = None if t_susp is None else _find_onset(st, hours, t_susp)
-        if onset_h is not None and onset_h < min_onset_h:
-            continue
-        start = _first_vital(s)                              # the record begins at its first vital sign
-        if start >= min(hours, max_hours, np.inf if onset_h is None else onset_h):
-            continue                                         # nothing to see before onset or within the hours we observe
-        rows.append((st, s, hours, onset_h))
+        onset_h = _onset_hour(st, max_hours, min_hours)
+        if eligible(st, onset_h, max_hours, min_hours, min_onset_h):
+            rows.append((st, st["series"], float(st.get("hours", max_hours)), onset_h))
     P = len(rows)
     X = np.full((P, T, len(BASE_FEATURES)), np.nan)
     sqi = np.zeros((P, T, 3))
@@ -114,6 +102,23 @@ def assemble(stays, max_hours=72, min_hours=16, min_onset_h=4.0, site="real"):
     meta = {"hours": max_hours, "stay_ids": np.array(ids), "source_db": site,
             "subject_ids": np.array(["%s:%s" % (site, r[0].get("subject", r[0]["id"])) for r in rows], dtype=str)}
     return Cohort(X, sqi, y, onset, ward, demo, site, meta, fresh)
+
+
+def _onset_hour(st, max_hours=72, min_hours=16):
+    """Onset in hours, or None. Uses the dataset's own Sepsis-3 onset where it gives one."""
+    if "onset_h" in st:
+        return st["onset_h"]
+    hours = float(st.get("hours", max_hours))
+    t_susp = suspicion_time(st.get("antibiotics", []), st.get("cultures", [])) if hours >= min_hours else None
+    return None if t_susp is None else _find_onset(st, hours, t_susp)
+
+
+def eligible(st, onset_h, max_hours=72, min_hours=16, min_onset_h=4.0):
+    """Long enough, not septic on arrival, and with a vital sign to see before onset and within the hours we observe."""
+    hours = float(st.get("hours", max_hours))
+    if hours < min_hours or (onset_h is not None and onset_h < min_onset_h):
+        return False
+    return _first_vital(st["series"]) < min(hours, max_hours, np.inf if onset_h is None else onset_h)
 
 
 def _first_vital(series):

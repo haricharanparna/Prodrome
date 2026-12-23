@@ -59,14 +59,31 @@ def read_stay(path):
             "race": "unknown", "hours": float(t[-1]), "series": series, "onset_h": onset_h}
 
 
+FULL_SIZE = 20000                                          # files per hospital in the real dataset
+
+
+def locked_ids(root, n_files=FULL_SIZE):
+    """Phase 3 final-test patients (PHASE3_PLAN.md, 2). Refuses to read the real dataset if their list is missing."""
+    if os.path.exists(os.path.join(root, "phase3_split", "final_test.txt")):
+        from ..phase3.split import check
+        return set(check(root, "final_test"))
+    if n_files >= FULL_SIZE:
+        raise SystemExit("%s has no phase3_split folder, so the final test patients can't be kept apart. "
+                         "Run python -m prodrome.phase3.split first (PHASE3_PLAN.md)" % root)
+    return set()
+
+
 def load_challenge(root, sets="AB", max_stays=None):
-    """Stays from training_set{A,B} under root, in file order."""
+    """Stays from training_set{A,B} under root, in file order. Final-test patients are never read here."""
     stays = []
     for s in sets:
         files = sorted(glob.glob(os.path.join(root, "training_set%s" % s, "p*.psv")))
         if not files:
             raise FileNotFoundError("no .psv files in %s" % os.path.join(root, "training_set%s" % s))
+        locked = locked_ids(root, len(files))
         for p in files:
+            if os.path.splitext(os.path.basename(p))[0] in locked:
+                continue
             st = read_stay(p)
             if st is not None:
                 st["hospital"] = s
