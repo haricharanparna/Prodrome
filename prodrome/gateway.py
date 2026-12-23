@@ -122,7 +122,8 @@ class Gateway:
         self.r1h.append(np.mean(self.hourly, 0))
         rec = {"epoch": self.epoch, "t_hours": self.epoch * EPOCH_MIN / 60, "features": feats,
                "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))),
-               "normal": dict(zip(FEATURES, self.base.mu[0].round(2))), "cusum": float(cusum[0]), "no_signal": lost}
+               "normal": dict(zip(FEATURES, self.base.mu[0].round(2))),
+               "sd": dict(zip(FEATURES, np.sqrt(self.base.var[0]).round(3))), "cusum": float(cusum[0]), "no_signal": lost}
         self.epoch += 1
         if len(self.buf) < SEQ_LEN:
             rec.update(status=NO_SIGNAL if lost else "warming up", risk=None)
@@ -218,8 +219,12 @@ class Gateway:
         return {"sensor_contribution": groups, "biggest_changes": self._changes(z)}
 
 
+NOT_IN_KIT = ("t_periph", "t_gradient")             # finger temperature: docs/HARDWARE_PLAN.md leaves that sensor for later
+
+
 def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None, raw=True, progress=None):
     """Simulate one patient end to end.
+    Only the sensors in our parts list feed it, so there is no finger temperature.
     raw=True : every epoch goes through raw pulse/temperature/camera signals and feature extraction,
                as on the wired Jetson setup (~20 s).
     raw=False: feeds the simulator's epoch features + signal quality straight to the gateway (seconds)."""
@@ -238,7 +243,7 @@ def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None,
         X = np.where(np.isnan(X), PRIOR_MU[:len(BASE_FEATURES)], X)
     for t in range(T):
         if raw:
-            # wired three-board setup: pulse board + 2 temperature boards + camera (no ECG, no IMU)
+            # wired setup: pulse board + chest temperature + camera (no ECG, no IMU)
             v = dict(zip(BASE_FEATURES, X[t]))
             win = simulate_window(hr=v["hr"], rmssd=max(v["rmssd"], 3), sdnn=max(v["sdnn"], 4),
                                   resp_rate=float(np.clip(v["resp_rate"], 7, 40)),
@@ -248,9 +253,10 @@ def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None,
             win["missing"] = ["ecg", "acc_x", "acc_y", "acc_z"]
             win["camera_missing"] = bool(c.sqi[0, t, 2] < SQI_REJECT and np.isnan(c.X[0, t, BASE_FEATURES.index("activity")]))
             feats, sqi = extract_features(win)
-            recs.append(gw.ingest_features(feats, sqi))
+            recs.append(gw.ingest_features({f: v for f, v in feats.items() if f not in NOT_IN_KIT}, sqi))
         else:
-            feats = {f: float(c.X[0, t, i]) for i, f in enumerate(BASE_FEATURES) if np.isfinite(c.X[0, t, i])}
+            feats = {f: float(c.X[0, t, i]) for i, f in enumerate(BASE_FEATURES)
+                     if f not in NOT_IN_KIT and np.isfinite(c.X[0, t, i])}
             recs.append(gw.ingest_features(feats, dict(zip(["pulse", "temp", "breath"], c.sqi[0, t].astype(float)))))
         if progress and t % 12 == 0:
             progress(t / T)

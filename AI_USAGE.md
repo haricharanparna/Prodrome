@@ -136,3 +136,19 @@ simulated-data label.
 - Claude drew three schemes in Figma and chose "Harbor blue": a navy frame with blue controls, in light and dark.
 - The simulated-data notice moved from the top of each page to small print at the bottom. Accuracy results still say that they come from
   simulated patients. A bed with real sensors and the real records still have a label in the header.
+
+## Ward board and bedside monitor (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6) with Figma. The team rejected the navy design because it looked AI-made, and wrote the new direction: a ward
+whiteboard, a black bedside monitor, no cards, and set colours and font. Claude drew it and one alternative in Figma, the team chose the ward board,
+and Claude wrote the code, the wording and the tests. This replaces the look described in the sections above.
+
+- The font is Atkinson Hyperlegible, with its Mono version for numbers (SIL Open Font License, copies in `prodrome/ui/fonts`). It works offline.
+- **The demo no longer uses a finger temperature**, because that sensor isn't in the parts list. The model and alert level weren't changed. Bed 4
+  still alerts at 14.3 h. Bed 5 moved from 14.2 to 14.5 h, Bed 6 from 3.6 to 11.3 h, and Bed 2, which never gets sepsis, from 11.7 to 18.8 h. The
+  results on the Evidence page come from the earlier simulated test and weren't measured again.
+- Claude chose these rules, for the team to check: "outside normal" is more than 2 standard deviations from this patient's own mean. An OK bed says
+  to check the oxygen when it is below that range, or 91% or less (83% or less with COPD), the levels that score 3 in NEWS2.
+- The server now also sends each patient's normal range and the font files. The compact sidebar setting is gone because there is no sidebar.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.

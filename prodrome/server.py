@@ -38,6 +38,9 @@ RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "
 UI = Path(__file__).resolve().parent / "ui"
 PAGES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/ttf") for f in
+              ("AtkinsonHyperlegible-Regular.ttf", "AtkinsonHyperlegible-Bold.ttf", "AtkinsonHyperlegibleMono.ttf")})
+VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()
 torch.set_num_threads(4)
 _lock = threading.Lock()                    # one simulation at a time (it also guards _state and _cache)
@@ -172,9 +175,15 @@ def _shown(r):
     return {f: usable(r, f) if f in GROUP else v for f, v in r["features"].items()}
 
 
+def _normal(r):
+    """This patient's own mean and standard deviation for the four main vital signs (older recordings have no SD)."""
+    sd = r.get("sd")
+    return {f: [r["normal"][f], sd[f]] for f in VITALS} if sd and r.get("normal") else None
+
+
 def slim_records(recs):
     return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
-             "changed": r["changed"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
+             "changed": r["changed"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "normal": _normal(r), "cusum": r["cusum"],
              "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 
@@ -280,7 +289,7 @@ def ward(body):
         beds.append({"bed": name, "params": p, "status": cur["status"], "risk": cur.get("risk"),
                      "spread": cur.get("spread"), "changed": cur["changed"], "check": cur["check"],
                      "last_good": info["last_good"], "status_hours": info["status_hours"], "risk_trace": risk[::3], "first_alert": first,
-                     "vitals": {k: cur["f"].get(k) for k in ("hr", "resp_rate", "spo2", "t_core")},
+                     "vitals": {k: cur["f"].get(k) for k in VITALS}, "normal": cur["normal"],
                      "news2": info["news2"][-1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})
     return {"beds": beds}

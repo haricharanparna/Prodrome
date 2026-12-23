@@ -130,8 +130,12 @@ def test_ok_is_never_described_as_healthy():
 
 
 def test_folded_sections_open_when_something_links_to_them():
-    for part in ("vitals", "why", "compare", "alerts", "medlog", "handover", "scores", "fairness"):
+    for part in ("vitals", "obs"):
+        assert re.search(rf'<details class="more" id="{part}">', HTML), part
+    for part in ("medlog", "handover", "scores", "fairness"):
         assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
+    for part in ("why", "compare", "alerts", "records"):                          # always open now
+        assert re.search(rf'<section class="part line" id="{part}">', HTML), part
     assert 'fold?.tagName==="DETAILS") fold.open=true' in HTML
 
 
@@ -185,41 +189,93 @@ def _light(value):
     return sum(k * (c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4) for k, c in ((.2126, r), (.7152, g), (.0722, b)))
 
 
+def _ratio(a, b):
+    hi, lo = sorted((_light(a), _light(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+def _tokens(css, start):
+    block = css[css.index(start):]
+    return dict(re.findall(r"--(\w+):(#[0-9a-f]{6})\b", block[:block.index("}")]))
+
+
 def test_text_colours_are_readable_in_both_themes():
     css = (UI / "app.css").read_text(encoding="utf-8")
-    light = css[css.index(":root{"):]
-    dark = css[css.index(":root[data-theme=dark]{"):]
-    cb = css[css.index("html[data-cb=on]:root{"):]
-    cb_dark = css[css.index("html[data-cb=on][data-theme=dark]:root{"):]
-
-    def tokens(block):
-        out = dict(re.findall(r"--(\w+):(#[0-9a-f]{3,6})\b", block[:block.index("}")]))
-        return {k: "#" + "".join(c * 2 for c in v[1:]) if len(v) == 4 else v for k, v in out.items() if len(v) in (4, 7)}
-    for base, extra in ((light, None), (dark, None), (light, cb), (dark, cb_dark)):
-        t = tokens(base)
-        t.update(tokens(extra) if extra else {})
-        pairs = [(c, b) for c in ("ink", "mute", "accent", "alert", "review", "ok", "d1", "d2", "d3", "d4") for b in ("card", "bg")]
-        for a, b in pairs + [("ons", "alert"), ("ons", "review"), ("ons", "ok"), ("onbtn", "btn")]:
-            hi, lo = sorted((_light(t[a]), _light(t[b])), reverse=True)
-            assert (hi + .05) / (lo + .05) >= 4.5, (a, b, t[a], t[b])
+    light, dark = _tokens(css, ":root{--bg"), _tokens(css, ":root[data-theme=dark]{")
+    assert dark == _tokens(css, ":root:not([data-theme=light]){")                 # dark by choice and by system match
+    cb = _tokens(css, "html[data-cb=on]:root{")
+    assert cb["alert"] != light["alert"] and cb["review"] != light["review"]
+    for base in (light, dark):
+        for extra in ({}, cb):
+            t = dict(base, **extra)
+            pairs = [(a, b) for a in ("ink", "mute", "green") for b in ("bg", "pale")]
+            for a, b in pairs + [("bg", "ink"), ("onalert", "alert"), ("onreview", "review"), ("onbtn", "btn"), ("onbar", "bar")]:
+                assert _ratio(t[a], t[b]) >= 4.5, (a, b, t[a], t[b])
 
 
-def test_menu_text_is_readable_on_the_navy_frame_in_both_themes():
+def test_the_monitor_is_readable():
+    m = dict(re.findall(r"(\w+):\"(#[0-9a-f]{6})\"", re.search(r"const M = \{.*", HTML).group(0)))
+    for name in ("ink", "dim", "hr", "spo2", "breath", "temp"):
+        assert _ratio(m[name], m["bg"]) >= 4.5, name
     css = (UI / "app.css").read_text(encoding="utf-8")
+    for start in (":root{--bg", "html[data-cb=on]:root{"):                        # event lines are shapes, so 3:1
+        t = _tokens(css, start)
+        assert _ratio(t["alertline"], m["bg"]) >= 3 and _ratio(t["review"], m["bg"]) >= 3
 
-    def light(c):
-        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-        v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
-        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
-    themes = re.findall(r"--side:(#\w{6});--sideink:(#\w{6});--sidemute:(#\w{6});--sideon:(#\w{6})", css)
-    assert len(themes) == 3                                                       # light, dark by system, dark by choice
-    for side, ink, mute, on in themes:
-        for text, back in ((ink, side), (mute, side), (ink, on)):
-            assert (light(text) + 0.05) / (light(back) + 0.05) >= 4.5, (text, back)
-    assert "nav.side{background:var(--bg)" not in css.split("navy frame")[1]
+
+def test_alert_and_review_differ_in_brightness_for_colour_blind_readers():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    for start in (":root{--bg", "html[data-cb=on]:root{"):
+        t = _tokens(css, start)
+        assert _ratio(t["alert"], t["review"]) >= 3
 
 
 def test_simulated_data_is_quiet_but_still_said_on_every_page():
     page = (UI / "index.html").read_text(encoding="utf-8")
-    assert page.index('id="dataLabel"') < page.index('<section id="ward"')         # outside the tabs, so all five show it
+    assert page.index('id="dataLabel"') > page.index("</main>")                   # outside the tabs, so all five show it
     assert "From simulated patients. There is no valid accuracy figure for real patients yet." in page
+
+
+def test_the_page_asks_nothing_from_the_internet():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    fonts = re.findall(r"url\((.*?)\)", css)
+    assert len(fonts) == 3 and all((UI / f).is_file() for f in fonts)
+    assert not re.search(r"(src|<link[^>]*href)=\"https?:", page) and "@import" not in css
+    assert not re.search(r"fetch\([\"'`]https?:", HTML)
+    server = (UI.parent / "server.py").read_text(encoding="utf-8")
+    assert all(Path(f).name in server for f in fonts)
+    assert (UI / "fonts" / "OFL.txt").is_file() and (UI / "fonts" / "OFL-Mono.txt").is_file()
+
+
+@needs_node
+def test_a_box_means_outside_the_range_that_is_printed():
+    assert js("normalRange([66.4,6.2])") == [54, 78]
+    assert js("normalRange([98.2,1.6],0,100)") == [95, 100]                       # oxygen can't pass 100
+    assert js("normalRange([36.94,.31],1)") == [36.4, 37.5]
+    assert js("[normalRange(null),normalRange([60,0]),normalRange([60,null])]") == [None] * 3
+    assert js("[53.6,53.4,78.4,78.6,null].map(v=>outside(v,[54,78]))") == [0, -1, 0, 1, 0]
+    assert js("outside(200,null)") == 0
+
+
+@needs_node
+def test_low_oxygen_on_an_ok_bed_asks_for_a_check():
+    n = "[96.5,1.2]"
+    assert js("lowOxygen('ok',91,%s,false)" % n) == "Check the oxygen reading. 91% is 6 points below this patient's normal."
+    assert js("lowOxygen('ok',91,[91.5,3],false)") == "Check the oxygen reading. 91% is low."      # low for anyone
+    assert js("lowOxygen('ok',90,[90,2],true)") is None                           # usual for this patient with COPD
+    assert js("lowOxygen('ok',83,[84,3],true)") == "Check the oxygen reading. 83% is low."
+    assert js("[lowOxygen('ok',97,%s),lowOxygen('ok',null,%s),lowOxygen('ALERT',80,%s)]" % (n, n, n)) == [None] * 3
+
+
+@needs_node
+def test_event_labels_never_overlap_each_other_or_a_line():
+    check = """(()=>{ let bad=0, n=0; for(const w of [360,820]) for(let a=16;a<w-16;a+=w/23) for(let b=16;b<w-16;b+=w/29) for(let c=16;c<w-16;c+=w/19){
+      const it=[{x:a,w:92},{x:b,w:100},{x:c,w:104}], p=placeLabels(it,w); n++;
+      const box=p.map((q,i)=>q.side>0?[it[i].x+7,it[i].x+7+it[i].w]:[it[i].x-7-it[i].w,it[i].x-7]);
+      for(let i=0;i<3;i++){ if(box[i][0]<0||box[i][1]>w) bad++; for(let j=0;j<3;j++) if(i!==j){
+        if(p[i].level===p[j].level&&box[i][0]<box[j][1]&&box[j][0]<box[i][1]) bad++;
+        if(p[j].level<=p[i].level&&it[j].x>box[i][0]&&it[j].x<box[i][1]) bad++; } } } return [bad,n]; })()"""
+    bad, n = js(check)
+    assert n > 10000 and bad == 0
+    assert [q["side"] for q in js("placeLabels([{x:180,w:92},{x:184,w:100}],360)")] == [-1, 1]      # close lines keep their order

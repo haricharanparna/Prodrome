@@ -144,3 +144,14 @@ def test_every_simulated_record_has_a_sentence_and_a_rejected_value_is_not_shown
         for r in run["records"]:
             assert r["changed"].endswith(".") and "nan" not in r["changed"].lower()
             assert all(r["f"].get(k) is None for k in ("hr", "spo2") if (r["sqi"].get("pulse") or 0) < 0.5)
+
+
+def test_the_demo_uses_only_sensors_in_the_parts_list(ward):
+    for _, run in ward.values():
+        assert run["records"] and all(r["f"].get("t_periph") is None and r["f"].get("t_gradient") is None for r in run["records"])
+
+
+def test_every_record_carries_this_patients_normal_range(ward):
+    for bed, run in ward.values():
+        assert set(bed["normal"]) == {"hr", "resp_rate", "spo2", "t_core"}
+        assert all(sd > 0 for r in run["records"] for _, sd in r["normal"].values())
