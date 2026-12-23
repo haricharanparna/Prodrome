@@ -56,6 +56,7 @@ class AlertPolicy:
 def policy_metrics(idx, status, y, onset, window_h=12):
     """Patient-level outcomes of a policy.
     detected: ALERT within window_h before onset.  review_only: septic patient got REVIEW but no ALERT.
+    onset: from evaluate.eval_onset, so every method leaves out the same late onsets.
     false_alarms_per_day: new ALERTs on never-septic patients.  reviews_per_day: new REVIEW episodes, all patients."""
     det, lead, rev_only, det_any, lead_any = [], [], [], [], []
     fa, rev_eps, days_neg, days_all = 0, 0, 0.0, 0.0
@@ -78,12 +79,13 @@ def policy_metrics(idx, status, y, onset, window_h=12):
                 lead_any.append((onset[p] - t[flag].min()) / EPOCHS_PER_HOUR)
             if hit.any():
                 lead.append((onset[p] - t[hit].min()) / EPOCHS_PER_HOUR)
-        else:
+        elif onset[p] == -1:                                # not late onsets (evaluate.eval_onset)
             fa += int(alert.sum())
             days_neg += len(t) / (24 * EPOCHS_PER_HOUR)
     alerts = np.isin(status, ["ALERT", "ALERT-ongoing"])
     reviews = status == "REVIEW"
-    return {"patients_detected": float(np.mean(det)) if det else np.nan,
+    return {"septic_patients": len(det), "late_onset_patients": int((np.asarray(onset)[np.unique(idx[:, 0])] == -2).sum()),
+            "patients_detected": float(np.mean(det)) if det else np.nan,
             "septic_review_only": float(np.mean(rev_only)) if rev_only else np.nan,
             "median_hours_warning": float(np.median(lead)) if lead else np.nan,
             "patients_flagged_alert_or_review": float(np.mean(det_any)) if det_any else np.nan,

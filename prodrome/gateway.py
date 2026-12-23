@@ -42,6 +42,7 @@ def load_ensemble(path):
     ens = ProdromeEnsemble(members)
     ens.a, ens.b, ens.alpha = ck["a"], ck["b"], ck["alpha"]
     ens.prog_cal = ck.get("prog_cal")
+    ens.split_id = ck.get("split_id")                       # who it was trained on (train.check_split)
     q = ck["q"]
     ens.q = q if "all" in q else {"all": q}                 # older checkpoints: pooled thresholds only
     ens.q = {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()}
