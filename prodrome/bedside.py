@@ -12,6 +12,14 @@ PLAIN = [("hr", "Heart rate", "", 0, 2.0), ("resp_rate", "Breathing rate", "", 0
 FAR = 1.5                # standard deviations from this patient's normal before we call it a change
 WINDOW_H = 0.5           # average over half an hour, so that one odd reading doesn't decide the sentence
 MAX_TREND_H = 12
+MISSING_H = 0.25         # a sensor silent this long is asked about; a shorter gap is usually movement
+
+SENSOR = {"pulse": ("pulse sensor", "Check the pulse sensor: snug on a clean finger, with the hand still."),
+          "temp": ("temperature sensors", "Check the temperature sensors: flat against the skin and plugged in."),
+          "breath": ("camera", "Check the camera: face and chest in view, lights on, nothing in the way.")}
+UNSURE = {"poor signal quality": "The risk looks raised, but too much of the last hour's signal is poor or missing.",
+          "model uncertain": "The risk looks raised, but the readings don't clearly match sepsis or this patient's normal.",
+          "ensemble members disagree": "The risk looks raised, but the models inside Prodrome disagree with each other."}
 
 
 def usable(rec, f):
@@ -75,9 +83,37 @@ def what_changed(recs, i):
     return "%s is %s this patient's normal and %s." % (name, amount, trend)
 
 
+def _seen(recs, i, g, hours):
+    """Share of the records in the last `hours` that have a usable reading from sensor group g."""
+    t, n, ok = recs[i]["t_hours"], 0, 0
+    while i >= 0 and recs[i]["t_hours"] > t - hours - 1e-6:
+        n += 1
+        ok += any(usable(recs[i], f) is not None for f in GROUPS[g])
+        i -= 1
+    return ok / float(n)
+
+
+def check_one_thing(recs, i):
+    """For a REVIEW: why Prodrome is unsure, and the one quick check that would help. None for any other status."""
+    status = str(recs[i]["status"])
+    if not status.startswith("REVIEW"):
+        return None
+    reason = status[status.rfind("(") + 1:].rstrip(")") if "(" in status else ""
+    why = UNSURE.get(reason, "The risk looks raised, but Prodrome isn't sure.")
+    hour = {g: _seen(recs, i, g, 1.0) for g in SENSOR}
+    worst = min(SENSOR, key=lambda g: (_seen(recs, i, g, MISSING_H), hour[g]))
+    if reason == "poor signal quality" or _seen(recs, i, worst, MISSING_H) == 0:
+        if reason != "poor signal quality":
+            why += " The %s isn't giving a good reading." % SENSOR[worst][0] if worst != "temp" \
+                else " The temperature sensors aren't giving a good reading."
+        return {"kind": "sensor", "sensor": worst, "why": why, "ask": SENSOR[worst][1]}
+    return {"kind": "bp", "sensor": None, "why": why, "ask": "Take a blood pressure and type the top number."}
+
+
 def annotate(recs):
-    """Add the sentence to each record once (a live bed's older records keep theirs)."""
+    """Add the sentence and the check to each record once (a live bed's older records keep theirs)."""
     for i, r in enumerate(recs):
         if "changed" not in r:
             r["changed"] = what_changed(recs, i)
+            r["check"] = check_one_thing(recs, i)
     return recs

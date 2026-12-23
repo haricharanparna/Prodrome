@@ -169,7 +169,7 @@ def _shown(r):
 
 def slim_records(recs):
     return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
-             "changed": r["changed"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
+             "changed": r["changed"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
              "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 

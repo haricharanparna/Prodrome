@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from prodrome.bedside import annotate, usable, what_changed
+from prodrome.bedside import annotate, check_one_thing, usable, what_changed
 
 NORMAL = {"hr": 70.0, "resp_rate": 14.0, "spo2": 97.0, "t_core": 36.8, "t_periph": 32.0}
 GOOD = {"pulse": 0.9, "temp": 0.9, "breath": 0.9}
@@ -75,8 +75,33 @@ def test_annotate_changes_nothing_else():
     annotate(recs)
     for a, b in zip(before, recs):
         b = dict(b)
-        assert b.pop("changed")
+        assert b.pop("changed") and b.pop("check") is None
         assert a == b
+
+
+def review(reason):
+    return "REVIEW - risk elevated but uncertain (%s)" % reason
+
+
+def test_only_a_review_asks_for_a_check():
+    for s in ("ok", "ALERT", "warming up", "NO SIGNAL - no sensor is giving a usable reading"):
+        assert check_one_thing([record(0, status=s)], 0) is None
+
+
+@pytest.mark.parametrize("group, word", [("pulse", "pulse sensor"), ("temp", "temperature sensors"), ("breath", "camera")])
+def test_poor_or_missing_signal_asks_to_fix_that_sensor(group, word):
+    recs = [record(i / 12, sqi={group: 0.1}) for i in range(12)] + [record(1, status=review("poor signal quality"), sqi={group: 0.1})]
+    c = check_one_thing(recs, 12)
+    assert c["kind"] == "sensor" and c["sensor"] == group and word in c["ask"]
+    recs[-1]["status"] = review("model uncertain")                      # missing sensor, whatever reason the model gives
+    assert check_one_thing(recs, 12)["sensor"] == group
+
+
+def test_a_good_signal_asks_for_a_blood_pressure():
+    for reason in ("model uncertain", "ensemble members disagree", "something new"):
+        recs = [record(i / 12) for i in range(12)] + [record(1, status=review(reason), sqi={"pulse": 0.1})]    # one bad reading
+        c = check_one_thing(recs, 12)
+        assert c["kind"] == "bp" and "blood pressure" in c["ask"] and c["why"]
 
 
 @pytest.fixture(scope="module")
@@ -90,6 +115,11 @@ def test_bed_4_still_alerts_before_onset(ward):
     bed, run = ward["Bed 4"]
     assert bed["status"] == "ALERT" and bed["first_alert"] == pytest.approx(14.33, abs=0.05)
     assert run["info"]["onset_hours"] == pytest.approx(17.6, abs=0.1)
+
+
+def test_every_review_and_only_a_review_has_a_check(ward):
+    checks = [(r["status"].startswith("REVIEW"), r["check"] is not None) for _, run in ward.values() for r in run["records"]]
+    assert any(a for a, _ in checks) and all(a == b for a, b in checks)
 
 
 def test_every_simulated_record_has_a_sentence_and_a_rejected_value_is_not_shown(ward):
