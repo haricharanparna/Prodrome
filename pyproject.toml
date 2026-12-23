@@ -32,10 +32,11 @@ prodrome-export = "prodrome.edge:main"
 prodrome-mimic = "prodrome.datasets.cli:main"
 
 [tool.setuptools]
-packages = ["prodrome", "prodrome.datasets"]
+packages = ["prodrome", "prodrome.datasets", "prodrome.phase3"]
 
 [tool.setuptools.package-data]
 prodrome = ["ui/*.html"]
+"prodrome.phase3" = ["split.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

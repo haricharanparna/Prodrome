@@ -68,12 +68,14 @@ class PersonalBaseline:
     """
 
     def __init__(self, n_patients, halflife_h=24, prior_weight_h=2, freeze_z=2.5,
-                 cusum_k=0.5, cusum_h=8.0, personal=True):
-        """personal=False: relative tachycardia uses the population's normal, for the "no baseline" comparison."""
+                 cusum_k=0.5, cusum_h=8.0, personal=True, free_h=0):
+        """free_h: learn from every reading, however unusual, for this many hours after a vital sign's first one.
+        personal=False: relative tachycardia uses the population's normal, for the "no baseline" comparison."""
         self.personal = personal
         self.alpha = 1 - 0.5 ** (1 / (halflife_h * EPOCHS_PER_HOUR))
         self.prior_n = prior_weight_h * EPOCHS_PER_HOUR
         self.freeze_z = freeze_z
+        self.free = free_h * EPOCHS_PER_HOUR
         self.k, self.h = cusum_k, cusum_h
         P, F = n_patients, len(FEATURES)
         self.mu = np.tile(PRIOR_MU, (P, 1))
@@ -82,6 +84,7 @@ class PersonalBaseline:
         self.learned = np.zeros((P, F))                     # time they cover, in epochs
         self.gap = np.full((P, F), np.nan)                  # epochs since the last reading; NaN = none yet
         self.gap_any = np.full(P, np.nan)
+        self.age = np.full((P, F), np.nan)                  # epochs since the first reading; NaN = none yet
         self.cusum = np.zeros(P)
         self.last = np.tile(PRIOR_MU, (P, 1))
 
@@ -95,6 +98,7 @@ class PersonalBaseline:
         cover = np.where(np.isnan(self.gap), 1.0, np.minimum(self.gap, MAX_COVER))           # a first reading: 1 epoch
         cover_any = np.where(np.isnan(self.gap_any), 1.0, np.minimum(self.gap_any, MAX_COVER))
         self.gap = np.where(fresh, 0.0, self.gap)
+        self.age = np.where(fresh & np.isnan(self.age), 0.0, self.age + 1)
         self.gap_any = np.where(fresh.any(1), 0.0, self.gap_any)
         x = np.where(miss, self.last, x)                    # carry forward for scoring only
         self.last = x
@@ -102,7 +106,7 @@ class PersonalBaseline:
         z = np.where(miss, 0.0, np.clip(z, -6, 6))
 
         # update only with observed, not-extreme values
-        upd = fresh & (np.abs(z) < self.freeze_z)
+        upd = fresh & ((np.abs(z) < self.freeze_z) | (self.age < self.free))
         w = np.maximum(1 - (1 - self.alpha) ** cover, cover / (self.learned + cover + self.prior_n))   # fast, then slow
         d = x - self.mu
         self.mu = np.where(upd, self.mu + w * d, self.mu)
