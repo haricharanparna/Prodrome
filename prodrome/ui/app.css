@@ -607,5 +607,6 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
 @media (max-width:880px){.shell>main{padding:16px 16px 60px}.top{padding:10px 16px}nav.side{background:var(--bg);padding:6px 10px}.phead h1{font-size:25px}.changed b{font-size:19px}.changed{padding:14px 16px}}
 @media (max-width:760px){.beds .bed{grid-template-columns:18px minmax(0,1fr);gap:12px;padding:14px}}
 
-.setgrid .si,.feat .ico{display:none}
+h2.sh .si,.feat .ico{display:none}
+header.past #who,header.past #pill{visibility:hidden}
 .vgrid{margin-top:14px}

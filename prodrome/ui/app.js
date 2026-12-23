@@ -318,8 +318,8 @@ function chart(cv, {series, ymin, ymax, tmax, shade=[], vlines=[], hlines=[], yf
       gr.addColorStop(0,s.color); gr.addColorStop(Math.max(0,tf-.08),s.color); gr.addColorStop(tf,css("--review")); gr.addColorStop(Math.min(1,tf+.35),css("--alert")); gr.addColorStop(1,css("--alert")); stroke=gr; }
     for(const seg of segs){
       if(s.fill&&seg.length>1){ const gr=g.createLinearGradient(0,top,0,bot); gr.addColorStop(0,rgba(s.color,.28)); gr.addColorStop(1,rgba(s.color,0));
-        g.beginPath(); s.step?(g.moveTo(...seg[0]),seg.slice(1).forEach(p=>g.lineTo(...p))):smoothPath(g,seg); g.lineTo(seg.at(-1)[0],bot); g.lineTo(seg[0][0],bot); g.closePath(); g.fillStyle=gr; g.fill(); }
-      g.beginPath(); s.step?(g.moveTo(...seg[0]),seg.slice(1).forEach(p=>g.lineTo(...p))):smoothPath(g,seg);
+        g.beginPath(); s.step||s.straight?(g.moveTo(...seg[0]),seg.slice(1).forEach(p=>g.lineTo(...p))):smoothPath(g,seg); g.lineTo(seg.at(-1)[0],bot); g.lineTo(seg[0][0],bot); g.closePath(); g.fillStyle=gr; g.fill(); }
+      g.beginPath(); s.step||s.straight?(g.moveTo(...seg[0]),seg.slice(1).forEach(p=>g.lineTo(...p))):smoothPath(g,seg);
       g.strokeStyle=stroke; g.lineWidth=s.width||2; g.setLineDash(s.dash||[]);
       if(s.glow){ g.shadowColor=rgba(s.color,.55); g.shadowBlur=8; }
       g.stroke(); g.shadowBlur=0; g.setLineDash([]);
@@ -432,6 +432,8 @@ function paintDataLabel(tab){
   const j=S.liveData, live=S.isLive&&S.data?S.data:j;
   const st={patientTab:PATIENT_TABS.includes(tab), isLive:!!S.isLive, wardTab:tab==="ward", realRecords:S.wardView==="real",
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
+  const past=st.wardTab&&st.realRecords; $("header").classList.toggle("past",past);          // the open simulated bed isn't the record on screen
+  if(st.wardTab) $("#ward .phead p")?.replaceChildren(past?"Past patients from open research datasets.":"Every bed at the same moment, most urgent first.");
   $("#dataLabel").textContent=dataLabel(st); [$("#dataBadge").textContent,$("#dataBadge").title]=dataBadge(st);
 }
 function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${reading(r.f.hr,0)} · RR ${reading(r.f.resp_rate,0)} · T ${reading(r.f.t_core,1)}${r.f.t_core==null?"":"°C"}`; }
@@ -743,7 +745,7 @@ function drawRecord(){
   }
   const keep=S.hover, onset=r.onset!=null?[{t:r.onset,color:css("--ink"),dash:[6,3],label:`sepsis onset ${r.onset.toFixed(0)} h`}]:[], tmax=r.hours; S.hover=null;
   $$("#recVit canvas").forEach(cv=>{ if(!cv.clientWidth) return; const v=RVIT.find(x=>x[0]===cv.dataset.k), pts=r.series[v[0]], y=pts.map(p=>p[1]), lo=Math.min(...y), hi=Math.max(...y), m=(hi-lo)*.1||1;
-    chart(cv,{tmax,ymin:Math.max(0,lo-m),ymax:v[0]==="spo2"?Math.max(100,hi):hi+m,yfmt:x=>x.toFixed(v[4]),series:[{pts,color:css(v[3]),width:1.8,gap:4}],vlines:onset}); recHover(cv,()=>r.series[v[0]],v[1],v[2],v[4]); });
+    chart(cv,{tmax,ymin:Math.max(0,lo-m),ymax:v[0]==="spo2"?Math.max(100,hi):hi+m,yfmt:x=>x.toFixed(v[4]),series:[{pts,color:css(v[3]),width:1.8,gap:4,straight:true}],vlines:onset.map(l=>({...l,label:""}))}); recHover(cv,()=>r.series[v[0]],v[1],v[2],v[4]); });
   const cv=$("#recScore"); if(cv.clientWidth){ chart(cv,{tmax,ymin:0,ymax:Math.ceil((Math.max(7,...r.scores.map(s=>s.news2))+1)/4)*4,yfmt:x=>x.toFixed(0),series:[{pts:r.scores.map(s=>[s.t,s.news2]),color:css("--accent"),step:true,width:2.2,gap:1.5}],hlines:[{v:5,color:css("--mute"),label:"urgent review at 5"}],vlines:onset});
     recHover(cv,()=>r.scores.map(s=>[s.t,s.news2]),"NEWS2","",0); }
   S.hover=keep;
@@ -787,7 +789,7 @@ function renderModel(){
   const cols=[["AUROC","AUROC",3],["patients_detected","Detected",2],["median_hours_warning","Warning (h)",1],["false_alarms_per_patient_day","False alarms/day",2],["reviews_per_patient_day","Reviews/day",2],["alert_precision","Alert precision",2]];
   const lowGood=new Set(["false_alarms_per_patient_day","reviews_per_patient_day"]), best={};
   cols.forEach(c=>{ const v=Object.values(T).map(r=>r[c[0]]).filter(x=>x!=null&&isFinite(x)); if(v.length&&c[0]!=="reviews_per_patient_day") best[c[0]]=lowGood.has(c[0])?Math.min(...v):Math.max(...v); });
-  $("#perf").innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${Object.entries(T).map(([k,r])=>`<tr class="${k==="Prodrome"?"me":""}"><td><b>${k}</b></td>${cols.map(c=>`<td class="${r[c[0]]!=null&&r[c[0]]===best[c[0]]?"best":""}">${fmt(r[c[0]],c[2])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="hint">Bold teal = best in column.</p>`;
+  $("#perf").innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${Object.entries(T).map(([k,r])=>`<tr class="${k==="Prodrome"?"me":""}"><td><b>${k}</b></td>${cols.map(c=>`<td class="${r[c[0]]!=null&&r[c[0]]===best[c[0]]?"best":""}">${fmt(r[c[0]],c[2])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="hint">Bold blue = best in column.</p>`;
   const F=R[$("#model [data-fs].on").dataset.fs];
   bars($("#fair"),Object.entries(F).map(([g,r])=>[`${g} (n=${r.n_patients})`,r.patients_detected??0]),{max:1,sign:false,color:(l)=>l.startsWith("skin")?css("--d2"):l.startsWith("age")?css("--d3"):css("--accent")});
   const A=R.ablations_AUROC, full=A["full model"];
