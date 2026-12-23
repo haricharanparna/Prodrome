@@ -56,7 +56,7 @@ No model was trained and no accuracy result changed.
 - **NO SIGNAL** within about 90 seconds in continuous recording.
 - Removed plans to use credentialed data.
 - Marked the early real-data accuracy numbers as no longer valid in the README.
-- Updated `DEMO_VIDEO.md` so the script no longer uses those numbers and says which results are simulated.
+- Updated `DEMO_VIDEO.md` so the script no longer uses those numbers and says which results are simulated. The script has since been removed from the repository.
 - Wrote `tests/test_data_rules.py` and a draft `PHASE3_PLAN.md`.
 
 Claude downloaded the open Challenge 2019, eICU demo and MIMIC-IV demo files to count affected patients, using the old
