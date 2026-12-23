@@ -37,7 +37,7 @@ Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Ne
 
 | Tab | What it's for |
 |---|---|
-| **Ward** | Every bed, most urgent first, with the reason and the time since the last good reading |
+| **Ward** | Every bed, most urgent first, with the reason and the time since the last good reading. Also real, past ICU records, if you have the open datasets |
 | **Patient** | Status, what changed, one quick check when Prodrome is unsure, risk, vitals and why |
 | **Care** | Sepsis checklist, medication log, handover note and score calculator |
 | **Evidence** | Results on simulated patients, fairness, limits and About |

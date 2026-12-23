@@ -48,6 +48,17 @@ longer than the others is named.
 **Demo patient.** Press **Demo patient** (on Ward or Patient) to make your own simulated patient: age, sex, skin type,
 weight, conditions, medicines, and whether they develop sepsis. Then press **Start monitoring**.
 
+### Real ICU records
+
+In **Ward**, choose **Real ICU records** to browse past patients from two open, de-identified datasets. You can filter by outcome and
+hospital, and open a record to see its vital signs, blood tests, sepsis onset and hourly NEWS2.
+
+- **No Prodrome risk is shown.** The app's model learned from simulated patients, so its score for a real patient would mean nothing yet.
+- **Some patients are locked.** Only Phase 3 training patients from Challenge 2019 are shown. The final test patients can't be opened.
+- **The data isn't in this repository.** Download each dataset from PhysioNet into `~/prodrome-local/data/raw`, or set `PRODROME_DATA`
+  to another folder. It should hold `challenge2019/` and `eicu_demo/`. Challenge 2019 also needs the team's private patient lists
+  (`phase3_split/`). The eICU demo needs pandas (`pip install pandas`) and takes about 10 seconds to open the first time.
+
 ### The Patient page, from the top
 
 1. **Status and What changed.** One sentence about the main vital sign furthest from this patient's normal, and where it is
@@ -183,4 +194,5 @@ mains-powered to it.
 | A sensor shows NOT FOUND | Check its 3.3 V, GND, SDA and SCL wires, then run `sudo i2cdetect -y -r 1`. |
 | Lots of REVIEW at the start | Normal: the baseline needs a few hours. |
 | Camera heart rate missing | Improve the lighting and keep the face in view; low light lowers its quality score and it is dropped. |
+| "Isn't on this computer" in Real ICU records | Download the dataset (see *Real ICU records* in section 3). The rest of the app works without it. |
 | No sound for alerts | Turn on **Alert sound** in Settings and click **Test alert** once (browsers need one click before playing sound). |

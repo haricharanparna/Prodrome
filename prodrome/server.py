@@ -2,7 +2,7 @@
 
   python -m prodrome.server            # then open http://127.0.0.1:8765
 
-Serves ui/index.html and a small JSON API. Listens on localhost only by default. With --host 0.0.0.0
+Serves the page in ui/ and a small JSON API. Listens on localhost only by default. With --host 0.0.0.0
 other devices on the network can connect, but only with the access key printed at start-up (traffic is
 not encrypted, so use a trusted network). Details entered in the form are never written to disk.
 """
@@ -25,6 +25,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
+from . import records
 from .bedside import GROUP, annotate, last_good, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
@@ -34,7 +35,10 @@ from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED, recordings_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "results"
-UI = Path(__file__).resolve().parent / "ui" / "index.html"
+UI = Path(__file__).resolve().parent / "ui"
+PAGES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+STARTED = time.time()
 torch.set_num_threads(4)
 _lock = threading.Lock()                    # one simulation at a time (it also guards _state and _cache)
 _state = {}
@@ -297,9 +301,38 @@ def health():
     return {"ok": True, "members": len(st["ens"].members)}
 
 
+def status():
+    """What is running and connected, for the Settings tab."""
+    st, j = _load(), live()
+    info = j["info"]
+    return {"uptime_s": time.time() - STARTED, "members": len(st["ens"].members),
+            "trained_on": "hospital records" if st["results"].get("config", {}).get("data") else "simulated patients",
+            "live": "none" if not info else "stale" if info["stale"] else "on",
+            "live_age_s": info["seconds_since_update"] if info else None, "records": records.available(),
+            "network": bool(_state.get("network"))}
+
+
+def record_list(q):
+    """Real ICU records this computer has: ?source=c2019|eicu &outcome= &hospital= &page="""
+    try:
+        return records.listing(q.get("source", "c2019"), q.get("outcome", ""), q.get("hospital", ""), int(_num(q, "page", 0, 1e6, 0)))
+    except records.Unavailable as e:
+        return {"unavailable": str(e), "records": []}
+
+
+def record_one(q):
+    try:
+        return records.record(q.get("source", "c2019"), q.get("id", ""))
+    except records.Unavailable as e:
+        raise BadRequest(str(e))
+    except KeyError:
+        raise BadRequest("no such record, or it isn't one this app may open")
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
-    GET = {"/api/meta": meta, "/api/live": live, "/api/health": health}
+    GET = {"/api/meta": meta, "/api/live": live, "/api/health": health, "/api/status": status}
+    QUERY = {"/api/records": record_list, "/api/record": record_one}     # these take ?name=value
     POST = {"/api/simulate": simulate, "/api/ward": ward}
 
     def _send(self, code, body, ctype="application/json", headers=()):
@@ -364,10 +397,13 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if not self._allowed(url):
             return
-        if url.path in ("/", "/index.html"):
-            return self._send(200, UI.read_bytes(), "text/html; charset=utf-8")
+        if url.path in PAGES:
+            name, ctype = PAGES[url.path]
+            return self._send(200, (UI / name).read_bytes(), ctype + "; charset=utf-8")
         if url.path in self.GET:
             return self._answer(self.GET[url.path])
+        if url.path in self.QUERY:
+            return self._answer(self.QUERY[url.path], {k: v[0] for k, v in parse_qs(url.query).items()})
         self._send(404, {"error": "not found"})
 
     do_HEAD = do_GET
@@ -437,6 +473,7 @@ def main(argv=None):
     if a.host in ("127.0.0.1", "localhost", "::1"):
         print("Prodrome app running at http://localhost:%d  (Ctrl+C to stop)" % port, flush=True)
     else:
+        _state["network"] = True
         srv.key = a.key or secrets.token_urlsafe(9)
         shown = "THIS-DEVICE-ADDRESS" if a.host == "0.0.0.0" else a.host
         print("Prodrome app running for other devices. Open this link (it contains the access key):\n"

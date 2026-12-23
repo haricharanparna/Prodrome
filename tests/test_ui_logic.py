@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-HTML = (Path(__file__).resolve().parents[1] / "prodrome" / "ui" / "index.html").read_text(encoding="utf-8")
+UI = Path(__file__).resolve().parents[1] / "prodrome" / "ui"
+HTML = "".join((UI / f).read_text(encoding="utf-8") for f in ("index.html", "app.js"))
 PURE = HTML[HTML.index("/* pure:start"):HTML.index("/* pure:end */")]
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 
@@ -132,3 +133,43 @@ def test_time_since_last_good_reading_text():
     assert js("lastGood({pulse:0,temp:0,breath:null},0)")[1] == ["Breathing (camera): none yet"]
     assert js("lastGood({pulse:150,temp:180,breath:200},0)")[0] == "2.5 h ago"
     assert js("lastGood({pulse:null,temp:null,breath:null},0)")[0] == "none yet"
+
+
+@needs_node
+def test_real_records_are_labelled_as_real_and_without_a_prodrome_risk():
+    at = "{wardTab:true, realRecords:%s}"
+    text = js("dataLabel(%s)" % (at % "true"))
+    assert "real, de-identified" in text and "not live" in text and "risk is not shown" in text and "simulated" not in text
+    assert js("dataBadge(%s)[0]" % (at % "true")) == "real ICU records"
+    assert "simulated" in js("dataLabel(%s)" % (at % "false"))
+    assert "simulated" in js("dataLabel({wardTab:false, realRecords:true})")      # other tabs still show simulated patients
+
+
+def test_motion_can_be_turned_off():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    assert "prefers-reduced-motion:reduce" in css and "html[data-motion=reduce]" in css
+    assert "!document.startViewTransition" in HTML                                # older browsers just switch pages
+
+
+def _light(value):
+    r, g, b = (int(value[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return sum(k * (c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4) for k, c in ((.2126, r), (.7152, g), (.0722, b)))
+
+
+def test_text_colours_are_readable_in_both_themes():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    light = css[css.index(":root{"):]
+    dark = css[css.index(":root[data-theme=dark]{"):]
+    cb = css[css.index("html[data-cb=on]:root{"):]
+    cb_dark = css[css.index("html[data-cb=on][data-theme=dark]:root{"):]
+
+    def tokens(block):
+        out = dict(re.findall(r"--(\w+):(#[0-9a-f]{3,6})\b", block[:block.index("}")]))
+        return {k: "#" + "".join(c * 2 for c in v[1:]) if len(v) == 4 else v for k, v in out.items() if len(v) in (4, 7)}
+    for base, extra in ((light, None), (dark, None), (light, cb), (dark, cb_dark)):
+        t = tokens(base)
+        t.update(tokens(extra) if extra else {})
+        pairs = [(c, b) for c in ("ink", "mute", "accent", "alert", "review", "ok", "d1", "d2", "d3", "d4") for b in ("card", "bg")]
+        for a, b in pairs + [("ons", "alert"), ("ons", "review"), ("ons", "ok"), ("onbtn", "btn")]:
+            hi, lo = sorted((_light(t[a]), _light(t[b])), reverse=True)
+            assert (hi + .05) / (lo + .05) >= 4.5, (a, b, t[a], t[b])

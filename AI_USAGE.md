@@ -97,3 +97,18 @@ lowers an ALERT. Claude wrote the code, the wording and the tests.
 
 **Not done:** no model was trained, no result changed and the final test wasn't opened. "Check one thing" is a prototype rule: no
 clinician has reviewed it, and it was only tried on simulated patients. Nothing was run on real sensors or a Jetson.
+
+## Redesign and real records (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team asked for a finished backend, as much real data as possible, a new colour scheme and
+page transitions. Claude chose the design and wrote the code, the wording and the tests.
+
+- **Real ICU records** in the Ward tab (`prodrome/records.py`): Challenge 2019 training patients and the eICU demo. No Prodrome risk is
+  shown for them. Final test patients are refused, and nothing opens unless the patient lists match the committed checksums.
+- MIMIC-IV demo patients are left out, because they may overlap with Challenge hospital A and so with the final test.
+- Claude chose: no score when fewer than 3 of 5 vital signs are known, and other missing values count as normal, as in the Phase 3 plan.
+- A system status card in Settings, and new tests in `tests/test_records.py`.
+- New look: neutral page, with red, amber and green used only for status. The page is now three files: `index.html`, `app.css` and `app.js`.
+- Short transitions between pages, which follow the "reduce motion" setting. No 21st.dev components were used.
+
+**Not done:** no model was trained, no accuracy was measured on the real records and the final test wasn't opened.
