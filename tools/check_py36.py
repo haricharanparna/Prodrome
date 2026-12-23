@@ -1,5 +1,5 @@
 """The Jetson Nano (JetPack 4) runs Python 3.6. Check that the files it runs use no newer syntax.
-Syntax only: newer library calls are guarded in the code itself (see JETSON_SETUP.md)."""
+Syntax only: newer library calls are guarded in the code itself (see docs/JETSON_SETUP.md)."""
 import ast
 import sys
 

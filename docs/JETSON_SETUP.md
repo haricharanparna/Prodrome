@@ -63,7 +63,7 @@ Copy this project folder to the Nano (`scp -r` from the laptop, or a USB stick).
 ## 5. Check the camera and the wiring
 
 ```bash
-python3 -m prodrome.camera --preview      # saves camera_check.jpg with the chest box drawn
+python3 -m prodrome.camera --preview      # saves camera_check.jpg in ~/prodrome-recordings, with the chest box drawn
 python3 -m prodrome.camera                # 30 s: breathing, movement, heart rate + quality
 ```
 
@@ -88,7 +88,7 @@ python3 -m prodrome.jetson_sensors --sink features --sink record
 # a window every 30 s (good for testing), stop after 10
 python3 -m prodrome.jetson_sensors --continuous --windows 10 --sink features --sink record
 ```
-Saved data goes in `recordings/`: raw windows (`win-*.npz`), an index, and extracted features.
+Saved data goes in `~/prodrome-recordings/`, outside the project folder (`--outdir` changes it): raw windows (`win-*.npz`), an index, and extracted features.
 
 ## 7. Full risk model on the Nano (optional)
 

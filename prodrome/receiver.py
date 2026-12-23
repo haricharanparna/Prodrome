@@ -213,7 +213,7 @@ def main(argv=None):
     else:
         import importlib.util
         if importlib.util.find_spec("bleak") is None:
-            sys.exit("bleak is not installed: pip install bleak   (see JETSON_SETUP.md)")
+            sys.exit("bleak is not installed: pip install bleak   (see docs/JETSON_SETUP.md)")
         coro = run_ble(asm, a.address)
     try:
         if hasattr(asyncio, "run"):                      # Python 3.7+

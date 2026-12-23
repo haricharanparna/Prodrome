@@ -12,10 +12,11 @@ says **"I don't know, please review"** instead of raising an alarm.
 ## 1. Starting the app
 
 ```bash
-pip install -e .
+pip install -e ".[model]"
 prodrome-app            # or: python -m prodrome.server
 ```
 
+Step-by-step instructions for Windows and Mac are in the [README](../README.md#run-it).
 Open **http://localhost:8765** in a browser. On the Jetson, use the Jetson's address from a laptop on the
 same Wi-Fi: start the server with `--host 0.0.0.0` and open the link it prints, for example
 `http://192.168.1.50:8765/?key=...`. The key keeps other people on the network out.
@@ -27,26 +28,58 @@ same Wi-Fi: start the server with `--host 0.0.0.0` and open the link it prints, 
   - **REVIEW** (amber): the model is unsure. Please look at the patient.
   - **ALERT** (red): a sustained rise in sepsis risk.
   - **learning baseline** (grey): the first hours, while Prodrome learns the person's normal.
-- **Tabs:** described below. Tabs that need a patient stay greyed out until you open one.
+- **Tabs:** five, described below. Patient and Care fill in once you open a bed.
 - **? button:** help and keyboard shortcuts.
 
 ## 3. Tabs
 
 | Tab | What it is for |
 |---|---|
-| **Ward** | Six beds at once, sorted with the most worrying first. Click a bed to open it. A **live bed** card appears when the Jetson is streaming. |
-| **Patient** | Make your own simulated patient: age, sex, skin type, weight, conditions, medicines, and whether they develop sepsis. Press **Start monitoring**. |
-| **Monitor** | The main view: risk over time with its uncertainty, the alert threshold, the current vital signs, and the progression estimate ("40% chance of onset within 6 h…"). Use the slider or **Replay** to move through time. |
-| **Vitals** | Each vital sign over time, either raw or as drift from the person's own baseline. Click the chips to choose signals. |
-| **Why** | Which sensor groups (pulse, temperature, breathing) pushed the risk up, and by how much. |
-| **Clinical** | The nurse's ward observations and blood tests with NEWS2, qSOFA and SIRS, for comparison. You can add your own reading; the scores are calculated instantly. |
-| **Alerts** | Every ALERT and REVIEW with its time. Add a note to each, and export to CSV. |
-| **Care** | The sepsis hour-1 bundle, current triggers, medicine effects, a medication log and a handover summary (see section 4). |
-| **Model** | How well the model performs on held-out simulated patients, and the **Fairness** audit by skin type, age and sex. |
-| **About** | What Prodrome is and its limits. |
+| **Ward** | Every bed in one list, most urgent first, with the reason and the time since the last good reading. Click a bed to open it. A **live bed** joins the list when the Jetson is streaming. **New ward** makes six new simulated beds. |
+| **Patient** | Everything about the open patient on one page (see below). |
+| **Care** | The sepsis hour-1 checklist, medication log, handover note and score calculator (see section 4). |
+| **Evidence** | Results on simulated test patients, the fairness audit, the limits, and About. |
 | **Settings** | Display, accessibility and alert options (see section 5). |
 
+**Ward order.** ALERT, then REVIEW, then a status the page doesn't recognise, then NO SIGNAL, then beds that had an alert
+earlier, then OK beds, then beds still learning. Ties go to the higher risk. A sensor that has been silent for 15 minutes
+longer than the others is named.
+
+**Demo patient.** Press **Demo patient** (on Ward or Patient) to make your own simulated patient: age, sex, skin type,
+weight, conditions, medicines, and whether they develop sepsis. Then press **Start monitoring**.
+
+### The Patient page, from the top
+
+1. **Status and What changed.** One sentence about the main vital sign furthest from this patient's normal, and where it is
+   heading, such as "Heart rate is 18 above this patient's normal and rising for 2 hours." It uses half-hour averages, so one
+   odd reading doesn't decide it.
+2. **Check one thing.** Only during a REVIEW (see below).
+3. **Risk.** Risk over time with its uncertainty, the alert threshold, and the estimate of when onset is likely. Use the slider or
+   **Replay** to move through time. **Export CSV** saves every record.
+4. **Vitals.** The tiles show the latest values. The charts show each one over time, as values or compared with the person's
+   normal. A vital with no usable reading says **no reading**.
+5. **Why.** Which sensors pushed the risk up, and by how much.
+6. **Score comparison.** NEWS2, qSOFA and SIRS from the nurse's observations. You can add your own reading.
+7. **Alert history.** Every ALERT and REVIEW with its time. You can add a note to each.
+
+The buttons under *What changed* jump to each part.
+
+### Check one thing
+
+> **Prototype rule, not yet tested.** It doesn't replace clinical judgement. If you are worried about the patient, get help.
+
+During a REVIEW, Prodrome says why it is unsure and asks for one quick check:
+- **Poor or missing signal:** it asks you to fix that sensor. If you can't, you can check blood pressure instead.
+- **Otherwise:** it asks for a blood pressure. Type the top number (systolic).
+  - **100 or below** (the published qSOFA cutoff): "Get a clinician now". This stays until a newer reading is above 100.
+  - **Above 100:** "Keep watching, recheck in 30 minutes". When the 30 minutes are up it asks again.
+  - **Above 100, but there was an ALERT in the last 4 hours:** it still says to get a clinician.
+
+It never lowers an ALERT and never changes the risk score. The reading is added to the handover note.
+
 ## 4. The Care tab
+
+The score calculator (NEWS2, qSOFA and SIRS) works without a patient open. The rest needs one.
 
 **Hour-1 bundle.** The clock starts at the first ALERT. Tick each step as it is done; ticks are stamped
 with the replay time, and the clock turns red if the bundle is not finished within an hour. Steps that
@@ -97,7 +130,8 @@ Settings are saved in this browser only.
 
 | Key | Action |
 |---|---|
-| `1`–`9`, `0` | Open a tab, in order |
+| `1`–`5` | Open Ward, Patient, Care, Evidence or Settings |
+| `Tab`, then `Enter` | Move to a bed, tile or button and open it |
 | `←` `→` on the tab bar | Move between tabs |
 | `Space` | Play or pause the replay |
 | `←` `→` | Step 1 hour back or forward (`Shift` for 6 hours) |
@@ -113,7 +147,7 @@ Settings are saved in this browser only.
    and motion board (LIS3DH, MPU-6050 or LSM6DSO) are found automatically.
 3. Start the app with `prodrome-app --host 0.0.0.0 --live` and open the link it prints, with the Jetson's address
    filled in. The link contains an access key. The connection is not encrypted, so use a trusted network.
-4. A **Live bed** card appears on the Ward tab and updates every 15 seconds. The first hour shows
+4. A **Live bed** joins the Ward list and updates every 15 seconds. The first hour shows
    *learning baseline*; risk scores start after that. With `--continuous`, vital signs refresh every 30 seconds and
    the risk is recalculated every 5 minutes. If readings stop, or no sensor gives a usable
    reading, the bed shows **NO SIGNAL** instead of OK, within about 90 seconds with `--continuous`. Without it there is
@@ -135,9 +169,11 @@ mains-powered to it.
 
 ## 9. Privacy
 
+- Recordings save to `prodrome-recordings` in your home folder, outside the project, so they can't be committed by accident.
+  Set `PRODROME_RECORDINGS` or `--outdir` to use another folder.
 - Patient details you type stay in the browser tab and the local server. Nothing goes to the internet.
 - The camera keeps no images: only the breathing and pulse signals derived from them.
-- Never put real patient data (ICU datasets or volunteer recordings) in the repository.
+- Never put patient data (ICU datasets or volunteer recordings) in the repository.
 
 ## 10. Troubleshooting
 

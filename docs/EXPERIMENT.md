@@ -73,7 +73,7 @@ python3 -m prodrome.jetson_sensors --check                     # every sensor OK
 prodrome-study --template reference.csv                        # empty sheet for the reference readings
 prodrome-record --camera csi --skin-tone 4 --continuous \
     --sink features --sink record                              # a window every 30 s during the session
-prodrome-study --features recordings/features.jsonl --reference reference.csv --out study
+prodrome-study --features ~/prodrome-recordings/features.jsonl --reference reference.csv --out study
 ```
 
 `prodrome-study` matches each reference reading to the nearest sensor window (within 60 s) and writes
@@ -91,7 +91,7 @@ quality pass rates, overall, by skin tone and by phase, plus Bland–Altman plot
   sepsis-like trend from the simulator (heart and breathing rate rising, temperature changing) from a
   random onset hour, and runs the full gateway on it. It also runs unmodified stays to count false alarms.
   ```bash
-  prodrome-replay recordings/features.jsonl --from "2026-03-01 14:00:00" --to "2026-03-01 14:10:00" \
+  prodrome-replay ~/prodrome-recordings/features.jsonl --from "2026-03-01 14:00:00" --to "2026-03-01 14:10:00" \
       --skin-tone 4 --trials 20 --controls 5 --out replay/P01
   ```
   `--from`/`--to` pick the *rest* phase (times from your session sheet). The report
@@ -109,5 +109,5 @@ quality pass rates, overall, by skin tone and by phase, plus Bland–Altman plot
 ## Privacy
 
 Use participant codes (P01, P02…), never names. The camera stores no images by default, only the
-breathing and pulse signals derived from them. Keep `recordings/` and `study/` off GitHub (both are
-git-ignored).
+breathing and pulse signals derived from them. Recordings save to
+`~/prodrome-recordings`, outside the project. Keep them and `study/` off GitHub.

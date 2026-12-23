@@ -242,7 +242,7 @@ def main(argv=None):
     if a.check:
         return
     if not any(st.present.values()):
-        sys.exit("No sensors found. Run with --check and see JETSON_SETUP.md.")
+        sys.exit("No sensors found. Run with --check and see docs/JETSON_SETUP.md.")
     st.setup()
 
     period = WINDOW_S if a.continuous else 300

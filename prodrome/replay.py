@@ -14,7 +14,7 @@ A healthy volunteer cannot develop sepsis, so we do the next best thing:
 
 H8 passes when most injected stays get an ALERT at least 2 h before onset and the unmodified stays have
 fewer than 0.5 false alarms per day. This shows the pipeline copes with real sensor noise; it is NOT evidence
-of detecting real sepsis (see EXPERIMENT.md, "What this can and cannot show").
+of detecting real sepsis (see docs/EXPERIMENT.md, "What this can and cannot show").
 """
 import argparse
 import json
