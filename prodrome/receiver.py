@@ -189,11 +189,12 @@ async def run_simulated(assembler, hours=6.0, speed=300.0, loss=0.01, mtu_payloa
 
 # ----------------------------------------------------------------------------- CLI
 def main(argv=None):
+    from .config import recordings_dir
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--address", help="patch BLE address (default: first device named Prodrome*)")
     ap.add_argument("--sink", action="append", choices=["record", "features", "model"],
                     help="what to do with each window (repeatable). Default: features")
-    ap.add_argument("--outdir", default="recordings", help="folder for --sink record and the jsonl logs")
+    ap.add_argument("--outdir", default=recordings_dir(), help="folder for --sink record and the jsonl logs (default: %(default)s)")
     ap.add_argument("--results", default="results", help="trained model folder for --sink model")
     ap.add_argument("--simulate", action="store_true", help="no hardware: stream from a simulated patch")
     ap.add_argument("--hours", type=float, default=6.0, help="simulated hours (--simulate)")
@@ -213,7 +214,7 @@ def main(argv=None):
     else:
         import importlib.util
         if importlib.util.find_spec("bleak") is None:
-            sys.exit("bleak is not installed: pip install bleak   (see JETSON_SETUP.md)")
+            sys.exit("bleak is not installed: pip install bleak   (see docs/JETSON_SETUP.md)")
         coro = run_ble(asm, a.address)
     try:
         if hasattr(asyncio, "run"):                      # Python 3.7+

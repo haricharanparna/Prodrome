@@ -64,6 +64,71 @@ def test_time_step_with_one_record():
 def test_simulated_data_label(state, simulated):
     text = js("dataLabel(%s)" % json.dumps(state))
     assert ("simulated data" in text) is simulated and "not for clinical use" in text
+    assert "not a medical device" in text and "not tested on real sensors" in text and "Research prototype" in text
     assert ("simulated data" in js("dataBadge(%s)[0]" % json.dumps(state))) is simulated
     if state.get("wardTab") and state.get("hasLive"):
         assert "live bed: sensor readings" in text and "other beds: simulated data" in text
+
+
+@needs_node
+def test_blood_pressure_uses_the_qsofa_cutoff():
+    assert [js("bpAdvice(%s).level" % v) for v in (60, 100, "'100'", 101, 140)] == ["now", "now", "now", "watch", "watch"]
+    assert js("bpAdvice(100).text") == "Get a clinician now"
+    assert js("bpAdvice(120).text") == "Keep watching, recheck in 30 minutes"
+    for bad in ("''", "null", "undefined", "'abc'", 0, 12, 1200, "NaN"):
+        assert js("bpAdvice(%s).level" % bad) == "bad"
+
+
+@needs_node
+def test_a_blood_pressure_never_softens_an_alert():
+    for v in (90, 130):
+        assert js("bpNow('ALERT',[{t:1,v:%d}],1.1)" % v) is None
+    assert js("bpNow('REVIEW',[{t:1,v:130}],1.1).level") == "watch"
+    assert js("bpNow('REVIEW',[{t:1,v:130}],1.5).level") == "due"                # 30 minutes are up
+    assert js("bpNow('REVIEW',[{t:1,v:130}],0.5)") is None                       # replay moved back before the reading
+    assert js("bpNow('ok',[{t:1,v:130}],1.1)") is None                           # no extra reassurance either
+    assert js("['ok','REVIEW','LOST'].map(k=>bpNow(k,[{t:1,v:95}],9).level)") == ["now"] * 3        # low stays until rechecked
+    assert js("bpNow('REVIEW',[{t:1,v:95},{t:2,v:125}],2.1).level") == "watch"
+
+
+@needs_node
+def test_the_blood_pressure_rule_is_labelled_and_leaves_status_and_risk_alone():
+    assert "prototype rule, not yet tested" in HTML.lower()
+    part = HTML[HTML.index("function renderCheck("):HTML.index("/* check:end */")]
+    assert not re.search(r"\.(risk|status|spread)\s*=[^=]", part)
+
+
+@needs_node
+def test_a_recent_alert_is_not_talked_down_by_a_normal_blood_pressure():
+    assert js("bpNow('REVIEW',[{t:5,v:130}],5.1,4.5).level") == "now"
+    assert "ALERT at 4.5 h" in js("bpNow('REVIEW',[{t:5,v:130}],5.1,4.5).text")
+    assert js("bpNow('REVIEW',[{t:9,v:130}],9.1,4.5).level") == "watch"
+
+
+@needs_node
+def test_ward_order_puts_who_needs_attention_first():
+    beds = [{"bed": b, "status": s, "risk": r, "first_alert": f, "last_good": {"pulse": 0}} for b, s, r, f in [
+        ("calm", "ok", 0.01, None), ("learning", "warming up", None, None), ("had alert", "ok", 0.01, 3), ("alert low", "ALERT", 0.5, 2),
+        ("lost", "NO SIGNAL - x", 0.1, None), ("review", "REVIEW - x (y)", 0.3, None), ("alert high", "ALERT", 0.9, 2), ("odd", "???", 0.0, None)]]
+    order = js("wardOrder(%s).map(b=>b.bed)" % json.dumps(beds))
+    assert order == ["alert high", "alert low", "review", "odd", "lost", "had alert", "calm", "learning"]
+    beds[0]["stale"] = True                                                     # a stopped feed is a problem, not a calm bed
+    assert js("wardOrder(%s).map(b=>b.bed)" % json.dumps(beds)).index("calm") < 6
+    assert js("wardOrder(%s)[0].bed" % json.dumps([dict(beds[3], stale=True), beds[5]])) == "alert low"
+
+
+@needs_node
+def test_a_missing_vital_says_no_reading():
+    assert js("[null,undefined,NaN].map(v=>reading(v,0))") == ["no reading"] * 3
+    assert js("sdText(null,0)") == "no reading" and js("sdText(72,1.24)") == "▲ 1.2 SD"
+    assert js("reading(0,0)") == "0"
+
+
+@needs_node
+def test_time_since_last_good_reading_text():
+    assert js("lastGood({pulse:0,temp:5,breath:0},0)") == ["just now", []]
+    assert js("lastGood({pulse:0,temp:0,breath:40},0)") == ["just now", ["Breathing (camera): 40 min ago"]]
+    assert js("lastGood({pulse:0,temp:0,breath:null},600)")[0] == "10 min ago"
+    assert js("lastGood({pulse:0,temp:0,breath:null},0)")[1] == ["Breathing (camera): none yet"]
+    assert js("lastGood({pulse:150,temp:180,breath:200},0)")[0] == "2.5 h ago"
+    assert js("lastGood({pulse:null,temp:null,breath:null},0)")[0] == "none yet"

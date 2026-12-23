@@ -121,7 +121,8 @@ class Gateway:
         self.hourly.append(np.concatenate([z[0], [drift[0]]]))
         self.r1h.append(np.mean(self.hourly, 0))
         rec = {"epoch": self.epoch, "t_hours": self.epoch * EPOCH_MIN / 60, "features": feats,
-               "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))), "cusum": float(cusum[0]), "no_signal": lost}
+               "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))),
+               "normal": dict(zip(FEATURES, self.base.mu[0].round(2))), "cusum": float(cusum[0]), "no_signal": lost}
         self.epoch += 1
         if len(self.buf) < SEQ_LEN:
             rec.update(status=NO_SIGNAL if lost else "warming up", risk=None)

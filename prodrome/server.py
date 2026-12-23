@@ -25,11 +25,12 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
+from .bedside import GROUP, annotate, last_good, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
 from .simulate import SOURCES, CONDITIONS, MEDS
-from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED
+from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED, recordings_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "results"
@@ -146,6 +147,7 @@ def _run(hours, seed, ov, raw):
             _cache.move_to_end(key)
             return _cache[key]
         recs, info = demo_stream(st["ens"], st["policy"], hours=hours, seed=seed, overrides=ov, raw=raw)
+        info["last_good"], info["status_hours"] = last_good(recs), status_hours(recs)
         _cache[key] = (slim_records(recs), clinical(info))
         while len(_cache) > CACHE_SIZE:
             _cache.popitem(last=False)
@@ -161,17 +163,22 @@ def simulate(body):
     return {"records": recs, "info": info, "policy": st["results"]["policy"]}
 
 
+def _shown(r):
+    """Values to show: a reading whose signal was too poor to use counts as no reading, as it does for the model."""
+    return {f: usable(r, f) if f in GROUP else v for f, v in r["features"].items()}
+
+
 def slim_records(recs):
     return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
-             "f": r["features"], "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
-             "why": r.get("explanation"), "prog": r.get("progression")} for r in recs]
+             "changed": r["changed"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
+             "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 
-LIVE = Path("recordings") / "gateway.jsonl"
+LIVE = Path(recordings_dir()) / "gateway.jsonl"
 
 
 class LiveReader:
-    """Follows recordings/gateway.jsonl, reading only what was added since last time.
+    """Follows gateway.jsonl, reading only what was added since last time.
     Keeps the latest recording session: full 5-minute epochs, plus the newest in-between reading."""
 
     def __init__(self):
@@ -228,7 +235,7 @@ _live = LiveReader()
 
 
 def live(_body=None):
-    """Records written by the Jetson recorder/receiver with --sink model (recordings/gateway.jsonl)."""
+    """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder)."""
     st = _load()
     recs = _live.read(LIVE)
     if not recs:
@@ -238,6 +245,7 @@ def live(_body=None):
     info = {"live": True, "simulated": bool(recs[-1].get("simulated")), "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
             "source": None, "conditions": [], "medications": [], "news2": [], "qsofa": [], "sirs": [],
             "observations": [], "copd": False, "started_at": recs[0].get("received_at"), "updated_at": updated,
+            "last_good": last_good(recs), "status_hours": status_hours(recs),
             "seconds_since_update": age, "stale": age is None or age > _live.stale_after()}
     return {"records": slim_records(recs), "info": info, "policy": st["results"]["policy"]}
 
@@ -266,7 +274,8 @@ def ward(body):
         cur = recs[-1]
         first = next((r["t"] for r in recs if r["status"] == "ALERT"), None)
         beds.append({"bed": name, "params": p, "status": cur["status"], "risk": cur.get("risk"),
-                     "spread": cur.get("spread"), "risk_trace": risk[::3], "first_alert": first,
+                     "spread": cur.get("spread"), "changed": cur["changed"], "check": cur["check"],
+                     "last_good": info["last_good"], "status_hours": info["status_hours"], "risk_trace": risk[::3], "first_alert": first,
                      "vitals": {k: cur["f"].get(k) for k in ("hr", "resp_rate", "spo2", "t_core")},
                      "news2": info["news2"][-1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})
@@ -409,8 +418,8 @@ def main(argv=None):
     ap.add_argument("--results", help="folder with results.json and the trained model")
     ap.add_argument("--host", default="127.0.0.1", help="127.0.0.1 = this computer only (default)")
     ap.add_argument("--key", help="access key for other devices (default: a new random one each start)")
-    ap.add_argument("--live", nargs="?", const=str(LIVE),
-                    help="gateway.jsonl to show as the live bed (default recordings/gateway.jsonl)")
+    ap.add_argument("--live", nargs="?", const=str(LIVE), default=str(LIVE),
+                    help="gateway.jsonl to show as the live bed (default %(default)s)")
     a = ap.parse_args(argv)
     if a.key is not None and not re.match(r"^[A-Za-z0-9_-]{8,}$", a.key):       # it travels in a link and a cookie
         ap.error("--key needs at least 8 characters, using only letters, digits, - and _")

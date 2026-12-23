@@ -91,8 +91,6 @@ details.more[open] summary::before{transform:rotate(90deg)}
 .checks label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px;margin:0}
 .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--ink);margin:2px 4px 2px 0}
 .ctx{margin-top:-4px;margin-bottom:12px}
-.bedgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-@media(max-width:860px){.bedgrid{grid-template-columns:1fr 1fr}}
 .bed{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:12px 14px;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .bed:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0002}
 .bed.ALERT{border-left-color:var(--alert)}.bed.REVIEW{border-left-color:var(--review)}
@@ -109,13 +107,12 @@ input.note{width:100%;min-width:140px;padding:4px 8px;border:1px solid var(--lin
 @keyframes pulse{0%{box-shadow:0 0 0 0 #c0392b88}70%{box-shadow:0 0 0 8px #c0392b00}100%{box-shadow:0 0 0 0 #c0392b00}}
 .progbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 4px}
 .progbar span{display:block;height:100%}
-.warn{font-size:12px;color:var(--mute);margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
 /* ---- polish ---- */
 header{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
 .brand{display:flex;align-items:center;gap:8px}
 .brand svg{width:36px;height:36px;filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--alert) 35%,transparent))}
 .simtag{font-size:11px;font-weight:600;color:var(--review);border:1px solid color-mix(in srgb,var(--review) 45%,transparent);border-radius:99px;padding:1px 8px}
-.pill{transition:background .25s;box-shadow:0 1px 6px #0002}
+.pill{box-shadow:0 1px 6px #0002}
 nav button{border-radius:8px 8px 0 0;transition:color .15s,background .15s}
 nav button:not(:disabled):hover{color:var(--ink);background:var(--accent-soft)}
 main>section:not([hidden]){animation:fadein .22s ease-out}
@@ -178,7 +175,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 dialog::backdrop{background:#0007;backdrop-filter:blur(2px)}
 kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;background:var(--bg)}
 .keys td{padding:5px 8px}
-@media print{header,nav,.player,.warn,button,.skip,.noprint{display:none!important}main{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}section[hidden]{display:none!important}}
+@media print{header,nav,.player,button,.skip,.noprint{display:none!important}main{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}section[hidden]{display:none!important}}
 
 /* ---- v3: richer controls ---- */
 input[type=range]{height:30px}
@@ -540,6 +537,48 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
 .spreview{margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--line)}
 .spreview .pvrow{display:flex;gap:8px}
 .spreview .pill.ok{background:var(--ok);color:#fff}.spreview .pill.review{background:var(--review);color:#fff}.spreview .pill.alert{background:var(--alert);color:#fff}
+
+/* ---- v9: five tabs ---- */
+.notice{font-size:12.5px;font-weight:600;margin:0 0 12px;padding:7px 12px;border-radius:9px;background:color-mix(in srgb,var(--review) 13%,var(--card));border:1px solid color-mix(in srgb,var(--review) 40%,transparent)}
+.tile .v.none{font-size:16px;color:var(--review)}
+#model.invalid>:not(h2):not(#modelInvalid){display:none}
+.phead{margin-bottom:12px}h2.pt{padding-top:4px}
+@media (max-width:600px){.top{gap:8px 12px}.who{flex:1 1 170px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g2:not(#tiles),.grid.g3{grid-template-columns:minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr)}.ring{margin:auto}.seg,.fbar,.pchips{flex-wrap:wrap;max-width:100%}.seg label{flex:1 1 auto}
+  .bbar{gap:4px 12px;padding:8px 12px}.bbar .bsteps{display:none}.bbar .bclock{font-size:1.15rem;min-width:0}.bbar .bgo{margin-left:0}
+  .bar .l{width:112px}.card{padding:14px}.jump .b{padding:6px 10px;font-size:13px}.jump .demoBtn{margin-left:0}}
+.part,.card,.grid>*{min-width:0}
+@media (max-width:880px){.phead{margin-bottom:8px}.phead .pico,#patient .phead p{display:none}.phead h1{font-size:1.2rem}.changed b{font-size:17px}}
+.changed{padding:14px 18px;border-radius:12px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:var(--shadow)}
+.changed span{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:2px}.changed b{font-size:19px;line-height:1.35;font-weight:650}
+.changed .tag{font-style:normal;margin-right:4px}
+.beds{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.beds .bed{display:grid;grid-template-columns:34px minmax(0,1fr) 250px;gap:14px;align-items:center}
+.bed .rank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--grid)}
+.bed .bt{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.bed .name{font-size:16px}.bed .reason{margin:6px 0;font-size:14.5px}.bed .late{color:var(--review);font-weight:600}
+.beds .bed canvas{height:36px;margin:4px 0;animation:none}.br .bt{justify-content:space-between}
+@media(max-width:760px){.beds .bed{grid-template-columns:30px minmax(0,1fr)}.bed .br{grid-column:1/-1}}
+.check1{padding:14px 18px;border-radius:12px;margin-bottom:12px;background:color-mix(in srgb,var(--review) 9%,var(--card));border:1px solid var(--review);border-left-width:5px}
+.check1.now{border-color:var(--alert);background:color-mix(in srgb,var(--alert) 9%,var(--card))}
+.check1 .ch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.check1 .ch b{font-size:16px}
+.check1 p{margin:6px 0}.check1 .ask{font-weight:650;font-size:16px}.check1 .row{align-items:center}.check1 .unit{color:var(--mute)}
+.check1 form input[type=number]{width:120px;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#bpMsg b{display:block;font-size:19px;margin-top:8px}#bpMsg b.now{color:var(--alert)}#bpMsg b.due{color:var(--review)}
+#cmpStats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.part{scroll-margin-top:calc(var(--hh,60px) + 84px)}.part+.part{margin-top:30px}#medlog,#handover{scroll-margin-top:calc(var(--hh,60px) + 90px)}
+h2.pt{font-size:19px;margin:0 0 12px}h2.pt small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.jump .demoBtn{margin-left:auto}
+#patient .player{position:sticky;top:calc(var(--hh,60px) + 6px);z-index:3}
+#bundleBar.flow{position:static;animation:none}
+#demo{max-width:1000px;width:94vw;max-height:92vh;overflow:auto}
+body.print-sbar #scores{display:none}
+@media (max-width:880px){
+  .part,#medlog,#handover{scroll-margin-top:calc(var(--hh,60px) + 64px)}
+  #patient .player{position:static}
+  nav.side{overflow:visible;gap:2px}nav.side .ncollapse{display:none}
+  nav.side button[data-tab]{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:6px 2px;font-size:12px;text-align:center;justify-content:center}
+  html.navmin nav.side{width:auto}html.navmin nav.side button>span{display:inline}
+}
 </style>
 </head>
 <body>
@@ -642,14 +681,14 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
     <div class="sp-bar" aria-hidden="true"><i></i></div>
     <div class="sp-status" id="spStatus">Loading the ward…</div>
   </div>
-  <div class="sp-foot">Research prototype · simulated data · not for clinical use</div>
+  <div class="sp-foot">Research prototype · simulated patients · not a medical device · not tested on real sensors</div>
 </div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
 <header>
   <div class="top">
     <span class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl2d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl2r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl2r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl2d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg>Prodrome</span><span class="simtag" id="dataBadge" title="All numbers come from simulated patients, not real people">simulated data</span>
-    <span class="who" id="who">No patient open. Pick a bed in <b>Ward</b> or fill in <b>Patient</b>.</span>
+    <span class="who" id="who">No patient open. Pick a bed in <b>Ward</b>.</span>
     <span class="pill" id="pill">idle</span>
     <button class="b" id="helpBtn" title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts" style="padding:4px 11px">?</button>
   </div>
@@ -657,38 +696,293 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
 
 <div class="shell">
   <nav role="tablist" id="tabs" class="side" aria-label="Sections" aria-orientation="vertical">
-    <div class="ngroup">Patients</div>
-    <button role="tab" data-tab="ward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M8 20v-6h8v6M3 20h18"/></svg><span>Ward<small>All beds at a glance</small></span></button>
-    <button role="tab" data-tab="details" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Patient<small>Set up a patient</small></span></button>
-    <div class="ngroup">This patient <span class="nwho" id="nwho">none open</span></div>
-    <button role="tab" data-tab="monitor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>Monitor<small>Live risk right now</small></span></button>
-    <button role="tab" data-tab="vitals" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span>Vitals<small>Heart, breathing, temp</small></span></button>
-    <button role="tab" data-tab="why" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Why<small>What drove the risk</small></span></button>
-    <button role="tab" data-tab="compare" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg><span>Clinical<small>vs NEWS2, qSOFA, SIRS</small></span></button>
-    <button role="tab" data-tab="alerts" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg><span>Alerts<small>Every alarm, in order</small></span></button>
-    <button role="tab" data-tab="care" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg><span>Care<small>Sepsis bundle, handover</small></span></button>
-    <div class="ngroup">Tools</div>
-    <button role="tab" data-tab="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 14h1M12 14h1M15 14v3M9 17h1M12 17h1"/></svg><span>Scores<small>NEWS2, qSOFA, SIRS calculator</small></span></button>
-    <div class="ngroup">System</div>
-    <button role="tab" data-tab="model"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Model<small>How well it works</small></span></button>
-    <button role="tab" data-tab="about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5v.5"/></svg><span>About<small>What Prodrome is</small></span></button>
+    <button role="tab" data-tab="ward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M8 20v-6h8v6M3 20h18"/></svg><span>Ward<small>Who needs attention first</small></span></button>
+    <button role="tab" data-tab="patient"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>Patient<small id="nwho">No patient open</small></span></button>
+    <button role="tab" data-tab="care"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5z"/></svg><span>Care<small>Checklist, medicines, handover</small></span></button>
+    <button role="tab" data-tab="evidence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg><span>Evidence<small>Results, fairness, limits</small></span></button>
     <button role="tab" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span>Settings<small>Display, sound, access</small></span></button>
     <button class="ncollapse" id="navToggle" aria-expanded="true" aria-controls="tabs" title="Collapse sidebar ([)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Collapse</span></button>
   </nav>
 <main id="main" tabindex="-1">
+<div class="notice" id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</div>
 <div class="bbar" id="bundleBar" hidden role="status" aria-live="polite"></div>
 <!-- ============================== WARD -->
 <section id="ward" hidden>
   <div class="card row" style="justify-content:space-between;align-items:center">
-    <div><span class="hint" id="wardHint">Six simulated beds at the same moment. Click a bed to open it.</span></div>
-    <div class="row"><button class="b" id="wardNew">New ward</button></div>
+    <div><span class="hint" id="wardHint">Sorted by who needs attention first. Click a bed to open it. A live bed joins the list when sensors are connected.</span></div>
+    <div class="row"><button class="b" id="wardNew">New ward</button><button class="b demoBtn" type="button">Demo patient</button></div>
   </div>
-  <div id="liveBed"></div>
-  <div class="bedgrid" id="beds"><div class="empty">Loading the ward…</div></div>
+  <ol class="beds" id="beds"><li class="empty">Loading the ward…</li></ol>
 </section>
 
-<!-- ============================== DETAILS FORM -->
-<section id="details">
+<!-- ============================== PATIENT: one page, most important first -->
+<section id="patient" hidden>
+  <div class="card empty" id="noPatient"><p>No patient open yet.</p><div class="row" style="justify-content:center"><button class="b primary" type="button" onclick="showTab('ward')">Choose a bed</button><button class="b demoBtn" type="button">Demo patient</button></div></div>
+  <div id="patientBody" hidden>
+  <div class="changed" id="changed"></div>
+  <div class="check1" id="check1" hidden></div>
+  <div class="jump noprint" role="group" aria-label="On this page"><button class="b" type="button" onclick="showTab('monitor')">Status</button><button class="b" type="button" onclick="showTab('vitals')">Vitals</button><button class="b" type="button" onclick="showTab('why')">Why</button><button class="b" type="button" onclick="showTab('compare')">Score comparison</button><button class="b" type="button" onclick="showTab('alerts')">Alert history</button><button class="b demoBtn" type="button">Demo patient</button></div>
+  <div class="card player">
+    <button class="b" id="play" title="Play / pause (space)">▶ Replay</button>
+    <select id="speed" class="b"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
+    <div class="scrubwrap"><input type="range" id="scrub" min="0" value="0" aria-label="time"><div class="ticks" id="ticks"></div></div>
+    <span class="time" id="clock">0.0 h</span>
+    <button class="b" id="toEnd">Jump to end</button>
+    <button class="b" id="csv" title="Download every 5-minute record as a spreadsheet">Export CSV</button>
+  </div>
+<div class="part" id="monitor">
+  <div class="ctx" id="ctx"></div>
+  <div class="card hero">
+    <div class="ring" id="ring"><div><b id="ringV">–</b><span>risk</span></div></div>
+    <div><div class="banner" id="banner"></div><div class="stat" id="heroStat"></div></div>
+    <div class="odds" id="odds"></div>
+  </div>
+  <div class="card">
+    <h2>Sepsis risk, next 6 hours</h2>
+    <canvas id="riskChart" height="240"></canvas>
+    <div class="legend"><span><i style="background:var(--accent)"></i>calibrated risk</span><span><i style="background:var(--accent);opacity:.3;height:8px"></i>ensemble uncertainty (±2 SD)</span><span><i style="background:var(--review);opacity:.5;height:8px"></i>REVIEW: model unsure</span><span><i style="background:var(--alert)"></i>ALERT</span><span><i style="background:var(--mute)"></i>alert threshold</span><span id="onsetLeg"><i style="background:var(--ink)"></i>simulated sepsis onset</span></div>
+  </div>
+  <h3>Now: click a tile to open its chart (last 6 h shown)</h3>
+  <div class="grid g4" id="tiles"></div>
+</div>
+<div class="part " id="vitals">
+  <h2 class="pt">Vitals<small>Heart rate, breathing, temperature and oxygen over time</small></h2>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="chips" id="vchips"></div>
+      <div class="seg"><label><input type="radio" name="vmode" value="raw" checked><span>Values</span></label><label><input type="radio" name="vmode" value="z"><span>vs my normal (SD)</span></label></div>
+    </div>
+    <div id="vcharts"></div>
+    <p class="hint">Hover any chart to see all signals at that moment. Gaps = signal rejected for poor quality (e.g. movement).</p>
+  </div>
+  <div class="card"><h2>Signal quality per sensor</h2><canvas id="sqiChart" height="150"></canvas>
+    <div class="legend" id="sqiLeg"></div></div>
+</div>
+<div class="part " id="why">
+  <h2 class="pt">Why<small>Which signals pushed the risk up</small></h2>
+  <div class="explain" id="whyText"></div>
+  <div class="grid g2">
+    <div class="card"><h2>Risk added by each sensor</h2><div id="contrib"></div><p class="hint">How much the risk drops if that sensor's data is removed. Only computed when risk is elevated.</p></div>
+    <div class="card"><h2>Furthest from your normal</h2><div id="zbars"></div><p class="hint">Standard deviations from your personal baseline, learned while you were well.</p></div>
+  </div>
+  <div class="card"><h2>When is onset likely?</h2><div id="progCard"></div>
+    <p class="hint">The model's second output, kept as two questions: <b>whether</b> (calibrated chance of onset within 6 h / 24 h) and <b>when</b> (timing if onset does happen within 24 h). The bar shows each time band. Trend compares risk now with an hour ago.</p></div>
+  <div class="card"><h2>Drift detector (CUSUM)</h2><canvas id="cusumChart" height="160"></canvas><p class="hint">Builds up when many signals drift the way sepsis pushes them, and resets when they recover.</p></div>
+</div>
+<div class="part " id="compare">
+  <h2 class="pt">Score comparison<small>Prodrome beside the scores wards use today: NEWS2, qSOFA and SIRS</small></h2>
+  <div class="grid g3" id="cmpStats"></div>
+  <div class="card"><h2>Who raised the alarm first?</h2><div class="race" id="race"></div><p class="hint">Diamond = simulated sepsis onset. Earlier (further left) is better, as long as it isn't a false alarm.</p></div>
+  <div class="card"><h2>Prodrome vs ward early-warning scores</h2><canvas id="cmpChart" height="240"></canvas>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Prodrome risk (×10)</span><span><i style="background:#8a63d2"></i>NEWS2</span><span><i style="background:#3a8fd8"></i>qSOFA</span><span><i style="background:#d68910"></i>SIRS</span><span><i style="background:var(--ink)"></i>onset</span></div>
+    <p class="hint">Ward scores come from nurse observations every 4 h and blood tests every 12 h. Prodrome scores every 5 min.</p></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">Observations and blood tests</h2><button class="b" id="addObsBtn">+ Add a reading</button></div>
+    <form id="obsForm" hidden class="row" style="gap:8px;margin-bottom:10px;align-items:flex-end">
+      <div class="field" style="width:80px"><label>Hour</label><input type="number" name="t" step="0.5" required></div>
+      <div class="field" style="width:70px"><label>HR</label><input type="number" name="hr" required></div>
+      <div class="field" style="width:70px"><label>RR</label><input type="number" name="rr" required></div>
+      <div class="field" style="width:70px"><label>SBP</label><input type="number" name="sbp" required></div>
+      <div class="field" style="width:70px"><label>SpO₂</label><input type="number" name="spo2" required></div>
+      <div class="field" style="width:70px"><label>Temp</label><input type="number" name="temp" step="0.1" required></div>
+      <div class="field" style="width:80px"><label>AVPU</label><select name="avpu" class="b"><option>A</option><option>V</option><option>P</option><option>U</option></select></div>
+      <div class="field" style="width:80px"><label>Lactate</label><input type="number" name="lactate" step="0.1"></div>
+      <div class="field" style="width:70px"><label>WBC</label><input type="number" name="wbc" step="0.1"></div>
+      <div class="field"><label><input type="checkbox" name="o2"> On O₂</label></div>
+      <div class="field"><button class="b primary" type="submit">Add</button></div>
+    </form>
+    <div style="overflow-x:auto"><table id="obsTable"></table></div>
+    <p class="hint">Red = outside the usual range. Readings you add are kept in this browser tab only, and their scores are worked out here.</p>
+  </div>
+</div>
+<div class="part " id="alerts">
+  <h2 class="pt">Alert history<small>Every alert and review, in time order</small></h2>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0">Event log</h2>
+      <div class="fbar" id="fbar"><button class="on" data-f="all">All <span class="ct" id="ctAll"></span></button><button data-f="ALERT">Alerts <span class="ct" id="ctA"></span></button><button data-f="REVIEW">Reviews <span class="ct" id="ctR"></span></button></div>
+    </div>
+    <div class="strip" id="strip" title="Click to jump the replay"></div><div class="stripax" id="stripax"></div>
+    <ul class="tl" id="events"></ul>
+    <p class="hint">Click an event to jump the replay to that moment. Notes stay in this browser tab.</p>
+  </div>
+</div>
+  </div>
+</section>
+
+<!-- ============================== CARE -->
+<section id="care" hidden>
+  <div class="jump noprint" role="group" aria-label="On this page"><button class="b" type="button" onclick="showTab('care')">Checklist</button><button class="b" type="button" onclick="showTab('medlog')">Medication log</button><button class="b" type="button" onclick="showTab('handover')">Handover</button><button class="b" type="button" onclick="showTab('scores')">Score calculator</button></div>
+  <div class="card empty" id="noCare"><p>Open a patient to use the checklist, medication log and handover. The score calculator below works without one.</p><div class="row" style="justify-content:center"><button class="b primary" type="button" onclick="showTab('ward')">Choose a bed</button><button class="b demoBtn" type="button">Demo patient</button></div></div>
+  <div id="careBody" class="part" hidden>
+  <div class="banner" id="careBanner"></div>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Sepsis hour-1 bundle</h2>
+      <div class="row" style="align-items:baseline;gap:14px;margin-bottom:6px">
+        <div><div class="hint">Time since first alert</div><div class="clockbig" id="bundleClock">–</div></div>
+        <div><div class="hint">Bundle complete</div><div class="clockbig" id="bundlePct">0/5</div></div>
+      </div>
+      <div class="bprog"><i id="bprog"></i></div>
+      <ul class="bundle" id="bundle"></ul>
+      <p class="hint">Based on the Surviving Sepsis Campaign hour-1 bundle. Ticks are stamped with the replay time. Always follow your local protocol.</p>
+    </div>
+    <div class="card">
+      <h2>Triggers right now</h2>
+      <div id="triggers"></div>
+      <h2 style="margin-top:16px">Medicines and the readings</h2>
+      <div id="medEffects"></div>
+    </div>
+  </div>
+  <div class="card" id="medlog">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Medication log</h2><button class="b" id="medCsv">Export CSV</button></div>
+    <form id="medForm" class="row noprint" style="margin:10px 0;align-items:flex-end">
+      <div class="field" style="flex:2;min-width:160px;margin:0"><label for="medName">Medicine</label><input type="text" id="medName" list="medList" required placeholder="Start typing…" autocomplete="off"></div>
+      <div class="field" style="flex:1;min-width:110px;margin:0"><label for="medDose">Dose (as prescribed)</label><input type="text" id="medDose" placeholder="e.g. 1 g"></div>
+      <div class="field" style="flex:1;min-width:110px;margin:0"><label for="medRoute">Route</label><select id="medRoute"><option>IV</option><option>Oral</option><option>IM</option><option>Subcut</option><option>Inhaled</option></select></div>
+      <button class="b primary" type="submit">Log at current time</button>
+    </form>
+    <datalist id="medList"><option value="Broad-spectrum antibiotic"><option value="Piperacillin-tazobactam"><option value="Ceftriaxone"><option value="Meropenem"><option value="Vancomycin"><option value="Gentamicin"><option value="Crystalloid bolus (balanced)"><option value="Sodium chloride 0.9% bolus"><option value="Noradrenaline infusion"><option value="Paracetamol"><option value="Hydrocortisone"><option value="Oxygen"></datalist>
+    <div style="overflow-x:auto"><table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th>Since first alert</th><th></th></tr></thead><tbody id="medRows"></tbody></table></div>
+    <p class="hint" id="abxNote"></p>
+  </div>
+  <div class="card" id="handover">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Handover (SBAR)</h2>
+      <div class="row"><button class="b" id="sbarCopy">Copy</button><button class="b" id="sbarPrint">Print</button></div></div>
+    <pre class="sbar" id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
+  </div>
+  </div>
+<div class="part " id="scores">
+  <h2 class="pt">Score calculator<small>NEWS2, qSOFA and SIRS. Works with or without a patient open</small></h2>
+  <div class="sresult" id="scoreBar"></div>
+  <div class="card row" style="justify-content:space-between;align-items:center">
+    <span class="hint">Tap a value for each item: no typing. Scores update as you go. Use <b>Fill from patient</b> to copy the open patient's latest readings, then adjust.</span>
+    <div class="row"><button class="b" id="scFill">Fill from patient</button><button class="b" id="scClear">Clear</button></div>
+  </div>
+  <div class="grid g3" id="scoreCards"></div>
+  <p class="hint">NEWS2 uses SpO₂ Scale 1 (use Scale 2 only for patients with a prescribed lower target, such as some COPD patients). qSOFA and SIRS follow their published criteria. These are screening aids: they support, never replace, clinical judgement and your local sepsis protocol.</p>
+</div>
+</section>
+
+<!-- ============================== EVIDENCE -->
+<section id="evidence" hidden>
+  <div class="jump noprint" role="group" aria-label="On this page"><button class="b" type="button" onclick="showTab('model')">Performance</button><button class="b" type="button" onclick="showTab('fairness')">Fairness</button><button class="b" type="button" onclick="showTab('limits')">Limits</button><button class="b" type="button" onclick="showTab('about')">About</button></div>
+  <div class="banner REVIEW"><b>Simulated patients only.</b> These numbers check that the software works. They don't show how well Prodrome would do with real patients: there is no valid accuracy figure for real patients yet.</div>
+<div class="part " id="model">
+  <h2 class="pt">Performance<small>On simulated test patients, compared with existing scores</small></h2>
+  <div class="banner REVIEW" id="modelInvalid" hidden><b>No numbers to show.</b> This model comes from an early run on real hospital records that is no longer valid, so its accuracy figures aren't shown.</div>
+  <div class="kpis" id="kpis" style="margin-top:14px"></div>
+  <div class="card"><h2>Alert policy</h2><div id="policy"></div></div>
+  <div class="card"><h2>Held-out test patients</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Site A</button><button class="b" data-site="external_siteB">External site B</button></div><div id="perf"></div></div>
+  <div class="grid g2">
+    <div class="card"><h2>Fairness: patients detected by group</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-fs="fairness_siteA">Site A</button><button class="b" data-fs="fairness_siteB">Site B</button></div><div id="fair"></div></div>
+    <div class="card"><h2>Ablations (AUROC)</h2><div id="abl"></div></div>
+  </div>
+  <div class="card"><h2>Edge model</h2><div id="edge"></div></div>
+  <p class="hint">All numbers come from simulated patients. They check the software, not clinical performance.</p>
+</div>
+<div class="part " id="fairness">
+  <h2 class="pt">Fairness<small>Does it work equally well for every skin tone, age and sex?</small></h2>
+  <div class="banner" id="fairNote"></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
+      <div class="seg" id="fGroup"></div>
+      <div class="seg" id="fSensor"><label><input type="radio" name="fsens" value="full" checked><span>All sensors</span></label><label><input type="radio" name="fsens" value="noppg"><span>Pulse board off</span></label><label><input type="radio" name="fsens" value="cam"><span>Pulse board off + camera HR</span></label></div>
+    </div>
+    <div class="chips" id="fMetrics"></div>
+    <canvas id="forest" height="200"></canvas>
+    <div class="legend"><span><i style="background:var(--accent)"></i>group estimate with 95% interval</span><span><i style="background:var(--mute)"></i>reference group</span><span><i style="background:var(--alert)"></i>significantly worse</span><span><i style="background:var(--ok)"></i>significantly better</span></div>
+    <p class="hint" id="fHint"></p>
+  </div>
+  <div class="card"><h2>Significant gaps</h2><div id="fFindings" style="overflow-x:auto"></div></div>
+  <div class="card" id="fSensorCard"><h2>Optical sensors by skin tone</h2><div style="overflow-x:auto"><table id="fSensorTable"></table></div>
+    <p class="hint" id="fSensorHint"></p></div>
+  <div class="card"><h2>All metrics</h2><div style="overflow-x:auto"><table id="fTable"></table></div></div>
+</div>
+<div class="part " id="limits">
+  <h2 class="pt">Limits<small>What Prodrome can't do, and what hasn't been tested</small></h2>
+  <div class="card limits">
+    <ul>
+      <li>The ward beds and the demo patient are simulated. Only a bed marked "Live" shows sensor readings. No real patient has been monitored.</li>
+      <li>The hardware is being built. The "Full" signal path simulates raw pulse, temperature and camera signals.</li>
+      <li>We test on open ICU data only: PhysioNet Challenge 2019, the eICU and MIMIC-IV demos, and BIDMC. The MIMIC-IV demo is not an independent hospital: it comes from the same one as Challenge hospital A, and patients may overlap. Results on past records do not prove clinical benefit.</li>
+      <li>Not a medical device. Not for clinical decisions.</li>
+    </ul>
+  </div>
+</div>
+<div class="part " id="about">
+  <h2 class="pt">About<small>What Prodrome is and how it works</small></h2>
+  <div class="ahero"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl3d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl3r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl3r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl3d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg><div><h1>Prodrome</h1><p>Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't sure instead of sounding an alarm.</p></div></div>
+  <div class="feats">
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></div><b>Learns your normal</b><p>A personal baseline for every signal, so a beta blocker or an athlete's slow heart doesn't fool it.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg></div><b>Honest about uncertainty</b><p>When the models disagree or the signal is poor, it asks for a check instead of sounding an alarm.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M10 2h4M12 2v3"/></svg></div><b>Aims to warn early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg></div><b>Audited for fairness</b><p>Checked on simulated patients by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2M20 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></div><b>Built for the bedside</b><p>Hour-1 bundle, medication log and SBAR handover, with NEWS2, qSOFA and SIRS for comparison.</p></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v6a5 5 0 0 1-10 0V7zM9 3v4M15 3v4M12 18v3"/></svg></div><b>Runs on a Jetson</b><p>A distilled model small enough for a low-cost edge device. No cloud, no patient data leaves the bed.</p></div>
+  </div>
+  <div class="card">
+    <h2>How it works</h2>
+    <div class="flow"><span>Pulse, temperature, camera</span><i>→</i><span>Signal quality</span><i>→</i><span>Vitals + derived signs</span><i>→</i><span class="k">Personal baseline</span><i>→</i><span class="k">Transformer ensemble</span><i>→</i><span class="k">Calibrated risk + "I don't know"</span><i>→</i><span>Alert policy</span><i>→</i><span>This screen</span></div>
+    <p class="hint">Nurse observations and blood tests feed NEWS2, qSOFA and SIRS for comparison. New here? Read the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user manual</a>, or press <kbd>?</kbd> for keyboard shortcuts.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============================== SETTINGS -->
+<section id="settings" hidden>
+  <div class="setgrid">
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></span>Display</h2>
+      <div class="setlabel"><b>Theme</b><span class="hint">Follow the computer, or choose light or dark</span></div>
+      <div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
+        <button type="button" data-v="auto" role="radio"><i class="tp auto"><em></em><em></em></i>Automatic</button>
+        <button type="button" data-v="light" role="radio"><i class="tp light"><em></em><em></em></i>Light</button>
+        <button type="button" data-v="dark" role="radio"><i class="tp dark"><em></em><em></em></i>Dark</button>
+      </div>
+      <select id="setTheme" class="vh" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      <div class="setlabel"><b>Text size</b><span class="hint">Makes the whole app bigger</span></div>
+      <div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
+        <button type="button" data-v="1" role="radio"><span style="font-size:14px">Aa</span>Normal</button>
+        <button type="button" data-v="1.15" role="radio"><span style="font-size:18px">Aa</span>Large</button>
+        <button type="button" data-v="1.3" role="radio"><span style="font-size:22px">Aa</span>Extra large</button>
+      </div>
+      <select id="setZoom" class="vh" aria-hidden="true" tabindex="-1"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select>
+      <div class="setrow"><div><b>Compact sidebar</b><span class="hint">Icons only. Same as pressing <kbd>[</kbd></span></div><label class="switch"><input type="checkbox" id="setNav" aria-label="Compact sidebar"><span></span></label></div>
+    </div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 8l8 2 8-2M12 10v5l-3 7M12 15l3 7"/></svg></span>Accessibility</h2>
+      <div class="setrow"><div><b>High contrast</b><span class="hint">Stronger text, borders and underlined links</span></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
+      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">Okabe-Ito palette: alert states stay distinguishable</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
+      <div class="setrow"><div><b>Readable font</b><span class="hint">Wider letters and spacing, helps with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Readable font"><span></span></label></div>
+      <div class="setrow"><div><b>Reduce motion</b><span class="hint">No animations, including the loading screen</span></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
+      <div class="spreview" aria-hidden="true"><div class="hint" style="margin-bottom:6px">Preview</div>
+        <div class="pvrow"><span class="pill ok">OK</span><span class="pill review">REVIEW</span><span class="pill alert">ALERT</span></div>
+        <div class="banner ALERT" style="margin:8px 0 0"><b>ALERT: sustained rise in sepsis risk (0.91).</b> Check the patient. See <a href="#" onclick="return false">Why</a>.</div>
+      </div>
+    </div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg></span>Alerts and sound</h2>
+      <div class="setrow"><div><b>Alert sound</b><span class="hint">A short tone for ALERT, REVIEW and an overdue bundle</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
+      <div class="setrow"><div><b>Spoken alerts</b><span class="hint">Reads status changes out loud</span></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
+      <div class="setrow"><div><b>Try it</b><span class="hint">Plays the alert tone and voice once</span></div><button class="b" id="setTest">Test alert</button></div>
+    </div>
+    <div class="card scard">
+      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10"/></svg></span>Keyboard</h2>
+      <p class="hint" style="margin-top:0">Number keys <kbd>1</kbd> to <kbd>5</kbd> open the tabs, <kbd>Space</kbd> plays or pauses, the arrow keys step through time, <kbd>[</kbd> folds the sidebar and <kbd>?</kbd> lists everything.</p>
+      <button class="b" onclick="$('#help').showModal()">Show all shortcuts</button>
+      <h2 class="sh" style="margin-top:18px"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Privacy</h2>
+      <p class="hint" style="margin-top:0">Settings are saved in this browser only. Patient details, ticks and the medication log stay in this tab and go nowhere except the local Prodrome server. No cloud, no tracking.</p>
+      <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><span class="hint" id="resetMsg"></span></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<dialog id="demo" aria-labelledby="demoTitle">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 id="demoTitle" style="font-size:18px;margin:0">Demo patient</h2><button class="b" type="button" id="demoClose">Close</button></div>
+  <p class="hint" style="margin-top:0">Describe a simulated patient, then press Start monitoring to watch Prodrome follow them.</p>
+  <div id="details">
   <div class="card presets-card">
     <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Quick start</h2><span class="hint">Pick a typical patient, then adjust anything below.</span></div>
     <div class="presets" id="presets">
@@ -763,271 +1057,12 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
     </div>
   </form>
   <p class="hint">Everything is simulated from these settings. This is a research prototype, not a medical device. Don't use it to make health decisions.</p>
-</section>
-
-<!-- ============================== MONITOR -->
-<section id="monitor" hidden>
-  <div class="card player">
-    <button class="b" id="play" title="Play / pause (space)">▶ Replay</button>
-    <select id="speed" class="b"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
-    <div class="scrubwrap"><input type="range" id="scrub" min="0" value="0" aria-label="time"><div class="ticks" id="ticks"></div></div>
-    <span class="time" id="clock">0.0 h</span>
-    <button class="b" id="toEnd">Jump to end</button>
-    <button class="b" id="csv" title="Download every 5-minute record as a spreadsheet">Export CSV</button>
   </div>
-  <div class="ctx" id="ctx"></div>
-  <div class="card hero">
-    <div class="ring" id="ring"><div><b id="ringV">–</b><span>risk</span></div></div>
-    <div><div class="banner" id="banner"></div><div class="stat" id="heroStat"></div></div>
-    <div class="odds" id="odds"></div>
-  </div>
-  <div class="card">
-    <h2>Sepsis risk, next 6 hours</h2>
-    <canvas id="riskChart" height="240"></canvas>
-    <div class="legend"><span><i style="background:var(--accent)"></i>calibrated risk</span><span><i style="background:var(--accent);opacity:.3;height:8px"></i>ensemble uncertainty (±2 SD)</span><span><i style="background:var(--review);opacity:.5;height:8px"></i>REVIEW: model unsure</span><span><i style="background:var(--alert)"></i>ALERT</span><span><i style="background:var(--mute)"></i>alert threshold</span><span id="onsetLeg"><i style="background:var(--ink)"></i>simulated sepsis onset</span></div>
-  </div>
-  <h3>Now: click a tile to open its chart (last 6 h shown)</h3>
-  <div class="grid g4" id="tiles"></div>
-</section>
-
-<!-- ============================== VITALS -->
-<section id="vitals" hidden>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div class="chips" id="vchips"></div>
-      <div class="seg"><label><input type="radio" name="vmode" value="raw" checked><span>Values</span></label><label><input type="radio" name="vmode" value="z"><span>vs my normal (SD)</span></label></div>
-    </div>
-    <div id="vcharts"></div>
-    <p class="hint">Hover any chart to see all signals at that moment. Gaps = signal rejected for poor quality (e.g. movement).</p>
-  </div>
-  <div class="card"><h2>Signal quality per sensor</h2><canvas id="sqiChart" height="150"></canvas>
-    <div class="legend" id="sqiLeg"></div></div>
-</section>
-
-<!-- ============================== ALERTS -->
-<section id="alerts" hidden>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h2 style="margin:0">Event log</h2>
-      <div class="fbar" id="fbar"><button class="on" data-f="all">All <span class="ct" id="ctAll"></span></button><button data-f="ALERT">Alerts <span class="ct" id="ctA"></span></button><button data-f="REVIEW">Reviews <span class="ct" id="ctR"></span></button></div>
-    </div>
-    <div class="strip" id="strip" title="Click to jump the replay"></div><div class="stripax" id="stripax"></div>
-    <ul class="tl" id="events"></ul>
-    <p class="hint">Click an event to jump the replay to that moment. Notes stay in this browser tab.</p>
-  </div>
-</section>
-
-<!-- ============================== WHY -->
-<section id="why" hidden>
-  <div class="card player">
-    <span>Explaining the moment at</span><input type="range" id="scrub2" min="0" value="0"><span class="time" id="clock2"></span>
-  </div>
-  <div class="explain" id="whyText"></div>
-  <div class="grid g2">
-    <div class="card"><h2>Risk added by each sensor</h2><div id="contrib"></div><p class="hint">How much the risk drops if that sensor's data is removed. Only computed when risk is elevated.</p></div>
-    <div class="card"><h2>Furthest from your normal</h2><div id="zbars"></div><p class="hint">Standard deviations from your personal baseline, learned while you were well.</p></div>
-  </div>
-  <div class="card"><h2>When is onset likely?</h2><div id="progCard"></div>
-    <p class="hint">The model's second output, kept as two questions: <b>whether</b> (calibrated chance of onset within 6 h / 24 h) and <b>when</b> (timing if onset does happen within 24 h). The bar shows each time band. Trend compares risk now with an hour ago.</p></div>
-  <div class="card"><h2>Drift detector (CUSUM)</h2><canvas id="cusumChart" height="160"></canvas><p class="hint">Builds up when many signals drift the way sepsis pushes them, and resets when they recover.</p></div>
-</section>
-
-<!-- ============================== COMPARE -->
-<section id="compare" hidden>
-  <div class="grid g3" id="cmpStats"></div>
-  <div class="card"><h2>Who raised the alarm first?</h2><div class="race" id="race"></div><p class="hint">Diamond = simulated sepsis onset. Earlier (further left) is better, as long as it isn't a false alarm.</p></div>
-  <div class="card"><h2>Prodrome vs ward early-warning scores</h2><canvas id="cmpChart" height="240"></canvas>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Prodrome risk (×10)</span><span><i style="background:#8a63d2"></i>NEWS2</span><span><i style="background:#3a8fd8"></i>qSOFA</span><span><i style="background:#d68910"></i>SIRS</span><span><i style="background:var(--ink)"></i>onset</span></div>
-    <p class="hint">Ward scores come from nurse observations every 4 h and blood tests every 12 h. Prodrome scores every 5 min.</p></div>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">Observations and blood tests</h2><button class="b" id="addObsBtn">+ Add a reading</button></div>
-    <form id="obsForm" hidden class="row" style="gap:8px;margin-bottom:10px;align-items:flex-end">
-      <div class="field" style="width:80px"><label>Hour</label><input type="number" name="t" step="0.5" required></div>
-      <div class="field" style="width:70px"><label>HR</label><input type="number" name="hr" required></div>
-      <div class="field" style="width:70px"><label>RR</label><input type="number" name="rr" required></div>
-      <div class="field" style="width:70px"><label>SBP</label><input type="number" name="sbp" required></div>
-      <div class="field" style="width:70px"><label>SpO₂</label><input type="number" name="spo2" required></div>
-      <div class="field" style="width:70px"><label>Temp</label><input type="number" name="temp" step="0.1" required></div>
-      <div class="field" style="width:80px"><label>AVPU</label><select name="avpu" class="b"><option>A</option><option>V</option><option>P</option><option>U</option></select></div>
-      <div class="field" style="width:80px"><label>Lactate</label><input type="number" name="lactate" step="0.1"></div>
-      <div class="field" style="width:70px"><label>WBC</label><input type="number" name="wbc" step="0.1"></div>
-      <div class="field"><label><input type="checkbox" name="o2"> On O₂</label></div>
-      <div class="field"><button class="b primary" type="submit">Add</button></div>
-    </form>
-    <div style="overflow-x:auto"><table id="obsTable"></table></div>
-    <p class="hint">Red = outside the usual range. Readings you add are kept in this browser tab only, and their scores are worked out here.</p>
-  </div>
-</section>
-
-<!-- ============================== FAIRNESS -->
-<section id="fairness" hidden>
-  <div class="subtabs"><button class="b" data-sub="model">Performance</button><button class="b on" data-sub="fairness">Fairness</button></div>
-  <div class="banner" id="fairNote"></div>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
-      <div class="seg" id="fGroup"></div>
-      <div class="seg" id="fSensor"><label><input type="radio" name="fsens" value="full" checked><span>All sensors</span></label><label><input type="radio" name="fsens" value="noppg"><span>Pulse board off</span></label><label><input type="radio" name="fsens" value="cam"><span>Pulse board off + camera HR</span></label></div>
-    </div>
-    <div class="chips" id="fMetrics"></div>
-    <canvas id="forest" height="200"></canvas>
-    <div class="legend"><span><i style="background:var(--accent)"></i>group estimate with 95% interval</span><span><i style="background:var(--mute)"></i>reference group</span><span><i style="background:var(--alert)"></i>significantly worse</span><span><i style="background:var(--ok)"></i>significantly better</span></div>
-    <p class="hint" id="fHint"></p>
-  </div>
-  <div class="card"><h2>Significant gaps</h2><div id="fFindings"></div></div>
-  <div class="card" id="fSensorCard"><h2>Optical sensors by skin tone</h2><div style="overflow-x:auto"><table id="fSensorTable"></table></div>
-    <p class="hint" id="fSensorHint"></p></div>
-  <div class="card"><h2>All metrics</h2><div style="overflow-x:auto"><table id="fTable"></table></div></div>
-</section>
-
-<!-- ============================== MODEL -->
-<section id="model" hidden>
-  <div class="subtabs"><button class="b on" data-sub="model">Performance</button><button class="b" data-sub="fairness">Fairness</button></div>
-  <div class="kpis" id="kpis" style="margin-top:14px"></div>
-  <div class="card"><h2>Alert policy</h2><div id="policy"></div></div>
-  <div class="card"><h2>Held-out test patients</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Site A</button><button class="b" data-site="external_siteB">External site B</button></div><div id="perf"></div></div>
-  <div class="grid g2">
-    <div class="card"><h2>Fairness: patients detected by group</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-fs="fairness_siteA">Site A</button><button class="b" data-fs="fairness_siteB">Site B</button></div><div id="fair"></div></div>
-    <div class="card"><h2>Ablations (AUROC)</h2><div id="abl"></div></div>
-  </div>
-  <div class="card"><h2>Edge model</h2><div id="edge"></div></div>
-  <p class="hint">All numbers come from simulated patients. They check the software, not clinical performance.</p>
-</section>
-
-<!-- ============================== ABOUT -->
-<!-- ============================== CARE -->
-<section id="care" hidden>
-  <div class="banner" id="careBanner"></div>
-  <div class="grid g2">
-    <div class="card">
-      <h2>Sepsis hour-1 bundle</h2>
-      <div class="row" style="align-items:baseline;gap:14px;margin-bottom:6px">
-        <div><div class="hint">Time since first alert</div><div class="clockbig" id="bundleClock">–</div></div>
-        <div><div class="hint">Bundle complete</div><div class="clockbig" id="bundlePct">0/5</div></div>
-      </div>
-      <div class="bprog"><i id="bprog"></i></div>
-      <ul class="bundle" id="bundle"></ul>
-      <p class="hint">Based on the Surviving Sepsis Campaign hour-1 bundle. Ticks are stamped with the replay time. Always follow your local protocol.</p>
-    </div>
-    <div class="card">
-      <h2>Triggers right now</h2>
-      <div id="triggers"></div>
-      <h2 style="margin-top:16px">Medicines and the readings</h2>
-      <div id="medEffects"></div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Medication log</h2><button class="b" id="medCsv">Export CSV</button></div>
-    <form id="medForm" class="row noprint" style="margin:10px 0;align-items:flex-end">
-      <div class="field" style="flex:2;min-width:160px;margin:0"><label for="medName">Medicine</label><input type="text" id="medName" list="medList" required placeholder="Start typing…" autocomplete="off"></div>
-      <div class="field" style="flex:1;min-width:110px;margin:0"><label for="medDose">Dose (as prescribed)</label><input type="text" id="medDose" placeholder="e.g. 1 g"></div>
-      <div class="field" style="flex:1;min-width:110px;margin:0"><label for="medRoute">Route</label><select id="medRoute"><option>IV</option><option>Oral</option><option>IM</option><option>Subcut</option><option>Inhaled</option></select></div>
-      <button class="b primary" type="submit">Log at current time</button>
-    </form>
-    <datalist id="medList"><option value="Broad-spectrum antibiotic"><option value="Piperacillin-tazobactam"><option value="Ceftriaxone"><option value="Meropenem"><option value="Vancomycin"><option value="Gentamicin"><option value="Crystalloid bolus (balanced)"><option value="Sodium chloride 0.9% bolus"><option value="Noradrenaline infusion"><option value="Paracetamol"><option value="Hydrocortisone"><option value="Oxygen"></datalist>
-    <table><thead><tr><th>Time</th><th>Medicine</th><th>Dose</th><th>Route</th><th>Since first alert</th><th></th></tr></thead><tbody id="medRows"></tbody></table>
-    <p class="hint" id="abxNote"></p>
-  </div>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Handover (SBAR)</h2>
-      <div class="row"><button class="b" id="sbarCopy">Copy</button><button class="b" id="sbarPrint">Print</button></div></div>
-    <pre class="sbar" id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
-  </div>
-</section>
-
-
-<!-- ============================== SCORES (calculator) -->
-<section id="scores" hidden>
-  <div class="sresult" id="scoreBar"></div>
-  <div class="card row" style="justify-content:space-between;align-items:center">
-    <span class="hint">Tap a value for each item: no typing. Scores update as you go. Use <b>Fill from patient</b> to copy the open patient's latest readings, then adjust.</span>
-    <div class="row"><button class="b" id="scFill">Fill from patient</button><button class="b" id="scClear">Clear</button></div>
-  </div>
-  <div class="grid g3" id="scoreCards"></div>
-  <p class="hint">NEWS2 uses SpO₂ Scale 1 (use Scale 2 only for patients with a prescribed lower target, such as some COPD patients). qSOFA and SIRS follow their published criteria. These are screening aids: they support, never replace, clinical judgement and your local sepsis protocol.</p>
-</section>
-
-<!-- ============================== SETTINGS -->
-<section id="settings" hidden>
-  <div class="setgrid">
-    <div class="card scard">
-      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></span>Display</h2>
-      <div class="setlabel"><b>Theme</b><span class="hint">Follow the computer, or choose light or dark</span></div>
-      <div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
-        <button type="button" data-v="auto" role="radio"><i class="tp auto"><em></em><em></em></i>Automatic</button>
-        <button type="button" data-v="light" role="radio"><i class="tp light"><em></em><em></em></i>Light</button>
-        <button type="button" data-v="dark" role="radio"><i class="tp dark"><em></em><em></em></i>Dark</button>
-      </div>
-      <select id="setTheme" class="vh" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select>
-      <div class="setlabel"><b>Text size</b><span class="hint">Makes the whole app bigger</span></div>
-      <div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
-        <button type="button" data-v="1" role="radio"><span style="font-size:14px">Aa</span>Normal</button>
-        <button type="button" data-v="1.15" role="radio"><span style="font-size:18px">Aa</span>Large</button>
-        <button type="button" data-v="1.3" role="radio"><span style="font-size:22px">Aa</span>Extra large</button>
-      </div>
-      <select id="setZoom" class="vh" aria-hidden="true" tabindex="-1"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select>
-      <div class="setrow"><div><b>Compact sidebar</b><span class="hint">Icons only. Same as pressing <kbd>[</kbd></span></div><label class="switch"><input type="checkbox" id="setNav" aria-label="Compact sidebar"><span></span></label></div>
-    </div>
-    <div class="card scard">
-      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 8l8 2 8-2M12 10v5l-3 7M12 15l3 7"/></svg></span>Accessibility</h2>
-      <div class="setrow"><div><b>High contrast</b><span class="hint">Stronger text, borders and underlined links</span></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
-      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">Okabe-Ito palette: alert states stay distinguishable</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
-      <div class="setrow"><div><b>Readable font</b><span class="hint">Wider letters and spacing, helps with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Readable font"><span></span></label></div>
-      <div class="setrow"><div><b>Reduce motion</b><span class="hint">No animations, including the loading screen</span></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
-      <div class="spreview" aria-hidden="true"><div class="hint" style="margin-bottom:6px">Preview</div>
-        <div class="pvrow"><span class="pill ok">OK</span><span class="pill review">REVIEW</span><span class="pill alert">ALERT</span></div>
-        <div class="banner ALERT" style="margin:8px 0 0"><b>ALERT: sustained rise in sepsis risk (0.91).</b> Check the patient. See <a href="#" onclick="return false">Why</a>.</div>
-      </div>
-    </div>
-    <div class="card scard">
-      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg></span>Alerts and sound</h2>
-      <div class="setrow"><div><b>Alert sound</b><span class="hint">A short tone for ALERT, REVIEW and an overdue bundle</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
-      <div class="setrow"><div><b>Spoken alerts</b><span class="hint">Reads status changes out loud</span></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
-      <div class="setrow"><div><b>Try it</b><span class="hint">Plays the alert tone and voice once</span></div><button class="b" id="setTest">Test alert</button></div>
-    </div>
-    <div class="card scard">
-      <h2 class="sh"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10"/></svg></span>Keyboard</h2>
-      <p class="hint" style="margin-top:0">Number keys open pages in sidebar order, <kbd>Space</kbd> plays or pauses, the arrow keys step through time, <kbd>[</kbd> folds the sidebar and <kbd>?</kbd> lists everything.</p>
-      <button class="b" onclick="$('#help').showModal()">Show all shortcuts</button>
-      <h2 class="sh" style="margin-top:18px"><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Privacy</h2>
-      <p class="hint" style="margin-top:0">Settings are saved in this browser only. Patient details, ticks and the medication log stay in this tab and go nowhere except the local Prodrome server. No cloud, no tracking.</p>
-      <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><span class="hint" id="resetMsg"></span></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================== ABOUT -->
-<section id="about" hidden>
-  <div class="ahero"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pl3d" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff5c72"/><stop offset=".55" stop-color="#d21f3c"/><stop offset="1" stop-color="#8e0f26"/></linearGradient><linearGradient id="pl3r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2bb3a3"/><stop offset="1" stop-color="#1b6f9e"/></linearGradient></defs><path d="M24 44a17 17 0 1 1 15.2-24.6" fill="none" stroke="url(#pl3r)" stroke-width="2.6" stroke-linecap="round"/><path d="M24 8.5c0 0-10.5 11.6-10.5 18.6a10.5 10.5 0 0 0 21 0C34.5 20.1 24 8.5 24 8.5z" fill="url(#pl3d)"/><path d="M15.2 28h4.3l2-3.6 2.4 6.4 2.2-9.3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29.2" cy="21.2" r="2.4" fill="#ffc94d" stroke="#fff" stroke-width="1.1"/><circle cx="40.6" cy="17.3" r="2.1" fill="#2bb3a3"/></svg><div><h1>Prodrome</h1><p>Personalised, uncertainty-aware early warning for sepsis from low-cost bedside sensors. It learns each person's normal, flags sustained drift, and says <b>"I don't know, please review"</b> when it isn't sure instead of sounding an alarm.</p></div></div>
-  <div class="feats">
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></div><b>Learns your normal</b><p>A personal baseline for every signal, so a beta blocker or an athlete's slow heart doesn't fool it.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8v.4M12 17h.01"/></svg></div><b>Honest about uncertainty</b><p>An ensemble with calibrated risk and conformal "I don't know", so nurses aren't buried in false alarms.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M10 2h4M12 2v3"/></svg></div><b>Warns hours early</b><p>Watches every 5 minutes instead of every 4 hours, and estimates when onset is likely.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg></div><b>Audited for fairness</b><p>Checked by skin tone, age and sex, including how optical sensors behave on darker skin.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2M20 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></div><b>Built for the bedside</b><p>Hour-1 bundle, medication log and SBAR handover, with NEWS2, qSOFA and SIRS for comparison.</p></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v6a5 5 0 0 1-10 0V7zM9 3v4M15 3v4M12 18v3"/></svg></div><b>Runs on a Jetson</b><p>A distilled model small enough for a low-cost edge device. No cloud, no patient data leaves the bed.</p></div>
-  </div>
-  <div class="card">
-    <h2>How it works</h2>
-    <div class="flow"><span>Pulse, temperature, camera</span><i>→</i><span>Signal quality</span><i>→</i><span>Vitals + derived signs</span><i>→</i><span class="k">Personal baseline</span><i>→</i><span class="k">Transformer ensemble</span><i>→</i><span class="k">Calibrated risk + "I don't know"</span><i>→</i><span>Alert policy</span><i>→</i><span>This screen</span></div>
-    <p class="hint">Nurse observations and blood tests feed NEWS2, qSOFA and SIRS for comparison. New here? Read the <a href="https://github.com/haricharanparna/Prodrome/blob/main/MANUAL.md" target="_blank" rel="noopener">user manual</a>, or press <kbd>?</kbd> for keyboard shortcuts.</p>
-  </div>
-  <div class="card limits">
-    <h2>Limits</h2>
-    <ul>
-      <li>The ward beds and the Patient tab are simulated. Only a bed marked "Live" shows sensor readings. No real patient has been monitored.</li>
-      <li>The hardware is being built. The "Full" signal path simulates raw pulse, temperature and camera signals.</li>
-      <li>We test on open ICU data only: PhysioNet Challenge 2019, the eICU and MIMIC-IV demos, and BIDMC. The MIMIC-IV demo is not an independent hospital: it comes from the same one as Challenge hospital A, and patients may overlap. Results on past records do not prove clinical benefit.</li>
-      <li>Not a medical device. Not for clinical decisions.</li>
-    </ul>
-  </div>
-</section>
-<div class="warn" id="dataLabel">Prodrome research prototype · simulated data · not for clinical use</div>
-</main>
-</div>
+</dialog>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle" style="font-size:18px">Help and keyboard shortcuts</h2>
   <table class="keys"><tbody>
-    <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Open a tab (in the order shown)</td></tr>
+    <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Open Ward, Patient, Care, Evidence or Settings</td></tr>
     <tr><td><kbd>Space</kbd></td><td>Play or pause the replay</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step back or forward 1 hour (hold <kbd>Shift</kbd> for 6 hours)</td></tr>
     <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Jump to the start or the latest reading</td></tr>
@@ -1036,7 +1071,7 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
     <tr><td><kbd>?</kbd></td><td>This help</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
   </tbody></table>
-  <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/MANUAL.md" target="_blank" rel="noopener">user manual</a>.</p>
+  <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user manual</a>.</p>
   <div style="text-align:right"><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
 <div class="tip" id="tip"></div>
@@ -1057,25 +1092,17 @@ const fmt = (v,d=1) => v==null||!isFinite(v) ? "–" : (+v).toFixed(d);
 
 /* ---------------- page headers: say which page you are on */
 const PAGES = {
-  ward:["Patients","Ward","Every bed at the same moment. Click a bed to open that patient."],
-  details:["Patients","Patient","Describe a patient, then press Start monitoring to watch Prodrome follow them."],
-  monitor:["This patient","Monitor","The current risk, how sure the model is, and where it is heading."],
-  vitals:["This patient","Vitals","Heart rate, breathing, temperature and oxygen over time."],
-  why:["This patient","Why","Which signals pushed the risk up, in plain language."],
-  compare:["This patient","Clinical","Prodrome side by side with the scores wards use today (NEWS2, qSOFA, SIRS)."],
-  fairness:["System","Fairness","Does it work equally well for every skin tone?"],
-  alerts:["This patient","Alerts","Every alarm and \u201cplease review\u201d, in time order."],
-  care:["This patient","Care","Hour-1 sepsis bundle, medicines given, and the handover note."],
-  model:["System","Model","How well the model works, and how it compares to existing scores."],
-  about:["System","About","What Prodrome is, how it works, and its limits."],
-  settings:["System","Settings","Theme, text size, contrast, sound and keyboard."],
-  scores:["Tools","Scores","Tap-to-score NEWS2, qSOFA and SIRS, with live results. Works with or without a patient open."],
+  ward:["Ward","Every bed at the same moment, most urgent first."],
+  patient:["Patient","Status, risk, vitals and why, on one page. Score comparison and alert history are below."],
+  care:["Care","Sepsis checklist, medication log, handover and score calculator."],
+  evidence:["Evidence","How Prodrome was tested, whether it is fair, and what it can't do."],
+  settings:["Settings","Theme, text size, contrast, sound and keyboard."],
 };
-for(const [id,[crumb,title,desc]] of Object.entries(PAGES)){
+for(const [id,[title,desc]] of Object.entries(PAGES)){
   const sec=document.getElementById(id); if(!sec) continue;
-  const ico=$(`nav button[data-tab="${id==="fairness"?"model":id}"] svg`);
+  const ico=$(`nav button[data-tab="${id}"] svg`);
   const h=document.createElement("div"); h.className="phead";
-  h.innerHTML=`<div class="pico">${ico?ico.outerHTML:""}</div><div><div class="crumb">${crumb}</div><h1>${title}</h1><p>${desc}</p></div>`;
+  h.innerHTML=`<div class="pico">${ico?ico.outerHTML:""}</div><div><h1>${title}</h1><p>${desc}</p></div>`;
   sec.prepend(h);
 }
 const setHH=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");
@@ -1176,19 +1203,19 @@ $("#scFill").onclick=()=>{
 $("#scClear").onclick=()=>{ SC={news2:{},qsofa:{},sirs:{}}; renderScores(); };
 
 /* ================= Sticky hour-1 bundle bar (shown on every patient page once an ALERT has fired) */
-const PATIENT_TABS=["monitor","vitals","why","compare","alerts","care"];
+const PATIENT_TABS=["patient","care"];
 function renderBundleBar(tab){
   const bar=$("#bundleBar"); let fa=null, B=[];
   try{ B=BUNDLE; fa=S.data?firstAlertT():null; }catch{ bar.hidden=true; return; }
   if(fa==null || !PATIENT_TABS.includes(tab)){ bar.hidden=true; return; }
   const since=careNow()-fa, done=B.filter(b=>S.care.done[b.id]!=null).length, all=done===B.length;
   const late=!all&&since>1, soon=!all&&since>0.75;
-  bar.hidden=false; bar.classList.toggle("late",late);
+  bar.hidden=false; bar.classList.toggle("late",late); bar.classList.toggle("flow",tab==="patient");
   bar.style.setProperty("--bc", all?css("--ok"):late?css("--alert"):soon?css("--review"):css("--accent"));
   const st=all?"Bundle complete":late?`Overdue by ${tH(since-1)}`:soon?`Due in ${Math.max(0,Math.round((1-since)*60))} min`:"On track";
   bar.innerHTML=`<div class="bclock">${tH(since)}</div><div><div class="bt">Hour-1 sepsis bundle · ${st}</div><div class="hint">since first alert at ${fa.toFixed(1)} h · ${done}/${B.length} done</div></div>
     <div class="bsteps">${B.map(b=>`<span class="bs ${S.care.done[b.id]!=null?"done":""}">${S.care.done[b.id]!=null?"✓ ":""}${b.what.replace(/^(Measure|Take|Give|Start) /,"")}</span>`).join("")}</div>
-    ${tab==="care"?"":`<button class="b bgo" onclick="showTab('care')">Open bundle</button>`}`;
+    ${tab==="care"?"":`<button class="b bgo" onclick="showTab('care')">Open checklist</button>`}`;
   const key=S.runId+"-late"; if(late&&!S[key]){ S[key]=1; if(SET.sound) beep("ALERT"); if(SET.speak) say("The sepsis bundle is overdue."); }
 }
 
@@ -1232,13 +1259,24 @@ $("#form").addEventListener("change",formSummary);
 setTimeout(formSummary);
 
 /* ---------------- tabs */
+// Every old page name still works: it opens the right tab and scrolls to that part.
+const PART_OF = {monitor:["patient"], vitals:["patient","vitals"], why:["patient","why"], compare:["patient","compare"], alerts:["patient","alerts"],
+  medlog:["care","medlog"], handover:["care","handover"], scores:["care","scores"],
+  model:["evidence","model"], fairness:["evidence","fairness"], limits:["evidence","limits"], about:["evidence","about"]};
+const TABS = ["ward","patient","care","evidence","settings"];
+const tabNow = () => $$("main section").find(x=>!x.hidden)?.id;
 function showTab(id){
-  const navId = id==="fairness" ? "model" : id;
-  $$("nav button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===navId));
-  $$("main section").forEach(s=>s.hidden = s.id!==id);
-  location.hash = id; renderAll(); if(id==="details") setTimeout(drawPreview);
+  if(id==="details") return openDemo();
+  const [tab,part]=PART_OF[id]||[id];
+  $$("nav button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===tab));
+  $$("main section").forEach(s=>s.hidden = s.id!==tab);
+  history.replaceState(null,"","#"+id); PAINTED.clear();
+  scrollTo(0,0); renderAll();
+  const el=part&&document.getElementById(part); if(el&&el.offsetParent) el.scrollIntoView();
 }
-$$("nav button[data-tab]").forEach(b=>b.onclick=()=>!b.disabled&&showTab(b.dataset.tab));
+$$("nav button[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function openDemo(){ const d=$("#demo"); if(!d.open) d.showModal(); formSummary(); syncSliders(); }
+$$(".demoBtn").forEach(b=>b.onclick=openDemo); $("#demoClose").onclick=()=>$("#demo").close();
 
 /* ---------------- form */
 $("#swatches").innerHTML = SKIN.map((c,i)=>`<label title="Type ${i+1}"><input type="radio" name="skin_tone" value="${i+1}" ${i==2?"checked":""}><span style="background:${c};${i>3?'color:#fffa':''}">${["I","II","III","IV","V","VI"][i]}</span></label>`).join("");
@@ -1260,19 +1298,18 @@ $("#form").onsubmit = async e=>{
   try{
     const r = await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const j = await r.json(); if(!r.ok) throw new Error(j.error||r.status);
-    openRun(j, body.name.trim(), body.scenario);
+    $("#demo").close(); openRun(j, body.name.trim(), body.scenario);
   }catch(err){ $("#runMsg").textContent = "Couldn't run the simulation: "+err.message; }
   finally{ btn.disabled=false; btn.textContent="Start monitoring"; }
 };
 function openRun(j, name, scenario){
     if(scenario!=="live") S.isLive=false;
-    S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[]}; S.lastKind = null;
+    S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[], bp:[]}; S.bpAnyway=false; $("#check1").dataset.key0=""; S.lastKind = null;
     const firstRisk = j.records.findIndex(r=>r.risk!=null);
-    $("#scrub").max = $("#scrub2").max = j.records.length-1;
-    $$("nav button[data-tab]").forEach(b=>b.disabled=false);
+    $("#scrub").max = j.records.length-1;
     const i = j.info;
-    $("#nwho").textContent = S.name||"You";
-    $("#who").textContent = `${S.name||"You"} · ${Math.round(i.age)} y · ${i.sex? "M":"F"} · skin type ${["I","II","III","IV","V","VI"][i.skin_tone-1]} · ${scenario==="sepsis"?"sepsis scenario":"stays well"}`;
+    $("#nwho").textContent = S.name||"Demo patient";
+    $("#who").textContent = `${S.name||"Demo patient"} · ${Math.round(i.age)} y · ${i.sex? "M":"F"} · skin type ${["I","II","III","IV","V","VI"][i.skin_tone-1]} · ${scenario==="sepsis"?"sepsis scenario":"stays well"}`;
     const ctx=[...(i.conditions||[]),...(i.medications||[])].map(k=>`<span class="badge">${CONDN[k]||k}</span>`).join("");
     $("#ctx").innerHTML = `<span class="hint">BMI ${fmt(i.bmi,0)}${i.source?` · infection source: ${i.source}`:""}</span> ${ctx}`;
     setNow(j.records.length-1); showTab("monitor"); setNow(Math.max(firstRisk,0)); play(true);
@@ -1291,10 +1328,11 @@ function paintScrub(){
 }
 function setNow(i){
   if(!S.data) return; const n=S.data.records.length;
-  S.now = Math.max(0,Math.min(n-1,i|0)); $("#scrub").value=$("#scrub2").value=S.now;
-  const t=S.data.records[S.now].t; $("#clock").textContent=$("#clock2").textContent=`${t.toFixed(1)} h`;
-  paintScrub(); paintRange($("#scrub2"));
-  renderAll(); announce();
+  S.now = Math.max(0,Math.min(n-1,i|0)); $("#scrub").value=S.now;
+  const t=S.data.records[S.now].t; $("#clock").textContent=`${t.toFixed(1)} h`;
+  paintScrub();
+  if(["patient","care"].includes(tabNow())) renderAll(); else paintPill();      // the other tabs don't follow the replay
+  announce();
 }
 function play(on){
   S.playing = on ?? !S.playing; $("#play").textContent = S.playing?"Pause":"Replay"; $("#play").classList.toggle("on",S.playing); $("#play").setAttribute("aria-label",S.playing?"Pause replay":"Play replay");
@@ -1303,13 +1341,13 @@ function play(on){
     S.timer=setInterval(()=>{ if(S.now>=S.data.records.length-1) return play(false); setNow(S.now + +$("#speed").value); }, 60); }
 }
 $("#play").onclick=()=>play(); $("#toEnd").onclick=()=>{play(false);setNow(1e9)};
-$("#scrub").oninput=e=>{play(false);setNow(+e.target.value)}; $("#scrub2").oninput=e=>{play(false);setNow(+e.target.value)};
+$("#scrub").oninput=e=>{play(false);setNow(+e.target.value)};
 
 
 /* ---------------- chart engine */
 function setup(cv){
-  const dpr=devicePixelRatio||1, w=cv.clientWidth, h=+cv.getAttribute("height");
-  if(cv.width!==w*dpr){cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+"px";}
+  const dpr=devicePixelRatio||1, w=cv.clientWidth, h=+(cv.dataset.h||(cv.dataset.h=cv.getAttribute("height")));   // keep the wanted height: setting cv.height changes the attribute
+  const W=Math.round(w*dpr), H=Math.round(h*dpr); if(cv.width!==W||cv.height!==H){cv.width=W; cv.height=H; cv.style.height=h+"px";}
   const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h); return {g,w,h};
 }
 function rgba(c,a){ // hex or css var value -> rgba string
@@ -1391,6 +1429,9 @@ function hookHover(cv, tipFn){
 /* pure:start (tests/test_ui_logic.py runs this block in Node, so keep it free of page access) */
 // Only the exact status "ok" is OK. Anything this page doesn't recognise is a warning, never reassurance.
 const kind = s => { s=String(s??""); return s.startsWith("ALERT")?"ALERT":s.startsWith("REVIEW")?"REVIEW":s.startsWith("NO SIGNAL")?"LOST":s==="warming up"?"warm":s==="ok"?"ok":"UNKNOWN"; };
+// A vital with no usable reading says so: never a number, and never "0.0 SD".
+const reading = (v, d=1) => v==null||!Number.isFinite(+v) ? "no reading" : (+v).toFixed(d);
+const sdText = (v, z) => v==null||!Number.isFinite(+v)||z==null ? "no reading" : `${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD`;
 const KTEXT = {ALERT:"ALERT", REVIEW:"REVIEW", LOST:"NO SIGNAL", UNKNOWN:"CHECK STATUS", warm:"learning baseline", ok:"OK"};
 const kcls = k => k==="LOST"||k==="UNKNOWN"?"REVIEW":k==="warm"?"":k;              // colour class: warnings share the review colour
 const nowKind = (status, stale) => { const k=kind(status); return stale&&k!=="ALERT"?"LOST":k; };   // a stopped feed is never "ok"
@@ -1400,12 +1441,32 @@ const dataLabel = ({patientTab, isLive, liveSimulated, wardTab, hasLive, trained
   const model=trainedOnReal?"":" · model trained on simulated patients";
   const what = patientTab&&isLive&&!liveSimulated ? "live sensor readings"+model
     : wardTab&&hasLive&&!liveSimulated ? "live bed: sensor readings"+model+" · other beds: simulated data" : "simulated data";
-  return "Prodrome research prototype · "+what+" · not for clinical use"; };
+  return "Research prototype · "+(what==="simulated data"?"simulated patients and simulated data":what)+" · not a medical device · not tested on real sensors · not for clinical use"; };
 // The badge beside the name in the header: same rule, shorter.
 const dataBadge = ({patientTab, isLive, liveSimulated, wardTab, hasLive}) =>
   patientTab&&isLive&&!liveSimulated ? ["live sensors","Readings from the sensors on this bed"]
   : wardTab&&hasLive&&!liveSimulated ? ["live bed + simulated data","The live bed shows sensor readings; the other beds are simulated"]
   : ["simulated data","All numbers come from simulated patients, not real people"];
+// "Check one thing": the published qSOFA cutoff (systolic 100 or below). A suggestion only: it never changes a status or a risk.
+const bpAdvice = v => { const n=v===""||v==null?NaN:Number(v);
+  return !(n>=40&&n<=300) ? {level:"bad", text:"Type the top number, between 40 and 300"}
+    : n<=100 ? {level:"now", text:"Get a clinician now"} : {level:"watch", text:"Keep watching, recheck in 30 minutes"}; };
+// Advice to show for the latest blood pressure at time `now` (hours). Nothing during an ALERT, which already says more.
+const bpNow = (k, list, now, lastAlert) => { const b=(list||[]).filter(x=>x.t<=now+1e-9).sort((a,b)=>a.t-b.t).pop();
+  if(!b||k==="ALERT") return null;
+  const a={...bpAdvice(b.v), v:b.v, t:b.t};
+  if(a.level==="now") return a;                                                 // stays until a newer reading is above 100
+  if(k!=="REVIEW") return null;
+  if(lastAlert!=null&&now-lastAlert<4) return {...a, level:"now", recent:true, text:`Still get a clinician: there was an ALERT at ${lastAlert.toFixed(1)} h`};
+  return now-b.t>=0.5-1e-6 ? {...a, level:"due", text:"30 minutes are up: take the blood pressure again"} : a; };
+// Ward list: who needs attention first. Ties go to the higher risk.
+const wardRank = b => { const k=nowKind(b.status,!!b.stale); return k==="ALERT"?0:k==="REVIEW"?1:k==="UNKNOWN"?2:k==="LOST"?3:k==="ok"?(b.first_alert!=null?4:5):6; };
+const wardOrder = beds => [...beds].sort((a,b)=>wardRank(a)-wardRank(b)||(b.risk||0)-(a.risk||0));
+// [time since any sensor's last good reading, sensors that have been silent for 15 minutes or more]
+const lastGood = (m, seconds) => { const N={pulse:"Pulse board",temp:"Temperature",breath:"Breathing (camera)"}, extra=(seconds||0)/60;
+  const ago=x=>{ x+=extra; return x<10?"just now":x<90?`${Math.round(x)} min ago`:`${(x/60).toFixed(1)} h ago`; }, v=Object.values(m||{}).filter(x=>x!=null);
+  if(!v.length) return ["none yet",[]];
+  const best=Math.min(...v); return [ago(best), Object.keys(N).filter(g=>g in m&&(m[g]==null||m[g]-best>=15)).map(g=>`${N[g]}: ${m[g]==null?"none yet":ago(m[g])}`)]; };
 /* pure:end */
 const stale = () => !!(S.isLive&&S.data&&S.data.info.stale);
 function spans(recs, k){ const out=[]; let s=null; const dt=stepH(recs);
@@ -1413,36 +1474,80 @@ function spans(recs, k){ const out=[]; let s=null; const dt=stepH(recs);
   if(s) out.push({...s,i1:recs.length-1,t1:recs.at(-1).t+dt}); return out; }
 
 /* ---------------- renderers */
-function renderAll(){
-  const tab0=$$("main section").find(x=>!x.hidden)?.id; paintDataLabel(tab0); renderBundleBar(tab0); if(tab0==="scores") renderScores();
-  if(!S.data){ renderModel(); const t=tab0; if(t==="fairness") renderFairness(); if(t==="ward") renderWard(); return; }
-  const tab=$$("main section").find(x=>!x.hidden).id, cur=S.data.records[S.now], k=nowKind(cur.status,stale());
-  const pill=$("#pill"); pill.className="pill "+kcls(k).toLowerCase(); pill.textContent = KTEXT[k]+(k==="ALERT"&&stale()?" · NO SIGNAL":"");
-  ({monitor:renderMonitor, vitals:renderVitals, alerts:renderAlerts, why:renderWhy, compare:renderCompare, model:renderModel, fairness:renderFairness, ward:renderWard, care:renderCare})[tab]?.();
+const PAINTED = new Set(), DIRTY = new Set(); let HOLD=false;
+const PARTS = {ward:{ward:()=>renderWard()}, evidence:{model:()=>renderModel(), fairness:()=>renderFairness()},
+  patient:{monitor:()=>renderMonitor(), vitals:()=>renderVitals(), why:()=>renderWhy(), compare:()=>renderCompare(), alerts:()=>renderAlerts()},
+  care:{careBody:()=>renderCare(), scores:()=>renderScores()}};
+function paintPill(){
+  if(!S.data) return; const k=nowKind(S.data.records[S.now].status,stale()), pill=$("#pill");
+  pill.className="pill "+kcls(k).toLowerCase(); pill.textContent = KTEXT[k]+(k==="ALERT"&&stale()?" · NO SIGNAL":"");
 }
+function renderAll(){
+  const tab=tabNow(); if(!tab) return;
+  paintDataLabel(tab); renderBundleBar(tab); paintPill();
+  const has=!!S.data; $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
+  DIRTY.clear(); for(const id of Object.keys(PARTS[tab]||{})) if(has||(tab!=="patient"&&id!=="careBody")) DIRTY.add(id);
+  paintParts();
+}
+// Draws the parts on screen now and the rest when they scroll into view, so one long page stays quick.
+function paintParts(all){
+  if(HOLD&&!all) return;                                     // mid-click: redrawing would swallow the click
+  const tab=tabNow(), a=document.activeElement, key=a&&a.dataset&&a.dataset.key, id=a&&a.id;
+  for(const p of [...DIRTY]){ const r=document.getElementById(p).getBoundingClientRect();
+    if(!all&&PAINTED.has(p)&&(r.top>innerHeight+300||r.bottom<-300)) continue;
+    DIRTY.delete(p); PAINTED.add(p); PARTS[tab][p](); }
+  if((key||id)&&document.activeElement!==a){ const e=key?document.querySelector(`[data-key="${CSS.escape(key)}"]`):document.getElementById(id); if(e) e.focus({preventScroll:true}); }
+}
+addEventListener("scroll",()=>paintParts(),{passive:true}); addEventListener("beforeprint",()=>paintParts(true));
+addEventListener("pointerdown",e=>{ HOLD=e.target.type!=="range"; },true);
+for(const ev of ["pointerup","pointercancel","blur"]) addEventListener(ev,()=>setTimeout(()=>{ if(HOLD){ HOLD=false; paintParts(); } }),true);
 function paintDataLabel(tab){
   const j=S.liveData, live=S.isLive&&S.data?S.data:j;
-  const st={patientTab:["monitor","vitals","why","compare","alerts","care"].includes(tab), isLive:!!S.isLive, wardTab:tab==="ward",
+  const st={patientTab:PATIENT_TABS.includes(tab), isLive:!!S.isLive, wardTab:tab==="ward",
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=dataLabel(st); [$("#dataBadge").textContent,$("#dataBadge").title]=dataBadge(st);
 }
-function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${fmt(r.f.hr,0)} · RR ${fmt(r.f.resp_rate,0)} · T ${fmt(r.f.t_core,1)}°C`; }
+function riskTip(r){ return `<b>${r.t.toFixed(1)} h</b><br>risk ${fmt(r.risk,2)} ± ${fmt(2*(r.spread||0),2)}<br>${r.status}<br>HR ${reading(r.f.hr,0)} · RR ${reading(r.f.resp_rate,0)} · T ${reading(r.f.t_core,1)}${r.f.t_core==null?"":"°C"}`; }
+function renderChanged(){
+  const cur=S.data.records[S.now], k=nowKind(cur.status,stale()), old=stale()&&S.now>=S.data.records.length-1;
+  $("#changed").innerHTML=`<span><i class="tag ${kcls(k)}" style="${k==="ok"?"background:var(--ok)":k==="warm"?"background:var(--mute)":""}">${KTEXT[k]}</i> What changed</span><b>${esc(old?"No new readings from the sensors, so nothing new can be compared.":cur.changed)}</b>`;
+}
+function renderCheck(k){
+  const cur=S.data.records[S.now], el=$("#check1"), c=k==="REVIEW"?cur.check:null, la=S.data.records.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1)?.t, a=bpNow(k,S.care.bp,cur.t,la);
+  const askBp=!!c&&(c.kind==="bp"||S.bpAnyway)||a?.level==="now", key=JSON.stringify([c,a,askBp]);
+  el.hidden=!c&&!a; if(el.dataset.key0===key) return;                             // unchanged: leave what is being typed alone
+  el.dataset.key0=key; el.className="check1 "+(a?.level==="now"?"now":"");
+  el.innerHTML=`<div class="ch"><b>Check one thing</b><span class="hint">Prototype rule, not yet tested</span></div>
+    ${c?`<p>${esc(c.why)}</p><p class="ask">${esc(c.ask)}</p>`:""}
+    ${c&&c.kind==="sensor"&&!askBp?`<button class="b" type="button" id="bpAnyway">Can't fix it? Check blood pressure instead</button>`:""}
+    ${askBp?`<form id="bpForm" novalidate><label for="bpIn">Systolic blood pressure (top number)</label><div class="row"><input type="number" id="bpIn" inputmode="numeric" min="40" max="300" autocomplete="off" aria-describedby="bpMsg"><span class="unit">mmHg</span><button class="b primary" type="submit">Check</button></div></form>`:""}
+    <div id="bpMsg" role="status">${a?`<b class="${a.level}">${a.text}</b><span class="hint">${a.v} mmHg at ${a.t.toFixed(1)} h. ${a.recent?"A normal blood pressure doesn't cancel an ALERT.":a.level==="now"?"100 or below is a qSOFA warning sign.":"Above the qSOFA cutoff of 100. This doesn't rule sepsis out."}</span>`:""}</div>
+    <p class="hint">Worried about the patient? Get help whatever this says. It never changes the risk score or an ALERT.</p>`;
+  if($("#bpAnyway")) $("#bpAnyway").onclick=()=>{ S.bpAnyway=true; renderCheck(k); $("#bpIn").focus(); };
+  const f=$("#bpForm"); if(!f) return;
+  $("#bpIn").onfocus=()=>play(false);
+  f.onsubmit=e=>{ e.preventDefault(); const v=$("#bpIn").value, r=bpAdvice(v);
+    if(r.level==="bad"){ $("#bpMsg").innerHTML=`<b class="due">${r.text}</b>`; $("#bpIn").focus(); return; }
+    S.care.bp.push({t:careNow(),v:+v}); renderAll(); };
+}
+/* check:end */
 function renderMonitor(){
+  renderChanged(); renderCheck(nowKind(S.data.records[S.now].status,stale()));
   const d=S.data, recs=d.records, cur=recs[S.now], tmax=recs.at(-1).t, thr=d.policy.threshold, on=d.info.onset_hours;
   const k=nowKind(cur.status,stale()), b=$("#banner"); b.className="banner "+kcls(k);
   b.innerHTML = k==="warm" ? `<b>Learning ${S.name||"your"}${S.name?"'s":""} normal.</b> Risk scoring starts after the first hour.`
     : k==="ALERT" ? `<b>ALERT: sustained rise in sepsis risk (${fmt(cur.risk,2)}).</b> ${cur.prog?"Estimate: "+cur.prog.summary+". ":""}Check the patient. See <a href="#why" onclick="showTab('why');return false">Why</a>.`
-    : k==="REVIEW" ? `<b>REVIEW: risk is elevated but the model isn't sure.</b> Reason: ${cur.status.replace(/^REVIEW - risk elevated but uncertain \((.*)\)$/,"$1")}. A nurse check is suggested, not an alarm.`
+    : k==="REVIEW" ? `<b>REVIEW: risk is elevated but the model isn't sure.</b> Reason: ${cur.status.replace(/^REVIEW - risk elevated but uncertain \((.*)\)$/,"$1")}. See <b>Check one thing</b> above.`
     : k==="LOST" ? `<b>NO SIGNAL: ${stale()?"no new readings from the sensors":"no sensor is giving a usable reading"}.</b> The risk shown relies on old readings. Check the sensors and the patient.`
     : k==="UNKNOWN" ? `<b>CHECK STATUS: this page doesn't recognise the status it was sent.</b> Don't treat it as OK. Check the patient.`
     : `<b>No concern right now.</b> Risk ${fmt(cur.risk,2)}, below the alert threshold of ${fmt(thr,2)}.`;
   if(k==="ALERT"&&stale()) b.insertAdjacentHTML("beforeend"," <b>NO SIGNAL since then:</b> no new readings from the sensors. Check them too.");
   const NS = {
     ALERT:[["Start sepsis bundle","showTab('care')",1],["See why","showTab('why')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
-    REVIEW:[["Add a nurse reading","showTab('compare');$('#obsForm').hidden=false;$('#obsForm').t.value=S.data.records[S.now].t.toFixed(1)",1],["See why","showTab('why')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
+    REVIEW:[["Add a nurse reading","showTab('compare');$('#obsForm').hidden=false;$('#obsForm').t.value=S.data.records[S.now].t.toFixed(1)"],["See why","showTab('why')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
     ok:[["View vitals","showTab('vitals')"],["Check NEWS2 / qSOFA","showTab('scores');$('#scFill').click()"]],
   }[kcls(k)];
-  if(NS) b.insertAdjacentHTML("beforeend",`<div class="nextsteps" style="--bc2:${k==="ALERT"?css("--alert"):kcls(k)==="REVIEW"?css("--review"):css("--accent")}">${NS.map(([l,a,p])=>`<button class="b ${p?"primary":""}" onclick="${a}">${l}</button>`).join("")}</div>`);
+  if(NS) b.insertAdjacentHTML("beforeend",`<div class="nextsteps" style="--bc2:${k==="ALERT"?css("--alert"):kcls(k)==="REVIEW"?css("--review"):css("--accent")}">${NS.map(([l,a,p])=>`<button class="b ${p?"primary":""}" data-key="ns-${l}" onclick="${a}">${l}</button>`).join("")}</div>`);
   const sh=[...spans(recs,"REVIEW").map(s=>({...s,color:css("--review"),alpha:.25})),...spans(recs,"ALERT").map(s=>({...s,color:css("--alert"),alpha:.12}))].filter(s=>s.t0<=cur.t).map(s=>({...s,t1:Math.min(s.t1,cur.t)}));
   const first=recs.find(r=>kind(r.status)==="ALERT"&&r.t<=cur.t);
   const vl=[{t:cur.t,color:css("--accent"),width:1,dash:[2,3]}];
@@ -1455,7 +1560,7 @@ function renderMonitor(){
   hookHover($("#riskChart"),riskTip);
   const L=S.meta.labels,U=S.meta.units;
   $("#tiles").innerHTML = KEY.map(f=>{ const v=cur.f[f], z=cur.z[f]??0, cls=Math.abs(z)<1?"flat":z>0?"up":"down";
-    return `<div class="tile" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div><div class="v">${(v!=null&&v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${fmt(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d"><span class="zc ${cls}">${z>=0?"▲":"▼"} ${Math.abs(z).toFixed(1)} SD</span> <span class="hint">vs your normal</span></div><canvas height="30"></canvas></div>`;}).join("");
+    return `<div class="tile" role="button" tabindex="0" data-key="tile-${f}" data-f="${f}"><div class="n">${L[f]}${f==="hr"&&cur.f.hr_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",ecg:"ECG"})[cur.f.hr_source]||cur.f.hr_source}</span>`:""}${f==="resp_rate"&&cur.f.resp_source?` <span class="hint">· ${({pulse:"pulse board",camera:"camera",imu:"motion sensor"})[cur.f.resp_source]||cur.f.resp_source}</span>`:""}</div>${v==null?`<div class="v none">no reading</div><div class="d hint">Check this sensor</div>`:`<div class="v">${(v>0&&["temp_trend","rel_tachy"].includes(f))?"+":""}${reading(v,{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)} <small>${U[f]}</small></div><div class="d"><span class="zc ${cls}">${sdText(v,z)}</span> <span class="hint">vs this patient's normal</span></div>`}<canvas height="30"></canvas></div>`;}).join("");
   $$("#tiles .tile").forEach(t=>t.onclick=()=>{ if(!S.vsel.includes(t.dataset.f)) S.vsel.unshift(t.dataset.f); showTab("vitals"); });
   renderHero(cur,k,thr,recs);
   const perH=Math.round(1/stepH(recs)), i0=Math.max(0,S.now-6*perH);
@@ -1475,19 +1580,19 @@ function renderHero(cur,k,thr,recs){
 }
 function renderVitals(){
   const recs=S.data.records, tmax=recs.at(-1).t, L=S.meta.labels, U=S.meta.units, feats=S.meta.features;
-  $("#vchips").innerHTML = feats.map(f=>`<span class="chip ${S.vsel.includes(f)?"on":""}" data-f="${f}" style="--gc:${GCOL[GROUP_OF[f]]||"var(--mute)"}">${L[f]}</span>`).join("");
+  $("#vchips").innerHTML = feats.map(f=>`<span class="chip ${S.vsel.includes(f)?"on":""}" role="button" tabindex="0" aria-pressed="${S.vsel.includes(f)}" data-key="chip-${f}" data-f="${f}" style="--gc:${GCOL[GROUP_OF[f]]||"var(--mute)"}">${L[f]}</span>`).join("");
   $$("#vchips .chip").forEach(c=>c.onclick=()=>{const f=c.dataset.f; S.vsel=S.vsel.includes(f)?S.vsel.filter(x=>x!==f):[...S.vsel,f]; renderVitals();});
   const box=$("#vcharts"), want=S.vsel.join(",");
   if(box.dataset.sel!==want){ box.dataset.sel=want; box.innerHTML=S.vsel.map(f=>`<div class="vcard" style="--gc:${GCOL[GROUP_OF[f]]||"var(--accent)"}"><div class="vh"><span class="nm">${L[f]}<small>${GNAME[GROUP_OF[f]]||""}</small></span><span class="now" data-now="${f}"></span></div><canvas data-f="${f}" height="110"></canvas></div>`).join("")||'<div class="empty">Pick signals above.</div>'; }
   const on=S.data.info.onset_hours, curR=recs[S.now];
-  $$("#vcharts [data-now]").forEach(e=>{ const f=e.dataset.now, z=curR.z[f]; e.innerHTML=S.vmode==="z"?`${z>=0?"+":""}${fmt(z,1)}<small>SD</small>`:`${fmt(curR.f[f],{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)}<small>${U[f]}</small>`; });
+  $$("#vcharts [data-now]").forEach(e=>{ const f=e.dataset.now, z=curR.z[f]; e.innerHTML=curR.f[f]==null?"<small>no reading</small>":S.vmode==="z"?`${z>=0?"+":""}${fmt(z,1)}<small>SD</small>`:`${fmt(curR.f[f],{t_core:1,t_periph:1,t_gradient:1,perf_index:1,temp_trend:2,rr_var:1}[f]??0)}<small>${U[f]}</small>`; });
   $$("#vcharts canvas").forEach(cv=>{ const f=cv.dataset.f, z=S.vmode==="z";
     const pts=recs.map(r=>[r.t, z?(r.f[f]!=null?r.z[f]:null):r.f[f]]); const vals=pts.map(p=>p[1]).filter(v=>v!=null&&isFinite(v));
     let lo=Math.min(...vals), hi=Math.max(...vals); if(z){lo=Math.min(lo,-3);hi=Math.max(hi,3);} const m=(hi-lo)*.08||1;
     chart(cv,{tmax,ymin:lo-m,ymax:hi+m,series:[{pts,color:GCOL[GROUP_OF[f]],gap:0.2,fill:true}],
       hlines:z?[{v:0,color:css("--mute"),label:"your normal"}]:[], vlines:[{t:recs[S.now].t,color:css("--accent"),width:1,dash:[2,3]}, ...(on!=null?[{t:on,color:css("--ink"),dash:[6,3]}]:[])],
       yfmt:v=>z?v.toFixed(0):Math.abs(v)<10?v.toFixed(1):v.toFixed(0)});
-    hookHover(cv, r=>`<b>${r.t.toFixed(1)} h</b><br>`+S.vsel.map(g=>`${L[g]}: ${fmt(r.f[g],1)} ${U[g]} (${fmt(r.z[g],1)} SD)`).join("<br>")); });
+    hookHover(cv, r=>`<b>${r.t.toFixed(1)} h</b><br>`+S.vsel.map(g=>`${L[g]}: ${r.f[g]==null?"no reading":`${fmt(r.f[g],1)} ${U[g]} (${fmt(r.z[g],1)} SD)`}`).join("<br>")); });
   const sq=recs.map(r=>r.sqi), names=["pulse","temp","breath"];
   chart($("#sqiChart"),{tmax,ymin:0,ymax:1,yfmt:v=>v.toFixed(1),hlines:[{v:0.5,color:css("--mute"),label:"reject below"}],
     series:names.map(n=>({pts:recs.map((r,i)=>[r.t, avg(sq,i,n)]),color:GCOL[n],width:1.5}))});
@@ -1534,6 +1639,7 @@ function renderWhy(){
   hookHover($("#cusumChart"),r=>`<b>${r.t.toFixed(1)} h</b><br>CUSUM ${fmt(r.cusum,1)}${r.cusum>CAP?" (off scale)":""}`);
 }
 function renderAlerts(){
+  if(document.activeElement&&document.activeElement.matches("#events input.note")) return;       // someone is typing a note
   const recs=S.data.records, on=S.data.info.onset_hours, tmax=Math.max(recs.at(-1).t,1/12);
   const all=[...spans(recs,"ALERT").map(s=>({...s,k:"ALERT"})),...spans(recs,"REVIEW").map(s=>({...s,k:"REVIEW"})),
     ...["LOST","UNKNOWN"].flatMap(k=>spans(recs,k).map(s=>({...s,k})))].sort((a,b)=>a.t0-b.t0);
@@ -1548,7 +1654,7 @@ function renderAlerts(){
   $("#events").innerHTML = ev.length? ev.map(e=>{ const seg=recs.slice(e.i0,e.i1+1), peak=seg.reduce((a,r)=>r.risk>a.risk?r:a,seg[0]);
       const drv=peak.why?Object.entries(peak.why.sensor_contribution).sort((a,b)=>b[1]-a[1])[0]:null, note=(notes[e.i0]||"").replace(/"/g,"&quot;");
       const bo=on!=null?(on-e.t0>0?`${(on-e.t0).toFixed(1)} h before onset`:"after onset"):"no sepsis in this run";
-      return `<li data-i="${e.i0}" style="--kc:${kc(e.k)}"><div class="eh"><span class="t">${e.t0.toFixed(1)} h</span><span class="tag ${kcls(e.k)}">${KTEXT[e.k]}</span><span class="before">${bo}</span></div>
+      return `<li data-i="${e.i0}" style="--kc:${kc(e.k)}"><div class="eh"><button class="b t" type="button" data-key="ev-${e.i0}" aria-label="Go to ${e.t0.toFixed(1)} h">${e.t0.toFixed(1)} h</button><span class="tag ${kcls(e.k)}">${KTEXT[e.k]}</span><span class="before">${bo}</span></div>
         <div class="em"><span>Lasted <b>${(e.t1-e.t0)>=2?(e.t1-e.t0).toFixed(1)+" h":((e.t1-e.t0)*60).toFixed(0)+" min"}</b></span><span>Peak risk <b>${fmt(peak.risk,2)}</b></span><span>Main driver <b>${drv?(GNAME[drv[0]]||drv[0])+` (+${drv[1].toFixed(2)})`:"–"}</b></span></div>
         <input class="note" data-i="${e.i0}" placeholder="Add a note, e.g. checked, patient in pain" value="${note}" aria-label="Note for event at ${e.t0.toFixed(1)} h"></li>`;}).join("")
     : `<li style="--kc:var(--ok);cursor:default"><b>No ${S.filter==="all"?"alerts or reviews":S.filter.toLowerCase()+"s"} in this run.</b></li>`;
@@ -1610,25 +1716,47 @@ $("#csv").onclick=()=>{ if(!S.data) return;
 
 /* ---------------- ward */
 async function loadWard(seed){
-  $("#beds").innerHTML='<div class="empty"><span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span> Simulating six beds…</div>';
+  S.ward=null; S.wardMsg='<span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span> Simulating six beds…'; renderWard();
   try{ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seed})});
-    const j=await r.json(); if(!r.ok) throw new Error(j.error); S.ward=j; renderWard(); }
-  catch(err){ $("#beds").innerHTML=`<div class="empty">Couldn't load the ward: ${err.message}</div>`; }
+    const j=await r.json(); if(!r.ok) throw new Error(j.error); S.ward=j; }
+  catch(err){ S.wardMsg="Couldn't load the ward: "+esc(err.message); }
+  renderWard();
+}
+function wardBeds(){                                          // simulated beds plus the live one, in one shape
+  const beds=(S.ward?.beds||[]).slice(), j=S.liveData;
+  if(j&&j.records.length){ const c=j.records.at(-1), n=j.records.length;
+    beds.push({bed:j.info.simulated?"Simulated patch":"Live bed", live:true, stale:!!j.info.stale, status:c.status, risk:c.risk, changed:c.changed, check:c.check,
+      last_good:j.info.last_good, status_hours:j.info.status_hours, since:j.info.seconds_since_update, first_alert:j.records.find(r=>r.status==="ALERT")?.t??null,
+      vitals:c.f, risk_trace:j.records.filter((_,i)=>i%3===0||i===n-1).map(r=>r.risk), hours:Math.max(c.t,1/12)}); }
+  return wardOrder(beds);
+}
+function wardReason(b,k){
+  const h=b.status_hours||0, dur=h<1?`${Math.round(h*60)} min`:`${h.toFixed(1)} h`;
+  return k==="ALERT"?`<b>On alert for ${dur}.</b> ${b.stale?"No new readings: check the sensors too.":esc(b.changed)}`
+    : k==="REVIEW"?`<b>Prodrome is unsure.</b> ${b.check?esc(b.check.ask):""}`
+    : k==="LOST"?"<b>No usable readings.</b> Check the sensors and the patient."
+    : k==="UNKNOWN"?"<b>Status not recognised.</b> Check the patient."
+    : k==="warm"?"Still learning this patient's normal."
+    : (b.first_alert!=null?`<b>Had an alert at ${b.first_alert.toFixed(1)} h.</b> `:"")+esc(b.changed);
 }
 function renderWard(){
-  if(!S.ward) return;
-  const order={ALERT:0,REVIEW:1,LOST:1,UNKNOWN:1,ok:2,warm:3};
-  const beds=[...S.ward.beds].sort((a,b)=>order[kind(a.status)]-order[kind(b.status)]||(b.risk||0)-(a.risk||0));
-  $("#beds").innerHTML=beds.map((b,i)=>{ const k=kind(b.status), v=b.vitals;
-    return `<div class="bed ${kcls(k)}" data-bed="${b.bed}"><div class="top"><span class="name">${b.bed}</span><span class="tag ${k==="ok"?"":kcls(k)}" style="${k==="ok"?"background:var(--ok)":""}">${KTEXT[k]}</span></div>
-      <div class="hint">${Math.round(b.age)} y · ${b.sex?"M":"F"}${b.conditions.length?" · "+b.conditions.map(c=>CONDN[c]||c).join(", "):""}</div>
-      <div class="top" style="margin-top:6px"><span class="risk">${fmt(b.risk,2)}</span><span class="hint">NEWS2 ${b.news2}</span></div>
-      <canvas height="44" data-i="${i}"></canvas>
-      <div class="mini"><span>HR <b>${fmt(v.hr,0)}</b></span><span>RR <b>${fmt(v.resp_rate,0)}</b></span><span>SpO₂ <b>${fmt(v.spo2,0)}</b></span><span>T <b>${fmt(v.t_core,1)}</b></span></div></div>`;}).join("");
-  $$("#beds canvas").forEach(cv=>{ const b=beds[+cv.dataset.i], pts=b.risk_trace.map((r,j)=>[j*0.25,r]);
-    chart(cv,{tmax:b.hours,ymin:0,ymax:1,series:[{pts,color:kind(b.status)==="ALERT"?css("--alert"):kcls(kind(b.status))==="REVIEW"?css("--review"):css("--accent"),fill:true,width:2}],
-      hlines:[{v:S.meta?S.meta.results.policy.threshold:0.3,color:css("--mute")}],pad:{l:2,r:2,t:4,b:4},axes:false}); });
-  $$("#beds .bed").forEach(el=>el.onclick=async()=>{ const b=S.ward.beds.find(x=>x.bed===el.dataset.bed);
+  const beds=wardBeds(), thr=S.meta?S.meta.results.policy.threshold:0.3;
+  $("#beds").innerHTML=beds.map((b,i)=>{ const k=nowKind(b.status,b.stale), v=b.vitals, [good,late]=lastGood(b.last_good,b.since||0);
+    return `<li><div class="bed ${kcls(k)}" role="button" tabindex="0" data-key="bed-${b.bed}" data-bed="${b.bed}">
+      <span class="rank" aria-label="Priority ${i+1}">${i+1}</span>
+      <div class="bw"><div class="bt"><span class="name">${b.live?'<span class="livedot"></span>':""}${b.bed}</span><span class="tag ${kcls(k)}" style="${k==="ok"?"background:var(--ok)":k==="warm"?"background:var(--mute)":""}">${KTEXT[k]}${k==="ALERT"&&b.stale?" · NO SIGNAL":""}</span>
+        <span class="hint">${b.live?(b.stale?"No new readings":"Sensors on this bed"):`${Math.round(b.age)} y · ${b.sex?"M":"F"}${b.conditions.length?" · "+b.conditions.map(c=>CONDN[c]||c).join(", "):""}`}</span></div>
+        <div class="reason">${wardReason(b,k)}</div>
+        <div class="mini"><span>Last good reading: <b>${good}</b></span>${late.map(x=>`<span class="late">${x}</span>`).join("")}</div></div>
+      <div class="br"><div class="bt"><span class="risk">${fmt(b.risk,2)}</span><span class="hint">risk${b.news2!=null?` · NEWS2 ${b.news2}`:""}</span></div>
+        <canvas height="36" data-i="${i}"></canvas>
+        <div class="mini"><span>HR <b>${reading(v.hr,0)}</b></span><span>RR <b>${reading(v.resp_rate,0)}</b></span><span>SpO₂ <b>${reading(v.spo2,0)}</b></span><span>T <b>${reading(v.t_core,1)}</b></span></div></div></div></li>`;}).join("")
+    +(S.ward?"":'<li class="empty">'+(S.wardMsg||"")+"</li>");
+  $$("#beds canvas").forEach(cv=>{ if(!cv.clientWidth) return; const b=beds[+cv.dataset.i], n=b.risk_trace.length, k=nowKind(b.status,b.stale);
+    chart(cv,{tmax:b.hours,ymin:0,ymax:1,series:[{pts:b.risk_trace.map((r,j)=>[n>1?j/(n-1)*b.hours:0,r]),color:k==="ALERT"?css("--alert"):kcls(k)==="REVIEW"?css("--review"):css("--accent"),fill:true,width:2}],
+      hlines:[{v:thr,color:css("--mute")}],pad:{l:2,r:2,t:4,b:4},axes:false}); });
+  $$("#beds .bed").forEach(el=>el.onclick=async()=>{ const b=wardBeds().find(x=>x.bed===el.dataset.bed); if(!b) return;
+    if(b.live) return openLive();
     el.style.opacity=.5;
     try{ const r=await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b.params)});
       const j=await r.json(); if(!r.ok) throw new Error(j.error); openRun(j,b.bed,b.params.scenario); }
@@ -1636,8 +1764,7 @@ function renderWard(){
 }
 $("#wardNew").onclick=()=>loadWard(Math.floor(Math.random()*1e6));
 
-/* ---------------- model / fairness sub-tabs, form helpers */
-$$("[data-sub]").forEach(b=>b.onclick=()=>{ showTab(b.dataset.sub); $$("[data-sub]").forEach(x=>x.classList.toggle("on",x.dataset.sub===b.dataset.sub)); });
+/* ---------------- form helpers */
 function updateHistory(){
   const h=+$("#height_cm").value, w=+$("#weight_kg").value; $("#bmi").textContent = h&&w ? (w/(h/100)**2).toFixed(1) : "–";
   const n=$$("#history input[type=checkbox]").filter(c=>c.checked).length; $("#histCount").textContent = n? `${n} selected` : "optional";
@@ -1646,6 +1773,8 @@ $$("#history input").forEach(i=>i.addEventListener("input",updateHistory)); setT
 
 function renderModel(){
   if(!S.meta) return; const R=S.meta.results, p=R.policy;
+  // The saved real-data runs broke the data rules (docs/DETAILS.md), so their accuracy is never shown.
+  $("#model").classList.toggle("invalid",!!R.config.data); $("#modelInvalid").hidden=!R.config.data; if(R.config.data) return;
   const P0=R.test_siteA.Prodrome, N0=R.test_siteA.NEWS2||{}, cmp=(a,b,lower)=>b==null||a==null?"":`<b class="${(lower?a>b:a<b)?"worse":""}">${lower?(b-a>=0?"−":"+")+Math.abs(b-a).toFixed(2):(a-b>=0?"+":"−")+Math.abs(a-b).toFixed(2)}</b> vs NEWS2`;
   $("#kpis").innerHTML=[["AUROC",fmt(P0.AUROC,3),cmp(P0.AUROC,N0.AUROC),"var(--accent)"],["Septic patients detected",Math.round(100*P0.patients_detected)+"%",cmp(P0.patients_detected,N0.patients_detected),"var(--ok)"],
     ["Median warning",fmt(P0.median_hours_warning,1)+" h","before onset","var(--accent2)"],["False alarms / day",fmt(P0.false_alarms_per_patient_day,2),cmp(P0.false_alarms_per_patient_day,N0.false_alarms_per_patient_day,true),"var(--review)"]]
@@ -1682,11 +1811,11 @@ function renderFairness(){
   $("#fGroup").innerHTML=Object.keys(F.full).map(g=>`<label><input type="radio" name="fgrp" value="${g}" ${g===S.fg?"checked":""}><span>${g[0].toUpperCase()+g.slice(1)}</span></label>`).join("");
   $$("input[name=fgrp]").forEach(r=>r.onchange=()=>{S.fg=r.value; if(S.fg!=="skin tone"){S.fs="full"; $("input[name=fsens][value=full]").checked=true;} renderFairness();});
   $("#fSensor").style.opacity=S.fg==="skin tone"?1:.4; $$("input[name=fsens]").forEach(r=>{r.disabled=S.fg!=="skin tone"; r.onchange=()=>{S.fs=r.value; renderFairness();};});
-  $("#fMetrics").innerHTML=Object.keys(FLAB).map(m=>`<span class="chip ${m===S.fm?"on":""}" data-m="${m}">${FLAB[m]}</span>`).join("");
+  $("#fMetrics").innerHTML=Object.keys(FLAB).map(m=>`<span class="chip ${m===S.fm?"on":""}" role="button" tabindex="0" aria-pressed="${m===S.fm}" data-key="fm-${m}" data-m="${m}">${FLAB[m]}</span>`).join("");
   $$("#fMetrics .chip").forEach(c=>c.onclick=()=>{S.fm=c.dataset.m; renderFairness();});
   const A=fairData(), m=S.fm, groups=Object.entries(A.groups), ref=A.reference, gaps=A.gaps;
   // forest plot
-  const cv=$("#forest"); cv.setAttribute("height", 40+groups.length*44); const {g,w,h}=setup(cv);
+  const cv=$("#forest"); cv.dataset.h=40+groups.length*44; const {g,w,h}=setup(cv);
   const vals=groups.flatMap(([,v])=>[v[m].lo,v[m].hi,v[m].est]).filter(v=>v!=null);
   let lo=Math.min(...vals), hi=Math.max(...vals); if(m==="spo2_bias"){lo=Math.min(lo,0);hi=Math.max(hi,0);} const padv=(hi-lo)*.12||.05; lo-=padv; hi+=padv;
   if(FPCT.has(m)||m==="auroc"){lo=Math.max(0,lo); hi=Math.min(1,hi);}
@@ -1743,22 +1872,13 @@ function renderProg(){
 
 /* ---------------- live bed (Jetson recordings) */
 async function checkLive(){
-  try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; renderLiveCard(); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
+  try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; if(tabNow()==="ward") renderAll(); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
 }
-function renderLiveCard(){
-  const j=S.liveData, el=$("#liveBed"); if(!el) return;
-  if(!j||!j.records.length){ el.innerHTML=""; return; }
-  const cur=j.records.at(-1), old=!!j.info.stale, k=nowKind(cur.status,old), age=j.info.seconds_since_update!=null?Math.round(j.info.seconds_since_update):null;
-  el.innerHTML=`<div class="bed ${kcls(k)}" id="liveCard" style="margin-bottom:12px"><div class="top"><span class="name"><span class="livedot"></span>${j.info.simulated?"Simulated patch":"Live bed · Jetson"}</span><span class="tag ${k==="ok"?"":kcls(k)}" style="${k==="ok"||k==="warm"?"background:var(--ok)":""}">${k==="warm"?"LEARNING":KTEXT[k]+(k==="ALERT"&&old?" · NO SIGNAL":"")}</span></div>
-    <div class="hint">${old?"<b>No new readings. Check the sensors and the patient.</b> ":""}${(cur.t).toFixed(1)} h recorded${age!=null?` · last update ${age<120?age+" s":Math.round(age/60)+" min"} ago`:""}</div>
-    <div class="top" style="margin-top:6px"><span class="risk">${fmt(cur.risk,2)}</span><span class="hint">${cur.prog?cur.prog.summary:""}</span></div>
-    <div class="mini"><span>HR <b>${fmt(cur.f.hr,0)}</b></span><span>RR <b>${fmt(cur.f.resp_rate,0)}</b></span><span>SpO₂ <b>${fmt(cur.f.spo2,0)}</b></span><span>T <b>${fmt(cur.f.t_core,1)}</b></span></div></div>`;
-  paintDataLabel($$("main section").find(x=>!x.hidden)?.id);
-  $("#liveCard").onclick=()=>{ S.isLive=true; openRun(j,"Live bed","live"); $("#who").textContent=j.info.simulated?"Simulated patch · simulated data":"Live bed · Jetson sensors · updates every 15 s"; $("#nwho").textContent="Live bed"; };
-}
+function openLive(){ const j=S.liveData; S.isLive=true; openRun(j,"Live bed","live");
+  $("#who").textContent=j.info.simulated?"Simulated patch · simulated data":"Live bed · Jetson sensors · updates every 15 s"; }
 function refreshLive(j){
   const atEnd=S.now>=S.data.records.length-1;
-  S.data=j; $("#scrub").max=$("#scrub2").max=j.records.length-1;
+  S.data=j; $("#scrub").max=j.records.length-1;
   if(atEnd) setNow(j.records.length-1); else renderAll();
 }
 setInterval(checkLive,15000); setTimeout(checkLive,500);
@@ -1827,9 +1947,10 @@ $("#helpBtn").onclick=()=>$("#help").showModal();
 $("#helpClose").onclick=()=>$("#help").close();
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)||$("#help").open&&e.key!=="?") return;
+  if(["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)||document.querySelector("dialog[open]")&&!($("#help").open&&e.key==="?")) return;
+  if(e.target.matches("[role=button]")&&(e.key==="Enter"||e.code==="Space")){ e.preventDefault(); e.target.click(); return; }
   const tabs=$$("nav button[data-tab]");
-  if(/^[0-9]$/.test(e.key)){ const b=tabs[e.key==="0"?9:+e.key-1]; if(b&&!b.disabled){ showTab(b.dataset.tab); b.focus(); } return; }
+  if(/^[1-9]$/.test(e.key)){ const b=tabs[+e.key-1]; if(b){ showTab(b.dataset.tab); b.focus(); } return; }
   if(e.key==="?"){ e.preventDefault(); const d=$("#help"); d.open?d.close():d.showModal(); return; }
   if(e.key==="s"||e.key==="S"){ showTab("settings"); return; }
   if(!S.data) return;
@@ -1923,7 +2044,7 @@ $("#medCsv").onclick=()=>{ if(!S.data) return;
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"}));
   a.download="prodrome_medications.csv"; a.click(); };
 function sbar(){
-  const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f;
+  const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f, bp=S.care.bp.filter(b=>b.t<=cur.t+1e-9).sort((a,b)=>a.t-b.t).at(-1);
   const ctx=[...(i.conditions||[]),...(i.medications||[])].map(c=>CONDN[c]||c).join(", ")||"none recorded";
   const doneL=BUNDLE.filter(b=>S.care.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${S.care.done[b.id].toFixed(1)} h)`);
   const rec = k==="ALERT" ? "Urgent review by a clinician now. Screen for sepsis and complete the hour-1 bundle. Escalate if blood pressure is low."
@@ -1935,14 +2056,14 @@ function sbar(){
   return [
 `S  ${S.name||"Patient"} — Prodrome status ${KTEXT[k]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${fmt(cur.risk,2)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
 `B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):"Live bed"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
-`A  HR ${fmt(f.hr,0)}, RR ${fmt(f.resp_rate,0)}, SpO2 ${fmt(f.spo2,0)}%, temp ${fmt(f.t_core,1)} °C. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${cur.prog?" "+cur.prog.summary+".":""}`,
+`A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${reading(f.spo2,0)}${f.spo2==null?"":"%"}, temp ${reading(f.t_core,1)}${f.t_core==null?"":" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${cur.prog?" "+cur.prog.summary+".":""}`,
 `   Bundle: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${S.care.meds.length?S.care.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${m.t.toFixed(1)} h)`).join("; "):"none"}.`,
 `R  ${rec}`,
 ``,
 `Generated by Prodrome, a research prototype${S.isLive&&!i.simulated?"":" using simulated data"}. Not for clinical decisions.`].join("\n");
 }
 $("#sbarCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("#sbar").textContent); $("#sbarCopy").textContent="Copied ✓"; setTimeout(()=>$("#sbarCopy").textContent="Copy",1500);}catch{} };
-$("#sbarPrint").onclick=()=>print();
+$("#sbarPrint").onclick=()=>{ document.body.classList.add("print-sbar"); print(); document.body.classList.remove("print-sbar"); };
 
 
 /* ---------------- slider bubbles + scenario preview */
@@ -1974,8 +2095,8 @@ $$("input[name=scenario]").forEach(r=>r.addEventListener("change",syncSliders));
 addEventListener("resize",()=>drawPreview());
 setTimeout(syncSliders,50);
 
-fetch("/api/meta").then(r=>r.json()).then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(["model","about","fairness","ward","details","settings"].includes(h)?h:"ward"); renderModel(); loadWard(11);})
-  .catch(()=>{$("#runMsg").textContent="Can't reach the Prodrome server. Start it with: python -m prodrome.server";});
+fetch("/api/meta").then(r=>r.json()).then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]||h==="details"?h:"ward"); if(!tabNow()) showTab("ward"); loadWard(11);})
+  .catch(()=>{ showTab("ward"); $("#beds").innerHTML='<li class="empty">Can\'t reach the Prodrome server. Start it with <code>prodrome-app</code>, then reload this page.</li>'; });
 </script>
 </body>
 </html>
