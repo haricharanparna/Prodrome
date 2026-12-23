@@ -135,7 +135,7 @@ def report(R):
     s += ("> **Simulated data.** The simulator was built with known skin-tone effects on the optical sensor "
           "(lower PPG signal quality and SpO2 over-reading on darker skin, as reported for real pulse oximeters). "
           "This audit shows the method works and catches such effects. The sizes of the gaps say nothing about real "
-          "patients until it is re-run on MIMIC/eICU and on the volunteer recordings.\n\n")
+          "people: that needs measurements on volunteers with different skin tones.\n\n")
     s += (f"Evaluation cohort: {R['config']['patients']} new simulated patients (half skin type V-VI), "
           f"{R['config']['hours']} h each. Model and alert policy unchanged from training. "
           f"95% bootstrap intervals over patients ({R['config']['boot']} resamples). "
@@ -199,8 +199,7 @@ def report(R):
         ", ".join(f"{LABELS[f['metric']]} ({f['group']})" for f in R["findings_camera_only"]) or "none") + ".\n\n"
     s += ("## What to do with this\n\n"
           "- Report these tables in the proposal as a core result, not an appendix.\n"
-          "- Re-run `python run_fairness.py` after MIMIC/eICU training; for real data, replace Fitzpatrick type "
-          "with recorded race/ethnicity and, where available, measured skin tone.\n"
+          "- The open ICU datasets we use don't record skin tone, so they can only be audited by age and sex.\n"
           "- In the volunteer study, compare patch SpO2 with a reference by skin type (the SpO2 bias column).\n"
           "- Options if a gap is real: weight PPG by its measured quality, lean more on ECG/temperature for "
           "affected patients, calibrate per group, or collect more data from under-represented groups. "

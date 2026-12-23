@@ -1016,7 +1016,7 @@ h2.sh .si svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:
     <ul>
       <li>The ward beds and the Patient tab are simulated. Only a bed marked "Live" shows sensor readings. No real patient has been monitored.</li>
       <li>The hardware is being built. The "Full" signal path simulates raw pulse, temperature and camera signals.</li>
-      <li>The model will be retrained on MIMIC/eICU once access is granted. Retrospective results do not prove clinical benefit.</li>
+      <li>We test on open ICU data only: PhysioNet Challenge 2019, the eICU and MIMIC-IV demos, and BIDMC. The MIMIC-IV demo is not an independent hospital: it comes from the same one as Challenge hospital A, and patients may overlap. Results on past records do not prove clinical benefit.</li>
       <li>Not a medical device. Not for clinical decisions.</li>
     </ul>
   </div>
@@ -1678,7 +1678,7 @@ function fairData(){ const F=S.meta&&S.meta.fairness; if(!F) return null;
 function renderFairness(){
   const F=S.meta&&S.meta.fairness;
   if(!F){ $("#fairNote").className="banner"; $("#fairNote").innerHTML="<b>No fairness audit yet.</b> Run <code>python run_fairness.py</code>, then reload this page."; return; }
-  $("#fairNote").className="banner"; $("#fairNote").innerHTML=`<b>Simulated data.</b> ${F.config.patients} new simulated patients (half skin type V–VI), ${F.config.hours} h each, with 95% intervals from ${F.config.boot} bootstrap resamples. The simulator <i>builds in</i> known optical-sensor effects on darker skin, so this checks that the audit catches them. Real gap sizes need MIMIC/eICU and volunteer data.`;
+  $("#fairNote").className="banner"; $("#fairNote").innerHTML=`<b>Simulated data.</b> ${F.config.patients} new simulated patients (half skin type V–VI), ${F.config.hours} h each, with 95% intervals from ${F.config.boot} bootstrap resamples. The simulator <i>builds in</i> known optical-sensor effects on darker skin, so this checks that the audit catches them. Real gap sizes need measurements on real people.`;
   $("#fGroup").innerHTML=Object.keys(F.full).map(g=>`<label><input type="radio" name="fgrp" value="${g}" ${g===S.fg?"checked":""}><span>${g[0].toUpperCase()+g.slice(1)}</span></label>`).join("");
   $$("input[name=fgrp]").forEach(r=>r.onchange=()=>{S.fg=r.value; if(S.fg!=="skin tone"){S.fs="full"; $("input[name=fsens][value=full]").checked=true;} renderFairness();});
   $("#fSensor").style.opacity=S.fg==="skin tone"?1:.4; $$("input[name=fsens]").forEach(r=>{r.disabled=S.fg!=="skin tone"; r.onchange=()=>{S.fs=r.value; renderFairness();};});

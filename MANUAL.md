@@ -116,7 +116,8 @@ Settings are saved in this browser only.
 4. A **Live bed** card appears on the Ward tab and updates every 15 seconds. The first hour shows
    *learning baseline*; risk scores start after that. With `--continuous`, vital signs refresh every 30 seconds and
    the risk is recalculated every 5 minutes. If readings stop, or no sensor gives a usable
-   reading, the bed shows **NO SIGNAL** instead of OK. **CHECK STATUS** means the page didn't recognise the status:
+   reading, the bed shows **NO SIGNAL** instead of OK, within about 90 seconds with `--continuous`. Without it there is
+   only one reading every 5 minutes, so it takes longer. **CHECK STATUS** means the page didn't recognise the status:
    check the patient. A bed fed by `prodrome-receive --simulate` is labelled *Simulated patch*.
 
 **Safety:** while sensors touch a person, power the Jetson from a battery and connect nothing
@@ -136,7 +137,7 @@ mains-powered to it.
 
 - Patient details you type stay in the browser tab and the local server. Nothing goes to the internet.
 - The camera keeps no images: only the breathing and pulse signals derived from them.
-- Never put real patient data (MIMIC, eICU or volunteer recordings) in the repository.
+- Never put real patient data (ICU datasets or volunteer recordings) in the repository.
 
 ## 10. Troubleshooting
 

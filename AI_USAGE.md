@@ -12,6 +12,9 @@ The git history doesn't say which AI tools, if any, were used before 22 December
 
 **Tool:** Claude (Anthropic). Claude wrote the patch; Claude Code (Claude Opus 5.6) reviewed, tested and extended it.
 
+### Claude in chat
+Also reviewed our results, researched existing tools, drafted the submission and made the demo page.
+
 ### Written by Claude: `prodrome-backend.patch`
 - Live clock: 30-second windows were counted as 5 minutes each.
 - Temperature was ignored when only one TMP117 was fitted.
@@ -37,3 +40,23 @@ The patch had only been tested with a NumPy stand-in for PyTorch.
 ### What this testing does not show
 Everything used simulated sensor readings. Nothing was run on a Jetson, a real sensor, a volunteer or a patient.
 No model was trained and no accuracy result changed.
+
+## Phase 2: data audit (22 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team chose the problems to fix; Claude found two more while testing.
+
+- Wrote `DATA_RULES.md` before counting affected patients, then changed the code to follow it.
+- Repeated hourly values now count once in the personal baseline and drift score. Claude's first version of this fix made
+  both about 12 times too slow on hourly data; the team's review caught it, and both now run on time.
+- Hourly summaries, Challenge 2019 rows and lab results can't be used before they could have been known.
+- One rule for onsets after the observed record, applied to every method.
+- Challenge 2019 time windows for the eICU and MIMIC-IV labels.
+- Splits by person, a check that a saved model is tested on the right split, and equal pretraining in comparisons.
+- Found and fixed: labels written on hours after the record had ended, and a merge tool that failed on Windows paths.
+- **NO SIGNAL** within about 90 seconds in continuous recording.
+- Removed plans to use credentialed data.
+- Marked the early real-data accuracy numbers as no longer valid in the README.
+- Wrote `tests/test_data_rules.py` and a draft `PHASE3_PLAN.md`.
+
+Claude downloaded the open Challenge 2019, eICU demo and MIMIC-IV demo files to count affected patients, using the old
+and new code. No model was trained for a result, and no saved result was changed.
