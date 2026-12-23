@@ -67,7 +67,6 @@ and new code. No model was trained for a result, and no saved result was changed
 **Tool:** Claude Code (Claude Opus 5.6). The team set the questions, the comparisons, the locked final test and the rule that
 REVIEWs count as workload. Claude proposed the details below, for the team to check before training.
 
-- Rewrote parts of `DEMO_VIDEO.md`: "we", credit for AI tools, and a version of shots 4 and 5 with no sensors on anyone.
 - Dropped the old multi-hospital model. Its patient list is unknown. It wasn't loaded, tuned from or reported, and nothing from
   it was used.
 - Split the patients (`prodrome/phase3/split.py`), chose the final test sizes from the precision needed, and locked the final
