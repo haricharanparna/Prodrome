@@ -1,17 +1,18 @@
 """Sepsis-3 labels from routine ICU data (Singer et al., JAMA 2016; operationalised as in Seymour
-et al., JAMA 2016 and common MIMIC work).
+et al., JAMA 2016), with the time windows of the PhysioNet/CinC Challenge 2019 so every dataset uses one rule.
 
   suspected infection  antibiotic + body-fluid culture close together:
                        culture first and antibiotic within 72 h, or antibiotic first and culture within 24 h.
                        t_suspicion = the earlier of the pair.
   organ dysfunction    SOFA rises by >= 2 points above its lowest value in the previous 24 h, at some time
-                       between 48 h before and 24 h after t_suspicion.
+                       between 24 h before and 12 h after t_suspicion.
   onset                the earlier of t_suspicion and that SOFA rise.
 
 Simplifications (state them in the write-up):
   * cardiovascular SOFA uses MAP < 70 only (vasopressor doses are not scored), so it caps at 1
   * respiratory SOFA ignores ventilation status
   * a missing component counts as normal (0)
+  * the Challenge's "antibiotics for 72 hours in a row" is not applied
 All times are in hours from ICU admission.
 """
 import numpy as np
@@ -54,6 +55,9 @@ def suspicion_time(antibiotic_h, culture_h):
     return best
 
 
+SOFA_BEFORE_H, SOFA_AFTER_H = 24, 12                         # Challenge 2019 (Reyna et al., 2020)
+
+
 def onset_time(t_hours, sofa_series, t_susp, rise=2, lookback_h=24):
     """Sepsis-3 onset (hours) or None. t_hours: grid times; sofa_series: SOFA on that grid."""
     if t_susp is None:
@@ -62,7 +66,7 @@ def onset_time(t_hours, sofa_series, t_susp, rise=2, lookback_h=24):
     s = np.asarray(sofa_series, float)
     dt = np.median(np.diff(t)) if len(t) > 1 else 1.0
     w = max(1, int(round(lookback_h / dt)))
-    for i in np.where((t >= t_susp - 48) & (t <= t_susp + 24))[0]:
+    for i in np.where((t >= t_susp - SOFA_BEFORE_H) & (t <= t_susp + SOFA_AFTER_H))[0]:
         base = s[max(0, i - w):i + 1].min()
         if s[i] - base >= rise:
             return float(min(t_susp, t[i]))

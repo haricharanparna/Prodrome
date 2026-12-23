@@ -245,10 +245,9 @@ def main(argv=None):
         sys.exit("No sensors found. Run with --check and see JETSON_SETUP.md.")
     st.setup()
 
-    sinks = build_outputs(a.sink, a.outdir, a.results,
-                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None)
-
     period = WINDOW_S if a.continuous else 300
+    sinks = build_outputs(a.sink, a.outdir, a.results,
+                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period)
     n = 0
     try:
         while not a.windows or n < a.windows:

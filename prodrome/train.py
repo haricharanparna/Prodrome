@@ -4,7 +4,7 @@
   python run_experiment.py              # larger cohort, 3-member ensemble
 
 Writes results/results.json, results/report.md and results/prodrome_ensemble.pt.
-When MIMIC/eICU access arrives, replace `load_cohort` with a loader that returns a Cohort.
+Real data: --data and --external take cohort files made by prodrome-mimic from open datasets (DATA_RULES.md).
 """
 import argparse, json, time
 from pathlib import Path
@@ -19,7 +19,7 @@ from prodrome.scores import SCORES
 from prodrome.evaluate import threshold_at_spec
 from prodrome.config import GROUP_NAMES
 from prodrome.alerting import AlertPolicy, tune_policy, policy_metrics
-from prodrome.evaluate import epoch_metrics, ece, subgroups
+from prodrome.evaluate import epoch_metrics, ece, subgroups, eval_onset, split_people, fingerprint, subjects
 
 torch.set_num_threads(4)
 OUT = Path("results")
@@ -33,15 +33,38 @@ def load_cohort(args):
         a = _cap(load_cohort_file(args.data), getattr(args, "max_patients", None), args.seed)
         if getattr(args, "external", None):
             nb = getattr(args, "max_external", None) or getattr(args, "max_patients", None)
-            return a, _cap(load_cohort_file(args.external), nb, args.seed + 7)
-        n = a.n_patients
-        perm = np.random.default_rng(args.seed + 1).permutation(n)
-        return a.subset(perm[: int(0.75 * n)]), a.subset(perm[int(0.75 * n):])
+            b = _cap(load_cohort_file(args.external), nb, args.seed + 7)
+            if "subject_ids" in a.meta and "subject_ids" in b.meta:
+                both = set(subjects(a)) & set(subjects(b))
+                if both:
+                    raise SystemExit("%d people are in both --data and --external: that would leak" % len(both))
+            return a, b
+        keep, out = split_people(a, (0.75, 0.25), np.random.default_rng(args.seed + 1))
+        return a.subset(keep), a.subset(out)
     a = simulate_cohort(args.patients, args.hours, seed=args.seed, site="A")
     # "external site": older, more darker-skinned patients, noisier monitoring
     b = simulate_cohort(args.patients // 3, args.hours, seed=args.seed + 99, site="B",
                         age_mean=70, dark_skin_frac=0.45, noise_scale=1.3)
     return a, b
+
+
+def external_title(site):
+    """Report heading for the second cohort. MIMIC-IV comes from the same hospital as Challenge 2019 hospital A."""
+    if site == "mimic":
+        return ("MIMIC-IV demo: NOT an independent hospital (same hospital as Challenge 2019 hospital A; "
+                "patients may overlap)")
+    return "External site B (shifted population)"
+
+
+def check_split(saved, now, data):
+    """A saved model may only be re-evaluated on the split it was trained with. Returns the id to keep."""
+    if saved is None and data:
+        raise SystemExit("this model doesn't record who it was trained on, so --reuse-model could test it on its own "
+                         "training patients. Retrain it.")
+    if saved is not None and saved != now:
+        raise SystemExit("--reuse-model: the people in training and validation have changed since this model was "
+                         "trained (different data, --seed or --max-patients). Retrain, or use the original settings.")
+    return saved
 
 
 def _cap(cohort, n, seed):
@@ -164,9 +187,8 @@ def main(argv=None):
 
     A, B = load_cohort(args)
     rng = np.random.default_rng(args.seed)
-    perm = rng.permutation(A.n_patients)                    # split BY PATIENT
-    n_tr, n_va = int(0.6 * len(perm)), int(0.2 * len(perm))
-    tr, va, te = perm[:n_tr], perm[n_tr:n_tr + n_va], perm[n_tr + n_va:]
+    tr, va, te = split_people(A, (0.6, 0.2, 0.2), rng)      # split BY PERSON
+    split_id = fingerprint(A, tr, va)
     log(f"cohort A {A.n_patients} pts ({(A.onset >= 0).sum()} septic), external B {B.n_patients} pts")
 
     xtr, ytr, _, ptr = seqs(A, tr, stride, prog=True)
@@ -179,6 +201,8 @@ def main(argv=None):
     if args.reuse_model:
         from prodrome.gateway import load_ensemble
         ens = load_ensemble(OUT / "prodrome_ensemble.pt")
+        old_id = check_split(getattr(ens, "split_id", None), split_id, args.data)
+        split_id = old_id or split_id
         log("reusing the saved model (no training)")
     else:
         ens = train_ensemble(xtr, ytr, n_members=args.members, epochs=args.epochs, verbose=True, prog=ptr,
@@ -190,38 +214,40 @@ def main(argv=None):
     torch.save({"state_dicts": [m.state_dict() for m in ens.members], "a": float(ens.a), "b": float(ens.b),
                 "q": {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()},
                 "alpha": float(args.alpha), "arch": {"d": 32, "layers": 2, "history": True},
-                "prog_cal": ens.prog_cal},
+                "prog_cal": ens.prog_cal, "split_id": split_id},
                OUT / "prodrome_ensemble.pt", _use_new_zipfile_serialization=True)
     log("trained + calibrated; own thresholds for: %s; support %s"
         % (", ".join(g for g in ens.q if g != "all") or "no group (shared thresholds)", ens.group_support))
 
     rv = ens.predict(xva, quality=observed_fraction(xva), groups=bands(A, iva))
-    policy, val_m = tune_policy(iva, rv["risk"], rv["spread"], rv["abstain"], yva.numpy(), A.onset,
+    policy, val_m = tune_policy(iva, rv["risk"], rv["spread"], rv["abstain"], yva.numpy(), eval_onset(A),
                                 args.max_fa, args.max_reviews)
     thr = policy.threshold
     results = {"config": vars(args), "threshold": thr, "policy": policy.to_dict(), "policy_validation": val_m,
-               "conformal_groups": ens.group_support}
+               "conformal_groups": ens.group_support, "split_id": split_id, "external_source": str(B.site),
+               "labels": {"A": A.meta.get("label_rule"), "B": B.meta.get("label_rule")}}
     log(f"alert policy tuned on validation: {policy.to_dict()}")
 
     def evaluate(name, cohort, xs, y, idx, prog=None):
         q = observed_fraction(xs)
+        onset = eval_onset(cohort)                          # the same rule for every method below
         r = ens.predict(xs, quality=q, groups=bands(cohort, idx), progression=True)
         y = y.numpy()
         status = policy.apply(idx, r["risk"], r["spread"], r["abstain"])
-        res = {"Prodrome": epoch_metrics(y, r["risk"], thr) | policy_metrics(idx, status, y, cohort.onset)}
+        res = {"Prodrome": epoch_metrics(y, r["risk"], thr) | policy_metrics(idx, status, y, onset)}
         res["Prodrome"]["ECE"] = ece(y, r["risk"])
         no_abs = AlertPolicy(thr, policy.sustain, np.inf, policy.refractory)
         res["Prodrome, no abstention"] = epoch_metrics(y, r["risk"], thr) | policy_metrics(
-            idx, no_abs.apply(idx, r["risk"], r["spread"], np.zeros(len(y), bool)), y, cohort.onset)
+            idx, no_abs.apply(idx, r["risk"], r["spread"], np.zeros(len(y), bool)), y, onset)
         res["Prodrome, threshold only"] = epoch_metrics(y, r["risk"], thr) | policy_metrics(
-            idx, AlertPolicy(thr, 1).apply(idx, r["risk"], r["spread"], np.zeros(len(y), bool)), y, cohort.onset)
+            idx, AlertPolicy(thr, 1).apply(idx, r["risk"], r["spread"], np.zeros(len(y), bool)), y, onset)
         zeros = np.zeros(len(y))
         for sname, s in ward_scores(cohort, idx).items():
             vs = ward_scores(A, iva)[sname]
             # ward score alerts at the score level giving the target specificity on validation
             sthr = threshold_at_spec(yva.numpy(), vs, args.spec) + 1e-9
             pol = AlertPolicy(sthr, 1)
-            res[sname] = epoch_metrics(y, s, sthr) | policy_metrics(idx, pol.apply(idx, s, zeros, zeros), y, cohort.onset)
+            res[sname] = epoch_metrics(y, s, sthr) | policy_metrics(idx, pol.apply(idx, s, zeros, zeros), y, onset)
         if prog is not None:
             res["_progression"] = progression_metrics(r["progression"], prog, idx, cohort.onset)
         pooled = ens.predict(xs, quality=q)
@@ -256,23 +282,26 @@ def main(argv=None):
 
 
 def train_single_member_ablations(abl, A, tr, te, xtr, ytr, ptr, xte, yte, stride, args):
-    """Single members, each with one ingredient removed (same seed, no pretraining unless stated)."""
+    """Single members, each with one ingredient removed. All else is equal: the same data, seed, training length and
+    self-supervised pretraining as an ensemble member (DATA_RULES.md, 6). Variants whose inputs or network differ
+    get their own pretraining of the same length."""
     from sklearn.metrics import roc_auc_score
-    one = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr)
+    from prodrome.model import pretrain
+    pre = lambda xs, **kw: pretrain(xs, epochs=args.pretrain, **kw) if args.pretrain else None
+    base = pre(xtr)
+    one = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr, init=base)
     xtr_np, ytr_np, _ = seqs(A, tr, stride, use_personal=False)
     xte_np, _, _ = seqs(A, te, 1, use_personal=False)
-    no_pb = train_model(xtr_np, ytr_np, epochs=args.epochs, seed=0, prog=ptr)
-    no_hist = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr, history=False)
-    no_prog = train_model(xtr, ytr, epochs=args.epochs, seed=0)
+    no_pb = train_model(xtr_np, ytr_np, epochs=args.epochs, seed=0, prog=ptr, init=pre(xtr_np))
+    no_hist = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr, history=False, init=pre(xtr, history=False))
+    no_prog = train_model(xtr, ytr, epochs=args.epochs, seed=0, init=base)
     abl["single member"] = roc_auc_score(yte.numpy(), predict_logits(one, xte))
     abl["single member, no personal baseline"] = roc_auc_score(yte.numpy(), predict_logits(no_pb, xte_np))
     abl["single member, no long memory (1 h only)"] = roc_auc_score(yte.numpy(), predict_logits(no_hist, xte))
     abl["single member, no progression head"] = roc_auc_score(yte.numpy(), predict_logits(no_prog, xte))
     if args.pretrain:
-        from prodrome.model import pretrain
-        pre = pretrain(xtr, epochs=args.pretrain)
-        with_pre = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr, init=pre)
-        abl["single member, with self-supervised pretraining"] = roc_auc_score(yte.numpy(), predict_logits(with_pre, xte))
+        no_pre = train_model(xtr, ytr, epochs=args.epochs, seed=0, prog=ptr)
+        abl["single member, no self-supervised pretraining"] = roc_auc_score(yte.numpy(), predict_logits(no_pre, xte))
 
 
 def finish(results, ens, A, B, xtr, xte, yte, yb, r_te, r_b, ite, ib, s_te, s_b, q_te, q_b, thr, abl, args, prev, log):
@@ -284,7 +313,7 @@ def finish(results, ens, A, B, xtr, xte, yte, yb, r_te, r_b, ite, ib, s_te, s_b,
             if m.sum() < 50:
                 continue
             rows[name] = {"n_patients": int(len(np.unique(idx[m, 0]))), "AUROC": epoch_metrics(y[m], r["risk"][m], thr)["AUROC"]} \
-                | policy_metrics(idx[m], status[m], y[m], cohort.onset) | {"signal_observed": float(q[m].mean())}
+                | policy_metrics(idx[m], status[m], y[m], eval_onset(cohort)) | {"signal_observed": float(q[m].mean())}
         return rows
     results["fairness_siteA"] = fair(A, yte.numpy(), r_te, ite, s_te, q_te)
     results["fairness_siteB"] = fair(B, yb.numpy(), r_b, ib, s_b, q_b)
@@ -342,9 +371,10 @@ def render_report(R):
     if data:
         s = "# Prodrome - real-data results\n\n"
         s += (f"> **Real, de-identified ICU records** (`{data}`; external site `{R['config'].get('external')}`). "
-              "Challenge 2019 data are hourly, so the model sees hourly vitals and labs only (no raw waveforms). "
-              "Label: sepsis onset within 6 h (Sepsis-3 onset from the dataset's labels). "
-              "Source: PhysioNet/CinC Challenge 2019 (Reyna et al., Crit Care Med 2020), ODbL licence. "
+              "The model sees charted vitals only (no raw waveforms). Label: sepsis onset within 6 h. "
+              f"Sepsis labels: {R['config']['data']}: {(R.get('labels') or {}).get('A') or 'not recorded'}; "
+              f"external: {(R.get('labels') or {}).get('B') or 'not recorded'}. "
+              "Challenge 2019: Reyna et al., Crit Care Med 2020, ODbL licence. "
               "This is a research result, not a clinical validation. "
               "Baselines use the same hourly measurements.\n\n")
     else:
@@ -356,9 +386,12 @@ def render_report(R):
           f"consecutive 5-min epochs; if ensemble spread > {p['max_spread'] if p['max_spread'] is None else round(p['max_spread'], 3)}, "
           f"conformal set ambiguous, or signal poor, raise REVIEW instead of ALERT; no repeat alarm for "
           f"{p['refractory'] * 5 / 60:.0f} h. Detection = ALERT in the 12 h before onset. "
-          "False alarms = new ALERTs on never-septic patients.\n\n")
-    for key, title in [("test_siteA", "Held-out patients, site A"), ("external_siteB", "External site B (shifted population)")]:
-        s += f"## {title}\n\n" + _table(R[key], cols) + f"\nCalibration ECE {R[key]['Prodrome']['ECE']:.3f}.\n\n"
+          "False alarms = new ALERTs on never-septic patients. Patients whose onset came after the observed record "
+          "are left out of both, for every method (DATA_RULES.md, 3).\n\n")
+    for key, title in [("test_siteA", "Held-out patients, site A"), ("external_siteB", external_title(R.get("external_source")))]:
+        s += f"## {title}\n\n" + _table(R[key], cols) + f"\nCalibration ECE {R[key]['Prodrome']['ECE']:.3f}. " \
+            f"Septic patients: {R[key]['Prodrome'].get('septic_patients', '?')}; late onsets left out: " \
+            f"{R[key]['Prodrome'].get('late_onset_patients', '?')}.\n\n"
     s += ("## Progression estimate (when onset is likely)\n\n"
           f"Bands: {', '.join(PROG_LABELS)}. Septic patients, windows before onset.\n\n"
           "Survival model: P(onset within 2/4/6/12/24 h), non-decreasing, censored where the record ends, then "

@@ -10,6 +10,10 @@ Labels. The challenge marks SepsisLabel = 1 from 6 hours *before* Sepsis-3 onset
 onset is the first labelled hour + 6 h. A stay whose first row is already labelled had onset in
 the first 6 hours: its exact time is unknown, so it is dropped (Prodrome could not have warned).
 
+Time. Each row summarises one hour (the paper: "condensed into hourly bins", e.g. the median heart rate), so it can
+only be known when that hour is over: its values are usable from ICULOS, the hours since ICU admission (1 for the
+first hour). Onset is placed at the start of its hour, so warning time is never overstated.
+
 What is missing compared with Prodrome's sensors: no pulse waveform (variability, perfusion),
 no finger temperature, no camera, no skin tone. The model's missing-sensor masks handle the
 absent inputs; the fairness audit can use age and sex only.
@@ -34,7 +38,7 @@ def read_stay(path):
         return None
     a = np.array([[np.nan if v in ("NaN", "") else float(v) for v in r] for r in rows])
     col = {h: a[:, i] for i, h in enumerate(head)}
-    t = np.arange(len(a), dtype=float)                     # row i = hour i of the ICU stay
+    t = col["ICULOS"]                                       # end of each row's hour (hours since ICU admission)
     series = {}
     for src, name in COLUMNS.items():
         if src in col:
@@ -48,11 +52,11 @@ def read_stay(path):
     elif hit[0] == 0:
         onset_h = 0.0                                       # onset within the first 6 h: dropped later
     else:
-        onset_h = float(hit[0] + LABEL_LEAD_H)
+        onset_h = float(t[hit[0]] - 1 + LABEL_LEAD_H)     # start of the hour in which onset falls
     age = col["Age"][0] if "Age" in col else np.nan
     sex = int(col["Gender"][0]) if "Gender" in col and np.isfinite(col["Gender"][0]) else 0
     return {"id": os.path.splitext(os.path.basename(path))[0], "age": float(age), "sex": sex,
-            "race": "unknown", "hours": float(len(a)), "series": series, "onset_h": onset_h}
+            "race": "unknown", "hours": float(t[-1]), "series": series, "onset_h": onset_h}
 
 
 def load_challenge(root, sets="AB", max_stays=None):

@@ -64,9 +64,9 @@ def mimic_root(tmp_path):
                      (stay, at(h), 223761, 98.6), (stay, at(h), 220052, mp), (stay, at(h), 220739, 4),
                      (stay, at(h), 223900, 5 if not (sick and h >= 24) else 3), (stay, at(h), 223901, 6)]
     _gz(pd.DataFrame(rows, columns=["stay_id", "charttime", "itemid", "valuenum"]), tmp_path / "icu" / "chartevents.csv.gz")
-    labs = [(11, at(2), 51265, 250), (11, at(25), 51265, 90), (11, at(25), 50813, 4.2),
-            (22, at(2), 51265, 250), (22, at(25), 51265, 240)]
-    _gz(pd.DataFrame(labs, columns=["hadm_id", "charttime", "itemid", "valuenum"]), tmp_path / "hosp" / "labevents.csv.gz")
+    labs = [(11, at(2), at(3), 51265, 250), (11, at(25), at(26), 51265, 90), (11, at(25), at(26), 50813, 4.2),
+            (22, at(2), at(3), 51265, 250), (22, at(25), at(26), 51265, 240)]
+    _gz(pd.DataFrame(labs, columns=["hadm_id", "charttime", "storetime", "itemid", "valuenum"]), tmp_path / "hosp" / "labevents.csv.gz")
     _gz(pd.DataFrame({"hadm_id": [11, 22], "starttime": [at(25), at(10)], "drug": ["Piperacillin-Tazobactam", "Paracetamol"]}),
         tmp_path / "hosp" / "prescriptions.csv.gz")
     _gz(pd.DataFrame({"hadm_id": [11], "chartdate": [at(24)], "charttime": [at(24)]}),
@@ -101,7 +101,7 @@ def test_mimic_loader_end_to_end(mimic_root, tmp_path):
 # ------------------------------------------------------------------ fake eICU
 def test_eicu_loader_end_to_end(tmp_path):
     from prodrome.datasets.eicu import load_eicu
-    _gz(pd.DataFrame({"patientunitstayid": [5], "age": ["> 89"], "gender": ["Female"], "ethnicity": ["Hispanic"],
+    _gz(pd.DataFrame({"patientunitstayid": [5], "uniquepid": ["002-1"], "age": ["> 89"], "gender": ["Female"], "ethnicity": ["Hispanic"],
                       "unitdischargeoffset": [40 * 60]}), tmp_path / "patient.csv.gz")
     off = np.arange(0, 40 * 60, 5)
     sick = off >= 24 * 60
@@ -110,7 +110,7 @@ def test_eicu_loader_end_to_end(tmp_path):
                       "systemicmean": np.where(sick, 60, 85)}), tmp_path / "vitalPeriodic.csv.gz")
     _gz(pd.DataFrame({"patientunitstayid": [5], "observationoffset": [0], "noninvasivesystolic": [120],
                       "noninvasivemean": [85]}), tmp_path / "vitalAperiodic.csv.gz")
-    _gz(pd.DataFrame({"patientunitstayid": [5, 5], "labresultoffset": [60, 25 * 60],
+    _gz(pd.DataFrame({"patientunitstayid": [5, 5], "labresultoffset": [60, 25 * 60], "labresultrevisedoffset": [90, 26 * 60],
                       "labname": ["platelets x 1000", "platelets x 1000"], "labresult": [250, 90]}), tmp_path / "lab.csv.gz")
     _gz(pd.DataFrame({"patientunitstayid": [5], "drugstartoffset": [24 * 60 + 30], "drugname": ["CEFTRIAXONE 1 G"]}),
         tmp_path / "medication.csv.gz")
@@ -160,14 +160,14 @@ def test_challenge2019_loader_and_labels(tmp_path):
     assert stays[0]["onset_h"] == 14 + LABEL_LEAD_H and stays[1]["onset_h"] is None
     assert stays[0]["age"] == 70 and stays[0]["sex"] == 1
     t, v = stays[0]["series"]["hr"]
-    assert t[0] == 0 and v[0] == 80 and len(t) == 40
+    assert t[0] == 1 and v[0] == 80 and len(t) == 40            # the first hour is known when it ends
     c = assemble(stays, max_hours=48, site="challenge2019")
     assert list(c.meta["stay_ids"]) == ["p000001", "p000002"]
     k0 = 20 * EPOCHS_PER_HOUR
     assert c.onset[0] == k0 and c.onset[1] == -1
     assert c.y[0, k0 - 1] == 1 and c.y[0, k0] == -1 and c.y[1, :30 * EPOCHS_PER_HOUR].max() == 0
     hr = c.X[0, :, BASE_FEATURES.index("hr")]
-    assert np.isfinite(hr[0]) and np.isnan(hr[45 * EPOCHS_PER_HOUR])  # after the stay ends
+    assert np.isnan(hr[0]) and np.isfinite(hr[EPOCHS_PER_HOUR]) and np.isnan(hr[45 * EPOCHS_PER_HOUR])  # after the stay ends
     assert np.isnan(c.X[0, :, BASE_FEATURES.index("perf_index")]).all()  # no pulse waveform in this data
 
 

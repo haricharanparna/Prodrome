@@ -16,6 +16,7 @@ import time
 import numpy as np
 
 from . import protocol as P
+from .config import BASE_FEATURES, EPOCH_MIN, GROUPS, SQI_REJECT, group_quality
 
 RAW_KEYS = ("ecg", "ppg_ir", "ppg_red", "acc", "t_core", "t_periph", "chest", "face_rgb")
 
@@ -93,29 +94,129 @@ class FeatureSink:
             self.out.flush()
 
 
+class EpochAggregator:
+    """Turns windows recorded every `period_s` seconds into the 5-minute epochs the model was trained on.
+
+    The model saw one 30 s window per epoch in training, so each sensor group takes its best-quality
+    window of the epoch (latest on ties) rather than an average, which would look unnaturally smooth.
+    add() returns the epochs that are now complete: usually none or one; epochs with no recording at
+    all come back empty, so the model's clock keeps matching the real one."""
+
+    MAX_GAP = 12 * 60 // EPOCH_MIN                       # longer than the model's memory: start again
+
+    def __init__(self, period_s, epoch_s=EPOCH_MIN * 60):
+        self.period, self.len = float(period_s), float(epoch_s)
+        self.reset()
+
+    def reset(self):
+        self.t0, self.k, self.items = None, 0, []
+
+    def add(self, feats, sqi, t):
+        """-> (restart, [(features, quality), ...])"""
+        done, restart = [], False
+        if self.t0 is not None and (t < self.t0 + self.k * self.len - self.period
+                                    or t - (self.t0 + self.k * self.len) > self.MAX_GAP * self.len):
+            self.reset()                                 # clock moved back, or a very long pause
+            restart = True
+        if self.t0 is None:
+            self.t0 = t
+        while t >= self.t0 + (self.k + 1) * self.len:
+            done.append(self._close())
+        if t >= self.t0 + self.k * self.len:             # else: that epoch is already closed
+            self.items.append((dict(feats), group_quality(sqi)))
+            if t + self.period >= self.t0 + (self.k + 1) * self.len:      # last window of this epoch
+                done.append(self._close())
+        return restart, done
+
+    def _close(self):
+        feats, q = {}, {}
+        for g in ("pulse", "temp", "breath"):
+            best = None
+            for f, s in self.items:
+                if best is None or s.get(g, 0) >= best[1].get(g, 0):
+                    best = (f, s)
+            q[g] = float(best[1].get(g, 0)) if best else 0.0
+            if best:
+                feats.update({k: best[0][k] for k in GROUPS[g] if k in best[0]})
+        self.items = []
+        self.k += 1
+        return feats, q
+
+
+LOST_WINDOWS = 2      # windows in a row without any usable reading (30 s each) before the bed shows NO SIGNAL
+
+
 class ModelSink:
     """Full gateway: baseline, risk, abstention, alert policy. Needs PyTorch + results/ from training.
-    `patient` (optional) carries details such as skin_tone, used for group-calibrated uncertainty."""
+    `patient` (optional) carries details such as skin_tone, used for group-calibrated uncertainty.
+    period_s: seconds between windows if they come faster than one per 5-minute epoch (continuous
+    recording); None = every window is one epoch. In between epochs, "partial" lines keep the
+    dashboard's vital signs fresh while risk and status stay those of the last full epoch."""
 
-    def __init__(self, results_dir="results", out=None, patient=None):
-        from .gateway import Gateway, load_ensemble, load_policy      # imports torch
-        self.gw = Gateway(load_ensemble(os.path.join(results_dir, "prodrome_ensemble.pt")),
-                          load_policy(results_dir), patient=patient)
+    def __init__(self, results_dir="results", out=None, patient=None, period_s=None, simulated=False):
+        from .gateway import Gateway, load_ensemble, load_policy, NO_SIGNAL      # imports torch
+        self.no_signal, self.bad = NO_SIGNAL, 0
+        ens, policy = load_ensemble(os.path.join(results_dir, "prodrome_ensemble.pt")), load_policy(results_dir)
+        self.new_gateway = lambda: Gateway(ens, policy, patient=patient)
+        self.gw = self.new_gateway()
+        self.agg = EpochAggregator(period_s) if period_s and period_s < EPOCH_MIN * 60 else None
+        self.last = None
+        self.simulated = simulated                       # simulated patch: the dashboard must say so
         self.out = open(out, "a") if out else None
 
     def __call__(self, win):
-        rec = self.gw.ingest_window(win)
-        rec["received_at"] = win.get("received_at", time.time())
+        t = win.get("received_at", time.time())
+        if self.agg is None:
+            return self._emit(self.gw.ingest_window(win), t)
+        from .signals import extract_features
+        feats, sqi = extract_features(win)
+        pen = P.quality_penalty(win) if "channel_loss" in win else {}
+        sqi = {k: v * pen.get(k, 1.0) for k, v in sqi.items()}
+        q = group_quality(sqi)
+        usable = any(q.get(g, 0) >= SQI_REJECT and any(feats.get(k) is not None and np.isfinite(feats[k]) for k in GROUPS[g])
+                     for g in ("pulse", "temp", "breath"))
+        self.bad = 0 if usable else self.bad + 1
+        restart, epochs = self.agg.add(feats, sqi, t)
+        if restart:
+            self.gw, self.last = self.new_gateway(), None
+        for f, q in epochs:
+            self.last = self.gw.ingest_features(f, q)
+            self._emit(self.last, t)
+        if not epochs:
+            self._write_partial(feats, q, t)
+
+    def _write_partial(self, feats, q, t):
+        if not self.out:
+            return
+        last = self.last or {"status": "warming up", "risk": None, "z": {}, "cusum": 0.0}
+        rec = {k: last.get(k) for k in ("status", "risk", "spread", "z", "cusum", "explanation", "progression")}
+        shown = {k: v for k, v in feats.items() if k not in BASE_FEATURES
+                 or any(k in GROUPS[g] and q.get(g, 0) >= SQI_REJECT for g in ("pulse", "temp", "breath"))}
+        rec.update(partial=True, epoch=self.gw.epoch, t_hours=self.gw.epoch * EPOCH_MIN / 60.0,
+                   features=shown, sqi=q, received_at=t)
+        self._write(rec)
+
+    def _write(self, rec):
+        # Don't wait for the 5-minute epoch to end: a lost bed must not look fine. ALERT and REVIEW stay.
+        if self.bad >= LOST_WINDOWS and rec["status"] in ("ok", "warming up"):
+            rec["status"] = self.no_signal
+        if self.simulated:
+            rec["simulated"] = True
+        self.out.write(json.dumps(plain(rec)) + "\n")
+        self.out.flush()
+
+    def _emit(self, rec, t):
+        rec["received_at"] = t
         risk = rec.get("risk")
         extra = rec.get("progression", {}).get("summary", "")
         log("gateway %-10s risk %s  %s %s" % ("[%s]" % rec["status"].split(" ")[0], fmt(risk, 2),
                                               "" if rec["status"] in ("ok", "warming up") else rec["status"], extra))
         if self.out:
-            self.out.write(json.dumps(plain(rec)) + "\n")
-            self.out.flush()
+            self._write(rec)
 
 
-def build_outputs(chosen, outdir="recordings", results="results", patient=None):
+def build_outputs(chosen, outdir="recordings", results="results", patient=None, period_s=None,
+                  simulated=False):
     chosen = chosen or ["features"]
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)
@@ -126,7 +227,8 @@ def build_outputs(chosen, outdir="recordings", results="results", patient=None):
         elif s == "features":
             sinks.append(FeatureSink(os.path.join(outdir, "features.jsonl") if "record" in chosen else None))
         elif s == "model":
-            sinks.append(ModelSink(results, os.path.join(outdir, "gateway.jsonl"), patient=patient))
+            sinks.append(ModelSink(results, os.path.join(outdir, "gateway.jsonl"), patient=patient,
+                                   period_s=period_s, simulated=simulated))
         else:
             raise ValueError("unknown output %r" % s)
     return sinks

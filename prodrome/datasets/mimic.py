@@ -4,7 +4,9 @@ Expected layout (as downloaded from PhysioNet):
   <root>/icu/icustays.csv.gz  <root>/icu/chartevents.csv.gz
   <root>/hosp/patients.csv.gz <root>/hosp/admissions.csv.gz <root>/hosp/labevents.csv.gz
   <root>/hosp/prescriptions.csv.gz <root>/hosp/microbiologyevents.csv.gz
-chartevents and labevents are tens of GB: they are read in chunks, keeping only the item ids below.
+NOT an independent hospital: MIMIC-IV and Challenge 2019 hospital A are both Beth Israel Deaconess, so patients may
+overlap (DATA_RULES.md, 5).
+We use the open MIMIC-IV demo (100 patients). Tables are read in chunks, keeping only the item ids below.
 Item ids are MIMIC-IV's; check them against d_items / d_labitems for your version.
 """
 import os
@@ -25,6 +27,14 @@ ANTIBIOTIC = re.compile(
     r"cillin|cef|ceph|penem|mycin|floxacin|cycline|vancomycin|metronidazole|linezolid|daptomycin|"
     r"aztreonam|sulfamethoxazole|bactrim|colistin|polymyxin|tigecycline|nitrofurantoin|fosfomycin|"
     r"rifampin|clindamycin|tazobactam|sulbactam|clavulan", re.I)
+
+
+RESULT_TIMED = ("lactate", "wbc")            # labs used as inputs (SIRS), not only to find onset
+
+
+def _filed(drawn, filed):
+    """When a lab result could first be known: when it was filed, never before the blood was drawn. NaN if unknown."""
+    return np.where(np.isfinite(filed), np.maximum(drawn, filed), np.nan)
 
 
 def _read(path, usecols, chunksize=None, filt=None):
@@ -57,14 +67,14 @@ def load_mimic_iv(root, max_stays=None, max_hours=72, chunksize=2_000_000, log=p
     ce = _read(p("icu", "chartevents.csv.gz"), ["stay_id", "charttime", "itemid", "valuenum"], chunksize,
                lambda d: d["itemid"].isin(list(CHART_ITEMS)) & d["stay_id"].isin(stay_ids))
     log("chartevents: %d rows kept" % len(ce))
-    le = _read(p("hosp", "labevents.csv.gz"), ["hadm_id", "charttime", "itemid", "valuenum"], chunksize,
+    le = _read(p("hosp", "labevents.csv.gz"), ["hadm_id", "charttime", "storetime", "itemid", "valuenum"], chunksize,
                lambda d: d["itemid"].isin(list(LAB_ITEMS)) & d["hadm_id"].isin(hadm_ids))
     log("labevents: %d rows kept" % len(le))
     rx = _read(p("hosp", "prescriptions.csv.gz"), ["hadm_id", "starttime", "drug"], chunksize,
                lambda d: d["hadm_id"].isin(hadm_ids) & d["drug"].astype(str).str.contains(ANTIBIOTIC))
     mb = _read(p("hosp", "microbiologyevents.csv.gz"), ["hadm_id", "chartdate", "charttime"], chunksize,
                lambda d: d["hadm_id"].isin(hadm_ids))
-    for df, cols in ((ce, ["charttime"]), (le, ["charttime"]), (rx, ["starttime"]), (mb, ["chartdate", "charttime"])):
+    for df, cols in ((ce, ["charttime"]), (le, ["charttime", "storetime"]), (rx, ["starttime"]), (mb, ["chartdate", "charttime"])):
         for c in cols:
             df[c] = pd.to_datetime(df[c], errors="coerce")
     mb["t"] = mb["charttime"].fillna(mb["chartdate"])
@@ -93,10 +103,13 @@ def load_mimic_iv(root, max_stays=None, max_hours=72, chunksize=2_000_000, log=p
             for item, name in LAB_ITEMS.items():
                 m = lab["itemid"] == item
                 if m.any():
-                    _add(series, name, hrs(lab.loc[m, "charttime"]), lab.loc[m, "valuenum"].to_numpy(float))
+                    t = hrs(lab.loc[m, "charttime"])
+                    if name in RESULT_TIMED:                 # inputs: not before the result was filed
+                        t = _filed(t, hrs(lab.loc[m, "storetime"]))
+                    _add(series, name, t, lab.loc[m, "valuenum"].to_numpy(float))
         abx = rx_g.get(r.hadm_id)
         cul = mb_g.get(r.hadm_id)
-        stays.append({"id": int(r.stay_id), "age": float(r.anchor_age), "sex": int(r.gender == "M"),
+        stays.append({"id": int(r.stay_id), "subject": str(r.subject_id), "age": float(r.anchor_age), "sex": int(r.gender == "M"),
                       "race": str(r.race), "hours": (r.outtime - r.intime).total_seconds() / 3600.0,
                       "series": series,
                       "antibiotics": [] if abx is None else list(hrs(abx["starttime"].dropna())),

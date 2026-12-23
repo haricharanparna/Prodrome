@@ -202,7 +202,7 @@ def main(argv=None):
     ap.add_argument("--well", action="store_true", help="simulated patient stays well (--simulate)")
     a = ap.parse_args(argv)
 
-    sinks = build_outputs(a.sink, a.outdir, a.results)
+    sinks = build_outputs(a.sink, a.outdir, a.results, simulated=a.simulate)
 
     def on_window(win):
         send(sinks, win)

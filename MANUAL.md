@@ -17,7 +17,8 @@ prodrome-app            # or: python -m prodrome.server
 ```
 
 Open **http://localhost:8765** in a browser. On the Jetson, use the Jetson's address from a laptop on the
-same Wi-Fi, for example `http://192.168.1.50:8765`, and start the server with `--host 0.0.0.0`.
+same Wi-Fi: start the server with `--host 0.0.0.0` and open the link it prints, for example
+`http://192.168.1.50:8765/?key=...`. The key keeps other people on the network out.
 
 ## 2. The screen at a glance
 
@@ -110,9 +111,14 @@ Settings are saved in this browser only.
    (see [HARDWARE_PLAN.md](HARDWARE_PLAN.md) and [JETSON_SETUP.md](JETSON_SETUP.md)).
 2. Start recording: `prodrome-record --camera csi --continuous --sink model`. The pulse board (SEN-15219)
    and motion board (LIS3DH, MPU-6050 or LSM6DSO) are found automatically.
-3. Start the app with `prodrome-app --host 0.0.0.0 --live`.
-4. A **Live bed** card appears on the Ward tab and updates every 15 seconds. The first hours show
-   *learning baseline* while Prodrome learns the person's normal.
+3. Start the app with `prodrome-app --host 0.0.0.0 --live` and open the link it prints, with the Jetson's address
+   filled in. The link contains an access key. The connection is not encrypted, so use a trusted network.
+4. A **Live bed** card appears on the Ward tab and updates every 15 seconds. The first hour shows
+   *learning baseline*; risk scores start after that. With `--continuous`, vital signs refresh every 30 seconds and
+   the risk is recalculated every 5 minutes. If readings stop, or no sensor gives a usable
+   reading, the bed shows **NO SIGNAL** instead of OK, within about 90 seconds with `--continuous`. Without it there is
+   only one reading every 5 minutes, so it takes longer. **CHECK STATUS** means the page didn't recognise the status:
+   check the patient. A bed fed by `prodrome-receive --simulate` is labelled *Simulated patch*.
 
 **Safety:** while sensors touch a person, power the Jetson from a battery and connect nothing
 mains-powered to it.
@@ -131,7 +137,7 @@ mains-powered to it.
 
 - Patient details you type stay in the browser tab and the local server. Nothing goes to the internet.
 - The camera keeps no images: only the breathing and pulse signals derived from them.
-- Never put real patient data (MIMIC, eICU or volunteer recordings) in the repository.
+- Never put real patient data (ICU datasets or volunteer recordings) in the repository.
 
 ## 10. Troubleshooting
 

@@ -7,9 +7,12 @@ board, two temperature sensors and a camera on a Jetson Nano. Prodrome learns ea
 watches for sustained drift, estimates when sepsis onset is likely, and says **"I don't know, please
 review"** instead of raising an alarm when it isn't confident.
 
-> **Research prototype. Not a medical device. Not for clinical decisions.** Results so far come from
-> simulated patients. The sensors still need validation on healthy volunteers, and the model on
-> MIMIC-IV/eICU.
+> **Research prototype. Not a medical device. Not for clinical decisions.** Real-data tests use open ICU records
+> only: PhysioNet Challenge 2019, the eICU and MIMIC-IV demos, and BIDMC. The sensors still need validation on
+> healthy volunteers. The MIMIC-IV demo is **not** an
+> independent hospital: it comes from the same one as Challenge hospital A, and patients may overlap. **There is no valid
+> real-data accuracy figure yet**: the early runs are out of date ([why](#real-data-results-and-credit)). How the data are
+> treated: [DATA_RULES.md](DATA_RULES.md).
 
 **Using the app:** see the [user manual](MANUAL.md). The dashboard has a Care tab (sepsis hour-1 bundle,
 medication log, SBAR handover), accessibility settings and keyboard shortcuts (press `?`).
@@ -32,7 +35,7 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
 | Pipeline | Command | What it does |
 |---|---|---|
 | Simulation + training | `prodrome-train [--quick]` | Simulated cohorts -> self-supervised pretraining -> ensemble (risk + progression) -> calibration -> alert policy -> report, ablations, distilled edge model |
-| **Real data (MIMIC-IV / eICU)** | `prodrome-mimic --source mimic --root <dir> --out data/mimic.npz`, then `prodrome-train --data data/mimic.npz --external data/eicu.npz` | Reads the raw PhysioNet tables, labels Sepsis-3 onset (suspected infection + SOFA rise >= 2), builds the same 5-minute grid |
+| **Real data (open)** | `prodrome-mimic --source challenge2019 --root <dir> --sets A --out data/c2019_A.npz`, the same with `--sets B`, then `prodrome-train --data data/c2019_A.npz --external data/c2019_B.npz` | Reads Challenge 2019, or the eICU and MIMIC-IV demos; uses or finds Sepsis-3 onset; builds the same 5-minute grid. **eICU labels use antibiotics only** where no culture is recorded |
 | Fairness audit | `prodrome-audit` | Bootstrap 95% intervals by skin tone, age and sex; optical-sensor accuracy on raw signals; "pulse board off, camera heart rate only" scenario |
 | **Wired Jetson recording** | `prodrome-record --check`, then `prodrome-record --sink features --sink record --sink model` | Reads the pulse board, temperature boards and camera; saves raw windows; runs the model live |
 | **Live dashboard** | `prodrome-app` (on the Jetson or a laptop with the recordings) | Shows the Jetson's live bed on the Ward tab, refreshing every 15 s |
@@ -71,7 +74,7 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
 | `model.py`, `alerting.py` | AI model; alert policy (ALERT / REVIEW / quiet) |
 | `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
 | `fairness.py`, `audit.py` | Fairness audit |
-| `datasets/` | MIMIC-IV and eICU loaders, Sepsis-3 labels |
+| `datasets/` | Challenge 2019, eICU demo and MIMIC-IV demo loaders; Sepsis-3 labels |
 | `drivers.py`, `jetson_sensors.py` | Sensor chip drivers; wired recorder |
 | `outputs.py` | Record / features / model outputs shared by the recorder and receiver |
 | `gateway.py`, `server.py`, `ui/` | Live gateway runtime; web app server and UI |
@@ -83,8 +86,8 @@ Fairness) and About. Form details, notes and added readings stay in your browser
 
 ## Data rules
 
-- **MIMIC-IV / eICU:** never commit them or anything derived row-by-row (PhysioNet's data use
-  agreement). `data/` is git-ignored.
+- **ICU datasets:** never commit them or anything derived row-by-row, even though they are open. `data/` is
+  git-ignored.
 - **Volunteer recordings:** personal health data. `recordings/` is git-ignored; follow your ethics approval.
 - The camera keeps two numbers per frame (chest position, average face colour). No images or video are stored.
 
@@ -99,7 +102,19 @@ Apache 2.0. See [LICENSE](LICENSE).
 
 ## Real-data results and credit
 
-Results on real ICU records are in [results_c2019/report.md](results_c2019/report.md). They use the open
+> **Early run, no longer valid.** Don't quote the accuracy numbers in [results_c2019](results_c2019/report.md),
+> [results_eicudemo](results_eicudemo/report.md) or [results_eicu_hourly](results_eicu_hourly/report.md) as Prodrome's
+> performance. We keep them unchanged as a record. A review of the data handling found that:
+> - hourly values could be used up to an hour before they were known;
+> - each hourly reading was counted about 12 times;
+> - some septic patients had their onset after the 72 hours we observe, so no method could fairly catch them: 16 of 39
+>   at hospital A and 11 of 39 at hospital B;
+> - the eICU sepsis labels used different time windows from Challenge 2019, and the eICU runs used the same early model.
+>
+> The rules are now fixed in [DATA_RULES.md](DATA_RULES.md). There is no valid real-data accuracy figure until the model
+> is retrained.
+
+These early runs on real ICU records use the open
 PhysioNet/CinC Challenge 2019 sepsis data (Reyna MA et al., *Early Prediction of Sepsis From Clinical Data:
 The PhysioNet/Computing in Cardiology Challenge 2019*, Crit Care Med 2020; Goldberger et al., PhysioNet,
 Circulation 2000), made available under the Open Database License (ODbL). The data themselves are not stored in
