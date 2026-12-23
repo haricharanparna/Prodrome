@@ -107,6 +107,35 @@ def test_a_recent_alert_is_not_talked_down_by_a_normal_blood_pressure():
 
 
 @needs_node
+def test_distance_from_normal_is_said_in_words_and_never_hides_a_missing_reading():
+    assert js("[[70,0.4],[70,-1.6],[70,3],[70,-9]].map(a=>vsNormal(...a))") == ["usual", "a little lower", "higher", "much lower"]
+    assert js("[vsNormal(null,0),vsNormal(70,null),pct(null),pct(0.531)]") == ["no reading", "no reading", "–", "53%"]
+
+
+@needs_node
+def test_a_high_risk_is_never_called_low():
+    assert js("riskText(0.97,0.13,[])").startswith("The risk is raised: 97%.")
+    assert js("riskText(0.5,0.13,['temperature'])") == "The risk is raised: 50%. It comes mostly from temperature."
+    assert js("riskText(0.01,0.13,['temperature'])") == "The risk is below the alert level: 1%."
+    assert "The risk is low" not in HTML
+
+
+def test_a_bed_opens_at_its_latest_reading_so_it_matches_the_ward():
+    part = HTML[HTML.index("function openRun("):HTML.index("/* ---------------- time / replay */")]
+    assert "setNow(j.records.length-1)" in part and "play(true)" not in part
+
+
+def test_ok_is_never_described_as_healthy():
+    assert "Nothing unusual" not in HTML and "No warning right now" in HTML
+
+
+def test_folded_sections_open_when_something_links_to_them():
+    for part in ("vitals", "why", "compare", "alerts", "medlog", "handover", "scores", "fairness"):
+        assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
+    assert 'fold?.tagName==="DETAILS") fold.open=true' in HTML
+
+
+@needs_node
 def test_ward_order_puts_who_needs_attention_first():
     beds = [{"bed": b, "status": s, "risk": r, "first_alert": f, "last_good": {"pulse": 0}} for b, s, r, f in [
         ("calm", "ok", 0.01, None), ("learning", "warming up", None, None), ("had alert", "ok", 0.01, 3), ("alert low", "ALERT", 0.5, 2),

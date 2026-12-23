@@ -112,3 +112,18 @@ page transitions. Claude chose the design and wrote the code, the wording and th
 - Short transitions between pages, which follow the "reduce motion" setting. No 21st.dev components were used.
 
 **Not done:** no model was trained, no accuracy was measured on the real records and the final test wasn't opened.
+
+## Simpler pages and a new user guide (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team said the site was confusing and asked for clearer pages, better cards, a more detailed user
+guide and less clutter. Claude chose the layout and wrote the code and the wording.
+
+- Each page now starts with one question or one next step. Technical detail is in sections that open when needed.
+- Bed cards are grouped by what to do. Vital signs say "higher than usual" instead of standard deviations: under 1.5 is "usual", 1.5 to 2.5
+  "a little", 2.5 to 4 plain, and 4 or more "much". Claude chose these limits, for the team to check.
+- OK is described as "no warning right now", because a bed can be OK while one vital sign is far from normal.
+- Added a welcome box, in-app help with a word list, and a rewritten `docs/MANUAL.md`.
+- Removed from the pages: the chance-of-onset figures and time bands (the handover note keeps the 6-hour chance), the onset timeline picture, the second fairness chart, the hospital filter for real
+  records, and the About feature cards. The model still calculates everything it did before.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. No first-time user or clinician has tried the new pages.

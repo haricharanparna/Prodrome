@@ -37,17 +37,17 @@ Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Ne
 
 | Tab | What it's for |
 |---|---|
-| **Ward** | Every bed, most urgent first, with the reason and the time since the last good reading. Also real, past ICU records, if you have the open datasets |
-| **Patient** | Status, what changed, one quick check when Prodrome is unsure, risk, vitals and why |
-| **Care** | Sepsis checklist, medication log, handover note and score calculator |
-| **Evidence** | Results on simulated patients, fairness, limits and About |
-| **Settings** | Theme, text size, contrast, sound and keyboard |
+| **Ward** | Who needs help first, and why. Also real past ICU patients, if you have the open datasets |
+| **Patient** | How one patient is doing, what to do next, and how the risk changed. Technical detail is folded away below |
+| **Care** | What to do after an alert: checklist, medicines given, handover note and score calculator |
+| **Evidence** | How well it works on simulated patients, fairness, limits and how it works |
+| **Settings** | Theme, text size, accessibility and sound |
 
-Click a bed to open it, or press **Demo patient** to make your own.
+New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minutes), or press **Help** in the app.
 
 ## Guides
 
-- [User manual](docs/MANUAL.md)
+- [User guide](docs/MANUAL.md)
 - [Hardware plan](docs/HARDWARE_PLAN.md) and [Jetson setup](docs/JETSON_SETUP.md)
 - [Volunteer experiment](docs/EXPERIMENT.md)
 - [Technical details](docs/DETAILS.md): commands, model, code map and data credits
