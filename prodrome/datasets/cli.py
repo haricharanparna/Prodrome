@@ -1,21 +1,30 @@
-"""Build a Prodrome cohort file from MIMIC-IV or eICU, then train on it.
+"""Build a Prodrome cohort file from open ICU data. No account needed; DATA_RULES.md says how it is treated.
 
-  prodrome-mimic --source mimic --root /data/mimic-iv-3.1 --out data/mimic.npz [--max-stays 2000]
-  prodrome-mimic --source eicu  --root /data/eicu-crd-2.0  --out data/eicu.npz
-  prodrome-train --data data/mimic.npz --external data/eicu.npz
-
-Open data, no account needed (hospital A to train, hospital B as the external site):
+Challenge 2019 (hospital A to train, hospital B as the external site):
   prodrome-mimic --source challenge2019 --root data/challenge2019 --sets A --out data/c2019_A.npz
   prodrome-mimic --source challenge2019 --root data/challenge2019 --sets B --out data/c2019_B.npz
   prodrome-train --data data/c2019_A.npz --external data/c2019_B.npz
 
-Keep the data/ folder out of git (it is in .gitignore): PhysioNet's agreement forbids sharing it.
+The open demos, for testing only. eICU labels use antibiotics only where no culture is recorded (--abx-only):
+  prodrome-mimic --source eicu  --root data/eicu-crd-demo --abx-only --out data/eicu_demo.npz
+  prodrome-mimic --source mimic --root data/mimic-iv-demo --out data/mimic_demo.npz
+
+Keep the data/ folder out of git (it is in .gitignore): it holds patient-level records.
 """
 import argparse
 import os
 
 from . import save_cohort
 from .build import assemble
+
+
+LABEL_RULE = {
+    "challenge2019": "the dataset's own Sepsis-3 labels",
+    "mimic": "Sepsis-3 with Challenge 2019 time windows (antibiotic + culture). Same hospital as Challenge 2019 "
+             "hospital A, so not independent; patients may overlap",
+    "eicu": "Sepsis-3 with Challenge 2019 time windows (antibiotic + culture; eICU records few cultures)",
+    "eicu_abx": "Sepsis-3 with Challenge 2019 time windows, but ANTIBIOTICS ONLY where no culture is recorded: "
+                "the first antibiotic counts as suspected infection, a weaker label"}
 
 
 def main(argv=None):
@@ -44,11 +53,15 @@ def main(argv=None):
         from .build import to_hourly
         stays = to_hourly(stays)
     c = assemble(stays, max_hours=a.max_hours, site=a.source)
+    c.meta["label_rule"] = LABEL_RULE["eicu_abx" if a.source == "eicu" and a.abx_only else a.source]
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     save_cohort(c, a.out)
-    n_sep = int((c.onset >= 0).sum())
-    print("saved %s: %d stays, %d with Sepsis-3 onset (%.1f%%), %d label windows"
-          % (a.out, c.n_patients, n_sep, 100 * n_sep / max(c.n_patients, 1), int((c.y >= 0).sum())))
+    from ..evaluate import eval_onset, LATE
+    n_sep, n_late = int((c.onset >= 0).sum()), int((eval_onset(c) == LATE).sum())
+    print("saved %s: %d stays, %d with Sepsis-3 onset (%.1f%%; %d of them after the observed record), "
+          "%d label windows\nlabels: %s"
+          % (a.out, c.n_patients, n_sep, 100 * n_sep / max(c.n_patients, 1), n_late, int((c.y >= 0).sum()),
+             c.meta["label_rule"]))
 
 
 if __name__ == "__main__":

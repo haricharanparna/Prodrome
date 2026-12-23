@@ -6,6 +6,18 @@ from sklearn.metrics import roc_auc_score, average_precision_score
 from .config import EPOCHS_PER_HOUR
 
 
+NEVER, LATE = -1, -2
+
+
+def eval_onset(cohort):
+    """Onset per patient for patient-level results (DATA_RULES.md, 3): the onset epoch if it falls inside the
+    observed record; NEVER if there is none; LATE if it comes after the record ends (left out, but counted)."""
+    onset = np.asarray(cohort.onset)
+    seen = cohort.y >= 0
+    end = np.where(seen.any(1), seen.shape[1] - np.argmax(seen[:, ::-1], 1), 0)      # first epoch after the last label
+    return np.where((onset >= 0) & (onset > end), LATE, onset)
+
+
 def threshold_at_spec(y, s, spec=0.95):
     return float(np.quantile(s[y == 0], spec))
 
@@ -42,7 +54,7 @@ def patient_metrics(idx, s, thr, onset, window_h=12):
             det.append(hit.any())
             if hit.any():
                 lead.append((onset[p] - t[hit].min()) / EPOCHS_PER_HOUR)
-        else:
+        elif onset[p] == NEVER:
             fa_eps += int(a[0]) + int(np.sum(a[1:] & ~a[:-1]))
             fa_days += len(t) / (24 * EPOCHS_PER_HOUR)
     return {"patients_detected": float(np.mean(det)) if det else np.nan,
@@ -57,6 +69,36 @@ def full_report(y, s, idx, onset, thr, p_cal=None):
     return r
 
 
+def subjects(cohort):
+    """One label per stay saying whose it is (DATA_RULES.md, 5). Without that information every stay is a person."""
+    s = cohort.meta.get("subject_ids")
+    return np.arange(cohort.n_patients).astype(str) if s is None or len(s) != cohort.n_patients else np.asarray(s).astype(str)
+
+
+def split_people(cohort, fractions, rng):
+    """Random split BY PERSON: all stays of one person land in the same part. The last part takes the rest.
+    With one stay per person this is a plain permutation of the stays."""
+    who = subjects(cohort)
+    people, first, inv = np.unique(who, return_index=True, return_inverse=True)
+    rank = np.empty(len(people), int)
+    rank[np.argsort(first)] = np.arange(len(people))        # number people in file order
+    owner = rank[inv]
+    perm = rng.permutation(len(people))
+    cuts = np.cumsum([int(f * len(people)) for f in fractions[:-1]])
+    order = np.argsort(owner, kind="stable")
+    lo, hi = np.searchsorted(owner[order], perm), np.searchsorted(owner[order], perm, side="right")
+    return [np.concatenate([order[lo[j]:hi[j]] for j in part]) if len(part) else np.zeros(0, int)
+            for part in np.split(np.arange(len(people)), cuts)]
+
+
+def fingerprint(cohort, *parts):
+    """Short code for who is in each part, so a saved model can't be tested on people it was trained on."""
+    import hashlib
+    who = subjects(cohort)
+    text = "|".join(",".join(sorted(set(who[np.asarray(p)]))) for p in parts)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def subgroups(demo, idx):
     """Patient-level demographic group labels mapped onto each scored epoch."""
     p = idx[:, 0]
@@ -64,7 +106,7 @@ def subgroups(demo, idx):
     return {
         "age <50": age < 50, "age 50-75": (age >= 50) & (age <= 75), "age >75": age > 75,
         "sex F": sex == 0, "sex M": sex == 1,
-        "skin I-II": tone <= 2, "skin III-IV": (tone >= 3) & (tone <= 4), "skin V-VI": tone >= 5,
+        "skin I-II": (tone >= 1) & (tone <= 2), "skin III-IV": (tone >= 3) & (tone <= 4), "skin V-VI": tone >= 5,
     }
 
 
