@@ -157,16 +157,18 @@ been compared.
 | Heart rate and breathing | New model 1 |
 | Heart rate, breathing and temperature | New model 2 |
 | Heart rate, breathing and oxygen | New model 3 |
-| All four | The chosen full version |
+| All four | Version 2, as already trained |
 
 Without a recent heart rate or breathing rate there is no model to use, and the bed says "No recent reading".
 
-- **Same recipe:** the kept groups, kind of model, seeds and calibration of the chosen version. Nothing is chosen again except the alert settings.
+- **Version 2's inputs, not version 1's.** Version 1 was chosen for past patients, but its inputs include whether each reading was just taken. A nurse decides
+  when to measure in a hospital, and our sensors measure all the time, so they can't match it. The reason is sensor fit, not performance.
+- **Same recipe:** version 2's kept groups, kind of model, seeds and calibration. Nothing is chosen again except the alert settings.
 - **How:** the readings that aren't there are erased from every training patient before the inputs are built, with the same input code. Inputs that no
   longer change are dropped, so no model learns from a stand-in value for a reading it doesn't have.
 - **Alert settings:** chosen the same way as in section 3, on out-of-fold scores of the training patients, for the same three workloads. Settings tuned on
   simulated patients are never used.
-- **Scored once on the validation patients,** beside the full version and NEWS2, which keeps all its readings: AUROC, AUPRC, sepsis patients caught,
+- **Scored once on the validation patients,** beside version 2 with all four readings and NEWS2, which keeps all its readings: AUROC, AUPRC, sepsis patients caught,
   calls per patient per day and warning time, with 95% intervals, for both hospitals together and each alone. The figures are reported whatever they are.
 
 **Rules for the live bed**
@@ -186,6 +188,9 @@ Opened once, for the chosen version only, after the team says so. Every setting 
   and B together, with the wording rules of PHASE3_PLAN.md (rule 3).
 - **Extra 1:** the difference in AUROC.
 - **Extra 2:** sepsis patients caught at 0.5 calls or fewer, both tuned with the same options.
+- **Extra 3, always reported right beside the main result:** sepsis patients caught, version 1 against NEWS2 **tuned with the same options**, both at NEWS2's
+  workload. On validation patients most of the gain over the usual NEWS2 came from tuning when alarms are raised, so the main result alone would credit
+  the model with too much.
 
 Nothing else is compared on the final test. Everything else is only described. With 530 sepsis patients, a true difference under about 7 points may be
 missed, so **"no clear difference" is a likely answer** to the main question.
@@ -200,3 +205,11 @@ missed, so **"no clear difference" is a likely answer** to the main question.
 - **24 December 2026, 13:53, while models were still training:** a third live bed model added to section 9c (heart rate, breathing and oxygen), so a missing
   temperature never counts as normal on a live bed either. Asked for by the team. It is report-only, with the same recipe and rules. No comparison had
   been calculated, and no live bed model had been trained on the real training patients.
+- **24 December 2026, 15:57, after the cross-validation and validation results were seen and approved:** three changes asked for by the team.
+  1. **Final test:** extra 3 added (version 1 against NEWS2 tuned the same way, at NEWS2's workload). The final test had not been opened.
+  2. **Live bed models** (section 9c) use version 2's inputs, not version 1's. **What had been seen:** no live bed model had been trained or scored, and the
+     sensor check of section 9b had given no result. The full results of versions 1 and 2 had been seen, and on validation patients version 2 was the weaker
+     one. So the change isn't made to get better figures.
+  3. **Added checks,** which change no choice between versions: the luck check at all three workloads for version 1, NEWS2 tuned and NEWS2 at 5 or more, on the
+     training folds and validation patients, with the share of patients who get any alarm; and the explanation check of section 6 for version 1, with the
+     same 90% limit. If version 1 fails it, the app doesn't show the AI's reasons for it.
