@@ -95,7 +95,7 @@ def bundle(built, out, results):
     past = {"models": joblib.load(out / "model_AB" / "old.joblib"), "cols": np.asarray(R.columns(Store(built, "train"), "off")),
             "platt": fin["v1"]["platt"], "setting": fin["v1"]["settings"][RATE], "reasons": bool(read("explain_v1.json")["shown"])}
     beds = {ALL_FOUR: {"gone": (), "recipe": whole["recipe"], "models": whole["models"], "columns": I.columns(whole["recipe"]["groups"]),
-                       "platt": fin["v2"]["platt"], "setting": fin["v2"]["settings"][RATE], "reasons": bool(read("results.json")["explanations"]["shown"])}}
+                       "platt": fin["v2"]["platt"], "setting": fin["v2"]["settings"][RATE], "reasons": bool(read("results.json")["cross_validation"]["explanations"]["shown"])}}
     for n, gone in VL.LIVE.items():
         m = joblib.load(out / "live" / (VL._file(n) + ".joblib"))
         beds[n] = {"gone": gone, "recipe": m["recipe"], "models": m["models"], "columns": m["columns"], "platt": m["final"]["platt"],

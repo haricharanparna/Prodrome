@@ -95,9 +95,6 @@
     <p class="preason" id="nowWhy"></p>
     <div class="naside"><p id="ptWho"></p><button class="b primary" type="button" id="openList" onclick="go('care')">Open the checklist</button>
     <div class="check1" id="check1" hidden></div>
-    <form class="check1" id="typed" hidden novalidate><label for="typedValue">Type in a reading you took</label>
-      <div class="row"><select id="typedVital" aria-label="Which reading"><option value="spo2">Oxygen, %</option><option value="temp">Temperature, °C</option></select><input type="number" id="typedValue" inputmode="decimal" step="0.1" autocomplete="off" aria-describedby="typedSay typedNow"><select id="typedAgo" aria-label="When it was taken"><option value="0">Now</option><option value="15">15 min ago</option><option value="30">30 min ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select><button class="b primary" type="submit">Save</button></div>
-      <p id="typedSay" role="status"></p><p class="hint" id="typedNow"></p></form>
     <div class="bbar" id="bundleBar" hidden></div></div>
   </div>
   <div class="mon" id="mon">
@@ -111,6 +108,9 @@
     </div>
   </div>
 </div>
+<div class="part line" id="typedPart" hidden><h2>Type in a reading you took</h2><div>
+  <form id="typed" novalidate><div class="row"><select id="typedVital" aria-label="Which reading"><option value="spo2">Oxygen, %</option><option value="temp">Temperature, °C</option></select><input type="number" id="typedValue" aria-label="The reading" placeholder="Reading" inputmode="decimal" step="0.1" autocomplete="off" aria-describedby="typedSay typedNow"><select id="typedAgo" aria-label="When it was taken"><option value="0">Now</option><option value="15">15 min ago</option><option value="30">30 min ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select><button class="b primary" type="submit">Save</button></div>
+      <p id="typedSay" role="status"></p><p class="hint" id="typedNow"></p></form></div></div>
 <div class="part line" id="why"><h2>Why Prodrome thinks this</h2><div>
   <p id="whyText"></p>
   <dl class="facts" id="zbars"></dl>

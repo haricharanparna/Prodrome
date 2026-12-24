@@ -254,3 +254,16 @@ def test_the_old_baseline_never_learns_a_resting_heart_rate_of_52():
 def test_a_steady_52_is_ordinary_on_the_new_live_bed(bed):
     r = feed(bed, 3, hr=52.0)
     assert r["status"] == "ok" and r["short"] == "Readings in the usual range"
+
+
+def test_one_line_for_every_five_minutes(bed):
+    feed(bed, 3)
+    assert len(bed.page()["records"]) == 36
+
+
+def test_openssl_is_found_outside_git_bash(monkeypatch, tmp_path):
+    (tmp_path / "Git" / "cmd").mkdir(parents=True)
+    (tmp_path / "Git" / "usr" / "bin").mkdir(parents=True)
+    (tmp_path / "Git" / "usr" / "bin" / "openssl.exe").write_text("")
+    monkeypatch.setattr(link.shutil, "which", lambda n: str(tmp_path / "Git" / "cmd" / "git.exe") if n == "git" else None)
+    assert link.find_openssl().endswith("openssl.exe")

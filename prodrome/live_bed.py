@@ -46,15 +46,20 @@ class LiveBed:
         """path: where messages and typed readings are kept, so a restart of the laptop loses nothing."""
         self.path, self.models, self.clock, self.lock = Path(path), models, clock, threading.RLock()
         self._clear()
-        if self.path.exists():
+        if self.path.exists():                              # what was shown then is read back, not worked out again
             for line in self.path.read_text(encoding="utf-8").splitlines():
                 try:
-                    self._take(json.loads(line))
+                    m = json.loads(line)
+                    self._take(m, judge=False)
+                    for r in m["shown"]:
+                        self._add(r)
+                    self.alert = m["alert"]
                 except (ValueError, KeyError, TypeError):
                     continue                                # a line cut short by a crash
 
     def _clear(self):
         self.at = {k: [] for k in ("hr", "rr", "spo2", "skin")}
+        self.fresh = []
         self.typed, self.records, self.seen, self.sensors = [], [], {}, []
         self.start = self.rx = self.session = self.alert = None
         self.simulated, self.now, self.offset = False, 0.0, 0.0
@@ -99,17 +104,18 @@ class LiveBed:
     def _keep(self, msg):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(str(self.path), "a", encoding="utf-8") as f:
-            f.write(json.dumps(msg) + "\n")
+            f.write(json.dumps(dict(msg, shown=self.fresh, alert=self.alert)) + "\n")
 
     def time_now(self):
         """Hours on this bed's clock. A pretend Jetson runs faster than real time, so its own clock is used."""
         return self.now if self.simulated or self.rx is None else max(self.now, (self.clock() - self.start) / 3600)
 
-    def _take(self, m):
+    def _take(self, m, judge=True):
+        self.fresh = []
         if "typed" in m:
             self.typed.append((m["t"], m["typed"], m["value"], self._skin_at(m["t"]) if m["typed"] == "temp" else None))
             self.now = max(self.now, m["seen"])
-            return self._judge(self.now)
+            return self._judge(self.now) if judge else None
         if self.start is None:
             first = min((r["t_s"] for r in m["readings"]), default=m["now_s"])
             self.start, self.offset, self.session = m["rx"] - (m["now_s"] - first), -first / 3600, m["session"]
@@ -118,6 +124,7 @@ class LiveBed:
             if m["simulated"]:
                 self.offset = self.now + SLOT_H - min((r["t_s"] for r in m["readings"]), default=0) / 3600
         self.sensors, self.simulated, self.rx = m["sensors"], m["simulated"], m["rx"]
+        due = None
         for r in sorted(m["readings"], key=lambda r: r["t_s"]):
             if r["n"] <= self.seen.get(m["session"], -1):
                 continue
@@ -126,8 +133,14 @@ class LiveBed:
             for k in self.at:
                 self.at[k].append((t, float("nan") if r[k] is None else r[k]))
             if t >= self.now - 1e-9:
-                self.now = t
-                self._judge(t)
+                if due is not None and int(t / SLOT_H + 0.01) != int(due / SLOT_H + 0.01) and judge:
+                    self._judge(due)                        # many readings at once after lost Wi-Fi: one line per 5 minutes
+                self.now = due = t
+        if due is not None and judge:
+            self._judge(due)
+        for k in self.at:
+            if self.at[k] and self.at[k][0][0] < self.now - KEEP_H - 24:
+                self.at[k] = [x for x in self.at[k] if x[0] >= self.now - KEEP_H]
 
     # ------------------------------------------------------------- readings as the model gets them
     def _skin_at(self, t):
@@ -220,7 +233,7 @@ class LiveBed:
         for v, (n, d) in SAY.items():
             x, (lo, hi) = have.get(v), USUAL[PAGE[v]]
             if x is not None and not lo <= round(x, d) <= hi:
-                odd.append((I._points(np.array([[have.get(q, u) for q, u in zip(I.VITALS, I.USUAL)]]))[0][I.VITALS.index(v)], "%s %.*f, %s usual" % (n, d, x, "above" if x > hi else "below")))
+                odd.append((I._points(np.array([[have.get(q, u) for q, u in zip(I.VITALS, I.USUAL)]]))[0][I.VITALS.index(v)], "%s %.*f%s, %s usual" % (n, d, x, {"spo2": "%", "temp": " °C"}.get(v, ""), "above" if x > hi else "below")))
         first = max(odd)[1] if odd else "Readings in the usual range"
         said = {"hr": "heart rate", "rr": "breathing", "spo2": "oxygen", "temp": "temperature"}
         text = first + "."
@@ -230,8 +243,12 @@ class LiveBed:
                "lacks": lacks, "stuck": " ".join(stuck), "check": None, "f": f, "sqi": {"pulse": float(latest["hr"] is not None), "breath": float(latest["rr"] is not None), "temp": float(latest["skin"] is not None)},
                "z": {}, "normal": USUAL, "cusum": None, "why": None, "prog": None, "model": name, "skin": latest["skin"], "trouble": trouble,
                "level": icu.sigmoid(bundle["live"][name]["setting"]["threshold"]) if name and bundle else None}
-        last = self.records[-1] if self.records else None
-        if last and int(last["t"] / SLOT_H + 1e-6) == int(now / SLOT_H + 1e-6):
+        self._add(rec)
+        self.fresh.append(rec)
+
+    def _add(self, rec):
+        last, now, status = self.records[-1] if self.records else None, rec["t"], rec["status"]
+        if last and int(last["t"] / SLOT_H + 0.01) == int(now / SLOT_H + 0.01):
             if last["status"] == "ALERT" and status != "ALERT":
                 rec["status"] = "ALERT"
             self.records[-1] = rec

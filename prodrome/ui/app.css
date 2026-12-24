@@ -179,3 +179,8 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
   .ptop{display:grid;gap:4px;justify-items:start;padding-top:8px}.phd .bhead{gap:0 16px;margin-top:6px}.huge{font-size:46px}.phd .pst{font-size:22px}.phd .psay{font-size:25px;margin-top:2px}#pastBody .psay{padding-right:0}.phd .preason{font-size:18px;line-height:1.25;min-height:0}#pastHead{padding-bottom:26px}#pastAside{position:static;width:auto;padding:10px 16px 14px}
 }
 @media print{header,.player,button,.skip,.noprint,dialog{display:none!important}body.print-sbar #scores,body.print-sbar :is(.todo1,#careMore,#medlog){display:none}}
+/* a live bed: readings taken by staff */
+#typed .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#typed input{width:130px}
+#typed select{width:auto}
+#typed p{margin:10px 0 0}

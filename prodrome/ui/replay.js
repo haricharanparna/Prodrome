@@ -40,7 +40,7 @@ function useBoard(){                                           // real past pati
 }
 // Where the status on this board comes from. Without the model file, NEWS2 stands in and the page says so.
 const byAI = () => !isSim()&&R.cur?.source==="Prodrome";
-const statusNote = () => isSim()?"Status from Prodrome, trained on simulated patients.":!R.cur?"":byAI()?"Status from Prodrome, trained on past ICU records. NEWS2 is beside it in the full chart.":"Status from NEWS2. Prodrome's risk isn't on this computer.";
+const statusNote = () => isSim()?"Status from Prodrome, trained on simulated patients."+(S.liveData?.info?.usual?" The live bed's model learned from past ICU records.":""):!R.cur?"":byAI()?"Status from Prodrome, trained on past ICU records. NEWS2 is beside it in the full chart.":"Status from NEWS2. Prodrome's risk isn't on this computer.";
 // The practice ward (and a live bed, if there is one) in the same shape as the server's replay.
 function simState(){
   const hour=S.ward.beds[0].t, before=RR.sim.cur;

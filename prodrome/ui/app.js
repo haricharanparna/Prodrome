@@ -433,7 +433,7 @@ function paintDataLabel(tab){
   const st={patientTab:PATIENT_TABS.includes(tab), isLive:!!S.isLive, wardTab:tab==="ward", realRecords:S.wardView==="real",
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=$("#ptLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
-  const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated";      // said in the small print; beside the bed only for live sensors
+  const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated"&&!st.isLive;      // said in the small print; beside the bed only for live sensors
    $("#ptName").textContent=S.name||"Your patient";
 }
 // The left side: what to do, then why.
@@ -463,7 +463,7 @@ function renderNow(cur,k,thr,recs){
 }
 // Oxygen and temperature measured by staff, for a live bed whose sensors don't give them. The server checks and expires them.
 function renderTyped(){
-  const i=S.data.info, el=$("#typed"); el.hidden=!(S.isLive&&i.usual); if(el.hidden) return;
+  const i=S.data.info, el=$("#typedPart"); el.hidden=!(S.isLive&&i.usual); if(el.hidden) return;
   const said=(i.typed||[]).map(x=>`${x.vital==="spo2"?"Oxygen":"Temperature"} ${x.value}${x.vital==="spo2"?"%":" °C"}, ${x.minutes_ago<1?"just now":x.minutes_ago+" min ago"}`).join(". ");
   $("#typedNow").textContent=(said?`Typed in: ${said}. `:"")+"Oxygen counts for 2 hours and temperature for 8."+(i.skin!=null&&!i.skin_corrected?` Chest skin reads ${i.skin} °C, which isn't body temperature. Type a thermometer reading to use it.`:"");
 }
@@ -532,7 +532,7 @@ function drawMon(){
     let s0=null, lastText=-99; g.font=FONT(small?13:14); for(let i=0;i<=n;i++){ if(i<n&&v[i]==null&&fitted(recs[i].f,f)&&(!S.playing||i<=live)){ if(s0==null) s0=i; continue; }      // a gap of 15 minutes or more says why
       if(s0!=null&&i-s0>=Math.max(1,Math.round(.25/stepH(recs)))){ const a=xs[s0], b=Math.max(a+4,xs[Math.min(n,i)-1]), yb=y0+lane+(small?6:7); g.fillStyle=M.ink;
         for(const t of small?["lost"]:["signal lost","lost"]){ const tw=g.measureText(t).width, tx=[b+5,a-tw-5].find(x=>clear(x,x+tw)&&x>lastText+8); if(tx!=null){ g.fillRect(a,yb-3,b-a,3); g.fillText(t,tx,yb+2); lastText=tx+tw; break; } } } s0=null; } });
-  const ry=Yt(4), yr=Y[4]=v=>ry+lane-3-v*(lane-6); g.strokeStyle=M.dim; g.lineWidth=1; g.setLineDash([2,5]); g.beginPath(); g.moveTo(L,yr(thr)); g.lineTo(xs[n-1],yr(thr)); g.stroke(); g.setLineDash([]);
+  const ry=Yt(4), top1=S.data.info.usual?Math.max(3*thr,...recs.map(r=>r.risk||0)):1, yr=Y[4]=v=>ry+lane-3-Math.min(1,v/top1)*(lane-6); g.strokeStyle=M.dim; g.lineWidth=1; g.setLineDash([2,5]); g.beginPath(); g.moveTo(L,yr(thr)); g.lineTo(xs[n-1],yr(thr)); g.stroke(); g.setLineDash([]);
   for(const [a,b,al] of [[0,live,1],[live,S.playing?-1:n-1,.5]]){ g.globalAlpha=al; g.strokeStyle=M.ink; g.lineWidth=2; g.beginPath(); let up=true; for(let i=a;i<=b;i++){ if(recs[i].risk==null){ up=true; continue; } g[up?"moveTo":"lineTo"](xs[i],yr(recs[i].risk)); up=false; } g.stroke(); } g.globalAlpha=1;
   const stripY=top-11; for(const [k,c] of [["ALERT",M.alert],["REVIEW",M.review]]) for(const s of spans(recs,k)){ if(S.playing&&s.i0>live) continue; const a=xs[s.i0], b=xs[Math.min(n-1,(S.playing?Math.min(s.i1,live):s.i1)+1)]; g.fillStyle=c; g.fillRect(a,stripY,Math.max(2,b-a),7); }
   const ev=[]; for(const [k,c] of [["ALERT",M.alert],["REVIEW",M.review]]){ const s=spans(recs,k)[0]; if(s&&(!S.playing||s.i0<=live)) ev.push({t:s.t0,label:`${k} ${s.t0.toFixed(1)} h`,c,lw:3}); }
@@ -551,8 +551,8 @@ function drawMon(){
   const rd=$("#rd"); if(!rd.children.length) rd.innerHTML=[...LANES,["risk","Sepsis risk","",0,M.ink]].map(([f,nm,u,,col])=>`<div class="rd" style="color:${col}"><span class="nm">${nm}</span><span class="v"><b></b><small>${u}</small></span><span class="nr"></span></div>`).join("");
   const inst=S.playing||S.hover!=null;
   [...rd.children].forEach((e,i)=>{ e.style.top=(small?Yt(i)-head+2:Yt(i)+(lane-62)/2)+"px"; const b=e.querySelector("b"), nr=e.querySelector(".nr"); let t;
-    if(i<4){ const [f,,,d]=LANES[i], r=c.normal?.[f], o=outside(c.f[f],r,d); num(b,c.f[f],d,"",inst,missing(c.f,f)); e.querySelector("small").hidden=c.f[f]==null; t=!fitted(c.f,f)?S.data.info.usual?"by any sensor here":"no sensor on this bed":r?`${S.data.info.usual?"usual":"normal"} ${r[0].toFixed(d)}–${r[1].toFixed(d)}`:"learning normal"; b.classList.toggle("out",!!o); if(c.risk==null&&fitted(c.f,f)&&!S.data.info.usual) t="learning normal"; }
-    else { num(b,c.risk==null?null:c.risk*100,0,"%",inst); if(c.risk==null) b.textContent="–"; t=`alerts from ${pct(thr)}`; } if(nr.dataset.h!==t){ nr.dataset.h=t; nr.innerHTML=t; } });
+    if(i<4){ const [f,,,d]=LANES[i], r=c.normal?.[f], o=outside(c.f[f],r,d); num(b,c.f[f],d,"",inst,missing(c.f,f)); e.querySelector("small").hidden=c.f[f]==null; t=!fitted(c.f,f)?S.data.info.usual?"type one in, or add a sensor":"no sensor on this bed":r?`${S.data.info.usual?"usual":"normal"} ${r[0].toFixed(d)}–${r[1].toFixed(d)}`:"learning normal"; b.classList.toggle("out",!!o); if(c.risk==null&&fitted(c.f,f)&&!S.data.info.usual) t="learning normal"; }
+    else { num(b,c.risk==null?null:c.risk*100,S.data.info.usual?1:0,"%",inst); if(c.risk==null) b.textContent="–"; t=`alerts from ${pctOf(c.level||thr)}`; } if(nr.dataset.h!==t){ nr.dataset.h=t; nr.innerHTML=t; } });
   cv.setAttribute("aria-label",monText(c)); pointNow(Y,cx,ci);
 }
 // The reason points at the reading it names, at the moment shown. Only when that reading is outside this patient's normal.
@@ -561,7 +561,8 @@ function pointNow(Y, x, ci){
   const text=$("#nowWhy").textContent.toLowerCase(), r=S.data.records[S.now], li=LANES.map(([f,nm,,d],i)=>[text.indexOf(nm.toLowerCase()),i,outside(r.f[f],r.normal?.[f],d)]).filter(q=>q[0]>=0&&q[2]).sort((a,b)=>a[0]-b[0])[0]; if(!li||ci!==S.now||S.at!==ci||S.grow||S.wipe!=null) return;
   const a=place($("#monCv")), b=place(box), f=LANES[li[1]][0]; if(pointTo(g,$("#nowWhy"),box,a.x-b.x+x,a.y-b.y+Y[li[1]](r.f[f])-9)){ S.ptr={f,t:r.t,v:r.f[f]}; for(const [lx,ly,lw,lh] of MON.labels) g.clearRect(a.x-b.x+lx,a.y-b.y+ly,lw,lh); }
 }
-const monText = c => `At ${c.t.toFixed(1)} hours: status ${KTEXT[face(kind(c.status),c.f)]}, risk ${pct(c.risk)}. `+LANES.map(([f,nm,u,d])=>{ const o=outside(c.f[f],c.normal?.[f],d); return `${nm} ${c.f[f]==null?missing(c.f,f):reading(c.f[f],d)+" "+u}${o?(o>0?", above":", below")+" normal":""}`; }).join(". ")+".";
+const pctOf = v => S.data?.info.usual&&v!=null ? (100*v).toFixed(1)+"%" : pct(v);        // the real-record models work with small risks
+const monText = c => `At ${c.t.toFixed(1)} hours: status ${KTEXT[face(kind(c.status),c.f)]}, risk ${pctOf(c.risk)}. `+LANES.map(([f,nm,u,d])=>{ const o=outside(c.f[f],c.normal?.[f],d); return `${nm} ${c.f[f]==null?missing(c.f,f):reading(c.f[f],d)+" "+u}${o?(o>0?", above":", below")+" normal":""}`; }).join(". ")+".";
 { const cv=$("#monCv"), at=e=>{ const r=cv.getBoundingClientRect(), z=r.width/cv.clientWidth||1, recs=S.data.records; return Math.max(recs[0].t,Math.min(recs.at(-1).t,MON.X2t((e.clientX-r.left)/z))); };
   const point=e=>{ if(!S.data||!MON||S.playing) return; S.hover=at(e); drawMon(); };
   cv.addEventListener("pointermove",point); cv.addEventListener("pointerdown",point);
@@ -614,6 +615,7 @@ function renderWhy(){
     :kk==="warm"?"Still learning this patient's normal, so nothing is compared yet."
     :riskText(cur.risk,S.data.policy.threshold,top.map(x=>`<b>${x.toLowerCase()}</b>`)))
     +(kk==="LOST"||kk==="UNKNOWN"||kk==="warm"?"":big.length?" Furthest from this patient's normal:":" No reading stands out.");
+  $("#why details").hidden=!!S.data.info.usual; if(S.data.info.usual) $("#whyText").textContent=cur.changed+(cur.stuck?" "+cur.stuck:"");      // the live bed's models have no baseline, drift or timing
   const tmax=recs.at(-1).t, on=S.data.info.onset_hours, cs=recs.map(r=>[r.t,r.cusum]);
   // CUSUM keeps accumulating while drift persists, so cap the axis at 3x the alarm level;
   // what matters clinically is the climb toward and across the line, not how far beyond it.
@@ -716,7 +718,7 @@ async function loadWard(seed){                                // six practice pa
 function wardBeds(){                                          // simulated beds plus the live one, in one shape
   const beds=(S.ward?.beds||[]).slice(), j=S.liveData;
   if(j&&j.records.length){ const c=j.records.at(-1);
-    beds.push({bed:j.info.simulated?"Simulated live bed":"Live bed", live:true, stale:!!j.info.stale, status:c.status, risk:c.risk, changed:c.changed, short:c.short, check:c.check,
+    beds.push({bed:"Live bed", live:true, stale:!!j.info.stale, status:c.status, risk:c.risk, changed:c.changed, short:c.short, check:c.check,
       last_good:j.info.last_good, status_hours:j.info.status_hours, since:j.info.seconds_since_update, first_alert:j.records.find(r=>r.status==="ALERT")?.t??null, lacks:c.lacks,
       vitals:c.f, normal:c.normal, conditions:[], trace:j.records.filter(r=>r.t>=c.t-12)}); }
   return wardOrder(beds);
@@ -963,7 +965,7 @@ function renderProg(){
 async function checkLive(){
   try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; if(tabNow()==="ward"&&S.wardView==="sim"&&S.ward&&j.records.length&&!R.playing) setHour(simState()); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
 }
-function openLive(tab){ const j=S.liveData; S.isLive=true; openRun(j,j.info.simulated?"Simulated live bed":"Live bed","live",null,tab); }
+function openLive(tab){ const j=S.liveData; S.isLive=true; openRun(j,"Live bed","live",null,tab); }
 function refreshLive(j){
   const atEnd=S.now>=S.data.records.length-1;
   S.data=j; $("#scrub").max=j.records.length-1;
@@ -1158,8 +1160,8 @@ function sbar(){
     : silent(k,f) ? `${silent(k,f)[0]}: there is no ${silent(k,f)[1]} reading. Until it works, check by hand.`
     : "Continue routine monitoring. Re-check if the trend changes.";
   return [
-`S  ${S.name||"Patient"}: Prodrome status ${KTEXT[face(k,f)]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pct(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
-`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):"Live bed"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
+`S  ${S.name||"Patient"}: Prodrome status ${KTEXT[face(k,f)]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pctOf(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
+`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):i.simulated?"A pretend Jetson with a simulated patient":"Live sensors"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
 `A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${f.spo2==null?(fitted(f,"spo2")?"no reading":"not measured: no sensor, check by hand"):reading(f.spo2,0)+"%"}, temp ${f.t_core==null?missing(f,"t_core"):reading(f.t_core,1)+" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${(x=>x?" "+x:"")(k==="LOST"||k==="UNKNOWN"?"":outlook(S.data.records,S.now,k))}`,
 log,
 `R  ${rec}`,

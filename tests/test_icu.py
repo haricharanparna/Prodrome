@@ -1,4 +1,6 @@
 """The real-record models as the app uses them. Stand-in models and made-up patients only."""
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -56,14 +58,14 @@ def test_an_alert_on_old_readings_says_so_and_silence_is_never_calm():
 def test_no_model_file_means_news2_and_the_page_says_which(tmp_path, monkeypatch):
     monkeypatch.setenv("PRODROME_ICU_MODELS", str(tmp_path / "none.joblib"))
     assert icu.load() is None
-    page = (past_ward.Path(past_ward.__file__).parent / "ui" / "replay.js").read_text(encoding="utf-8")
+    page = (Path(past_ward.__file__).parent / "ui" / "replay.js").read_text(encoding="utf-8")
     assert "Status from NEWS2. Prodrome's risk isn't on this computer." in page
     assert "Status from Prodrome, trained on past ICU records." in page
 
 
 def test_model_files_never_go_in_git():
     import subprocess
-    root = past_ward.Path(past_ward.__file__).parents[1]
+    root = Path(past_ward.__file__).parents[1]
     files = subprocess.run(["git", "ls-files"], cwd=str(root), stdout=subprocess.PIPE).stdout.decode().split()
     assert not [f for f in files if f.endswith((".joblib", ".pem")) or "live_bed.jsonl" in f or "link-secret" in f]
     assert set(VITALS) == {"hr", "rr", "spo2", "temp"}

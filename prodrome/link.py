@@ -25,6 +25,7 @@ PORT = 8766
 MAX_BODY = 200000
 WAITING = 2880                                              # readings kept while the Wi-Fi is down: a day at one every 30 s
 BATCH = 200
+RETRY_S = 20
 SENT = {"hr": ("hr", "pulse"), "rr": ("resp_rate", "breath"), "spo2": ("spo2", "pulse"), "skin": ("t_core", "temp")}
 
 
@@ -68,7 +69,7 @@ class SendSink:
         from .signals import extract_features
         self.to, self.sensors, self.simulated, self.send = (host, port, secret, finger), sorted(sensors or []), simulated, send
         self.extract, self.log = extract_features, log or (lambda m: None)
-        self.offline = False                                # the pretend Jetson's lost Wi-Fi
+        self.offline, self.again = False, 0.0                                # the pretend Jetson's lost Wi-Fi
         self.restart()
 
     def restart(self):
@@ -88,6 +89,8 @@ class SendSink:
             item[name] = None if v is None or v != v or q.get(g, 0) < SQI_REJECT else round(float(v), 2)
         self.n += 1
         self.waiting.append(item)
+        if self.down and time.monotonic() < self.again:     # don't hold up the sensors by trying at every window
+            return
         self.flush(now)
 
     def flush(self, now):
@@ -102,7 +105,7 @@ class SendSink:
             except (OSError, ValueError, http.client.HTTPException) as e:
                 if not self.down:
                     self.log("can't reach the laptop (%s). Readings wait and are sent later." % e)
-                self.down = True
+                self.down, self.again = True, time.monotonic() + (0 if self.offline else RETRY_S)
                 return
             for _ in part:
                 self.waiting.popleft()
@@ -112,12 +115,25 @@ class SendSink:
 
 
 # ----------------------------------------------------------------------------- laptop
+def find_openssl():
+    """On Windows it comes with Git, but isn't on the PATH outside Git Bash."""
+    git = shutil.which("git")
+    roots = [r"C:\Program Files\Git", os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Git")]
+    up = git and os.path.dirname(os.path.abspath(git))
+    for _ in range(4):
+        if up:
+            roots.append(up)
+            up = os.path.dirname(up)
+    places = [os.path.join(r, *p) for r in roots for p in (("usr", "bin", "openssl.exe"), ("mingw64", "bin", "openssl.exe"), ("ucrt64", "bin", "openssl.exe"))]
+    return shutil.which("openssl") or next((p for p in places if os.path.exists(p)), None)
+
+
 def make_pair(folder):
     """The laptop's certificate, private key and pairing code, made once. They stay in `folder`, outside the project."""
     os.makedirs(folder, exist_ok=True)
     cert, key, code = (os.path.join(folder, n) for n in ("link-cert.pem", "link-key.pem", "link-secret.txt"))
     if not all(os.path.exists(p) for p in (cert, key, code)):
-        tool = shutil.which("openssl") or next((p for p in (r"C:\Program Files\Git\usr\bin\openssl.exe", r"C:\Program Files\Git\mingw64\bin\openssl.exe") if os.path.exists(p)), None)
+        tool = find_openssl()
         if not tool:
             raise SystemExit("OpenSSL is needed once, to make this laptop's certificate. It comes with Git for Windows, macOS and Linux.")
         env = dict(os.environ, MSYS_NO_PATHCONV="1")
