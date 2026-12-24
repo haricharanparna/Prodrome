@@ -109,11 +109,22 @@ function layout(){                                             // where everyone
   const put=(b,role,x,y,w,h)=>{ const li=rowOf(b); li.classList.remove("centre","edge","calmly"); li.classList.add(role); Object.assign(li.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"}); li.style.zIndex=role==="centre"?2:1; return {role,x,y,w,h}; };
   const to={}; c.forEach((b,i)=>{ const k=c.length; to[b]=p?put(b,"centre",0,ch/k*i,W,ch/k):put(b,"centre",W/k*i,0,W/k,ch); });
   edge.forEach((b,i)=>{ const q=i%cols, r=Math.floor(i/cols), last=r===lines-1&&n%cols&&p?n%cols:cols, w=(W-2*m-(last-1)*gap)/last, h=eh/lines; to[b.bed]=put(b.bed,c.length?"edge":"calmly",m+q*(w+gap),ch+r*h,w,h); });
+  for(const b of edge) fit(rowOf(b.bed),b,to[b.bed].w);
   const now=performance.now();
   for(const b of R.cur.beds){ const li=rowOf(b.bed), ln=li.querySelector(".ln"), a=to[b.bed], box={x:a.x+ln.offsetLeft,y:a.y+ln.offsetTop,w:ln.offsetWidth,h:ln.offsetHeight,big:a.role==="centre"?1:0}, was=STAGE[b.bed], moved=was&&(Math.abs(was.a.x-a.x)+Math.abs(was.a.y-a.y)>2||was.a.role!==a.role), grew=was&&Math.abs(was.box.h-box.h)+Math.abs(was.box.w-box.w)>1;
     const from=was?boxAt(was,now):box; STAGE[b.bed]={a,box,from,t0:(moved||grew)&&!calm()?now:-1e9};
     if(moved&&!calm()){ const s=was.a.role===a.role?1:a.role==="centre"?.4:1.7; li.animate([{transform:`translate(${was.a.x-a.x}px,${was.a.y-a.y}px) scale(${s})`},{transform:"none"}],{duration:MOVE,easing:"cubic-bezier(.215,.61,.355,1)"}); clearTimeout(li._t); li._t=setTimeout(()=>{ li.getAnimations().forEach(x=>x.finish()); drawAll(); },MOVE+60); } }
   settle();
+}
+// The small labels at the edge must fit whatever the width: first shorter words, then the reading's name on its own line, and only then without it.
+function fit(li, b, w){
+  const one=s=>li.querySelector(s), open=one(".open"), n=one(".pnum b"), st=one(".pst span"), say=one(".psay"), name=one(".pn"), age=one(".pa"), wide=e=>e.textContent?e.offsetWidth:0, stw=()=>st.parentElement.offsetWidth;
+  st.textContent=st.dataset.long; say.textContent=say.dataset.full;
+  open.style.fontSize=""; name.hidden=age.hidden=false; name.classList.remove("low"); const nw=n.classList.contains("nil")?0:n.offsetWidth+10; if(open.offsetWidth+nw>w) open.style.fontSize=Math.max(16,parseFloat(getComputedStyle(open).fontSize)*(w-nw)/open.offsetWidth-.5)+"px";
+  if(stw()>w&&TINY[b.status]){ st.textContent=b.word&&b.status==="SENSOR"?"Sensor":TINY[b.status]; if(b.status==="ENDED"&&!say.textContent) say.textContent=`at hour ${b.t.at(-1)}`; }
+  if(wide(say)>w) say.textContent=b.onset!=null?"Sepsis began":b.look?"Oxygen low":say.textContent;
+  if(wide(age)&&wide(age)+wide(say)+10>w) age.hidden=true;
+  if(wide(name)+stw()+10>w){ if(wide(say)||!age.hidden&&wide(age)||wide(name)>w) name.hidden=true; else name.classList.add("low"); }
 }
 function boxAt(s, now){ const e=ease(Math.min(1,Math.max(0,(now-s.t0)/MOVE))); if(e>=1) return s.box; const o={}; for(const k in s.box) o[k]=s.from[k]+(s.box[k]-s.from[k])*e; return o; }
 let settling=0;
@@ -125,7 +136,7 @@ function reasonOf(b){                                          // the second lin
   if(v==null){ const q=heldAt(b.t,b.f[k],R.hour,1e9)[1], last=q==null?null:heldAt(b.t,b.f[k],R.hour,1e9); return {text:last?.[0]!=null?`The last one was ${shown(k,last[0])}.`:""}; }
   const c=climb(b.t,b.f[k],outside(v,rangeOf(b,k),PV[k].d),RISE[k]), odd=own&&own[0].toUpperCase()+own.slice(1);
   const say=c?`${c.up?"Up":"Down"} from ${shown(k,c.from)}${c.hours<=1?isSim()&&c.hours<1?" in the last hour":" an hour ago":` in ${Math.round(c.hours)} hours`}`:"";
-  return {text:[odd,say].filter(Boolean).join(". ")+(odd||say?".":""), at:c?(c.t0+c.t1)/2:null};
+  return {text:[odd,say].filter(Boolean).join(". ")+(odd||say?".":""), at:c?c.t0:outside(v,rangeOf(b,k),PV[k].d)?heldAt(b.t,b.f[k],R.hour,1e9)[1]:null, from:c?.from, last:!c};
 }
 function paintRows(first){
   const box=$("#rows"), j=R.cur, focus=document.activeElement?.dataset?.key; if(!j) return;
@@ -137,11 +148,11 @@ function paintRows(first){
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=!(over>3&&over<j.beds.length); $("#backTop").hidden=!R.pick||auto.length===1&&auto[0]===R.pick; $("#backTop").textContent=auto.length?"Back to most urgent":"Back to everyone";
   const fresh=[];
   for(const b of j.beds){ const li=rowOf(b.bed), mid=c.includes(b.bed), v=b.now[b.main], m=PV[b.main], was=R.seen[b.bed], st=li.querySelector(".pst"), rng=rangeOf(b,b.main), q=reasonOf(b), gone=b.status==="ENDED";
-    li.className=`prow ${b.status}${mid?" centre":" edge"}${R.open?" opened":""}${b.look?" look":""}`; const word=phoneW()&&!mid&&TINY[b.status]?(b.word&&b.status==="SENSOR"?"Sensor":TINY[b.status]):b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], tag=li.dataset.word;
+    li.className=`prow ${b.status}${mid?" centre":" edge"}${R.open?" opened":""}${b.look?" look":""}`; const word=b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], tag=li.dataset.word;
     if(tag!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[b.status]}</svg><span>${word}</span>`; }
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) st.animate([{filter:"none",transform:"none"},{transform:"scale(1.16)",offset:.4},{transform:"none"}],{duration:400,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
-    const i=b.say.indexOf(": "); li.querySelector(".psay").textContent=mid?(i>0?b.say.slice(0,i)+".":b.say):b.onset!=null?`Sepsis began${phoneW()?"":", hour "+b.onset}`:phoneW()&&gone?`at hour ${b.t.at(-1)}`:b.status==="SENSOR"?`No ${m.name.toLowerCase()}`:b.look?phoneW()?"Oxygen low":b.say:"";
-    li.querySelector(".preason").textContent=q.text; R.at[b.bed]=q.at;
+    const i=b.say.indexOf(": "); const sy=li.querySelector(".psay"); sy.textContent=mid?(i>0?b.say.slice(0,i)+".":b.say):b.onset!=null?`Sepsis began, hour ${b.onset}`:b.status==="SENSOR"?`No ${m.name.toLowerCase()}`:b.look?b.say:"";
+    sy.dataset.full=sy.textContent; li.querySelector(".pst span").dataset.long=word; li.querySelector(".preason").textContent=q.text; R.at[b.bed]=q.at==null?null:q.last?R.hour-q.at:q.at;
     const n=li.querySelector(".pnum b"); if(n.dataset.k!==b.main){ n.dataset.k=b.main; n._v=undefined; n.textContent=""; } num(n,v,m.d,"",first); li.style.setProperty("--c",m.c); n.dataset.len=v==null?"":String(v.toFixed(m.d)).length;
     const age=v==null?"":gone?b.age_h[b.main]?`at hour ${b.t.at(-1)-b.age_h[b.main]}`:"":ago(b.age_h[b.main]); li.querySelector(".pn").textContent=v==null?m.name:mid?"":b.main==="sbp"?"Pressure":m.name; li.querySelector(".pu").textContent=v==null||!mid?"":UNIT[b.main]; li.querySelector(".pa").textContent=age;
     li.querySelector(".pr").textContent=!mid||!rng?"":`${isSim()?"Normal":"Usual"}: ${rng.map(x=>+x.toFixed(m.d)).join(" to ")}`;
@@ -194,9 +205,9 @@ function drawBed(g, b, now){
     if(b.onset!=null&&b.onset>=t0){ const s="Sepsis began", w=g.measureText(s).width; let x=Math.max(x0+4,X(b.onset)-w/2); if(items.length) x=Math.min(x,items[0][0]-w-6); g.fillStyle="#fff"; g.fillText(s,x,y); items.push([x-10,x+w+10]); g.fillStyle="#d0d0d0"; }
     const s=`${Math.round(span)} hours ago`, w=g.measureText(s).width; if(!items.some(([a])=>a<x0+PADX+w)) g.fillText(s,x0+PADX,y); }
   // the reason points at the exact stretch of line it is about: along the clear strip above the line, then straight down
-  const li=rowOf(b.bed), e=li.querySelector(".preason"), at=R.at[b.bed]; if(at==null||!e.textContent||R.p<1||at<t0) return; const val=tip(pieces(d.t,d.f[v.main]),at); if(!val||val[0]!==at) return;
+  const li=rowOf(b.bed), e=li.querySelector(".preason"), at=R.at[b.bed]; R.ptr=null; if(at==null||!e.textContent||R.p<1||at<t0) return; const val=tip(pieces(d.t,d.f[v.main]),at); if(!val||val[0]!==at) return;
   const tx=X(at), ty=(isSim()?m.Y[m.main]:m.Y)(val[1])-(small?7:11), rg=document.createRange(); rg.selectNodeContents(e); const z=+SET.zoom||1, rr=[...rg.getClientRects()].at(-1), s0=$("#stage").getBoundingClientRect(), ex=(rr.right-s0.left)/z+10, ey=(rr.top+rr.height/2-s0.top)/z, below=(rr.bottom-s0.top)/z+4; g.strokeStyle="#fff"; g.lineWidth=1.5; g.beginPath();
-  if(tx>ex+6){ if(li.querySelector(".pnum").offsetLeft+st.a.x<tx&&small) return; g.moveTo(ex,ey); g.lineTo(tx,ey); g.lineTo(tx,ty); } else { g.moveTo(tx,below); g.lineTo(tx,ty); } if(ty<below+4) return; g.stroke(); g.fillStyle="#fff"; g.beginPath(); g.arc(tx,ty,4,0,7); g.fill();
+  if(tx>ex+6){ if(li.querySelector(".pnum").offsetLeft+st.a.x<tx&&small) return; g.moveTo(ex,ey); g.lineTo(tx,ey); g.lineTo(tx,ty); } else { g.moveTo(tx,below); g.lineTo(tx,ty); } if(ty<below+4) return; g.stroke(); g.fillStyle="#fff"; g.beginPath(); g.arc(tx,ty,4,0,7); g.fill(); R.ptr={bed:b.bed,t:at,v:val[1],x:tx,y:ty};
 }
 // Where a bed's line is now, for the flights to and from the full chart and the home page.
 const wardLine = bed => { const m=R.view[bed]?.map; return m&&{el:$("#stageCv"), _map:m}; };
