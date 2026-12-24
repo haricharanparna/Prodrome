@@ -172,6 +172,7 @@ function go(id){
   swap(()=>showTab(id), TABS.indexOf(to)>=TABS.indexOf(from)?1:-1);
 }
 $$("nav button[data-tab]").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(S.meta&&(TABS.includes(h)||PART_OF[h])) go(h); });      // a link or a typed address
 function openDemo(){ const d=$("#demo"); if(!d.open) d.showModal(); formSummary(); syncSliders(); }
 $$(".demoBtn").forEach(b=>b.onclick=openDemo); $("#demoClose").onclick=()=>$("#demo").close();
 

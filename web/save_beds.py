@@ -1,6 +1,6 @@
 """Save what the home page draws, exactly as the app gives it.
 
-  python web/save_beds.py          # writes bed4.json, bed6.json and evidence.json in web/src/data/
+  python web/save_beds.py          # writes bed4.json, bed6.json and evidence.json in web/src/saved/
 
 Beds 4 and 6 of the demo ward (seed 11), and the numbers on the Evidence page. No training, no real patients.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-OUT = ROOT / "web" / "src" / "data"
+OUT = ROOT / "web" / "src" / "saved"
 VITALS = ("hr", "spo2", "resp_rate", "t_core")
 UNTIL_H = 18.5                                      # Bed 4's part of the page stops just after sepsis starts
 WARD_H = 25.84                                      # the hour the demo ward opens at

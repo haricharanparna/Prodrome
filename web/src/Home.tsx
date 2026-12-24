@@ -132,7 +132,7 @@ function Stage({ p, intro, still = false, toWard }: { p: P; intro: P; still?: bo
       <canvas ref={lit} aria-hidden="true" className="absolute inset-0 h-full w-full" />
       <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full" />
       <Say p={p} show={[-1, -1, inPatient(-0.045), inPatient(-0.004)]} className="bottom-[17vh] max-md:bottom-[19vh]">
-        <motion.h2 style={{ clipPath: wipe }} className="head m-0 text-[clamp(46px,8.6vw,168px)]">The body<br />warns you first.</motion.h2>
+        <motion.h2 style={{ clipPath: wipe }} className="head m-0 text-[clamp(46px,8.6vw,168px)]">The body{" "}<br />warns you first.</motion.h2>
         <motion.p style={{ opacity: hint }} className="mb-0 mt-5 md:text-[19px]">Scroll to follow one patient's night.</motion.p>
       </Say>
       {WORDS.map((x) => <Wipe key={x.title} p={p} {...x} />)}

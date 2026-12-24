@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA, HOME = ROOT / "web" / "src" / "data", ROOT / "prodrome" / "ui" / "home"
+DATA, HOME = ROOT / "web" / "src" / "saved", ROOT / "prodrome" / "ui" / "home"
 
 
 def _load(name):

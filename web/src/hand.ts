@@ -1,8 +1,8 @@
 // One hand on a bedsheet, and the sensors beside it, as points of light. One draw call for the points; every movement happens on the graphics card.
 // Shapes, light and shadow come from make_hand.py (hand: Blender's Human Base Meshes, CC0). Under the points lies the same surface, dimmer, so no zoom ever shows a gap.
 import { BufferAttribute, BufferGeometry, Color, GLSL3, LineBasicMaterial, LineSegments, Mesh, DoubleSide, NormalBlending, PerspectiveCamera, Points, RawShaderMaterial, Scene, Vector2, Vector3, Vector4, WebGLRenderer } from "three";
-import info from "./data/hand.json";
-import bed from "./data/bed4.json";
+import info from "./saved/hand.json";
+import bed from "./saved/bed4.json";
 
 export type Spot = "tip" | "chest" | "motion" | "camera";
 export type Seen = Record<Spot, { x: number; y: number }>;

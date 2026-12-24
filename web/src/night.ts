@@ -1,7 +1,7 @@
 // The whole night as one drawing. paint() is a pure function of the scroll position, so scrolling back plays it backwards.
-import bed from "./data/bed4.json";
-import six from "./data/bed6.json";
-import tested from "./data/evidence.json";
+import bed from "./saved/bed4.json";
+import six from "./saved/bed6.json";
+import tested from "./saved/evidence.json";
 import type { Seen } from "./hand";
 
 export type Vital = "hr" | "spo2" | "resp_rate" | "t_core";
