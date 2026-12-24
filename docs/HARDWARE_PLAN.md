@@ -142,7 +142,8 @@ reference devices while sitting still, and the camera's heart rate agrees with t
 
 - What was built: a wired bedside prototype on the Jetson, plus the wireless patch's gateway
   software (tested with a simulated patch).
-- Validated: sensors on healthy volunteers; AI on simulated and, once available, MIMIC/eICU data.
+- Validated: sensors on healthy volunteers; AI on simulated patients and open ICU records
+  (Challenge 2019, eICU and MIMIC-IV demos).
 - Not done: no testing on septic patients. It is not a medical device.
 - Future work: the wearable wireless patch (custom PCB + nRF52840 firmware implementing `protocol.py`).
 

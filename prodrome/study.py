@@ -1,7 +1,7 @@
 """Volunteer study analysis: how well do Prodrome's sensors agree with reference devices?
 
 Inputs
-  recordings/features.jsonl   written while recording with:  prodrome-record --sink features --sink record
+  features.jsonl (in the recordings folder)   written while recording with:  prodrome-record --sink features --sink record
   reference.csv               one row per reference reading you note down (or export):
       time         ISO time "2026-03-01 14:05:30" or Unix seconds (same clock as the Jetson)
       participant  any ID (no names)
@@ -189,8 +189,9 @@ def plots(res, pairs, outdir):
 
 
 def main(argv=None):
+    from .config import recordings_dir
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--features", default="recordings/features.jsonl")
+    ap.add_argument("--features", default=os.path.join(recordings_dir(), "features.jsonl"))
     ap.add_argument("--reference", default="reference.csv")
     ap.add_argument("--out", default="study")
     ap.add_argument("--tolerance-s", type=float, default=60, help="max time gap when matching readings")

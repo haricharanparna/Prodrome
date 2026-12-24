@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .signals import _band, ppg_quality, ppg_beat_intervals, ppg_resp_rate, ppg_resp_rate_fused, breath_from_trace
+from .signals import ppg_quality, ppg_beat_intervals, ppg_resp_rate, ppg_resp_rate_fused, breath_from_trace
 
 FS = 125
 WIN_S = 60

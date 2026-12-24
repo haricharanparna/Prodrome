@@ -42,6 +42,7 @@ def load_ensemble(path):
     ens = ProdromeEnsemble(members)
     ens.a, ens.b, ens.alpha = ck["a"], ck["b"], ck["alpha"]
     ens.prog_cal = ck.get("prog_cal")
+    ens.split_id = ck.get("split_id")                       # who it was trained on (train.check_split)
     q = ck["q"]
     ens.q = q if "all" in q else {"all": q}                 # older checkpoints: pooled thresholds only
     ens.q = {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()}
@@ -55,6 +56,9 @@ def load_policy(results_dir="results"):
     return AlertPolicy(**{k: (float("inf") if v is None else v) for k, v in res["policy"].items()})
 
 
+NO_SIGNAL = "NO SIGNAL - no sensor is giving a usable reading"
+
+
 class Gateway:
     def __init__(self, ensemble, policy: AlertPolicy, defer=False, patient=None):
         """defer=True (simulations): collect every epoch, then score them all in one batch with
@@ -63,7 +67,8 @@ class Gateway:
         self.defer = defer
         self.band = skin_band((patient or {}).get("skin_tone"))
         self.hourly = deque(maxlen=EPOCHS_PER_HOUR)        # last hour of (personal z, drift)
-        self.r1h = []                                      # rolling 1-hour summary at every epoch
+        # rolling 1-hour summary at every epoch; only as far back as the model looks, so long runs stay small
+        self.r1h = deque(maxlen=EPOCHS_PER_HOUR * H_LONG + 1)
         self.risks = deque(maxlen=EPOCHS_PER_HOUR + 1)
         self.pending = []
         self.ens = ensemble
@@ -82,10 +87,10 @@ class Gateway:
         """A reassembled window (protocol.packets_to_window). Packet loss, missing channels and
         device flags (lead-off, PPG saturation) lower that sensor's quality so it can be rejected."""
         feats, sqi = extract_features(win)
-        pen = quality_penalty(win)
+        pen = quality_penalty(win) if "channel_loss" in win else {}
         sqi = {k: v * pen.get(k, 1.0) for k, v in sqi.items()}
         rec = self.ingest_features(feats, sqi)
-        rec["link"] = {"lost_packets": win["lost_packets"], "missing": win["missing"],
+        rec["link"] = {"lost_packets": win.get("lost_packets", 0), "missing": win.get("missing", []),
                        "battery_pct": (win.get("status") or {}).get("battery_pct")}
         return rec
 
@@ -105,6 +110,8 @@ class Gateway:
             v = x[FEATURES.index(f)]
             feats[f] = None if np.isnan(v) else float(v)
         sqi = q
+        # measured features only: derived ones (e.g. temperature trend) outlive the sensor that fed them
+        lost = not obs[:len(BASE_FEATURES)].any()
         self.last_pop = np.where(obs, x, self.last_pop)
         pop = (self.last_pop - PRIOR_MU) / PRIOR_SD
         row = {g: np.concatenate([pop[idx], z[0, idx], obs[idx].astype(float)]) for g, idx in GIDX.items()}
@@ -114,20 +121,22 @@ class Gateway:
         self.hourly.append(np.concatenate([z[0], [drift[0]]]))
         self.r1h.append(np.mean(self.hourly, 0))
         rec = {"epoch": self.epoch, "t_hours": self.epoch * EPOCH_MIN / 60, "features": feats,
-               "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))), "cusum": float(cusum[0])}
+               "sqi": sqi, "z": dict(zip(FEATURES, z[0].round(2))),
+               "normal": dict(zip(FEATURES, self.base.mu[0].round(2))),
+               "sd": dict(zip(FEATURES, np.sqrt(self.base.var[0]).round(3))), "cusum": float(cusum[0]), "no_signal": lost}
         self.epoch += 1
         if len(self.buf) < SEQ_LEN:
-            rec.update(status="warming up", risk=None)
+            rec.update(status=NO_SIGNAL if lost else "warming up", risk=None)
             return rec
 
         xs = {k: torch.tensor(np.stack([r[k] for r in self.buf])[None], dtype=torch.float32)
               for k in self.buf[0]}
         t = self.epoch - 1
-        hist = np.zeros((H_LONG, len(self.r1h[0]) + 1))
+        hist = np.zeros((H_LONG, len(self.r1h[-1]) + 1))
         for k in range(1, H_LONG + 1):
             i = t - EPOCHS_PER_HOUR * k
             if i >= 0:
-                hist[k - 1, :-1], hist[k - 1, -1] = self.r1h[i], 1.0
+                hist[k - 1, :-1], hist[k - 1, -1] = self.r1h[-1 - EPOCHS_PER_HOUR * k], 1.0
         xs["hist"] = torch.tensor(hist[None], dtype=torch.float32)
         q = float(np.mean([r[g][-len(GROUPS[g]):].mean() for r in self.buf for g in GROUP_NAMES]))
         if self.defer:
@@ -148,6 +157,8 @@ class Gateway:
             rec["status"] = f"REVIEW - risk elevated but uncertain ({why})"
         elif st.startswith("ALERT"):
             rec["status"] = "ALERT"
+        elif rec["no_signal"]:                              # low risk from old readings is not reassurance
+            rec["status"] = NO_SIGNAL
         else:
             rec["status"] = "ok"
         if expl is not None:
@@ -161,8 +172,12 @@ class Gateway:
             pr["trend"] = trend
             when = ("if it develops, most likely in about %.0f h" % pr["if_onset_median_h"]
                     if pr["if_onset_median_h"] is not None else "")
-            pr["summary"] = ("%.0f%% chance of onset within 6 h; %s; risk %s" % (100 * pr["p_within_6h"], when, trend)
-                             if rec["status"] != "ok" or risk >= self.thr else "risk %s" % trend)
+            if rec["status"] == NO_SIGNAL:
+                pr["summary"] = "no current readings"
+            elif rec["status"] != "ok" or risk >= self.thr:
+                pr["summary"] = "%.0f%% chance of onset within 6 h; %s; risk %s" % (100 * pr["p_within_6h"], when, trend)
+            else:
+                pr["summary"] = "risk %s" % trend
             rec["progression"] = pr
 
     def finalize(self):
@@ -176,7 +191,7 @@ class Gateway:
         expls = {}
         if len(hot):
             Xh = {k: v[hot] for k, v in X.items()}
-            base = self.ens.prob_from_logit(self.ens.raw(Xh)[0])
+            base = out["risk"][hot]
             contrib = {}
             for gi, g in enumerate(GROUP_NAMES):
                 drop = torch.zeros(len(hot), len(GROUP_NAMES) + 1, dtype=torch.bool)
@@ -204,8 +219,12 @@ class Gateway:
         return {"sensor_contribution": groups, "biggest_changes": self._changes(z)}
 
 
+NOT_IN_KIT = ("t_periph", "t_gradient")             # finger temperature: docs/HARDWARE_PLAN.md leaves that sensor for later
+
+
 def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None, raw=True, progress=None):
     """Simulate one patient end to end.
+    Only the sensors in our parts list feed it, so there is no finger temperature.
     raw=True : every epoch goes through raw pulse/temperature/camera signals and feature extraction,
                as on the wired Jetson setup (~20 s).
     raw=False: feeds the simulator's epoch features + signal quality straight to the gateway (seconds)."""
@@ -224,7 +243,7 @@ def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None,
         X = np.where(np.isnan(X), PRIOR_MU[:len(BASE_FEATURES)], X)
     for t in range(T):
         if raw:
-            # wired three-board setup: pulse board + 2 temperature boards + camera (no ECG, no IMU)
+            # wired setup: pulse board + chest temperature + camera (no ECG, no IMU)
             v = dict(zip(BASE_FEATURES, X[t]))
             win = simulate_window(hr=v["hr"], rmssd=max(v["rmssd"], 3), sdnn=max(v["sdnn"], 4),
                                   resp_rate=float(np.clip(v["resp_rate"], 7, 40)),
@@ -234,9 +253,10 @@ def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None,
             win["missing"] = ["ecg", "acc_x", "acc_y", "acc_z"]
             win["camera_missing"] = bool(c.sqi[0, t, 2] < SQI_REJECT and np.isnan(c.X[0, t, BASE_FEATURES.index("activity")]))
             feats, sqi = extract_features(win)
-            recs.append(gw.ingest_features(feats, sqi))
+            recs.append(gw.ingest_features({f: v for f, v in feats.items() if f not in NOT_IN_KIT}, sqi))
         else:
-            feats = {f: float(c.X[0, t, i]) for i, f in enumerate(BASE_FEATURES) if np.isfinite(c.X[0, t, i])}
+            feats = {f: float(c.X[0, t, i]) for i, f in enumerate(BASE_FEATURES)
+                     if f not in NOT_IN_KIT and np.isfinite(c.X[0, t, i])}
             recs.append(gw.ingest_features(feats, dict(zip(["pulse", "temp", "breath"], c.sqi[0, t].astype(float)))))
         if progress and t % 12 == 0:
             progress(t / T)

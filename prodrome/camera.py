@@ -181,7 +181,11 @@ def main(argv=None):
     if not cam.ok():
         sys.exit("Camera did not open. CSI: is the IMX477 driver installed? USB: try --usb 0.")
     if a.preview:
-        print("saved camera_check.jpg" if cam.snapshot("camera_check.jpg") else "could not grab a frame")
+        import os
+        from .config import recordings_dir
+        os.makedirs(recordings_dir(), exist_ok=True)              # it shows a person: keep it out of the project
+        shot = os.path.join(recordings_dir(), "camera_check.jpg")
+        print("saved " + shot if cam.snapshot(shot) else "could not grab a frame")
         return
     print("measuring for %.0f s; breathe normally and keep still..." % a.seconds)
     cam.start()

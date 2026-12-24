@@ -63,7 +63,7 @@ def render(recs, info, threshold, path):
 
     latest = recs[-1]
     status = latest["status"]
-    cls = "alert" if status == "ALERT" else "unsure" if status.startswith("REVIEW") else "ok"
+    cls = "alert" if status == "ALERT" else "ok" if status in ("ok", "warming up") else "unsure"   # unknown is never OK
     expl_rec = next((r for r in reversed(recs) if r.get("explanation")), None)
     expl = ""
     if expl_rec:

@@ -272,7 +272,9 @@ def extract_features(win, cancel_motion=True):
         out["t_core"] = float(np.median(win["t_core"]))
     if _has(win, "t_periph"):
         out["t_periph"] = float(np.median(win["t_periph"]))
-    if "t_core" in out and "t_periph" in out:
+    if not 20 < out.get("t_periph", 0) < 40:                    # finger board is optional: absent or implausible
+        out.pop("t_periph", None)
+    sqi["temp"] = 1.0 if 30 < out.get("t_core", 0) < 43 else 0.0
+    if sqi["temp"] and "t_periph" in out:
         out["t_gradient"] = out["t_core"] - out["t_periph"]
-    sqi["temp"] = 1.0 if (30 < out.get("t_core", 0) < 43 and 20 < out.get("t_periph", 0) < 40) else 0.0
     return out, sqi

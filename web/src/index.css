@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@font-face { font-family: "Archivo"; src: url("/fonts/Archivo-Variable.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block; }
+@font-face { font-family: "IBM Plex Sans"; src: url("/fonts/IBMPlexSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("/fonts/IBMPlexSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+@theme {
+  --font-head: "Archivo", "Arial Black", Arial, sans-serif;
+  --font-text: "IBM Plex Sans", Arial, sans-serif;
+  --color-heart: #4be07a;
+  --color-oxygen: #45d6ee;
+  --color-breath: #f5e663;
+  --color-temp: #ff93be;
+  --color-alert: #c4161c;
+  --color-mute: #b8b8b8;
+  --color-rule: #3d3d3d;
+}
+
+@layer base {
+html { background: #000; color: #fff; --bg: #000; --fg: #fff; --mute: #b8b8b8; --rule: #3d3d3d; --tick: #8a8a8a; }
+body { margin: 0; font: 400 17px/1.5 var(--font-text); font-variant-numeric: tabular-nums; }
+.head { font-family: var(--font-head); font-weight: 780; font-stretch: 125%; line-height: 0.98; letter-spacing: -0.022em; text-wrap: balance; }
+a, button { color: inherit; }
+button { cursor: pointer; }
+}
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.link:hover { text-decoration-thickness: 2px; }

@@ -174,7 +174,7 @@ def packets_to_window(pkts):
             "lost_packets": lost, "channel_loss": loss, "missing": missing, "status": status}
 
 
-GROUP_CHANNELS = {"ecg": ["ecg"], "ppg": ["ppg_ir", "ppg_red"], "temp": ["t_core", "t_periph"],
+GROUP_CHANNELS = {"ecg": ["ecg"], "ppg": ["ppg_ir", "ppg_red"], "temp": ["t_core"],      # the finger board is optional
                   "imu": ["acc_x", "acc_y", "acc_z"]}
 
 

@@ -58,10 +58,11 @@ def history_tokens(r1h, t_end):
     return idx, ok
 
 
-def build_inputs(cohort, use_personal=True):
-    """-> per_group {g: (P,T,3*n_g)}, glob (P,T,2), r1h (P,T,F+1) hourly summaries."""
-    pb = PersonalBaseline(cohort.n_patients)
-    Z, D, C, _ = pb.run(cohort.X)                 # adds the derived features
+def build_inputs(cohort, use_personal=True, **baseline):
+    """-> per_group {g: (P,T,3*n_g)}, glob (P,T,2), r1h (P,T,F+1) hourly summaries.
+    baseline: PersonalBaseline settings to change, e.g. freeze_z."""
+    pb = PersonalBaseline(cohort.n_patients, personal=use_personal, **baseline)
+    Z, D, C, _ = pb.run(cohort.X, cohort.fresh)   # adds the derived features
     X = pb.X_full
     obs = ~np.isnan(X)
     Xf = X.copy()                                 # carry forward last good value for the population channel
@@ -180,12 +181,12 @@ class ProdromeTransformer(nn.Module):
             toks = torch.where(mask[..., None], self.mask_tok.expand_as(toks), toks)
         tok = toks.reshape(B, SEQ_LEN * G, -1)
         if drop is None:
-            drop = torch.zeros(B, G, dtype=torch.bool)
+            drop = torch.zeros(B, G, dtype=torch.bool, device=tok.device)
         if self.training and self.p_drop > 0:
-            drop = drop | (torch.rand(B, G) < self.p_drop)
+            drop = drop | (torch.rand(B, G, device=tok.device) < self.p_drop)
             drop[:, -1] = False                                               # keep drift tokens
         pad = drop[:, None, :].expand(B, SEQ_LEN, G).reshape(B, -1)
-        parts, pads = [self.cls.expand(B, -1, -1), tok], [torch.zeros(B, 1, dtype=torch.bool), pad]
+        parts, pads = [self.cls.expand(B, -1, -1), tok], [torch.zeros(B, 1, dtype=torch.bool, device=tok.device), pad]
         if self.history and "hist" in xs:
             parts.append(self.hist_embed(xs["hist"]) + self.hist_pos)
             pads.append(xs["hist"][..., -1] < 0.5)                            # hours before admission
@@ -206,7 +207,7 @@ class ProdromeTransformer(nn.Module):
         """Self-supervised: hide random (time, sensor) tokens and rebuild their inputs."""
         B = xs["glob"].shape[0]
         G = len(self.groups)
-        mask = torch.rand(B, SEQ_LEN, G) < p_mask
+        mask = torch.rand(B, SEQ_LEN, G, device=xs["glob"].device) < p_mask
         mask[..., -1] = False
         h = self.encode(xs, mask=mask)[:, 1:1 + SEQ_LEN * G].reshape(B, SEQ_LEN, G, -1)
         loss, n = 0.0, 0

@@ -20,9 +20,10 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 
 from .config import EPOCHS_PER_HOUR, FEATURES
+from .evaluate import eval_onset, NEVER, LATE
 
 GROUPINGS = {
-    "skin tone": {"I-II": lambda d: d["skin_tone"] <= 2, "III-IV": lambda d: (d["skin_tone"] >= 3) & (d["skin_tone"] <= 4),
+    "skin tone": {"I-II": lambda d: (d["skin_tone"] >= 1) & (d["skin_tone"] <= 2), "III-IV": lambda d: (d["skin_tone"] >= 3) & (d["skin_tone"] <= 4),
                   "V-VI": lambda d: d["skin_tone"] >= 5},
     "age": {"<50": lambda d: d["age"] < 50, "50-75": lambda d: (d["age"] >= 50) & (d["age"] <= 75), ">75": lambda d: d["age"] > 75},
     "sex": {"female": lambda d: d["sex"] == 0, "male": lambda d: d["sex"] == 1},
@@ -42,6 +43,7 @@ def patient_table(cohort, idx, status, abstain, window_h=12):
     P = cohort.n_patients
     rows = {k: np.full(P, np.nan) for k in ["septic", "detected", "flagged", "lead", "fa", "days",
                                             "rev_eps", "abstain", "windows", "ppg_rej", "spo2_bias"]}
+    onset = eval_onset(cohort)                              # late onsets are neither septic nor well here
     pidx = idx[:, 0]
     order = np.lexsort((idx[:, 1], pidx))
     idx, status, abstain = idx[order], status[order], abstain[order]
@@ -54,8 +56,8 @@ def patient_table(cohort, idx, status, abstain, window_h=12):
             continue
         t, st = idx[s:e, 1], status[s:e]
         alert, rev = st == "ALERT", st == "REVIEW"
-        on = cohort.onset[p]
-        rows["septic"][p] = on >= 0
+        on = onset[p]
+        rows["septic"][p] = np.nan if on == LATE else on >= 0
         rows["windows"][p] = e - s
         rows["abstain"][p] = abstain[s:e].sum()
         rows["days"][p] = (e - s) / (24 * EPOCHS_PER_HOUR)
@@ -67,7 +69,7 @@ def patient_table(cohort, idx, status, abstain, window_h=12):
             rows["flagged"][p] = ((alert | rev) & w).any()
             rows["lead"][p] = (on - t[hit].min()) / EPOCHS_PER_HOUR if hit.any() else np.nan
             rows["fa"][p] = 0
-        else:
+        elif on == NEVER:
             rows["fa"][p] = alert.sum()
         x = cohort.X[p, :, ppg_col]
         rows["ppg_rej"][p] = np.isnan(x).mean()
@@ -294,4 +296,4 @@ def camera_only_cohort(cohort, per_tone, seed=0):
     X[..., BASE_FEATURES.index("hr")] = np.where(keep, hr_cam, np.nan)
     sqi[..., 0] = np.where(keep, 0.7, 0.0)
     from .simulate import Cohort
-    return Cohort(X, sqi, cohort.y, cohort.onset, cohort.ward, cohort.demo, cohort.site, cohort.meta)
+    return Cohort(X, sqi, cohort.y, cohort.onset, cohort.ward, cohort.demo, cohort.site, cohort.meta, cohort.fresh)

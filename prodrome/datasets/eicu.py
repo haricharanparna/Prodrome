@@ -3,14 +3,17 @@
 Expected layout: <root>/patient.csv.gz, vitalPeriodic.csv.gz, vitalAperiodic.csv.gz, lab.csv.gz,
 medication.csv.gz, microLab.csv.gz, nurseCharting.csv.gz, respiratoryCharting.csv.gz.
 eICU times are minutes from unit admission ("offset"). vitalPeriodic is 5-minute data, which
-matches Prodrome's grid. Multi-centre (208 hospitals): good for testing across sites.
+matches Prodrome's grid. We use the open eICU demo.
+
+LABELS: eICU USES ANTIBIOTICS ONLY where no culture is recorded (abx_only), a weaker Sepsis-3 label than the
+other datasets have. Lab results used as inputs are timed by when they were filed (labresultrevisedoffset).
 """
 import os
 import re
 
 import numpy as np
 
-from .mimic import ANTIBIOTIC, _add
+from .mimic import ANTIBIOTIC, RESULT_TIMED, _add, _filed
 
 LABS = {"lactate": "lactate", "WBC x 1000": "wbc", "platelets x 1000": "platelets",
         "total bilirubin": "bilirubin", "creatinine": "creatinine", "paO2": "pao2"}
@@ -35,7 +38,7 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=Fal
     from its first antibiotic (a weaker, commonly used eICU proxy; it also catches some prophylaxis)."""
     from .mimic import _read
     p = lambda f: os.path.join(root, f)
-    pt = _read(p("patient.csv.gz"), ["patientunitstayid", "age", "gender", "ethnicity", "unitdischargeoffset"])
+    pt = _read(p("patient.csv.gz"), ["patientunitstayid", "uniquepid", "age", "gender", "ethnicity", "unitdischargeoffset"])
     pt["age_n"] = pt["age"].map(_age)
     pt = pt[pt["age_n"] >= 18]
     if max_stays:
@@ -45,7 +48,8 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=Fal
     log("eICU: %d unit stays" % len(pt))
     vp = _read(p("vitalPeriodic.csv.gz"), ["patientunitstayid", "observationoffset"] + list(PERIODIC), chunksize, keep)
     va = _read(p("vitalAperiodic.csv.gz"), ["patientunitstayid", "observationoffset"] + list(APERIODIC), chunksize, keep)
-    lab = _read(p("lab.csv.gz"), ["patientunitstayid", "labresultoffset", "labname", "labresult"], chunksize,
+    lab = _read(p("lab.csv.gz"), ["patientunitstayid", "labresultoffset", "labresultrevisedoffset",
+                                 "labname", "labresult"], chunksize,
                 lambda d: keep(d) & d["labname"].isin(list(LABS)))
     med = _read(p("medication.csv.gz"), ["patientunitstayid", "drugstartoffset", "drugname"], chunksize,
                 lambda d: keep(d) & d["drugname"].astype(str).str.contains(ANTIBIOTIC))
@@ -76,7 +80,10 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=Fal
             for labname, name in LABS.items():
                 m = d["labname"] == labname
                 if m.any():
-                    _add(series, name, h(d.loc[m, "labresultoffset"]), d.loc[m, "labresult"].to_numpy(float))
+                    t = h(d.loc[m, "labresultoffset"])
+                    if name in RESULT_TIMED:                 # inputs: not before the result was filed
+                        t = _filed(t, h(d.loc[m, "labresultrevisedoffset"]))
+                    _add(series, name, t, d.loc[m, "labresult"].to_numpy(float))
         if sid in nc_g:
             d = nc_g[sid]
             _add(series, "gcs", h(d["nursingchartoffset"]), np.asarray(
@@ -86,7 +93,7 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=Fal
             vals = [float(str(v).strip("%")) if str(v).strip("%").replace(".", "", 1).isdigit() else np.nan
                     for v in d["respchartvalue"]]
             _add(series, "fio2", h(d["respchartoffset"]), np.asarray(vals))
-        stays.append({"id": int(sid), "age": float(r.age_n), "sex": int(str(r.gender) == "Male"),
+        stays.append({"id": int(sid), "subject": str(r.uniquepid), "age": float(r.age_n), "sex": int(str(r.gender) == "Male"),
                       "race": str(r.ethnicity), "hours": float(r.unitdischargeoffset) / 60.0, "series": series,
                       "antibiotics": list(h(med_g[sid]["drugstartoffset"])) if sid in med_g else [],
                       "cultures": list(h(mic_g[sid]["culturetakenoffset"])) if sid in mic_g else []})

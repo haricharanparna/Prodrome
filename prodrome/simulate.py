@@ -25,6 +25,7 @@ class Cohort:
     demo: dict               # age, sex (0/1), skin_tone (1-6), bmi, source, conditions and medications
     site: str = "A"
     meta: dict = field(default_factory=dict)
+    fresh: np.ndarray = None # (P, T, n_base) True where X is a new reading, not one carried forward; None = all are
 
     @property
     def n_patients(self):
@@ -32,9 +33,11 @@ class Cohort:
 
     def subset(self, idx):
         idx = np.asarray(idx)
+        meta = {k: np.asarray(v)[idx] if np.ndim(v) and len(v) == self.n_patients else v for k, v in self.meta.items()}
         return Cohort(self.X[idx], self.sqi[idx], self.y[idx], self.onset[idx],
                       {k: v[idx] for k, v in self.ward.items()},
-                      {k: v[idx] for k, v in self.demo.items()}, self.site, self.meta)
+                      {k: v[idx] for k, v in self.demo.items()}, self.site, meta,
+                      None if self.fresh is None else self.fresh[idx])
 
 
 def _ar1(rng, shape, phi=0.9, sd=1.0):

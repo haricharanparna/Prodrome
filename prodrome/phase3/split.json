@@ -1,0 +1,60 @@
+{
+ "seed": 20261222,
+ "used_patients": {
+  "n": 4000,
+  "sha256": "6cb88767e5dfe698cf68e7e262c227dbe2b08c2a03cd07479988c97bed0e06c6"
+ },
+ "eligible": 37998,
+ "excluded": 2338,
+ "identical_files": 0,
+ "parts": {
+  "train": {
+   "n": 16890,
+   "sha256": "9da4fff157fa54803572e8d4df3c05004e0a9949700bbedb30dc8352b4b160ff",
+   "counts": {
+    "A": {
+     "septic": 453,
+     "late": 247,
+     "never": 9031
+    },
+    "B": {
+     "septic": 194,
+     "late": 120,
+     "never": 6845
+    }
+   }
+  },
+  "val": {
+   "n": 6175,
+   "sha256": "155a83440793a6605de29cd1abaad7e6db88a0677b1568380009033e96d4c11f",
+   "counts": {
+    "A": {
+     "septic": 150,
+     "late": 82,
+     "never": 2991
+    },
+    "B": {
+     "septic": 80,
+     "late": 49,
+     "never": 2823
+    }
+   }
+  },
+  "final_test": {
+   "n": 14933,
+   "sha256": "c8edc7576d41400a74d959a2b22259f3219dd741eaeab694e2606201d9b3eacf",
+   "counts": {
+    "A": {
+     "septic": 300,
+     "late": 164,
+     "never": 5981
+    },
+    "B": {
+     "septic": 230,
+     "late": 142,
+     "never": 8116
+    }
+   }
+  }
+ }
+}
