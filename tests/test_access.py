@@ -102,7 +102,8 @@ def test_roles_limit_what_people_can_do(web):
 
 def test_every_request_that_changes_something_has_a_role():
     free = {"post simulate", "post investigate", "post command", "post check"}         # these only work something out
-    assert {r for r in lab.ROUTES if r.startswith("post ")} == set(lab.NEEDS) | free
+    reads = {"get backup"}                                                                       # a read, but it holds every note and experiment
+    assert {r for r in lab.ROUTES if r.startswith("post ")} | reads == set(lab.NEEDS) | free
 
 
 def test_passwords_sessions_and_the_last_admin(monkeypatch):
