@@ -148,32 +148,33 @@ any version. The chosen version is scored three more times, each time as if a se
 
 ## 9c. Report only: a model for the live bed
 
-A live bed may have no oxygen or temperature reading, and the full model counts a missing reading as a usual one (oxygen 98%). So two more models are
-trained for the live bed. **They change no choice and never enter the final test.** They run after section 9b, once version 1, version 2 and NEWS2 have
+A live bed may have no oxygen or temperature reading, and the full model counts a missing reading as a usual one (oxygen 98%, temperature 37). So three more
+models are trained for the live bed. **They change no choice and never enter the final test.** They run after section 9b, once version 1, version 2 and NEWS2 have
 been compared.
 
 | Live bed has | Model used |
 |---|---|
-| Heart rate and breathing | **Two-reading model**, new |
-| Heart rate, breathing and temperature | **Three-reading model**, new |
-| Heart rate, breathing and oxygen, with or without temperature | The chosen full version |
+| Heart rate and breathing | New model 1 |
+| Heart rate, breathing and temperature | New model 2 |
+| Heart rate, breathing and oxygen | New model 3 |
+| All four | The chosen full version |
+
+Without a recent heart rate or breathing rate there is no model to use, and the bed says "No recent reading".
 
 - **Same recipe:** the kept groups, kind of model, seeds and calibration of the chosen version. Nothing is chosen again except the alert settings.
 - **How:** the readings that aren't there are erased from every training patient before the inputs are built, with the same input code. Inputs that no
-  longer change are dropped, so the model never sees a stand-in value for oxygen.
+  longer change are dropped, so no model learns from a stand-in value for a reading it doesn't have.
 - **Alert settings:** chosen the same way as in section 3, on out-of-fold scores of the training patients, for the same three workloads. Settings tuned on
   simulated patients are never used.
 - **Scored once on the validation patients,** beside the full version and NEWS2, which keeps all its readings: AUROC, AUPRC, sepsis patients caught,
   calls per patient per day and warning time, with 95% intervals, for both hospitals together and each alone. The figures are reported whatever they are.
 
 **Rules for the live bed**
-- **A missing oxygen reading never counts as 98%.** The bed says "Oxygen not measured" and uses the model made for the readings it has. The words stay
-  beside any OK.
-- **Temperature:** a chest skin reading isn't used until a thermometer reading has corrected it. Until then the bed says "Temperature not measured".
+- **A missing reading never counts as normal:** not oxygen as 98%, and not temperature as 37. There is a model for every combination. The bed says "Oxygen
+  not measured" or "Temperature not measured", and the words stay beside any OK.
+- **Temperature:** a chest skin reading isn't used until a thermometer reading has corrected it. Until then it counts as not measured.
 - **Typed readings:** staff can type an oxygen or temperature reading with the time it was taken. Oxygen counts for 2 hours and temperature for 8 (the
-  same limits as in training), then they expire and the bed goes back to the smaller model. Impossible values and times in the future are refused.
-- **Oxygen without a temperature:** the full version is used and counts the temperature as usual, as it did in training when none was recorded. The bed
-  says "Temperature not measured". Section 9b, "no temperature", shows what that costs.
+  same limits as in training), then they expire and the bed goes back to the model without them. Impossible values and times in the future are refused.
 - **Changing model isn't getting worse.** A new model has its own threshold, so the change alone never ends an ALERT.
 - **Label:** "Trained on ICU records. Not tested with our sensors."
 
@@ -196,3 +197,6 @@ missed, so **"no clear difference" is a likely answer** to the main question.
 - **24 December 2026, 13:49, while models were still training:** section 9c added (two models for a live bed with fewer sensors). Asked for by the team. It
   is report-only. No comparison of version 1, version 2 or NEWS2 had been seen, and the sensor check of section 9b had not run. The only things seen were
   the groups and kind of model kept in the five inner checks.
+- **24 December 2026, 13:53, while models were still training:** a third live bed model added to section 9c (heart rate, breathing and oxygen), so a missing
+  temperature never counts as normal on a live bed either. Asked for by the team. It is report-only, with the same recipe and rules. No comparison had
+  been calculated, and no live bed model had been trained on the real training patients.
