@@ -388,3 +388,10 @@ def test_luck_counts_the_same_hours_in_patients_without_sepsis():
     call[(rows["pid"] == 0)] = 0
     call[(rows["pid"] == 0) & (rows["hour"] == 20)] = 1                                     # at onset is too late
     assert windows(rows, pts, call)[0].tolist() == [0]
+
+
+def test_calls_and_shares_are_matched_between_cutoffs():
+    from prodrome.phase3.extra import at_rate, rate_for
+    rate, share = np.array([.5, 1., 2.]), np.array([.2, .6, .6])
+    assert at_rate(rate, share, .75) == pytest.approx(.4) and at_rate(rate, share, .25) == pytest.approx(.1)
+    assert rate_for(rate, share, .4) == pytest.approx(.75) and rate_for(rate, share, .6) == 1. and np.isnan(rate_for(rate, share, .7))

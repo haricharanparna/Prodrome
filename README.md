@@ -3,7 +3,7 @@
 [![tests](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml/badge.svg)](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml)
 
 Early warning for sepsis from low-cost bedside sensors. Prodrome learns each patient's normal, watches for lasting change,
-and says **"please review"** instead of raising an alarm when it isn't sure.
+and says **"please review"** instead of raising an alarm when it isn't sure. Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.
 
 > **Research prototype with simulated patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
 > on real sensors, and its network has no valid real-patient result. A simpler model was checked on past ICU records: [validation results, not final](results_real_validation/report.md).
