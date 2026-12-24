@@ -209,3 +209,14 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - The number of leaves in gradient boosting, the model type and the baseline version were chosen on the same validation patients, so the scores may still be slightly flattering.
 - The team accepted these validation results on 24 December 2026 and dropped the personal baseline.
 - **Also added after seeing the results:** three more looks with the saved predictions ([extra.md](results_real_validation/extra.md), `prodrome/phase3/extra.py`). Nothing was trained.
+
+## Version 2 of the simple model (24 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written instructions. Claude wrote the plan's wording, the code, tests and report. The plan was pushed before training,
+and its later additions (sections 9b and 9c) before any comparison was calculated.
+
+- Trained on this laptop on real past ICU records, with 5-fold cross-validation and one validation run. The final test wasn't opened.
+- The results are in [results_v2_validation/report.md](results_v2_validation/report.md). They are not final results.
+- **What didn't work:** version 2 wasn't clearly better, so version 1 stays. REVIEW caught far fewer sepsis patients, so it stays off.
+- **A planned check failed:** one of three shuffled-label runs was outside its limits. Claude looked for the cause after seeing the results and found a harmless one. The report explains it.
+- No person has checked these results yet.
