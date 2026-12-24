@@ -372,3 +372,19 @@ def test_the_laptop_run_reports_groups_only_and_stops_before_the_final_test(worl
     assert "net" not in {m.split("_")[0] for m in r["held_out"]["A and B"]["methods"]}
     again = Q.everything(str(root), tmp_path, log=lambda m: None)
     assert again["chosen_for_the_final_test"] == r["chosen_for_the_final_test"]            # carries on, chooses nothing twice
+
+
+def test_luck_counts_the_same_hours_in_patients_without_sepsis():
+    from prodrome.phase3.luck import windows
+    # patient 0: sepsis at hour 20. 1: ALERT in the same hours. 2: ALERT too early. 3: record ends first. 4: other hospital.
+    hours = [30, 30, 30, 10, 30]
+    rows = {"pid": np.repeat(np.arange(5), hours), "hour": np.concatenate([np.arange(h) for h in hours])}
+    pts = {"onset": np.array([20, -1, -1, -1, -1]), "hosp": np.array(["A", "A", "A", "A", "B"])}
+    call = np.zeros(len(rows["pid"]), np.int8)
+    for p, h in ((0, 19), (1, 8), (2, 7), (3, 9), (4, 12)):
+        call[(rows["pid"] == p) & (rows["hour"] == h)] = 1
+    got, same = windows(rows, pts, call)
+    assert got.tolist() == [1] and same.tolist() == [.5]
+    call[(rows["pid"] == 0)] = 0
+    call[(rows["pid"] == 0) & (rows["hour"] == 20)] = 1                                     # at onset is too late
+    assert windows(rows, pts, call)[0].tolist() == [0]

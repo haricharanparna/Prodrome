@@ -64,7 +64,7 @@ def write(folder):
            "within NEWS2's workload.", ""]
     out += main_table(held, primary)
     out += ["Difference in sepsis patients caught, Prodrome minus NEWS2:", ""]
-    out += ["- %s: %s. %d sepsis patients, %s without sepsis, %d left out because sepsis came after the record ended."
+    out += ["- %s: %s. %d sepsis patients, %s without sepsis, %d left out because sepsis came after the 72 hours we look at, or after the record ended."
             % (w, points(held[w]["methods"][primary]["minus_NEWS2"]["detected"]), held[w]["septic"], format(held[w]["never"], ","),
                held[w]["late_left_out"]) for w in SITES]
     out += ["", "The settings match NEWS2's workload for both hospitals together, so it can differ inside one hospital. With settings "
@@ -75,6 +75,16 @@ def write(folder):
             "With settings chosen and scored on the same patients, which flatters Prodrome:", ""]
     out += main_table(r["settings_chosen_on_the_same_patients"], primary)
 
+    if Path(folder, "luck.json").exists():
+        k = json.loads(Path(folder, "luck.json").read_text())
+        out += ["## How much of this is luck?", "", "**Added after the results were seen.** It changes no choice. Both methods alert often, so some alerts "
+                "come before sepsis by chance. This counts ALERTs in the same hours in patients of the same hospital who never got sepsis.", ""]
+        out += table(["Method", "Sepsis patients caught", "ALERT in the same hours without sepsis", "Difference", "ALERTs followed by sepsis within 12 h"],
+                     [[n, pct(k[n]["detected"]), pct(k[n]["same_hours_without_sepsis"]), points(k[n]["beyond_luck"]), "%d of %s (%.1f%%)" % (
+                         k[n]["alerts_followed_by_sepsis_within_12h"], format(k[n]["alerts"], ","), 100 * k[n]["alerts_followed_by_sepsis_within_12h"] / k[n]["alerts"])]
+                      for n in ("Prodrome", "NEWS2")])
+        out += ["Prodrome's difference minus NEWS2's: %s." % points(k["Prodrome beyond NEWS2"]), ""]
+
     out += ["## Did the personal baseline help?", "", "**%s**" % (
         "No. No version was clearly better than having none, so it is dropped from the real-data model." if base["arm"] == "off"
         else "Yes. The version `%s` was clearly better than none." % base["arm"]), "",
@@ -82,7 +92,7 @@ def write(folder):
     rows = []
     for name, t in base["tests"].items():
         gain = np.mean(t["seeds_1"]) - np.mean(t["seeds_2"])
-        site = [num({"value": s["difference"], "ci95": s["ci95"]}, 3, True) if s else "" for s in
+        site = [num({"value": s["difference"], "ci95": s["ci95"]}, 3, True) if s else "not measured" for s in
                 (r["baseline_by_hospital"][h].get(name) for h in "AB")]
         rows.append([name, "%.3f and %.3f" % (np.mean(t["seeds_1"]), np.mean(t["seeds_2"])), "%+.3f" % gain,
                      "%d of 5" % sum(a > b for a, b in zip(t["seeds_1"], t["seeds_2"])),
@@ -119,6 +129,10 @@ def write(folder):
             out += ["- %s: plain accuracy %s, but always saying \"keep watching\" would score %.0f%%. Systolic 100 or below caught %.0f%% "
                     "of the REVIEWs followed by sepsis." % (w, pct(b["plain_accuracy"]), 100 * b["always_keep_watching_accuracy"],
                                                           100 * b["caught_by_blood_pressure"])]
+    few = sum(bp[w]["too_few_vital_signs"] for w in "AB")
+    if few == sum(bp[w]["reviews"] for w in "AB"):
+        out += ["", "**Every one of these REVIEWs came from missing vital signs** (fewer than 2 of 4 recorded). None came from the model being unsure "
+                "of the answer. That is also why so few had a blood pressure: little was recorded in those hours."]
     out += ["", "Low blood pressure is part of the sepsis definition itself, which favours this rule.", "",
             "## Checks for mistakes", "",
             "- Shuffled sepsis labels: validation AUROC %s. %s" % (", ".join("%.3f" % a for a in sh["auroc"]),
