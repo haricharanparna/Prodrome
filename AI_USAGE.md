@@ -212,3 +212,17 @@ Chosen by the AI, for the team to check:
 - "No one needs help right now" became "No warnings right now", because NEWS2 can miss a patient who is getting sepsis.
 
 No clinician has reviewed it.
+
+## Patient, Care, Evidence and Settings matched to the Ward (24 December 2026)
+
+Claude Code rebuilt these four pages to the team's written instructions: one large name and one instruction, a pointer to the exact reading, one
+checklist step at a time, one mark per tested patient, and the patient's line carried from page to page.
+
+Chosen by the AI, for the team to check:
+
+- Care can skip a step as well as finish it, and lets people practise when there is no warning.
+- Evidence shows the 14,933 locked final test patients as hollow squares until a result is approved. A fourth group, "left alone", holds
+  patients with no sepsis and no flag, so that every patient has a mark.
+- The simulated results moved into a section that opens on click, still labelled simulated.
+
+No clinician has reviewed these pages.

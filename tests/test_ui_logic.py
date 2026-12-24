@@ -13,8 +13,8 @@ PURE = HTML[HTML.index("/* pure:start"):HTML.index("/* pure:end */")]
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 
 
-def js(expr):
-    out = subprocess.run(["node", "-e", PURE + "\nprocess.stdout.write(JSON.stringify(%s))" % expr],
+def js(expr, more=""):
+    out = subprocess.run(["node", "-e", PURE + more + "\nprocess.stdout.write(JSON.stringify(%s))" % expr],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
     assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
     return json.loads(out.stdout.decode("utf-8"))
@@ -134,7 +134,7 @@ def test_ok_is_never_described_as_healthy():
 def test_folded_sections_open_when_something_links_to_them():
     for part in ("vitals", "obs"):
         assert re.search(rf'<details class="more" id="{part}">', HTML), part
-    for part in ("careMore", "scores", "modelMore", "fairness", "about"):
+    for part in ("careMore", "scores", "simTest", "modelMore", "fairness", "about", "sysCard"):
         assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
     for part in ("why", "compare", "alerts", "records"):                          # always open now
         assert re.search(rf'<div class="part line" id="{part}">', HTML), part
@@ -293,13 +293,13 @@ def test_a_strip_says_one_line_of_eight_words_at_most():
 
 def test_the_demo_checklist_never_says_hours_overdue():
     part = HTML[HTML.index("function bundleSince("):HTML.index("setInterval(()=>{ if(tabNow()")]
-    assert "S.isLive?careNow()-fa:S.care.opened" in part and "opened:null" in HTML
+    assert "careNow()-fa:CARE().opened" in part and "opened:null" in HTML
     assert "h ago" not in HTML[HTML.index("function renderBundleBar("):HTML.index("quick-start presets")]
 
 
 def test_evidence_shows_where_news2_is_better():
     page = (UI / "index.html").read_text(encoding="utf-8")
-    assert page.index('id="kpis"') < page.index('id="limits"') < page.index('id="modelMore"') < page.index('id="fairness"')
+    assert page.index('id="evMarks"') < page.index('id="limits"') < page.index('id="kpis"') < page.index('id="modelMore"') < page.index('id="fairness"')
     r = json.loads((UI.parents[1] / "results" / "results.json").read_text(encoding="utf-8"))
     assert r["config"]["patients"] * 0.2 == 120 and "120 simulated" in page        # the held-out fifth
     a, b = r["test_siteA"]["Prodrome"], r["test_siteA"]["NEWS2"]
@@ -374,3 +374,41 @@ def test_the_page_never_hides_the_browsers_own_functions():
     taken = {"history", "location", "document", "window", "navigator", "screen", "event", "name", "status", "top", "parent", "self", "origin",
              "fetch", "open", "close", "stop", "print", "find", "focus", "blur", "scroll", "alert", "confirm", "prompt", "performance", "crypto"}
     assert len(names) > 80 and not names & taken, names & taken
+
+
+@needs_node
+def test_evidence_claims_nothing_until_a_result_is_approved():
+    code = HTML[HTML.index("/* evidence:start"):HTML.index("/* evidence:end */")]
+    waiting = js("evidenceView(null)", code)
+    assert waiting["groups"] == [{"k": "wait", "name": "Waiting", "n": 14933, "range": "", "note": "No result yet"}]
+    assert "not opened yet" in waiting["head"] and "caught 1" not in waiting["head"].lower()
+    plan = (UI.parents[1] / "PHASE3_PLAN.md").read_text(encoding="utf-8")
+    assert "14,933" in plan                                                       # the locked patients, counted in the plan
+    done = js("evidenceView({caught:{n:3,range:'a'},missed:{n:2},false_alarm:{n:5},quiet:{n:7},compare:'c',source:'s'})", code)
+    assert done["head"] == "Prodrome caught 3 of 5 sepsis patients." and [g["n"] for g in done["groups"]] == [3, 2, 5, 7]
+
+
+@needs_node
+def test_care_shows_the_first_step_still_to_do():
+    code = HTML[HTML.index("/* step:start"):HTML.index("/* step:end */")]
+    steps = "[{id:'a'},{id:'b'},{id:'c',cond:'fluids'},{id:'d'}]"
+    def step(done, skip, need="{}"):
+        found = js(f"nextStep({steps},{{done:{done},skip:{skip}}},{need})", code)
+        return found and found["id"]
+    assert step("{}", "{}") == "a" and step("{a:0}", "{}") == "b"                  # done at hour 0 still counts as done
+    assert step("{a:1}", "{b:true}") == "d" and step("{a:1,b:1}", "{}", "{fluids:true}") == "c"
+    assert step("{a:1,b:1,d:1}", "{}") is None
+
+
+def test_care_says_past_patients_are_for_practice():
+    assert "For practice only. This is a past patient, so nothing you do here changes their care." in HTML
+    assert "Practice only: a real past patient, replayed. Status from NEWS2, not from Prodrome." in HTML
+
+
+def test_the_server_only_shows_an_approved_result(tmp_path):
+    from prodrome.server import evidence
+    f = tmp_path / "evidence.json"
+    assert evidence(f) is None
+    for text, shown in [("not json", False), ('{"caught": {"n": 1}}', False), ('{"approved": "yes"}', False), ('{"approved": true}', True)]:
+        f.write_text(text, encoding="utf-8")
+        assert (evidence(f) is not None) == shown, text

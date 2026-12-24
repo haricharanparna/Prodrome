@@ -120,14 +120,19 @@ If a sensor has been silent for 15 minutes longer than the others, the Ward says
 
 ### What to do
 
-If no bed is open, this page opens the most urgent one. The left side gives the status, then:
+This page shows the patient chosen in the Ward, or the most urgent one. At the top:
 
-- **The big sentence:** the next step.
-- **The line under it:** the reason. It names the main vital sign outside this patient's normal range, and where it is heading.
+- **The big sentence:** what to do.
+- **The line under it:** the reason. A thin white line points from it to the exact reading it is about.
 
-The sepsis risk is at the bottom of the monitor.
+All the vital signs share one time scale, with one white "now" line through them.
 
-A high risk doesn't always mean ALERT. If the models disagree or a signal is poor, Prodrome says REVIEW instead.
+**Real past patients** show heart rate, oxygen, breathing, temperature and blood pressure, one reading an hour, with the NEWS2 score underneath.
+The vital sign that matters most is on top and larger. The grey bands are the usual adult range. The page shows when sepsis began only once the
+replay gets there. Prodrome's own risk isn't connected yet, so the rest of this section is about practice patients and live beds.
+
+For those, the sepsis risk is at the bottom of the monitor. A high risk doesn't always mean ALERT. If the models disagree or a signal is poor,
+Prodrome says REVIEW instead.
 
 ### Check one thing
 
@@ -186,11 +191,13 @@ means zero.
 > Always follow your hospital's own protocol. Prodrome never chooses a medicine or a dose. The only amount it works out is the published
 > fluid guide of 30 mL per kg.
 
-If no bed is open, this page opens the most urgent one.
+This page always shows the patient chosen in the Ward. For past and simulated patients it is **for practice only**, and the page says so.
 
-**First-hour sepsis checklist.** Tick each step when it is done. For a simulated patient, the clock starts when you open the checklist. For a
-live bed, it starts at the first ALERT. The page says so if the steps aren't finished within an hour. Steps marked "Not needed now" can still
-be ticked.
+**First-hour sepsis checklist.** It shows one step at a time. Press **Done** or **Skip** to see the next one. The other steps are in the quiet
+list beside it, with the hour each was done, and **Undo** brings a step back. Fluids and blood pressure medicines appear as a step only when the
+readings call for them. If the patient has no urgent warning, you can still press **Practise the checklist**.
+
+For past and simulated patients, the clock starts when you open the checklist. For a live bed, it starts at the first ALERT.
 
 **Numbers to watch** (press to open). The latest blood pressure, lactate, shock index and hospital scores. A box means a worrying value.
 
@@ -201,7 +208,7 @@ be ticked.
 - **Steroids** can reduce fever and change blood tests.
 - **Weak immunity** can mean there is no fever at all.
 
-**Medicines given.** Type the medicine, dose and route, then press **Add**. The time comes from the slider on the Patient page.
+**Medicines given.** Type the medicine, dose and route, then press **Add**. The time comes from the moment you are looking at.
 Antibiotics, fluids and blood pressure medicines tick their checklist step for you.
 
 **Handover note.** A ready-made summary for the next clinician, set out as SBAR: situation, background, assessment, recommendation.
@@ -213,8 +220,14 @@ copies in the open patient's latest checks.
 
 ## 7. Evidence: how well does it work
 
-**These results come from simulated patients only.** They show that the software works. They don't show how well it would do with real
-patients, and there is no valid accuracy figure for real patients yet.
+**There is no approved result for real patients yet, so the page doesn't claim one.** It shows one hollow square for each of the 14,933 past
+ICU patients kept for the final test. When the test has been run and the team has approved the result, each patient is sorted into caught,
+missed, false alarm or left alone, with the exact numbers, ranges and source beside them.
+
+**What it can't do yet** lists the limits.
+
+**Earlier test on simulated patients** (press to open) compares Prodrome with **NEWS2**, a score that hospitals already use. It shows that the
+software works. It doesn't show how well it would do with real patients.
 
 | Result | Meaning |
 |---|---|
@@ -224,17 +237,16 @@ patients, and there is no valid accuracy figure for real patients yet.
 | False alarms per patient per day | Alerts for patients who weren't developing sepsis. Lower is better |
 | AUROC | How well the risk separates patients with and without sepsis. 1 is perfect, 0.5 is guessing |
 
-The chart compares Prodrome with **NEWS2**, a score that hospitals already use. In this test Prodrome caught more patients and warned earlier.
-NEWS2 was better on false alarms and never asked for a REVIEW.
+In that simulated test Prodrome caught more patients and warned earlier. NEWS2 was better on false alarms and never asked for a REVIEW.
 
-**Full results** compares every method. **Fairness** checks whether it works equally well for every skin tone, age and sex. Light sensors can
-be less accurate on darker skin, so this matters. **What it can't do yet** lists the limits.
+**Full simulated results** compares every method. **Fairness** checks whether it works equally well for every skin tone, age and sex. Light
+sensors can be less accurate on darker skin, so this matters.
 
 ## 8. Settings and accessibility
 
 | Setting | What it does |
 |---|---|
-| Theme | Light, dark, or the same as your computer. It starts light. Ward and Patient are always black, like a monitor |
+| Theme | Light, dark, or the same as your computer. It starts light. Ward, Patient and Care are always black, like a monitor |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
@@ -244,7 +256,7 @@ be less accurate on darker skin, so this matters. **What it can't do yet** lists
 | Spoken alerts | Reads status changes out loud |
 | Test alert | Plays the tone and the voice once |
 
-**System** shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back.
+**System** (press to open) shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back.
 
 Status changes are announced to screen readers, and every page works without a mouse.
 

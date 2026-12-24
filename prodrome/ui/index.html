@@ -30,6 +30,7 @@
     <button role="tab" data-tab="evidence">Evidence</button>
     <button role="tab" data-tab="settings">Settings</button>
   </nav>
+  <button id="carry" type="button" hidden><canvas aria-hidden="true"></canvas><span></span></button>
   <button id="helpBtn" title="How to use Prodrome (?)">Help</button>
 </header>
 
@@ -78,20 +79,23 @@
 <section id="patient" hidden>
   <div class="none" id="noPatient"><h1>No patient open</h1><p>Choose a bed in the ward, or make your own patient.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
   <div id="pastBody" hidden>
-    <div class="pastside"><button class="lk" type="button" id="pastBack">Back to the ward</button>
-      <div class="who"><h1 id="pastName"></h1><span id="pastTag"></span></div><p id="pastWho"></p><p class="big" id="pastSay"></p><p id="pastOnset"></p><p id="pastWhy"></p>
-      <p>Prodrome's risk is not ready yet. Shaded bands are the usual range in NEWS2, and its dashed line is 7, the level for urgent help.</p>
-      <p class="rlabel">Real past ICU patient, replayed. Research prototype, not a medical device.</p></div>
-    <div class="pastmon"><canvas id="pastCv" role="img" tabindex="0"></canvas><span id="pastAt" role="status"></span></div>
+    <canvas id="pastCv" role="img" tabindex="0"></canvas>
+    <div class="phd" id="pastHead"><div class="ptop"><p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p><button class="lk" type="button" id="pastBack">Back to the ward</button></div>
+      <div class="bhead"><h1 class="huge" id="pastName"></h1><span class="pst" id="pastTag"></span></div><p class="psay" id="pastSay"></p><p class="preason" id="pastReason"></p></div>
+    <div class="paside" id="pastAside"><p id="pastWho"></p><p id="pastOnset"></p><p id="pastWhy"></p></div>
+    <span class="sr" id="pastAt" role="status"></span>
   </div>
   <div id="patientBody" hidden>
 <div class="bedside" id="monitor">
-  <div class="now">
-    <div class="who"><h1 id="ptName">Patient</h1><span id="pill"></span><span class="sim" id="ptBadge" hidden></span></div>
-    <p id="ptWho"></p>
-    <div id="nowText"></div>
+  <canvas id="ptrCv" aria-hidden="true"></canvas>
+  <div class="now phd">
+    <div class="ptop"><p class="rlabel" id="ptLabel"></p><button class="lk" type="button" onclick="go('ward')">Back to the ward</button></div>
+    <div class="bhead"><h1 class="huge" id="ptName">Patient</h1><span id="pill"></span><span class="sim" id="ptBadge" hidden></span></div>
+    <p class="psay" id="nowText"></p>
+    <p class="preason" id="nowWhy"></p>
+    <div class="naside"><p id="ptWho"></p><button class="b primary" type="button" id="openList" onclick="go('care')">Open the checklist</button>
     <div class="check1" id="check1" hidden></div>
-    <div class="bbar" id="bundleBar" hidden></div>
+    <div class="bbar" id="bundleBar" hidden></div></div>
   </div>
   <div class="mon" id="mon">
     <div class="plot"><canvas id="monCv" height="700" tabindex="0" role="img" aria-label="Monitor" title="Point, tap or use the arrow keys to read any moment"></canvas><div id="rd"></div></div>
@@ -158,14 +162,16 @@
 <section id="care" hidden>
   <div class="none" id="noCare"><h1>No patient open</h1><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
   <div id="careBody" hidden>
+  <div class="phd"><div class="ptop"><p class="rlabel" id="careLabel"></p><button class="lk" type="button" onclick="go('ward')">Back to the ward</button></div>
+    <div class="bhead"><h1 class="huge" id="careName"></h1><span id="carePill"></span></div></div>
+  <canvas id="careCv" aria-hidden="true"></canvas>
   <p class="banner" id="careBanner" hidden></p>
+  <div class="todo1">
+    <div class="step" id="step"><p class="stepno"><span id="bundlePct"></span><span id="bundleClock"></span></p><h2 id="stepWhat" tabindex="-1" aria-live="polite"></h2><p id="stepWhy"></p><div class="row" id="stepBtns"></div></div>
+    <ul class="bundle" id="bundle" aria-label="Checklist"></ul>
+  </div>
+  <p class="hint pad carenote">First-hour sepsis checklist from the Surviving Sepsis Campaign. Follow your hospital's own protocol.</p>
   <div class="careg">
-    <div class="todo1">
-      <div class="ch"><h2>First-hour sepsis checklist</h2><span id="bundlePct"></span><span id="bundleClock"></span></div>
-      <ul class="bundle" id="bundle"></ul>
-      <p class="hint" style="margin-top:10px">From the Surviving Sepsis Campaign. Follow your hospital's own protocol.</p>
-    </div>
-    <div class="side">
       <section class="part" id="medlog"><h2>Medicines given</h2>
         <form id="medForm" class="noprint">
           <div class="field"><label for="medName">Medicine</label><input type="text" id="medName" list="medList" required autocomplete="off"></div>
@@ -182,7 +188,6 @@
         <div class="row split"><h2>Handover note</h2><div class="row"><button class="lk" type="button" id="sbarCopy">Copy</button><button class="lk" type="button" id="sbarPrint">Print</button></div></div>
         <pre id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
       </section>
-    </div>
   </div>
   <details class="part sec" id="careMore"><summary><span><b>Numbers to watch</b><small>Blood pressure, lactate, fluids, and medicines that can hide sepsis</small></span></summary>
     <div class="duo"><div class="card" id="triggers"></div><div class="card"><h2>Medicines that can hide sepsis</h2><div id="medEffects"></div></div></div></details>
@@ -202,21 +207,27 @@
 <!-- ============================== EVIDENCE -->
 <section id="evidence" hidden>
 <div class="part" id="model">
-  <p class="banner" id="modelInvalid" hidden>No numbers to show. This model comes from an early run on real hospital records that is no longer valid.</p>
-  <p class="lead">We tested Prodrome against NEWS2, a score hospitals already use, on 120 simulated patients. 40 of them got sepsis.</p>
-  <div class="vs" id="kpis"></div>
-  <p class="hint" style="margin-top:10px;max-width:900px">From simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</p>
+  <h1 class="huge" id="evHead"></h1>
+  <p class="lead" id="evSub"></p>
+  <div id="evMarks"></div>
+  <p class="hint" id="evSource"></p>
 </div>
 <div class="part" id="limits">
   <h2>What it can't do yet</h2>
   <ul>
     <li>It isn't a medical device. Never use it to make decisions about a real person.</li>
-    <li>It has never watched a real patient. Only a bed marked "Live" shows sensor readings.</li>
+    <li>It hasn't been shown to help real patients. The final test on past hospital records is still closed.</li>
     <li>It hasn't been tested on real sensors. The hardware is still being built.</li>
-    <li>The test on past hospital records is planned but hasn't been run. Even that wouldn't prove it helps patients.</li>
+    <li>Learning each patient's own normal didn't help on hourly hospital records. It is untested on 5-minute readings.</li>
   </ul>
 </div>
-<details class="part sec" id="modelMore"><summary><span><b>Full results</b><small>Every method, and the settings behind an alert</small></span></summary>
+<details class="part sec" id="simTest"><summary><span><b>Earlier test on simulated patients</b><small>Prodrome beside NEWS2, on 120 made-up patients</small></span></summary>
+  <p class="banner" id="modelInvalid" hidden>No numbers to show. This model comes from an early run on real hospital records that is no longer valid.</p>
+  <p>We tested Prodrome against NEWS2, a score hospitals already use, on 120 simulated patients. 40 of them got sepsis.</p>
+  <div class="vs" id="kpis"></div>
+  <p class="hint" style="margin-top:10px;max-width:900px">From simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</p>
+</details>
+<details class="part sec" id="modelMore"><summary><span><b>Full simulated results</b><small>Every method, and the settings behind an alert</small></span></summary>
   <div class="card"><h2>Compared with other methods</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Test hospital A</button><button class="b" data-site="external_siteB">Test hospital B</button></div><div id="perf"></div></div>
   <div class="card"><h2>When Prodrome raises an alert</h2><div id="policy"></div></div>
   <div class="card"><h2>What happens if a part is removed</h2><p class="hint">AUROC: 1 is perfect, 0.5 is guessing.</p><div id="abl"></div></div>
@@ -254,44 +265,30 @@
 
 <!-- ============================== SETTINGS -->
 <section id="settings" hidden>
+  <h1 class="huge">Settings</h1>
   <div class="setgrid">
-    <div class="card scard">
-      <h2 class="sh">Display</h2>
-      <div class="setlabel"><b>Theme for Care, Evidence and Settings</b></div>
-      <div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
+      <div class="setrow wide"><div><b>Theme</b><span class="hint">For Evidence and Settings. The other pages are always black.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
         <button type="button" data-v="auto" role="radio">Automatic</button>
         <button type="button" data-v="light" role="radio">Light</button>
         <button type="button" data-v="dark" role="radio">Dark</button>
       </div>
-      <select id="setTheme" class="sr" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select>
-      <div class="setlabel"><b>Text size</b></div>
-      <div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
+      <select id="setTheme" class="sr" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div>
+      <div class="setrow wide"><div><b>Text size</b></div><div><div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
         <button type="button" data-v="1" role="radio"><span style="font-size:14px">Aa</span>Normal</button>
         <button type="button" data-v="1.15" role="radio"><span style="font-size:18px">Aa</span>Large</button>
         <button type="button" data-v="1.3" role="radio"><span style="font-size:22px">Aa</span>Extra large</button>
       </div>
-      <select id="setZoom" class="sr" aria-hidden="true" tabindex="-1"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select>
-    </div>
-    <div class="card scard">
-      <h2 class="sh">Accessibility</h2>
+      <select id="setZoom" class="sr" aria-hidden="true" tabindex="-1"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select></div></div>
       <div class="setrow"><div><b>High contrast</b></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
       <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">A darker ALERT and a lighter REVIEW</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
       <div class="setrow"><div><b>Wider text spacing</b><span class="hint">Can help with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Wider text spacing"><span></span></label></div>
       <div class="setrow"><div><b>Reduce motion</b></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
-    </div>
-    <div class="card scard">
-      <h2 class="sh">Alerts and sound</h2>
       <div class="setrow"><div><b>Alert sound</b><span class="hint">For ALERT, REVIEW and a late checklist</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
       <div class="setrow"><div><b>Spoken alerts</b></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
       <div class="setrow"><div><b>Try it</b></div><button class="b" id="setTest">Test alert</button></div>
-    </div>
-    <div class="card scard">
-      <h2 class="sh">Privacy</h2>
-      <p class="hint" style="margin-top:0">Settings stay in this browser. Patient details, ticks and medicines stay in this tab and on this computer.</p>
-      <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><span class="hint" id="resetMsg"></span></div>
-    </div>
-    <div class="card scard" id="sysCard"><h2 class="sh">System</h2><dl class="sys" id="sysRows"></dl></div>
+      <div class="setrow"><div><b>Start again</b><span class="hint">Settings stay in this browser. Ticks and medicines stay in this tab.</span><span class="hint" id="resetMsg"></span></div><button class="b" id="setReset">Reset all settings</button></div>
   </div>
+  <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl></details>
 </section>
 </main>
 <footer id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</footer>

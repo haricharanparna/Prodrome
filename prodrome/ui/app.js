@@ -16,10 +16,6 @@ const SKIN = ["#f6dcc7","#eac3a0","#d3a27a","#a87650","#7a4f31","#4a2f1f"];
 const fmt = (v,d=1) => v==null||!isFinite(v) ? "–" : (+v).toFixed(d);
 
 
-/* ---------------- page headers: say which page you are on */
-const PAGES = {care:"Care", evidence:"How well does it work?", settings:"Settings"};
-for(const [id,title] of Object.entries(PAGES)){ const h=document.createElement("div"); h.className="phead"; h.innerHTML=`<h1>${title}</h1>`; document.getElementById(id).prepend(h); }
-$("#care .phead h1").insertAdjacentHTML("afterend",'<span id="carePill"></span>');
 const setHH=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");
 setHH(); addEventListener("resize",setHH);
 
@@ -72,16 +68,16 @@ function renderScores(){
   $("#scoreBar").innerHTML=Object.keys(SCORE_DEF).map(k=>{ const r=scoreOf(k), [m,c]=scoreMeaning(k,r), full=r.n===r.of;
     return `<div class="sr1 ${r.n&&c?"hot":""}"><div class="n">${SCORE_DEF[k].name}</div><div class="v">${r.n?r.total:"–"}<small> / ${k==="news2"?20:r.of}</small></div>
       <div class="m">${r.n?(full?m:"Provisional: "+m):"Not started"}</div>${full?"":`<div class="todo">${r.of-r.n} item${r.of-r.n===1?"":"s"} left</div>`}</div>`; }).join("");
-  $("#scFill").disabled=!S.data;
-  $("#scFill").title=S.data?"Copy the open patient's latest readings":"Open a patient first";
+  $("#scFill").disabled=!S.data&&!pastCare();
+  $("#scFill").title=S.data||pastCare()?"Copy the open patient's latest readings":"Open a patient first";
 }
 function bucket(v,cuts){ if(v==null||!isFinite(v)) return null; for(let i=0;i<cuts.length;i++) if(v<=cuts[i]) return i; return cuts.length; }
 $("#scFill").onclick=()=>{
-  if(!S.data) return; const o=latestObs(), f=S.data.records[S.now].f;
-  const hr=o.hr??f.hr, rr=o.rr??f.resp_rate, t=o.temp??f.t_core, sbp=o.sbp, spo2=o.spo2??f.spo2, avpu=o.avpu||"A", o2=!!o.o2, wbc=o.wbc;
-  SC.news2={rr:bucket(rr,[8,11,20,24]), spo2:bucket(spo2,[91,93,95]), o2:o2?1:0, sbp:bucket(sbp,[90,100,110,219]),
-            hr:bucket(hr,[40,50,90,110,130]), acvpu:avpu==="A"?0:1, temp:bucket(t==null?null:Math.round(t*10)/10,[35.0,36.0,38.0,39.0])};
-  SC.qsofa={rr:rr==null?null:+(rr>=22), ment:avpu==="A"?0:1, sbp:sbp==null?null:+(sbp<=100)};
+  const past=pastCare(); if(!S.data&&!past) return; const o=latestObs(), f=past?{}:S.data.records[S.now].f;
+  const hr=o.hr??f.hr, rr=o.rr??f.resp_rate, t=o.temp??f.t_core, sbp=o.sbp, spo2=o.spo2??f.spo2, avpu=o.avpu||(past?null:"A"), o2=past?null:!!o.o2, wbc=o.wbc;
+  SC.news2={rr:bucket(rr,[8,11,20,24]), spo2:bucket(spo2,[91,93,95]), o2:o2==null?null:o2?1:0, sbp:bucket(sbp,[90,100,110,219]),
+            hr:bucket(hr,[40,50,90,110,130]), acvpu:avpu==null?null:avpu==="A"?0:1, temp:bucket(t==null?null:Math.round(t*10)/10,[35.0,36.0,38.0,39.0])};
+  SC.qsofa={rr:rr==null?null:+(rr>=22), ment:avpu==null?null:avpu==="A"?0:1, sbp:sbp==null?null:+(sbp<=100)};
   SC.sirs={temp:t==null?null:+(t>38||t<36), hr:hr==null?null:+(hr>90), rr:rr==null?null:+(rr>20), wbc:wbc==null?null:+(wbc>12||wbc<4)};
   renderScores();
 };
@@ -150,7 +146,7 @@ function showTab(id){
   if(id==="details") return openDemo();
   const [tab,part]=PART_OF[id]||[id];
   $$("nav button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===tab));
-  $$("main>section").forEach(s=>s.hidden = s.id!==tab); document.documentElement.classList.toggle("screen",tab==="ward"||tab==="patient");
+  $$("main>section").forEach(s=>s.hidden = s.id!==tab); document.documentElement.classList.toggle("screen",["ward","patient","care"].includes(tab));
   const fold=part&&document.getElementById(part); if(fold?.tagName==="DETAILS") fold.open=true; const more=fold?.querySelector(":scope>div>details.more"); if(more&&part==="why") more.open=true;
   history.replaceState(null,"","#"+id); PAINTED.clear();
   scrollTo(0,0); renderAll(); if(tab==="patient") reveal();
@@ -169,7 +165,13 @@ function go(id){
   const to=(PART_OF[id]||[id])[0], from=tabNow();
   if(id==="details"||to===from) return showTab(id);
   if(id==="ward"&&from==="patient"&&(pastTab(from)?backToWard():growBack())) return;
-  swap(()=>showTab(id), TABS.indexOf(to)>=TABS.indexOf(from)?1:-1);
+  if(from==="ward"&&PATIENT_TABS.includes(to)&&S.wardView!=="real"&&R.cur){                    // always the patient chosen in the Ward
+    const bed=chosen(); if(!isSim()){ if(id==="patient") return openPast(bed); R.bed=bed; }
+    else if(bed!==S.name&&(R.pick||!S.data||S.ward.beds.some(b=>b.bed===S.name))) return openBed(bed,{tab:to});
+    else if(S.data&&bed===S.name&&!S.isLive){ const i=S.data.records.filter(r=>r.t<=R.hour+1e-6).length-1; if(i>=0) setNow(i); if(id==="patient") return growOpen(bed,()=>showTab(id)); }
+  }
+  if(from==="ward"&&S.wardView==="now"&&R.cur) R.bed=chosen();                                  // Evidence and Settings bring the line along too
+  travel(()=>showTab(id),to);
 }
 $$("nav button[data-tab]").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(S.meta&&(TABS.includes(h)||PART_OF[h])) go(h); });      // a link or a typed address
@@ -200,12 +202,14 @@ $("#form").onsubmit = async e=>{
   }catch(err){ $("#runMsg").textContent = "Couldn't run the simulation: "+err.message; }
   finally{ btn.disabled=false; btn.textContent="Start"; }
 };
+// What has been ticked, given or typed in for each patient. It stays in this tab only, and opening another page or patient doesn't lose it.
+const newCare = () => ({done:{}, meds:[], bp:[], skip:{}, opened:null}), CARES = {};
 function openRun(j, name, scenario, at, tab){
     if(scenario!=="live") S.isLive=false;
-    S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[], bp:[], opened:null}; S.bpAnyway=false; $("#check1").dataset.key0=""; S.lastKind = null;
+    S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = (at!=null&&CARES[S.seed+S.name]) || newCare(); if(at!=null) CARES[S.seed+S.name]=S.care; S.bpAnyway=false; $("#check1").dataset.key0=""; S.lastKind = null;
     $("#scrub").max = j.records.length-1;
     const i = j.info; if((tab||"monitor")!=="care"){ S.wardView="sim"; markView(); }
-    S.reveal=!S.grow; S.hover=null; $("#nowText").dataset.h="";
+    S.reveal=!S.grow; S.hover=null;
     // Open at the moment the ward shows, so the page says the same as the bed's strip. Without one, at the latest reading.
     play(false); setNow(at==null?j.records.length-1:j.records.filter(r=>r.t<=at+1e-6).length-1); showTab(tab||"monitor");
 }
@@ -377,8 +381,10 @@ const PAINTED = new Set(), DIRTY = new Set(); let HOLD=false;
 const PARTS = {ward:{ward:()=>renderWard()}, evidence:{model:()=>renderModel(), fairness:()=>renderFairness()}, settings:{sysCard:()=>renderSystem()},
   patient:{monitor:()=>renderMonitor(), records:()=>{ if($("#vitals").open) renderVitals(); }, why:()=>renderWhy(), compare:()=>renderCompare(), alerts:()=>renderAlerts()},
   care:{careBody:()=>renderCare(), scores:()=>renderScores()}};
+// The status beside the bed's name on Patient and Care: the same shape and word as in the Ward.
+const bigMark = (k, more="") => { const s={ALERT:"URGENT",REVIEW:"CHECK",ok:"OK",warm:"WAITING"}[k]||"SENSOR"; return `<span class="${s}"><span class="pst"><svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[s]}</svg><span>${KTEXT[k]||k}${more}</span></span></span>`; };
 function paintPill(){
-  if(!S.data) return; const r=S.data.records[S.now], k=nowKind(r.status,stale()), html=tag(face(k,r.f),k==="ALERT"&&stale()?" · NO SIGNAL":"");
+  if(!S.data) return; const r=S.data.records[S.now], k=nowKind(r.status,stale()), html=bigMark(face(k,r.f),k==="ALERT"&&stale()?", no signal":"");
   for(const p of [$("#pill"),$("#carePill")]){ if(p.dataset.h===html) continue; const was=p.dataset.k; p.dataset.h=html; p.dataset.k=k; p.innerHTML=html; if(was&&was!==k&&k==="ALERT") flash(p.firstChild); }
 }
 // ALERT gets one clear pulse when it starts, then stays still. The word itself never fades.
@@ -393,8 +399,8 @@ function num(el, v, d, unit="", now){
   el._g=setTimeout(()=>{ cancelAnimationFrame(el._f); put(to); },380);      // the true number, even if the browser stops drawing frames
 }
 function renderAll(){
-  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||tab==="patient"&&S.wardView==="now"; if(past) useBoard(); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur; $("#barNote").hidden=tab!=="ward";
-  if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(R.cur) showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
+  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||PATIENT_TABS.includes(tab)&&S.wardView==="now"; if(past) useBoard(); paintCarry(tab); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur; $("#barNote").hidden=tab!=="ward";
+  if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(!R.cur) return; else if(tab==="care") showCare(); else showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
   paintDataLabel(tab); renderBundleBar(tab); paintPill();
   const has=!!S.data; autoOpen(tab); $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
   DIRTY.clear(); for(const id of Object.keys(PARTS[tab]||{})) if(has||(tab!=="patient"&&id!=="careBody")) DIRTY.add(id);
@@ -422,10 +428,9 @@ function paintDataLabel(tab){
   const j=S.liveData, live=S.isLive&&S.data?S.data:j;
   const st={patientTab:PATIENT_TABS.includes(tab), isLive:!!S.isLive, wardTab:tab==="ward", realRecords:S.wardView==="real",
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
-  $("#dataLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
+  $("#dataLabel").textContent=$("#ptLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
   const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated";      // said in the small print; beside the bed only for live sensors
    $("#ptName").textContent=S.name||"Your patient";
-  $("#care .phead h1").textContent=S.data?(S.isLive?"":"Practice patient: ")+(S.name||"Your patient"):"Care"; $("#carePill").hidden=!S.data;
 }
 // The left side: what to do, then why.
 const NOW = {
@@ -447,8 +452,7 @@ function renderNow(cur,k,thr,recs){
   else if(k==="ok") why=fa?`No warning right now, but there was an ALERT at ${fa.t.toFixed(1)} h.`:"No warning right now."+(outside4(cur)?" "+cur.changed:"");
   const has=(i.conditions||[]).map(x=>low1(CONDN[x]||x)), takes=(i.medications||[]).map(x=>x==="beta_blocker"?"a beta blocker":low1(CONDN[x]||x));
   $("#ptWho").textContent=[i.age!=null?`${Math.round(i.age)}-year-old ${i.sex?"man":"woman"}.`:"Live sensors on this bed.",has.length?`Has ${list(has)}.`:"",takes.length?`Takes ${list(takes)}.`:""].filter(Boolean).join(" ");
-  const html=`<h2 class="big">${esc(head)}</h2><p class="what">${esc(why)}</p>${k==="ALERT"?`<button class="b primary" data-key="ns-list" onclick="go('care')">Open the checklist</button>`:""}`;
-  const box=$("#nowText"); if(box.dataset.h!==html){ box.dataset.h=html; box.innerHTML=html; }        // unchanged: leave the buttons alone
+  $("#nowText").textContent=/[.!?]$/.test(head)?head:head+"."; $("#nowWhy").textContent=why; $("#openList").hidden=k!=="ALERT";
 }
 const outside4 = r => LANES.some(([f,,,d])=>outside(r.f[f],r.normal?.[f],d));
 function renderCheck(k){
@@ -490,8 +494,8 @@ function glide(ci){
 function drawMon(){
   const cv=$("#monCv"); if(!S.data||!cv.clientWidth) return;
   const recs=S.data.records, n=recs.length, tmax=Math.max(recs[n-1].t,1/12), ci=monIndex(), thr=S.data.policy.threshold, on=S.data.info.onset_hours, small=phone();
-  const lane=small?74:Math.max(80,Math.min(130,(innerHeight/(+SET.zoom||1)-318)/5)), head=small?50:12, top=small?66:78, H=Math.round(top+5*(lane+head)+(small?34:38));
-  if(+cv.dataset.h!==H){ cv.dataset.h=H; } const {g,w}=setup(cv), L=small?16:28, R=small?16:156, X=t=>L+t/tmax*(w-L-R), Yt=i=>top+i*(lane+head)+(small?head:0), bot=Yt(4)+lane;
+  const lane=small?74:Math.max(50,Math.min(130,(innerHeight/(+SET.zoom||1)-$("header").offsetHeight-$("#monitor .now").offsetHeight-78-38-44)/5-12)), head=small?50:12, top=small?66:78, H=Math.round(top+5*(lane+head)+(small?34:38));
+  if(+cv.dataset.h!==H){ cv.dataset.h=H; } const {g,w}=setup(cv), L=small?16:28, R=small?16:$("#rd").clientWidth+44, X=t=>L+t/tmax*(w-L-R), Yt=i=>top+i*(lane+head)+(small?head:0), bot=Yt(4)+lane;
   g.fillStyle=M.bg; g.fillRect(0,0,w,H); g.lineJoin="round";
   g.strokeStyle=M.grid; g.lineWidth=1; const step=tmax>48?12:6; for(let t=step;t<tmax;t+=step){ g.beginPath(); g.moveTo(Math.round(X(t))+.5,top); g.lineTo(Math.round(X(t))+.5,bot); g.stroke(); }
   const evx=[spans(recs,"ALERT")[0]?.t0,spans(recs,"REVIEW")[0]?.t0,on].filter(t=>t!=null).map(X), clear=(a,b)=>a>=L&&b<=w-R&&!evx.some(x=>x>a-4&&x<b+4);      // small labels keep off the event lines
@@ -517,21 +521,27 @@ function drawMon(){
   if(on!=null&&on<=tmax&&(!S.playing||on<=recs[live].t)) ev.push({t:on,label:`${small?"Sepsis":"Sepsis starts"} ${on.toFixed(1)} h`,c:M.ink,lw:2,dash:[5,4]});
   g.font=FONT(small?14:16); const lv=small?17:21, fit=()=>ev.map(e=>({x:X(e.t),w:g.measureText(e.label).width})); let it=fit(), at=placeLabels(it,small?w:w-20);
   if(!at){ ev.forEach(e=>e.label=e.label.split(" ")[0]); it=fit(); at=placeLabels(it,w)||it.map((_,i)=>({level:i%3,side:it[i].x+it[i].w+7>w?-1:1})); }      // a narrow phone: the word without the time
-  ev.forEach((e,i)=>{ const p=at[i], y=(small?14:18)+p.level*lv; g.strokeStyle=e.c; g.lineWidth=e.lw; g.setLineDash(e.dash||[]); g.beginPath(); g.moveTo(it[i].x,y-12); if(small){ g.lineTo(it[i].x,top); for(let l=0;l<5;l++){ g.moveTo(it[i].x,Yt(l)); g.lineTo(it[i].x,Yt(l)+lane); } } else g.lineTo(it[i].x,bot); g.stroke(); g.setLineDash([]); g.fillStyle=M.ink; g.textAlign=p.side>0?"left":"right"; g.fillText(e.label,it[i].x+p.side*7,y); g.textAlign="left"; });
+  const labels=[]; ev.forEach((e,i)=>{ const p=at[i], y=(small?14:18)+p.level*lv; g.strokeStyle=e.c; g.lineWidth=e.lw; g.setLineDash(e.dash||[]); g.beginPath(); g.moveTo(it[i].x,y-12); if(small){ g.lineTo(it[i].x,top); for(let l=0;l<5;l++){ g.moveTo(it[i].x,Yt(l)); g.lineTo(it[i].x,Yt(l)+lane); } } else g.lineTo(it[i].x,bot); g.stroke(); g.setLineDash([]); g.fillStyle=M.ink; g.textAlign=p.side>0?"left":"right"; g.fillText(e.label,it[i].x+p.side*7,y); g.textAlign="left"; labels.push([p.side>0?it[i].x+3:it[i].x-7-it[i].w-4,y-17,it[i].w+8,22]); });
   g.restore();
   const c=recs[ci], ca=glide(ci), i0=Math.min(n-1,Math.floor(ca)), i1=Math.min(n-1,i0+1), q=ca-i0, mix=(a,b)=>a==null||b==null?(q<.5?a:b):a+(b-a)*q, cx=mix(xs[i0],xs[i1]); if(S.wipe==null){ g.strokeStyle=M.ink; g.lineWidth=2; g.beginPath(); if(small) for(let l=0;l<5;l++){ g.moveTo(cx,Yt(l)); g.lineTo(cx,Yt(l)+lane+(l>3?4:0)); } else { g.moveTo(cx,stripY); g.lineTo(cx,bot+4); } g.stroke();
     [...LANES.map(([f,,,,col],i)=>[mix(recs[i0].f[f],recs[i1].f[f]),col,Y[i]]),[mix(recs[i0].risk,recs[i1].risk),M.ink,yr]].forEach(([v,col,y],i)=>{ if(v==null||(S.grow&&i<4)) return; g.fillStyle=M.bg; g.strokeStyle=col; g.lineWidth=2.5; g.beginPath(); g.arc(cx,y(v),5,0,7); g.fill(); g.stroke(); }); }
   g.font=FONT(15); const chip=(ci===n-1&&!small?"now, ":"")+c.t.toFixed(1)+" h", tw=g.measureText(chip).width+16, bx=Math.max(4,Math.min(w-tw-4,cx-tw/2));
   g.font=FONT(15); g.fillStyle=M.ink; for(let t=0;t<=tmax;t+=step){ const s=t+" h", q=g.measureText(s).width, x=t?X(t)-q/2:L; if(x+q<bx-6||x>bx+tw+6) g.fillText(s,x,bot+20); }
   g.fillRect(bx,bot+4,tw,23); g.fillStyle=M.bg; g.font=FONT(15); g.fillText(chip,bx+8,bot+21);
-  MON={X2t:x=>(x-L)/(w-L-R)*tmax, X, Y:Object.fromEntries(LANES.map(([f],i)=>[f,Y[i]])), L};
+  MON={X2t:x=>(x-L)/(w-L-R)*tmax, X, Y:Object.fromEntries(LANES.map(([f],i)=>[f,Y[i]])), L, labels};
   // the numbers beside (computer) or above (phone) each lane, always for the moment under the cursor
   const rd=$("#rd"); if(!rd.children.length) rd.innerHTML=[...LANES,["risk","Sepsis risk","",0,M.ink]].map(([f,nm,u,,col])=>`<div class="rd" style="color:${col}"><span class="nm">${nm}</span><span class="v"><b></b><small>${u}</small></span><span class="nr"></span></div>`).join("");
   const inst=S.playing||S.hover!=null;
-  [...rd.children].forEach((e,i)=>{ e.style.top=(small?Yt(i)-head+2:Yt(i)-2)+"px"; const b=e.querySelector("b"), nr=e.querySelector(".nr"); let t;
+  [...rd.children].forEach((e,i)=>{ e.style.top=(small?Yt(i)-head+2:Yt(i)+(lane-62)/2)+"px"; const b=e.querySelector("b"), nr=e.querySelector(".nr"); let t;
     if(i<4){ const [f,,,d]=LANES[i], r=c.normal?.[f], o=outside(c.f[f],r,d); num(b,c.f[f],d,"",inst); e.querySelector("small").hidden=c.f[f]==null; t=r?`normal ${r[0].toFixed(d)}–${r[1].toFixed(d)}`:"learning normal"; b.classList.toggle("out",!!o); if(c.risk==null) t="learning normal"; }
     else { num(b,c.risk==null?null:c.risk*100,0,"%",inst); if(c.risk==null) b.textContent="–"; t=`alerts from ${pct(thr)}`; } if(nr.dataset.h!==t){ nr.dataset.h=t; nr.innerHTML=t; } });
-  cv.setAttribute("aria-label",monText(c));
+  cv.setAttribute("aria-label",monText(c)); pointNow(Y,cx,ci);
+}
+// The reason points at the reading it names, at the moment shown. Only when that reading is outside this patient's normal.
+function pointNow(Y, x, ci){
+  const p=$("#ptrCv"), box=$("#monitor"), w=box.clientWidth, h=box.clientHeight, dpr=Math.min(2,devicePixelRatio||1), g=p.getContext("2d"), W=Math.round(w*dpr), H=Math.round(h*dpr); if(p.width!==W||p.height!==H){ p.width=W; p.height=H; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h); S.ptr=null;
+  const text=$("#nowWhy").textContent.toLowerCase(), r=S.data.records[S.now], li=LANES.map(([f,nm,,d],i)=>[text.indexOf(nm.toLowerCase()),i,outside(r.f[f],r.normal?.[f],d)]).filter(q=>q[0]>=0&&q[2]).sort((a,b)=>a[0]-b[0])[0]; if(!li||ci!==S.now||S.at!==ci||S.grow||S.wipe!=null) return;
+  const a=place($("#monCv")), b=place(box), f=LANES[li[1]][0]; if(pointTo(g,$("#nowWhy"),box,a.x-b.x+x,a.y-b.y+Y[li[1]](r.f[f])-9)){ S.ptr={f,t:r.t,v:r.f[f]}; for(const [lx,ly,lw,lh] of MON.labels) g.clearRect(a.x-b.x+lx,a.y-b.y+ly,lw,lh); }
 }
 const monText = c => `At ${c.t.toFixed(1)} hours: status ${KTEXT[face(kind(c.status),c.f)]}, risk ${pct(c.risk)}. `+LANES.map(([f,nm,u,d])=>{ const o=outside(c.f[f],c.normal?.[f],d); return `${nm} ${reading(c.f[f],d)}${c.f[f]==null?"":" "+u}${o?(o>0?", above":", below")+" normal":""}`; }).join(". ")+".";
 { const cv=$("#monCv"), at=e=>{ const r=cv.getBoundingClientRect(), z=r.width/cv.clientWidth||1, recs=S.data.records; return Math.max(recs[0].t,Math.min(recs.at(-1).t,MON.X2t((e.clientX-r.left)/z))); };
@@ -726,7 +736,7 @@ function growBack(){
   if(b) grow(a,b,recs,t1,done); else done(); document.querySelector(`[data-key="${CSS.escape("past-"+id)}"]`)?.focus({preventScroll:true}); return true;
 }
 async function openBed(id, o={}){
-  const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():(o.tab||"patient")==="patient"&&!b?.live?growOpen(id,f):swap(f); if(!b) return;
+  const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():(o.tab||"patient")==="patient"&&!b?.live?growOpen(id,f):travel(f,o.tab||"patient",id); if(!b) return;
   if(b.live){ move(()=>openLive(o.tab)); return; }
   el?.classList.add("busy");
   try{ const r=await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b.params)});
@@ -815,10 +825,36 @@ function updateHistory(){
 }
 $$("#history input").forEach(i=>i.addEventListener("input",updateHistory)); setTimeout(updateHistory,0);
 
+/* evidence:start (tests/test_ui_logic.py runs this in Node) */
+// One mark per tested patient. Until a result is approved every mark is hollow and nothing is claimed.
+const FINAL_N = 14933, EV = [["caught","Caught","Sepsis, and Prodrome raised a flag in time"],["missed","Missed","Sepsis, and no flag in time"],["false_alarm","False alarm","No sepsis, but Prodrome raised a flag"],["quiet","Left alone","No sepsis and no flag"]];
+function evidenceView(E){
+  if(!E) return {head:`${FINAL_N.toLocaleString("en")} real patients, not opened yet.`, sub:"Each square is one past ICU patient kept for the final test. They stay closed until our plan is final. Then each one is sorted into caught, missed or false alarm.",
+    groups:[{k:"wait",name:"Waiting",n:FINAL_N,range:"",note:"No result yet"}], source:"Counts from the locked patient split in PHASE3_PLAN.md. Challenge 2019 records from two hospitals."};
+  const sick=E.caught.n+E.missed.n;
+  return {head:`Prodrome caught ${E.caught.n.toLocaleString("en")} of ${sick.toLocaleString("en")} sepsis patients.`, sub:E.compare, groups:EV.map(([k,name,note])=>({k,name,note,n:E[k].n,range:E[k].range||""})), source:E.source};
+}
+// Square cells, the same size for every group, so the areas can be compared.
+const markCell = (n,w) => n>4000?(w<500?4:6):n>800?(w<500?6:9):(w<500?9:13);
+/* evidence:end */
+function renderEvidence(){
+  const V=evidenceView(S.meta.evidence), box=$("#evMarks"); $("#evHead").textContent=V.head; $("#evSub").textContent=V.sub; $("#evSource").textContent=V.source;
+  const key=JSON.stringify(V.groups); if(box.dataset.k!==key){ box.dataset.k=key; box.innerHTML=V.groups.map(g=>`<div class="evg"><canvas role="img" aria-label="${g.n} marks: ${g.name}"></canvas><div class="evn">${g.k==="wait"?EV.slice(0,3).map(([,name])=>`<div class="evw"><b class="num">–</b><span>${name}</span></div>`).join("")+`<span class="hint">${g.note}</span>`:`<b class="num">${g.n.toLocaleString("en")}</b><span>${g.name}</span>${g.range?`<span class="hint">${esc(g.range)}</span>`:""}<span class="hint">${g.note}</span>`}</div></div>`).join(""); }
+  drawMarks(V);
+}
+function drawMarks(V){
+  const total=V.groups.reduce((a,g)=>a+g.n,0), css=getComputedStyle(document.documentElement), ink=css.getPropertyValue("--ink").trim(), mute=css.getPropertyValue("--mute").trim();
+  $$("#evMarks canvas").forEach((cv,i)=>{ const g=V.groups[i], w=cv.clientWidth; if(!w) return; const c=markCell(total,w), per=Math.floor(w/c), h=Math.max(c,Math.ceil(g.n/per)*c), d=Math.min(2,devicePixelRatio||1), s=c-Math.max(1.5,c*.3);
+    cv.style.height=h+"px"; cv.width=Math.round(w*d); cv.height=Math.round(h*d); const x=cv.getContext("2d"); x.scale(d,d); x.fillStyle=x.strokeStyle=g.k==="wait"||g.k==="quiet"?mute:ink; x.lineWidth=c>6?1.5:g.k==="wait"?.6:1; x.beginPath();
+    for(let n=0;n<g.n;n++){ const X=n%per*c, Y=Math.floor(n/per)*c;
+      if(g.k==="caught") x.rect(X,Y,s,s); else if(g.k==="false_alarm"){ x.moveTo(X,Y+s); x.lineTo(X+s,Y+s); x.lineTo(X,Y); x.closePath(); } else if(g.k==="quiet") x.rect(X+s*.35,Y+s*.35,s*.3,s*.3); else x.rect(X+.5,Y+.5,s-1,s-1); }
+    if(g.k==="wait"||g.k==="missed") x.stroke(); else x.fill(); });
+}
+addEventListener("resize",()=>{ if(S.meta&&tabNow()==="evidence") drawMarks(evidenceView(S.meta.evidence)); });
 function renderModel(){
   if(!S.meta) return; const R=S.meta.results, p=R.policy;
   // The saved real-data runs broke the data rules (docs/DETAILS.md), so their accuracy is never shown.
-  $("#model").classList.toggle("invalid",!!R.config.data); $("#modelInvalid").hidden=!R.config.data; $("#modelMore").hidden=!!R.config.data; if(R.config.data) return;
+  renderEvidence(); $("#simTest").classList.toggle("invalid",!!R.config.data); $("#modelInvalid").hidden=!R.config.data; $("#modelMore").hidden=!!R.config.data; if(R.config.data) return;
   const P0=R.test_siteA.Prodrome, N0=R.test_siteA.NEWS2||{}, d2=v=>v.toFixed(2), hr=v=>v.toFixed(1)+" h";
   $("#kpis").innerHTML=[["Septic patients caught","","patients_detected",pct,1],["Typical warning before sepsis","","median_hours_warning",hr,1],
     ["False alarms","per patient per day, lower is better","false_alarms_per_patient_day",d2,0],["Extra checks asked for","REVIEWs per patient per day, lower is better","reviews_per_patient_day",d2,0]].map(([n,sub,key,f,up])=>{
@@ -1015,66 +1051,85 @@ const MED_EFFECTS = {
   immunosuppressed:"<b>Weak immunity:</b> may not mount a fever or a high white count at all. Breathing rate and heart rate changes matter more.",
 };
 const tH = h => h==null ? "–" : `${Math.floor(h)}:${String(Math.round((h%1)*60)).padStart(2,"0")}`;
-// The one-hour clock. On a live bed it runs from the first ALERT. In the demo it starts when someone opens the checklist, in real time.
-function bundleSince(fa){ return fa==null?null:S.isLive?careNow()-fa:S.care.opened?(Date.now()-S.care.opened)/3.6e6:null; }
-function paintClock(){ const el=$("#bundleClock"); if(!S.data||!el) return; const fa=firstAlertT(), h=bundleSince(fa), s=Math.floor((h||0)*3600);
-  el.textContent=fa==null?"No alert yet":h==null?"":S.isLive?`${tH(h)} since the first alert`:`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} since you opened it`; }
+// Care works for whichever patient is chosen in the Ward: a real past patient (practice only), a simulated one or a live bed.
+const pastCare = () => S.wardView==="now"&&!!R.cur&&!!R.bed, CARE = () => pastCare()?(CARES["now"+R.bed]??=newCare()):S.care;
+const hourAt = t => pastCare()?`hour ${Math.floor(t)}`:`${t.toFixed(1)} h`, pastBed = () => R.cur.beds.find(b=>b.bed===R.bed)||R.cur.beds[0];
+// The one-hour clock. On a live bed it runs from the first ALERT. Otherwise it starts when someone opens the checklist, in real time.
+function bundleSince(fa){ return fa==null?null:S.isLive&&!pastCare()?careNow()-fa:CARE().opened?(Date.now()-CARE().opened)/3.6e6:null; }
+function paintClock(){ const el=$("#bundleClock"); if(!S.data&&!pastCare()||!el) return; const fa=firstAlertT(), h=bundleSince(fa), s=Math.floor((h||0)*3600);
+  el.textContent=h==null?"":S.isLive&&!pastCare()?`${tH(h)} since the first alert`:`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} since you opened it`; }
 setInterval(()=>{ if(tabNow()==="care") paintClock(); },1000);
-function careNow(){ return S.data.records[S.now].t; }
-function firstAlertT(){ const r=S.data.records.slice(0,S.now+1).find(r=>kind(r.status)==="ALERT"); return r?r.t:null; }
-function latestObs(){ const t=careNow(), obs=(S.data.info.observations||[]).filter(o=>o.t<=t+1e-9);
+function careNow(){ return pastCare()?R.hour:S.data.records[S.now].t; }
+function firstAlertT(){ if(pastCare()) return R.urgent[R.bed]??null; const r=S.data.records.slice(0,S.now+1).find(r=>kind(r.status)==="ALERT"); return r?r.t:null; }
+function latestObs(){ if(pastCare()){ const b=pastBed(), n=b.now; return {hr:n.hr,rr:n.rr,spo2:n.spo2,temp:n.temp,sbp:n.sbp,news2:b.status==="ENDED"?null:b.score,shock_index:n.hr!=null&&n.sbp?n.hr/n.sbp:null,past:true}; }
+  const t=careNow(), obs=(S.data.info.observations||[]).filter(o=>o.t<=t+1e-9);
   const last=obs.at(-1)||{}, lab=[...obs].reverse().find(o=>o.lactate!=null)||{}; return {...last, lactate:lab.lactate, wbc:lab.wbc, labT:lab.t}; }
-function weightKg(){ return +(S.data.info.weight_kg || $("#weight_kg").value) || 70; }
-
+function weightKg(){ return pastCare()?null:+(S.data.info.weight_kg || $("#weight_kg").value) || 70; }
+/* step:start (tests/test_ui_logic.py runs this in Node) */
+// The one step to do now: the first that is needed and neither done nor skipped.
+const nextStep = (list, st, need) => list.find(b=>st.done[b.id]==null&&!st.skip[b.id]&&(!b.cond||need[b.cond]))||null;
+/* step:end */
 function renderCare(){
-  const t=careNow(), fa=firstAlertT(), o=latestObs(), cur=S.data.records[S.now], k=nowKind(cur.status,stale());
-  const hypot = o.sbp!=null && o.sbp<90, lac4 = o.lactate!=null && o.lactate>=4;
-  const need = {fluids: hypot||lac4, pressors: hypot && !!S.care.done.fluids};
-  if(fa!=null&&!S.care.opened) S.care.opened=Date.now();
+  const past=pastCare(), st=CARE(), t=careNow(), fa=firstAlertT(), o=latestObs(), k=past?null:nowKind(S.data.records[S.now].status,stale()), pb=past?pastBed():null, info=past?{}:S.data.info;
+  const hypot=o.sbp!=null&&o.sbp<90, lac4=o.lactate!=null&&o.lactate>=4, need={fluids:hypot||lac4, pressors:hypot&&st.done.fluids!=null};
+  const urgent=past?pb.status==="URGENT":k==="ALERT", on=urgent||fa!=null||st.go||Object.keys(st.done).length>0, name=past?R.bed:S.name||"Your patient"; if(on&&!st.opened) st.opened=Date.now();
+  $("#careName").textContent=name; $("#careLabel").textContent=past?"For practice only. This is a past patient, so nothing you do here changes their care.":S.isLive&&!info.simulated?"Live bed. Research prototype, not a medical device.":"For practice only. This patient is simulated. Research prototype, not a medical device.";
+  if(past){ const h=`<span class="${pb.status}"><span class="pst">${markOf(pb)}</span></span>`, p=$("#carePill"); if(p.dataset.h!==h){ p.dataset.h=h; p.innerHTML=h; } } else paintPill();
   const warn=k==="LOST"||k==="UNKNOWN"; $("#careBanner").hidden=!warn; $("#careBanner").textContent=warn?`${KTEXT[k]}: check the sensors and the patient.`:"";
-  paintClock(); $("#bundlePct").textContent=`${BUNDLE.filter(b=>S.care.done[b.id]!=null).length} of ${BUNDLE.length} done`;
-  $("#bundle").innerHTML = BUNDLE.map(b=>{ const d=S.care.done[b.id], na=b.cond && !need[b.cond] && d==null;
-    return `<li class="${d!=null?"done":""}"><label for="b_${b.id}"><input type="checkbox" id="b_${b.id}" ${d!=null?"checked":""} aria-describedby="w_${b.id}">
-      <span class="what">${b.what}</span><span class="hint" id="w_${b.id}">${na?"Not needed now. ":""}${b.why}</span><span class="when">${d!=null?`at ${d.toFixed(1)} h`:""}</span></label></li>`; }).join("");
-  BUNDLE.forEach(b=>$("#b_"+b.id).onchange=e=>{ if(e.target.checked) S.care.done[b.id]=t; else delete S.care.done[b.id]; renderCare(); $("#b_"+b.id).focus({preventScroll:true}); });
+  const next=nextStep(BUNDLE,st,need), done=BUNDLE.filter(b=>st.done[b.id]!=null).length, left=BUNDLE.filter(b=>st.done[b.id]==null&&!st.skip[b.id]&&(!b.cond||need[b.cond])).length;
+  paintClock(); $("#bundlePct").textContent=!on?"First-hour sepsis checklist":next?`Step ${done+1} of ${done+left}`:`${done} of ${BUNDLE.length} steps done`; $("#bundleClock").hidden=!on||!next;
+  const what=!on?"No checklist needed now.":next?next.what+".":"Checklist finished.", h2=$("#stepWhat"); if(h2.textContent!==what){ h2.textContent=what; if(st.moved&&!calm()) h2.animate([{transform:"translateX(28px)",opacity:.2},{transform:"none",opacity:1}],{duration:220,easing:"cubic-bezier(.215,.61,.355,1)"}); } st.moved=false;
+  $("#stepWhy").textContent=!on?`${name} has no urgent warning. You can still practise the steps.`:next?next.why:Object.keys(st.skip).length?"Some steps were skipped. They are listed below.":"Keep watching, and check the vital signs again.";
+  const btns=!on?'<button class="b primary" data-key="st-go">Practise the checklist</button>':next?`<button class="b primary" data-key="st-done">Done</button><button class="lk" data-key="st-skip">Skip</button>`:"", bx=$("#stepBtns"), wasIn=bx.contains(document.activeElement);
+  if(bx.dataset.h!==btns){ bx.dataset.h=btns; bx.innerHTML=btns; }
+  const act=(key,f)=>{ const e=bx.querySelector(`[data-key=${key}]`); if(e) e.onclick=()=>{ f(); st.moved=true; renderCare(); (bx.querySelector("button")||h2).focus({preventScroll:true}); }; };
+  act("st-go",()=>{ st.go=true; }); act("st-done",()=>{ st.done[next.id]=t; }); act("st-skip",()=>{ st.skip[next.id]=true; });
+  $("#bundle").hidden=!on; const rest=BUNDLE.filter(b=>b!==next), undo=b=>`<button class="lk" type="button" data-key="un-${b.id}" data-undo="${b.id}" aria-label="Undo: ${b.what}">Undo</button>`;
+  $("#bundle").innerHTML=rest.map(b=>{ const d=st.done[b.id], sk=st.skip[b.id]; return `<li class="${d!=null?"done":sk?"skipped":"later"}"><span class="what">${b.what}</span><span class="when">${d!=null?`Done at ${hourAt(d)}`:sk?"Skipped":b.cond&&!need[b.cond]?"Not needed now":"Later"}</span>${d!=null||sk?undo(b):"<span></span>"}</li>`; }).join("");
+  $$("#bundle [data-undo]").forEach(b=>b.onclick=()=>{ delete st.done[b.dataset.undo]; delete st.skip[b.dataset.undo]; st.go=true; renderCare(); (bx.querySelector("button")||h2).focus({preventScroll:true}); });
+  drawCare();
   // triggers
-  const row=(l,v,bad,note="")=>`<div class="bar"><span class="l">${l}</span><b class="${bad?"out":""}">${v}</b><span class="hint">${note}</span></div>`;
+  const row=(l,v,bad,note="")=>`<div class="bar"><span class="l">${l}</span><b class="${bad?"out":""}">${v}</b><span class="hint">${note}</span></div>`, kg=weightKg();
   $("#triggers").innerHTML =
-    row("Systolic BP", o.sbp!=null?`${fmt(o.sbp,0)} mmHg`:"–", hypot, hypot?"below 90: low":"") +
-    row("Lactate", o.lactate!=null?`${fmt(o.lactate,1)} mmol/L`:"not measured yet", o.lactate>=2, o.labT!=null?`at ${o.labT.toFixed(0)} h`:"") +
+    row("Systolic BP", o.sbp!=null?`${fmt(o.sbp,0)} mmHg`:past?"no reading":"–", hypot, hypot?"below 90: low":"") +
+    row("Lactate", o.lactate!=null?`${fmt(o.lactate,1)} mmol/L`:past?"not in this replay":"not measured yet", o.lactate>=2, o.labT!=null?`at ${o.labT.toFixed(0)} h`:"") +
     row("Shock index", fmt(o.shock_index,2), o.shock_index>=1, o.shock_index>=1?"1 or more: concerning":"") +
-    row("qSOFA / NEWS2", o.qsofa!=null?`${o.qsofa} / ${o.news2}`:"–", o.qsofa>=2||o.news2>=5) +
-    `<div class="medeff"><b>Fluid volume for ${fmt(weightKg(),0)} kg:</b> 30 mL/kg = <b>${Math.round(30*weightKg()/10)*10} mL</b>. ${need.fluids?"<b>Needed now</b>":"Not needed by the current readings"}. Give in boluses and reassess after each; be cautious with heart or kidney failure.</div>`;
+    (past?row("NEWS2",o.news2??"–",o.news2>=5):row("qSOFA / NEWS2", o.qsofa!=null?`${o.qsofa} / ${o.news2}`:"–", o.qsofa>=2||o.news2>=5)) +
+    `<div class="medeff">${kg?`<b>Fluid volume for ${fmt(kg,0)} kg:</b> 30 mL/kg = <b>${Math.round(30*kg/10)*10} mL</b>.`:"<b>Fluid volume:</b> 30 mL/kg. This dataset doesn't give the patient's weight."} ${need.fluids?"<b>Needed now</b>":"Not needed by the current readings"}. Give in boluses and reassess after each; be cautious with heart or kidney failure.</div>`;
   // medicine effects
-  const keys=[...(S.data.info.medications||[]),...(S.data.info.conditions||[])].filter(k=>MED_EFFECTS[k]);
+  const keys=[...(info.medications||[]),...(info.conditions||[])].filter(k=>MED_EFFECTS[k]);
   $("#medEffects").innerHTML = keys.length ? keys.map(k=>`<div class="medeff">${MED_EFFECTS[k]}</div>`).join("")
-    : `<p class="hint">None of this patient's medicines or conditions are known to mask sepsis signs. Beta blockers, paracetamol, steroids and weak immunity would show a note here.</p>`;
+    : `<p class="hint">${past?"This dataset doesn't list the patient's medicines or conditions.":"None of this patient's medicines or conditions are known to mask sepsis signs."} Beta blockers, paracetamol, steroids and weak immunity would show a note here.</p>`;
   // med log
-  $("#medTable").hidden=$("#medCsv").hidden=!S.care.meds.length;
-  $("#medRows").innerHTML = S.care.meds.map((m,i)=>`<tr><td>${m.t.toFixed(1)} h</td><td>${esc(m.name)}</td><td>${esc(m.dose)||"–"}</td><td>${m.route}</td><td><button class="lk" data-del="${i}" aria-label="Remove ${esc(m.name)}">Remove</button></td></tr>`).join("");
-  $$("#medRows [data-del]").forEach(b=>b.onclick=()=>{ S.care.meds.splice(+b.dataset.del,1); renderCare(); });
-  const abx = S.care.meds.find(m=>/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test(m.name));
-  $("#abxNote").textContent = !abx||fa==null ? "" : !S.isLive ? `First antibiotic at ${abx.t.toFixed(1)} h.` : `First antibiotic ${abx.t>=fa?tH(abx.t-fa)+" after the first alert":"before the first alert"}${abx.t-fa>1?" (later than the 1-hour target)":""}.`;
-  $("#sbar").textContent = sbar();
-  $("#sbarv").innerHTML=sbar().split("\n").filter(l=>l.trim()).map(l=>{ const m=l.match(/^([SBAR])  (.*)$/);
+  $("#medTable").hidden=$("#medCsv").hidden=!st.meds.length;
+  $("#medRows").innerHTML = st.meds.map((m,i)=>`<tr><td>${past?"Hour "+Math.floor(m.t):m.t.toFixed(1)+" h"}</td><td>${esc(m.name)}</td><td>${esc(m.dose)||"–"}</td><td>${m.route}</td><td><button class="lk" data-del="${i}" aria-label="Remove ${esc(m.name)}">Remove</button></td></tr>`).join("");
+  $$("#medRows [data-del]").forEach(b=>b.onclick=()=>{ st.meds.splice(+b.dataset.del,1); renderCare(); });
+  const abx = st.meds.find(m=>/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test(m.name));
+  $("#abxNote").textContent = !abx||fa==null ? "" : !S.isLive||past ? `First antibiotic at ${hourAt(abx.t)}.` : `First antibiotic ${abx.t>=fa?tH(abx.t-fa)+" after the first alert":"before the first alert"}${abx.t-fa>1?" (later than the 1-hour target)":""}.`;
+  const note=sbar(); $("#sbar").textContent = note;
+  $("#sbarv").innerHTML=note.split("\n").filter(l=>l.trim()).map(l=>{ const m=l.match(/^([SBAR])  (.*)$/);
     return m?`<div><b class="L">${m[1]}</b><span>${esc(m[2])}</span></div>`:l.startsWith("   ")?`<div><b class="L"></b><span>${esc(l.trim())}</span></div>`:`<div class="foot">${esc(l)}</div>`; }).join("");
 }
 function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]); }
-$("#medForm").onsubmit=e=>{ e.preventDefault(); if(!S.data) return;
-  S.care.meds.push({t:careNow(), name:$("#medName").value.trim(), dose:$("#medDose").value.trim(), route:$("#medRoute").value});
-  S.care.meds.sort((a,b)=>a.t-b.t);
-  if(/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test($("#medName").value) && S.care.done.abx==null) S.care.done.abx=careNow();
-  if(/bolus|crystalloid|chloride|hartmann|plasma-?lyte/i.test($("#medName").value) && S.care.done.fluids==null) S.care.done.fluids=careNow();
-  if(/noradrenaline|norepinephrine|vasopressin/i.test($("#medName").value) && S.care.done.pressors==null) S.care.done.pressors=careNow();
+$("#medForm").onsubmit=e=>{ e.preventDefault(); if(!S.data&&!pastCare()) return; const st=CARE();
+  st.meds.push({t:careNow(), name:$("#medName").value.trim(), dose:$("#medDose").value.trim(), route:$("#medRoute").value});
+  st.meds.sort((a,b)=>a.t-b.t);
+  if(/antibiotic|cillin|cef|penem|vanco|genta|tazo|mycin|floxacin/i.test($("#medName").value) && st.done.abx==null) st.done.abx=careNow();
+  if(/bolus|crystalloid|chloride|hartmann|plasma-?lyte/i.test($("#medName").value) && st.done.fluids==null) st.done.fluids=careNow();
+  if(/noradrenaline|norepinephrine|vasopressin/i.test($("#medName").value) && st.done.pressors==null) st.done.pressors=careNow();
   e.target.reset(); renderCare(); $("#medName").focus(); };
-$("#medCsv").onclick=()=>{ if(!S.data) return;
-  const rows=[["time_h","medicine","dose","route"],...S.care.meds.map(m=>[m.t.toFixed(2),m.name,m.dose,m.route])];
+$("#medCsv").onclick=()=>{ if(!S.data&&!pastCare()) return; const st=CARE();
+  const rows=[["time_h","medicine","dose","route"],...st.meds.map(m=>[m.t.toFixed(2),m.name,m.dose,m.route])];
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"}));
   a.download="prodrome_medications.csv"; a.click(); };
 function sbar(){
-  const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f, bp=S.care.bp.filter(b=>b.t<=cur.t+1e-9).sort((a,b)=>a.t-b.t).at(-1);
+  const st=CARE(), doneL=BUNDLE.filter(b=>st.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${hourAt(st.done[b.id])})`), log=`   Checklist: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${st.meds.length?st.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${hourAt(m.t)})`).join("; "):"none"}.`;
+  if(pastCare()){ const b=pastBed(), rd=PKEYS.map(k=>`${PV[k].name.toLowerCase()} ${shown(k,b.now[k])}${b.now[k]!=null&&b.age_h?.[k]?` (${ago(b.age_h[k])})`:""}`).join(", ");
+    return [`S  ${b.bed}: ${wordOf(b).toLowerCase()} at hour ${Math.floor(R.hour)}. ${sayOf(b)}`,`B  ${personOf(b)}. A past ICU patient. This dataset doesn't list conditions or medicines.${b.onset!=null?` Sepsis began at hour ${b.onset}.`:""}`,
+      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="CHECK"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":"Continue routine monitoring. NEWS2 can miss sepsis, so check again if you are worried."}`,``,
+      "Practice only: a real past patient, replayed. Status from NEWS2, not from Prodrome. Made with Prodrome, a research prototype. Not for clinical decisions."].join("\n"); }
+  const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f, bp=st.bp.filter(b=>b.t<=cur.t+1e-9).sort((a,b)=>a.t-b.t).at(-1);
   const ctx=[...(i.conditions||[]),...(i.medications||[])].map(c=>CONDN[c]||c).join(", ")||"none recorded";
-  const doneL=BUNDLE.filter(b=>S.care.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${S.care.done[b.id].toFixed(1)} h)`);
   const rec = k==="ALERT" ? "Urgent review by a clinician now. Screen for sepsis and complete the hour-1 bundle. Escalate if blood pressure is low."
     : k==="REVIEW" ? "The system is not sure. Please review within the hour and repeat a full set of observations."
     : k==="LOST" ? "No current sensor readings: Prodrome cannot judge this patient. Check the sensors and take a full set of observations now."
@@ -1086,7 +1141,7 @@ function sbar(){
 `S  ${S.name||"Patient"}: Prodrome status ${KTEXT[face(k,f)]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pct(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
 `B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):"Live bed"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
 `A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${reading(f.spo2,0)}${f.spo2==null?"":"%"}, temp ${reading(f.t_core,1)}${f.t_core==null?"":" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${(x=>x?" "+x:"")(k==="LOST"||k==="UNKNOWN"?"":outlook(S.data.records,S.now,k))}`,
-`   Checklist: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${S.care.meds.length?S.care.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${m.t.toFixed(1)} h)`).join("; "):"none"}.`,
+log,
 `R  ${rec}`,
 ``,
 `Generated by Prodrome, a research prototype${S.isLive&&!i.simulated?"":" using simulated data"}. Not for clinical decisions.`].join("\n");

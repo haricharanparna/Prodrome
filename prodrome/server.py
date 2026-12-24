@@ -300,11 +300,21 @@ def ward(body):
     return {"beds": beds}
 
 
+def evidence(path=None):
+    """The real-patient result shown on Evidence: group counts only, and only once the team has marked the file approved."""
+    path = path or ROOT / "results_final" / "evidence.json"
+    try:
+        found = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) and found.get("approved") is True else None
+
+
 def meta():
     st = _load()
     fpath = RESULTS / "fairness.json"
     fair = json.loads(fpath.read_text()) if fpath.exists() else None     # re-read: audit may finish later
-    return {"results": st["results"], "labels": LABEL, "units": UNITS, "features": FEATURES, "groups": GROUPS,
+    return {"results": st["results"], "evidence": evidence(), "labels": LABEL, "units": UNITS, "features": FEATURES, "groups": GROUPS,
             "derived": DERIVED,
             "fairness": fair}
 
