@@ -51,9 +51,11 @@ def _save(path, write):
     os.replace(tmp, path)
 
 
-def make_piece(paths, arms=ARMS):
-    """-> (index arrays, {arm: features}) for a list of .psv files."""
+def make_piece(paths, arms=ARMS, without=()):
+    """-> (index arrays, {arm: features}) for a list of .psv files. without: vital signs to erase first."""
     stays = [read_stay(p) for p in paths]
+    for s in stays if without else ():
+        s["series"] = {k: x for k, x in s["series"].items() if k not in without}
     c = assemble(stays, max_hours=MAX_HOURS, site="challenge2019")
     if c.n_patients != len(paths):
         raise SystemExit("some patients in the list are not eligible any more: the data rules have changed")

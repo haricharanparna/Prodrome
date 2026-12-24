@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("torch")
 from prodrome import inputs as I                                                      # noqa: E402
 from prodrome.datasets.challenge2019 import read_stay                                 # noqa: E402
-from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V    # noqa: E402
+from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V, v2_sensors as V9    # noqa: E402
 from test_phase3 import world                                                         # noqa: E402,F401
 
 HOURS = np.arange(1.0, 31)
@@ -177,3 +177,25 @@ def test_the_run_uses_validation_once_and_never_the_final_test(world, tmp_path, 
     assert all(I.NEVER_USED not in q["groups"] for q in r["cross_validation"]["recipes"].values())
     again = V.everything(str(root), built, tmp_path, log=lambda m: said.append(m))
     assert again["validation"] == r["validation"] and said.count("opening the validation patients, once") == 1
+    sensor_check(root, built, tmp_path, r)
+
+
+def sensor_check(root, built, out, r):
+    """Section 9b, for whichever version was chosen: no training, no new settings, and only the erased sensor is missing."""
+    with pytest.raises(SystemExit, match="comes after"):
+        V9.run(str(root), built, out / "nothing_here", log=lambda m: None)
+    saved = json.loads((out / "validation.json").read_text())
+    ids = {i for p in S.PARTS for i in S.read_ids(root, p)}
+    for version in (1, 2):
+        V.jsave(out / "validation.json", dict(saved, confirm=dict(saved["confirm"], version=version)))
+        models = {f: f.read_bytes() for f in (out / "model_AB").iterdir()}
+        got = V9.run(str(root), built, out, log=lambda m: None)                        # stops if the full version changed at all
+        assert got["version"] == version and set(got["differences"]["A and B"]) == {"%s at %s" % (n, q) for n in V9.TESTS for q in V.RATES}
+        assert models == {f: f.read_bytes() for f in (out / "model_AB").iterdir()} and not any(i in json.dumps(got) for i in ids)
+    st = St.Store(built, "val")
+    X, all_of_it = V9.new_inputs(str(root), st, ("temp",)), np.load(out / "val" / "X.npy")
+    assert np.array_equal(V9.new_inputs(str(root), st, ()), all_of_it)
+    t = I.COLUMNS.index("temp")
+    assert (X[:, t] == I.USUAL[3]).all() and np.array_equal(X[:, :3], all_of_it[:, :3]) and (all_of_it[:, t] != I.USUAL[3]).any()
+    bad = V9.trouble(str(root), st)
+    assert np.array_equal(bad.any(1), np.load(out / "val" / "bad.npy").any(1))          # the same rule as the live status
