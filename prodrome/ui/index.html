@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%23000000'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#000000">
 <link rel="preload" href="fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -42,6 +43,7 @@
     <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="sim" aria-pressed="true">Demo ward</button><button class="lk" type="button" data-v="real" aria-pressed="false">Real past patients</button></div>
   </div>
   <div id="simView">
+    <div class="whead" aria-hidden="true"><span>Bed</span><span>Risk</span><span>Last 12 hours</span><span>Heart rate</span><span>Breathing</span><span>Oxygen %</span><span>Temp °C</span></div>
     <ol class="beds" id="beds"><li class="empty">Loading the ward…</li></ol>
     <div class="axis" aria-hidden="true"><div><span>12 h ago</span><span>6 h ago</span><span>now</span></div></div>
     <div class="wardend"><span class="newhere" id="intro" hidden>New here? A box means outside that patient's normal. <button class="lk" type="button" onclick="$('#help').showModal()">What the words mean</button> <button class="lk" type="button" id="introClose">Hide</button></span>
@@ -53,6 +55,7 @@
         <div class="fbar" id="recOutcome" data-k="outcome" role="group" aria-label="Outcome"><button class="on" type="button" data-v="septic">Got sepsis <span class="ct"></span></button><button type="button" data-v="never">No sepsis <span class="ct"></span></button><button type="button" data-v="">Everyone <span class="ct"></span></button></div>
         <label class="pickl">Data from <select id="recSource"><option value="c2019">Challenge 2019 (hourly readings)</option><option value="eicu">eICU demo (every 5 minutes)</option></select></label>
       </div>
+      <p class="hint" id="recLate"></p>
       <div class="recs" id="recList"></div>
       <div class="pager"><span class="hint" id="recPage" role="status"></span><div class="row"><button class="b" type="button" id="recPrev">Previous</button><button class="b" type="button" id="recNext">Next</button></div></div>
       <p class="hint">These come from open research datasets on this computer. Names and dates were removed before release. Final test patients are locked. Some eICU sepsis labels rest on antibiotics alone, so they are weaker.</p>

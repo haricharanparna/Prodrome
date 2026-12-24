@@ -36,7 +36,7 @@ prodrome-mimic = "prodrome.datasets.cli:main"
 packages = ["prodrome", "prodrome.datasets", "prodrome.phase3"]
 
 [tool.setuptools.package-data]
-prodrome = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/fonts/*"]
+prodrome = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/fonts/*", "ui/home/*"]
 "prodrome.phase3" = ["split.json"]
 
 [tool.pytest.ini_options]

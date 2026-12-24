@@ -168,6 +168,7 @@ document.addEventListener("toggle",e=>{ if(e.target.tagName!=="DETAILS") return;
 function go(id){
   const to=(PART_OF[id]||[id])[0], from=tabNow();
   if(id==="details"||to===from) return showTab(id);
+  if(id==="ward"&&from==="patient"&&growBack()) return;
   swap(()=>showTab(id), TABS.indexOf(to)>=TABS.indexOf(from)?1:-1);
 }
 $$("nav button[data-tab]").forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -203,7 +204,7 @@ function openRun(j, name, scenario, at, tab){
     S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[], bp:[], opened:null}; S.bpAnyway=false; $("#check1").dataset.key0=""; S.lastKind = null;
     $("#scrub").max = j.records.length-1;
     const i = j.info;
-    S.reveal=true; S.hover=null; $("#nowText").dataset.h="";
+    S.reveal=!S.grow; S.hover=null; $("#nowText").dataset.h="";
     // Open at the moment the ward shows, so the page says the same as the bed's strip. Without one, at the latest reading.
     play(false); setNow(at==null?j.records.length-1:j.records.filter(r=>r.t<=at+1e-6).length-1); showTab(tab||"monitor");
 }
@@ -302,7 +303,11 @@ const pct = v => v==null||!Number.isFinite(+v) ? "–" : Math.round(v*100)+"%";
 const vsNormal = (v, z, o) => { if(v==null||!Number.isFinite(+v)||z==null) return "no reading"; const a=Math.abs(z), s=o==null?(a>2?Math.sign(z):0):o; return s?(a>=4?"well ":"")+(s>0?"above":"below")+" normal":"within normal"; };
 // "low" only ever describes a risk under the alert level.
 const riskText = (risk, level, why) => risk==null ? "There is no risk estimate yet." : `The risk is ${risk>=level?"raised":"below the alert level"}.`+(risk<level?"":why.length?` It comes mostly from ${why.join(" and ")}.`:" No single sensor explains it.");
-const KTEXT = {ALERT:"ALERT", REVIEW:"REVIEW", LOST:"NO SIGNAL", UNKNOWN:"CHECK STATUS", warm:"learning baseline", ok:"OK"};
+// An OK bed whose sensor gives no reading now: which sensor to check. OK alone would sound like everything had been measured.
+const SILENT = {pulse:["Check the pulse sensor","heart rate or oxygen",["hr","spo2"]], breath:["Check the camera","breathing",["resp_rate"]], temp:["Check the temperature sensors","temperature",["t_core"]]};
+const silent = (k, f) => k!=="ok"||!f ? null : Object.values(SILENT).find(([,,fs])=>fs.some(x=>f[x]==null||!Number.isFinite(+f[x])))||null;
+const face = (k, f) => silent(k,f)?"GONE":k;                                          // what the label says; the status itself stays the server's
+const KTEXT = {GONE:"CHECK SENSOR", ALERT:"ALERT", REVIEW:"REVIEW", LOST:"NO SIGNAL", UNKNOWN:"CHECK STATUS", warm:"learning baseline", ok:"OK"};
 const tag = (k, more="") => k==="ok"||k==="warm" ? `<span class="tag ${k}">${k==="ok"?"OK":"LEARNING"}</span>` : `<span class="tag ${k}">${KTEXT[k]}${more}</span>`;
 const kcls = k => k==="LOST"||k==="UNKNOWN"?"REVIEW":k==="warm"?"":k;              // colour class: warnings share the review colour
 const nowKind = (status, stale) => { const k=kind(status); return stale&&k!=="ALERT"?"LOST":k; };   // a stopped feed is never "ok"
@@ -333,7 +338,7 @@ const bpNow = (k, list, now, lastAlert) => { const b=(list||[]).filter(x=>x.t<=n
   if(lastAlert!=null&&now-lastAlert<4) return {...a, level:"now", recent:true, text:`Still get a clinician: there was an ALERT at ${lastAlert.toFixed(1)} h`};
   return now-b.t>=0.5-1e-6 ? {...a, level:"due", text:"30 minutes are up: take the blood pressure again"} : a; };
 // Ward list: who needs attention first. Ties go to the higher risk.
-const wardRank = b => { const k=nowKind(b.status,!!b.stale); return k==="ALERT"?0:k==="REVIEW"?1:k==="UNKNOWN"?2:k==="LOST"?3:k==="ok"?(b.first_alert!=null?4:5):6; };
+const wardRank = b => { const k=nowKind(b.status,!!b.stale); return k==="ALERT"?0:k==="REVIEW"?1:k==="UNKNOWN"?2:k==="LOST"?3:silent(k,b.vitals)?4:k==="ok"?(b.first_alert!=null?5:6):7; };
 const wardOrder = beds => [...beds].sort((a,b)=>wardRank(a)-wardRank(b)||(b.risk||0)-(a.risk||0));
 // [time since any sensor's last good reading, sensors that have been silent for 15 minutes or more]
 const lastGood = (m, seconds) => { const N={pulse:"Pulse board",temp:"Temperature",breath:"Breathing (camera)"}, extra=(seconds||0)/60;
@@ -344,7 +349,19 @@ const lastGood = (m, seconds) => { const N={pulse:"Pulse board",temp:"Temperatur
 const ASK = {pulse:"Check the pulse sensor", temp:"Check the temperature sensors", breath:"Check the camera"};
 const stripLine = (b, k, low, late) => k==="ALERT"?(b.stale?"No new readings: check the sensors":b.short==="Readings within normal"?"High risk, readings normal":b.short)
   : k==="REVIEW"?(b.check&&b.check.kind==="sensor"?ASK[b.check.sensor]:"Take a blood pressure") : k==="LOST"?"Check the sensors and the patient" : k==="UNKNOWN"?"Check the patient"
-  : low?`Oxygen ${Math.round(b.vitals.spo2)}% is low: check it` : late&&late.length?late[0] : k==="ok"&&b.first_alert!=null?`Had an alert at ${b.first_alert.toFixed(1)} h` : b.short;
+  : silent(k,b.vitals)?`${silent(k,b.vitals)[0]}: no reading` : low?`Oxygen ${Math.round(b.vitals.spo2)}% is low: check it` : late&&late.length?late[0] : k==="ok"&&b.first_alert!=null?`Had an alert at ${b.first_alert.toFixed(1)} h` : b.short;
+// The handover note's outlook. Once a patient has been alerting for an hour, a forecast is out of date: say how long it has lasted.
+// Only what was known at that moment decides this, never the simulated onset time.
+const hoursOf = (recs, i, k) => { let a=i; while(a>0&&kind(recs[a-1].status)===k) a--; return recs[i].t-recs[a].t; };
+const outlook = (recs, i, k) => { const r=recs[i], first=recs.slice(0,i+1).find(x=>kind(x.status)==="ALERT"), h=hoursOf(recs,i,"ALERT");
+  if(k==="ALERT"&&h>=1) return `It has been alerting for ${h.toFixed(1)} h without a break.`;
+  if(first&&r.t-first.t>=1) return k==="ALERT"?`This alert started ${h<1/12?"just now":Math.round(h*60)+" min ago"}. The first was ${(r.t-first.t).toFixed(1)} h ago.`:`The first alert was ${(r.t-first.t).toFixed(1)} h ago.`;
+  return r.prog&&r.prog.summary?r.prog.summary.charAt(0).toUpperCase()+r.prog.summary.slice(1)+".":""; };
+// Alert history at a moment: only the records up to then. An event still going on has lasted "so far".
+const pastEvents = (recs, i) => { const seen=recs.slice(0,i+1), out=[], dt=stepH(recs);
+  for(const k of ["ALERT","REVIEW","LOST","UNKNOWN"]){ let a=null; seen.forEach((r,j)=>{ const on=kind(r.status)===k; if(on&&a==null) a=j; const last=j===seen.length-1;
+    if(a!=null&&(!on||last)){ const b=on?j:j-1, going=on&&last; out.push({k,i0:a,i1:b,t0:seen[a].t,t1:going?seen[b].t:seen[b].t+dt,going}); a=null; } }); }
+  return out.sort((x,y)=>x.t0-y.t0); };
 /* pure:end */
 const stale = () => !!(S.isLive&&S.data&&S.data.info.stale);
 function spans(recs, k){ const out=[]; let s=null; const dt=stepH(recs);
@@ -357,11 +374,11 @@ const PARTS = {ward:{ward:()=>renderWard()}, evidence:{model:()=>renderModel(), 
   patient:{monitor:()=>renderMonitor(), records:()=>{ if($("#vitals").open) renderVitals(); }, why:()=>renderWhy(), compare:()=>renderCompare(), alerts:()=>renderAlerts()},
   care:{careBody:()=>renderCare(), scores:()=>renderScores()}};
 function paintPill(){
-  if(!S.data) return; const k=nowKind(S.data.records[S.now].status,stale()), html=tag(k,k==="ALERT"&&stale()?" · NO SIGNAL":"");
+  if(!S.data) return; const r=S.data.records[S.now], k=nowKind(r.status,stale()), html=tag(face(k,r.f),k==="ALERT"&&stale()?" · NO SIGNAL":"");
   for(const p of [$("#pill"),$("#carePill")]){ if(p.dataset.h===html) continue; const was=p.dataset.k; p.dataset.h=html; p.dataset.k=k; p.innerHTML=html; if(was&&was!==k&&k==="ALERT") flash(p.firstChild); }
 }
-// ALERT gets one flash when it starts, then stays still.
-const flash = el => { if(!calm()) el.animate([{opacity:1},{opacity:.15},{opacity:1}],{duration:420,easing:"ease-out"}); };
+// ALERT gets one clear pulse when it starts, then stays still. The word itself never fades.
+const flash = el => { const c=css("--alertline"); if(!calm()) el.animate([{boxShadow:`0 0 0 0 ${c}`},{boxShadow:`0 0 0 9px ${c}`,offset:.45},{boxShadow:`0 0 0 0 ${c}`}],{duration:400,easing:"ease-in-out"}); };
 // A number that changes counts to its new value. While playing or pointing it is set at once, so it is never behind the traces.
 function num(el, v, d, unit="", now){
   const to=v==null||!isFinite(v)?null:+v, from=el._v; if(from===to&&el.textContent&&!now) return;      // already there, or on its way: a redraw must not stop it halfway
@@ -416,7 +433,9 @@ const list = a => a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a.at(-1
 function renderNow(cur,k,thr,recs){
   const i=S.data.info, old=stale()&&S.now>=recs.length-1, fa=recs.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1), o2=lowOxygen(k,cur.f.spo2,cur.normal?.spo2,i.copd);
   let [head,why]=NOW[k]; const c=k==="REVIEW"?cur.check:null;
-  if(o2){ [head,why]=o2.split(". "); }
+  const sil=silent(k,cur.f);
+  if(sil){ head=sil[0]; why=`No ${sil[1]} reading right now.${outside4(cur)?" "+cur.changed:" The rest are within this patient's normal."}`+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:""); }
+  else if(o2){ [head,why]=o2.split(". "); }
   else if(c){ head=(c.kind==="bp"||S.bpAnyway?"Take a blood pressure":c.ask.split(":")[0]).replace(/\.$/,""); why=c.why; }
   else if(k==="ALERT") why=old?"There has been no signal since the alert. Check the sensors too.":outside4(cur)?cur.changed:"The risk is high, though each reading is within this patient's normal.";
   else if(k==="ok") why=fa?`No warning right now, but there was an ALERT at ${fa.t.toFixed(1)} h.`:"No warning right now."+(outside4(cur)?" "+cur.changed:"");
@@ -452,7 +471,15 @@ let MON = null;                                               // where the lanes
 function monIndex(){ const recs=S.data.records; return S.hover==null?S.now:Math.max(0,Math.min(recs.length-1,Math.round((S.hover-recs[0].t)/stepH(recs)))); }
 function reveal(){                                             // opening a patient draws the traces once, left to right
   if(!S.reveal||!S.data||!MON) return; S.reveal=false; if(calm()) return; const t0=performance.now(), id=S.runId;
-  const step=t=>{ if(S.runId!==id) return; const p=Math.min(1,(t-t0)/900); S.wipe=p<1?p:null; if(tabNow()==="patient") drawMon(); if(p<1&&tabNow()==="patient") requestAnimationFrame(step); else S.wipe=null; }; S.wipe=0; requestAnimationFrame(step);
+  const step=t=>{ if(S.runId!==id) return; const p=Math.min(1,(t-t0)/380); S.wipe=p<1?p:null; if(tabNow()==="patient") drawMon(); if(p<1&&tabNow()==="patient") requestAnimationFrame(step); else S.wipe=null; }; S.wipe=0; requestAnimationFrame(step);
+}
+// The cursor glides to the chosen moment instead of jumping between readings. The numbers beside it change at once.
+function glide(ci){
+  const n=S.data.records.length, to=S.hover==null?ci:Math.max(0,Math.min(n-1,(S.hover-S.data.records[0].t)/stepH(S.data.records)));
+  if(S.at==null||S.atRun!==S.runId||calm()||S.grow||S.wipe!=null||tabNow()!=="patient"){ S.at=to; S.atRun=S.runId; return to; }
+  const now=performance.now(), dt=Math.min(50,now-(S.atT||0)); S.atT=now; S.at+=(to-S.at)*(1-Math.exp(-dt/45)); if(Math.abs(to-S.at)<.03) S.at=to;
+  else if(!S.atF) S.atF=requestAnimationFrame(()=>{ S.atF=0; drawMon(); });
+  return S.at;
 }
 function drawMon(){
   const cv=$("#monCv"); if(!S.data||!cv.clientWidth) return;
@@ -473,7 +500,7 @@ function drawMon(){
     const trace=(a,b,al)=>{ g.globalAlpha=al; g.strokeStyle=c; g.lineCap="round"; for(const thick of [0,1]){ g.lineWidth=thick?4.5:2; g.beginPath(); let up=true;
         for(let i=a;i<=b;i++){ if(v[i]==null){ up=true; continue; } const o=outside(v[i],B[i],d); if(!thick){ g[up?"moveTo":"lineTo"](xs[i],y(v[i])); if(up) g.lineTo(xs[i]+.01,y(v[i])); up=false; }
           else if(o){ g.moveTo(xs[i],y(v[i])); g.lineTo(i<b&&v[i+1]!=null?xs[i+1]:xs[i]+.01,i<b&&v[i+1]!=null?y(v[i+1]):y(v[i])); } } g.stroke(); } g.globalAlpha=1; g.lineCap="butt"; };
-    trace(0,live,1); if(!S.playing&&live<n-1) trace(live,n-1,.45);
+    if(!S.grow){ trace(0,live,1); if(!S.playing&&live<n-1) trace(live,n-1,.45); }
     let s0=null, lastText=-99; g.font=FONT(small?13:14); for(let i=0;i<=n;i++){ if(i<n&&v[i]==null&&(!S.playing||i<=live)){ if(s0==null) s0=i; continue; }      // a gap of 15 minutes or more says why
       if(s0!=null&&i-s0>=Math.max(1,Math.round(.25/stepH(recs)))){ const a=xs[s0], b=Math.max(a+4,xs[Math.min(n,i)-1]), yb=y0+lane+(small?6:7); g.fillStyle=M.ink;
         for(const t of small?["lost"]:["signal lost","lost"]){ const tw=g.measureText(t).width, tx=[b+5,a-tw-5].find(x=>clear(x,x+tw)&&x>lastText+8); if(tx!=null){ g.fillRect(a,yb-3,b-a,3); g.fillText(t,tx,yb+2); lastText=tx+tw; break; } } } s0=null; } });
@@ -486,12 +513,12 @@ function drawMon(){
   if(!at){ ev.forEach(e=>e.label=e.label.split(" ")[0]); it=fit(); at=placeLabels(it,w)||it.map((_,i)=>({level:i%3,side:it[i].x+it[i].w+7>w?-1:1})); }      // a narrow phone: the word without the time
   ev.forEach((e,i)=>{ const p=at[i], y=(small?14:18)+p.level*lv; g.strokeStyle=e.c; g.lineWidth=e.lw; g.setLineDash(e.dash||[]); g.beginPath(); g.moveTo(it[i].x,y-12); if(small){ g.lineTo(it[i].x,top); for(let l=0;l<5;l++){ g.moveTo(it[i].x,Yt(l)); g.lineTo(it[i].x,Yt(l)+lane); } } else g.lineTo(it[i].x,bot); g.stroke(); g.setLineDash([]); g.fillStyle=M.ink; g.textAlign=p.side>0?"left":"right"; g.fillText(e.label,it[i].x+p.side*7,y); g.textAlign="left"; });
   g.restore();
-  const c=recs[ci], cx=xs[ci]; if(S.wipe==null){ g.strokeStyle=M.ink; g.lineWidth=2; g.beginPath(); if(small) for(let l=0;l<5;l++){ g.moveTo(cx,Yt(l)); g.lineTo(cx,Yt(l)+lane+(l>3?4:0)); } else { g.moveTo(cx,stripY); g.lineTo(cx,bot+4); } g.stroke();
-    [...LANES.map(([f,,,,col],i)=>[c.f[f],col,Y[i]]),[c.risk,M.ink,yr]].forEach(([v,col,y])=>{ if(v==null) return; g.fillStyle=M.bg; g.strokeStyle=col; g.lineWidth=2.5; g.beginPath(); g.arc(cx,y(v),5,0,7); g.fill(); g.stroke(); }); }
+  const c=recs[ci], ca=glide(ci), i0=Math.min(n-1,Math.floor(ca)), i1=Math.min(n-1,i0+1), q=ca-i0, mix=(a,b)=>a==null||b==null?(q<.5?a:b):a+(b-a)*q, cx=mix(xs[i0],xs[i1]); if(S.wipe==null){ g.strokeStyle=M.ink; g.lineWidth=2; g.beginPath(); if(small) for(let l=0;l<5;l++){ g.moveTo(cx,Yt(l)); g.lineTo(cx,Yt(l)+lane+(l>3?4:0)); } else { g.moveTo(cx,stripY); g.lineTo(cx,bot+4); } g.stroke();
+    [...LANES.map(([f,,,,col],i)=>[mix(recs[i0].f[f],recs[i1].f[f]),col,Y[i]]),[mix(recs[i0].risk,recs[i1].risk),M.ink,yr]].forEach(([v,col,y],i)=>{ if(v==null||(S.grow&&i<4)) return; g.fillStyle=M.bg; g.strokeStyle=col; g.lineWidth=2.5; g.beginPath(); g.arc(cx,y(v),5,0,7); g.fill(); g.stroke(); }); }
   g.font=FONT(15); const chip=(ci===n-1&&!small?"now, ":"")+c.t.toFixed(1)+" h", tw=g.measureText(chip).width+16, bx=Math.max(4,Math.min(w-tw-4,cx-tw/2));
   g.font=FONT(15); g.fillStyle=M.ink; for(let t=0;t<=tmax;t+=step){ const s=t+" h", q=g.measureText(s).width, x=t?X(t)-q/2:L; if(x+q<bx-6||x>bx+tw+6) g.fillText(s,x,bot+20); }
   g.fillRect(bx,bot+4,tw,23); g.fillStyle=M.bg; g.font=FONT(15); g.fillText(chip,bx+8,bot+21);
-  MON={X2t:x=>(x-L)/(w-L-R)*tmax};
+  MON={X2t:x=>(x-L)/(w-L-R)*tmax, X, Y:Object.fromEntries(LANES.map(([f],i)=>[f,Y[i]])), L};
   // the numbers beside (computer) or above (phone) each lane, always for the moment under the cursor
   const rd=$("#rd"); if(!rd.children.length) rd.innerHTML=[...LANES,["risk","Sepsis risk","",0,M.ink]].map(([f,nm,u,,col])=>`<div class="rd" style="color:${col}"><span class="nm">${nm}</span><span class="v"><b></b><small>${u}</small></span><span class="nr"></span></div>`).join("");
   const inst=S.playing||S.hover!=null;
@@ -500,7 +527,7 @@ function drawMon(){
     else { num(b,c.risk==null?null:c.risk*100,0,"%",inst); if(c.risk==null) b.textContent="–"; t=`alerts from ${pct(thr)}`; } if(nr.dataset.h!==t){ nr.dataset.h=t; nr.innerHTML=t; } });
   cv.setAttribute("aria-label",monText(c));
 }
-const monText = c => `At ${c.t.toFixed(1)} hours: status ${KTEXT[kind(c.status)]}, risk ${pct(c.risk)}. `+LANES.map(([f,nm,u,d])=>{ const o=outside(c.f[f],c.normal?.[f],d); return `${nm} ${reading(c.f[f],d)}${c.f[f]==null?"":" "+u}${o?(o>0?", above":", below")+" normal":""}`; }).join(". ")+".";
+const monText = c => `At ${c.t.toFixed(1)} hours: status ${KTEXT[face(kind(c.status),c.f)]}, risk ${pct(c.risk)}. `+LANES.map(([f,nm,u,d])=>{ const o=outside(c.f[f],c.normal?.[f],d); return `${nm} ${reading(c.f[f],d)}${c.f[f]==null?"":" "+u}${o?(o>0?", above":", below")+" normal":""}`; }).join(". ")+".";
 { const cv=$("#monCv"), at=e=>{ const r=cv.getBoundingClientRect(), z=r.width/cv.clientWidth||1, recs=S.data.records; return Math.max(recs[0].t,Math.min(recs.at(-1).t,MON.X2t((e.clientX-r.left)/z))); };
   const point=e=>{ if(!S.data||!MON||S.playing) return; S.hover=at(e); drawMon(); };
   cv.addEventListener("pointermove",point); cv.addEventListener("pointerdown",point);
@@ -563,9 +590,7 @@ function renderWhy(){
 }
 function renderAlerts(){
   if(document.activeElement&&document.activeElement.matches("#events input.note")) return;       // someone is typing a note
-  const recs=S.data.records, on=S.data.info.onset_hours, tmax=Math.max(recs.at(-1).t,1/12);
-  const all=[...spans(recs,"ALERT").map(s=>({...s,k:"ALERT"})),...spans(recs,"REVIEW").map(s=>({...s,k:"REVIEW"})),
-    ...["LOST","UNKNOWN"].flatMap(k=>spans(recs,k).map(s=>({...s,k})))].sort((a,b)=>a.t0-b.t0);
+  const recs=S.data.records, now=recs[S.now].t, began=S.data.info.onset_hours, on=began!=null&&began<=now?began:null, all=pastEvents(recs,S.now);      // nothing after the moment on screen
   const firstA=all.find(e=>e.k==="ALERT"); $("#ctAll").textContent=all.length; $("#ctA").textContent=all.filter(e=>e.k==="ALERT").length; $("#ctR").textContent=all.filter(e=>e.k==="REVIEW").length;
   $$("#fbar button").forEach(b=>b.classList.toggle("on",b.dataset.f===S.filter));
   const ev=all.filter(e=>S.filter==="all"||e.k===S.filter), notes=JSON.parse(sessionStorage.getItem("notes:"+S.runId)||"{}");
@@ -574,9 +599,9 @@ function renderAlerts(){
       const bo=on==null?"":on-e.t0>0?`, ${(on-e.t0).toFixed(1)} h before sepsis starts`:", after sepsis starts", st=String(recs[e.i0].status), why=st.slice(st.lastIndexOf("(")+1).replace(")","");
       const what=e.k==="ALERT"?(e===firstA?"First alert":"Alert again"):e.k==="REVIEW"?({"ensemble members disagree":"The models disagreed","poor signal quality":"The signal was poor","model uncertain":"The readings were unclear"}[why]||"Prodrome wasn't sure"):e.k==="LOST"?"No usable readings":"Status not recognised";
       return `<li data-i="${e.i0}"><button class="lk t" type="button" data-key="ev-${e.i0}" aria-label="Go to ${e.t0.toFixed(1)} h">${e.t0.toFixed(1)} h</button>${tag(e.k)}
-        <div class="em"><b>${what}${bo}.</b> Lasted ${(e.t1-e.t0)>=2?(e.t1-e.t0).toFixed(1)+" h":((e.t1-e.t0)*60).toFixed(0)+" min"}. Highest risk ${pct(peak.risk)}${drv?`, mostly from ${low1(GNAME[drv[0]]||drv[0])}`:""}.
+        <div class="em"><b>${what}${bo}.</b> ${e.going&&e.t1-e.t0<1/12?"Just started":(e.going?"Has lasted ":"Lasted ")+((e.t1-e.t0)>=2?(e.t1-e.t0).toFixed(1)+" h":((e.t1-e.t0)*60).toFixed(0)+" min")+(e.going?" so far":"")}. Highest risk ${pct(peak.risk)}${drv?`, mostly from ${low1(GNAME[drv[0]]||drv[0])}`:""}.
         <button class="lk nb" type="button" ${note?"hidden":""}>Add a note</button><input class="note" ${note?"":"hidden"} data-i="${e.i0}" placeholder="e.g. checked, patient in pain" value="${note}" aria-label="Note for event at ${e.t0.toFixed(1)} h"></div></li>`;}).join("")
-    : `<li class="nil">No ${S.filter==="all"?"alerts or reviews":S.filter.toLowerCase()+"s"} in this stay.</li>`;
+    : `<li class="nil">No ${S.filter==="all"?"alerts or reviews":S.filter.toLowerCase()+"s"} up to ${now.toFixed(1)} h.</li>`;
   $$("#events .nb").forEach(b=>b.onclick=()=>{ b.hidden=true; b.nextElementSibling.hidden=false; b.nextElementSibling.focus(); });
   $$("#events li[data-i] .t").forEach(b=>b.onclick=()=>{ play(false); setNow(+b.closest("li").dataset.i); showTab("monitor");});
   $$("#events input.note").forEach(inp=>inp.oninput=()=>{ const n=JSON.parse(sessionStorage.getItem("notes:"+S.runId)||"{}"); n[inp.dataset.i]=inp.value; sessionStorage.setItem("notes:"+S.runId,JSON.stringify(n)); });
@@ -603,7 +628,7 @@ function renderCompare(){
   hookHover($("#cmpChart"),(r,i)=>`<b>${r.t.toFixed(1)} h</b><br>Prodrome ${fmt(r.risk,2)}<br>NEWS2 ${inf.news2[i]} · qSOFA ${inf.qsofa[i]} · SIRS ${inf.sirs[i]}`);
   const firstT = f => { const i=recs.findIndex(f); return i<0?null:recs[i].t; };
   const sT=firstT(r=>kind(r.status)==="ALERT"), nT=firstT((r,i)=>inf.news2[i]>=5), qT=firstT((r,i)=>inf.qsofa[i]>=2);
-  const i=S.now, upto=recs[i].t, say=(t,never)=>t==null||t>upto?never:`${t.toFixed(1)} h${on==null?", but this patient never gets sepsis":t<on?`, ${(on-t).toFixed(1)} h before sepsis starts`:`, ${(t-on).toFixed(1)} h after sepsis starts`}`, row=(n,now,verb,t,never)=>`<div><dt>${n}</dt><dd>${now} ${t==null||t>upto?never:verb+" "+say(t)}.</dd></div>`;
+  const i=S.now, upto=recs[i].t, say=(t,never)=>t==null||t>upto?never:`${t.toFixed(1)} h${on==null||on>upto?"":t<on?`, ${(on-t).toFixed(1)} h before sepsis starts`:`, ${(t-on).toFixed(1)} h after sepsis starts`}`, row=(n,now,verb,t,never)=>`<div><dt>${n}</dt><dd>${now} ${t==null||t>upto?never:verb+" "+say(t)}.</dd></div>`;
   const sT2=firstT((r,j)=>inf.sirs[j]>=2), have=inf.news2.length;
   $("#cmpStats").innerHTML=row("Prodrome","","First alert at",sT,"No alert so far")+(have?row("NEWS2",`${inf.news2[i]} now.`,"First reached 5, its urgent level, at",nT,"It has not reached 5, its urgent level")+row("qSOFA",`${inf.qsofa[i]} now.`,"First reached 2 at",qT,"It has not reached 2")+row("SIRS",`${inf.sirs[i]} now.`,"First reached 2 at",sT2,"It has not reached 2"):"<div><dt>Hospital scores</dt><dd>Not available for a live bed. Add a reading to work them out.</dd></div>");
   // observation table (simulated nurse checks + readings entered here)
@@ -634,13 +659,27 @@ $("#csv").onclick=()=>{ if(!S.data) return;
 
 /* ---------------- ward */
 const DEMO_H = 25.84;                                          // the demo opens here, where ALERT, REVIEW and OK all show
+// Coming from the home page: its last line is Bed 4's heart rate. Show the same line in the same place, then move it into Bed 4's strip.
+const ARRIVE = (()=>{ try{ const j=JSON.parse(sessionStorage.getItem("prodrome-line")); sessionStorage.removeItem("prodrome-line"); return Array.isArray(j?.v)&&j.v.length>1&&j.v.every(isFinite)&&!location.hash?j:null; }catch{ return null; } })();
+function drawArrive(p, to){
+  const cv=$("#arrive"), dpr=devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight, g=cv.getContext("2d"), j=ARRIVE, e=1-(1-p)**3, m=(a,b)=>a+(b-a)*e; cv.width=w*dpr; cv.height=h*dpr; g.scale(dpr,dpr);
+  const n=j.v.length, a=j.v.map((v,i)=>[(j.left+(j.right-j.left)*i/(n-1))*w,(j.y-j.tall*v)*h]); g.strokeStyle=M.hr; g.lineWidth=m(phone()?2:3,1.75); g.lineJoin=g.lineCap="round"; g.globalAlpha=1; g.beginPath();
+  if(!to){ g.moveTo(-4,j.y*h); a.forEach(q=>g.lineTo(...q)); } else a.forEach((q,i)=>{ const z=to[i]||q; g[i?"lineTo":"moveTo"](m(q[0],z[0]),m(q[1],z[1])); }); g.stroke();
+}
+function arrive(){
+  const cv=$("#arrive"), end=()=>{ cv?.remove(); }; if(!ARRIVE||!cv||ARRIVE.done) return end(); ARRIVE.done=true;
+  const el=document.querySelector('#beds [data-bed="Bed 4"] canvas'), b=wardBeds().find(x=>x.bed==="Bed 4"), k=el?._map; if(calm()||!k||!b||b.trace.length<ARRIVE.v.length) return end();
+  const r=place(el), hr=b.trace.slice(-ARRIVE.v.length); let last=null; const to=hr.map(x=>{ if(x.f.hr!=null) last=r.y+k.Y.hr(x.f.hr); return [r.x+k.X(x.t),last??r.y]; });
+  cv.style.background="none"; const t0=performance.now(), f=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/380)); if(p>=1) return end(); drawArrive(p,to); requestAnimationFrame(f); }; drawArrive(0,to); requestAnimationFrame(f); setTimeout(end,700);
+}
+if(ARRIVE&&!calm()){ const cv=document.createElement("canvas"); cv.id="arrive"; cv.setAttribute("aria-hidden","true"); document.body.append(cv); $("#splash")?.classList.add("quiet"); drawArrive(0); }
 async function loadWard(seed, latest){
   const same=S.ward&&S.seed===seed; S.seed=seed; S.latest=!!latest; S.wardFailed=false;
   if(!same){ S.ward=null; S.wardFresh=true; S.flashed=new Set(); S.wardMsg='<span class="spin"></span> Loading six beds…'; renderWard(); }
   try{ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(latest?{seed}:{seed,at:DEMO_H})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error); S.ward=j; }
   catch(err){ S.wardFailed=true; S.wardMsg="Couldn't load the ward: "+esc(err.message); }
-  renderWard(); hideSplash(); if(["patient","care"].includes(tabNow())&&!S.data) renderAll();
+  renderWard(); if(ARRIVE&&!ARRIVE.done) $("#splash")?.remove(); arrive(); hideSplash(); if(["patient","care"].includes(tabNow())&&!S.data) renderAll();
 }
 function wardBeds(){                                          // simulated beds plus the live one, in one shape
   const beds=(S.ward?.beds||[]).slice(), j=S.liveData;
@@ -653,13 +692,15 @@ function wardBeds(){                                          // simulated beds 
 const VUNIT = [["hr","Heart rate",0],["resp_rate","Breathing",0],["spo2","Oxygen %",0],["t_core","Temp °C",1]];
 // One bed's strip: the last 12 hours of heart rate over breathing, with this patient's normal range shaded.
 function drawStrip(cv, b){
-  if(!cv.clientWidth) return; const {g,w,h}=setup(cv), L=74, end=b.trace.at(-1)?.t??0, X=t=>L+(1-(end-t)/12)*(w-L-3), lane=(h-8)/2;
+  if(!cv.clientWidth) return; cv._map=null; const Y={}; const {g,w,h}=setup(cv), L=74, end=b.trace.at(-1)?.t??0, X=t=>L+(1-(end-t)/12)*(w-L-3), lane=(h-8)/2;
   g.lineJoin="round"; g.lineCap="round"; g.font=FONT(14);
   [["hr","Heart",M.hr],["resp_rate","Breathing",M.breath]].forEach(([f,name,c],li)=>{ const y0=li*(lane+8), v=b.trace.map(r=>r.f[f]), n=b.trace.map(r=>r.normal?.[f]), all=[...v.filter(x=>x!=null),...n.filter(Boolean).flat()];
-    g.fillStyle=c; g.fillText(name,0,y0+lane/2+5); if(!all.length) return; const lo=Math.min(...all), hi=Math.max(...all), y=x=>y0+lane-2-(x-lo)/(hi-lo||1)*(lane-4), xs=b.trace.map(r=>X(r.t));
+    g.fillStyle=c; g.fillText(name,0,y0+lane/2+5); if(!all.length) return; const lo=Math.min(...all), hi=Math.max(...all), y=Y[f]=x=>y0+lane-2-(x-lo)/(hi-lo||1)*(lane-4), xs=b.trace.map(r=>X(r.t));
     g.fillStyle=M.band; const idx=n.map((r,i)=>r?i:-1).filter(i=>i>=0); g.beginPath(); idx.forEach((i,j)=>g[j?"lineTo":"moveTo"](xs[i],y(n[i][1]))); for(const i of [...idx].reverse()) g.lineTo(xs[i],y(n[i][0])); g.fill();
+    if(S.growBed===b.bed) return;                              // its lines are still on their way back from the monitor
     g.strokeStyle=c; g.lineWidth=1.75; g.beginPath(); let up=true; v.forEach((x,i)=>{ if(x==null){ up=true; return; } g[up?"moveTo":"lineTo"](xs[i],y(x)); if(up) g.lineTo(xs[i]+.01,y(x)); up=false; }); g.stroke();
     g.lineWidth=4; g.beginPath(); v.forEach((x,i)=>{ if(outside(x,n[i],0)&&i+1<v.length&&v[i+1]!=null){ g.moveTo(xs[i],y(x)); g.lineTo(xs[i+1],y(v[i+1])); } }); g.stroke(); });
+  cv._map={X, Y, L, t0:end-12, t1:end};
 }
 function renderWard(){
   const real=S.wardView==="real"; $("#simView").hidden=real; $("#recView").hidden=!real; if(real){ $("#wardSum").textContent=$("#wardTime").textContent=""; $("#wardLatest").hidden=true; return renderRecords(); }
@@ -667,21 +708,50 @@ function renderWard(){
   $$("#beds .bed").forEach(e=>{ was[e.dataset.bed]=e.getBoundingClientRect(); e.querySelectorAll("[data-n]").forEach(x=>nums[e.dataset.bed+x.dataset.n]=x._v); });
   const fresh=!!S.wardFresh&&!!S.ward; box.classList.toggle("fresh",fresh); if(fresh) S.wardFresh=false;
   $("#intro").hidden=!introOn();
-  const low=b=>lowOxygen(nowKind(b.status,b.stale),b.vitals.spo2,b.normal?.spo2,(b.conditions||[]).includes("copd")), help=beds.filter(b=>wardRank(b)<=3).length, look=beds.filter(low).length, t=S.ward?.beds[0]?.t;
-  $("#wardSum").textContent=!beds.length?"":help?`${help} of ${beds.length} beds need${help===1?"s":""} help`:"No bed needs help"; if(look) $("#wardSum").textContent+=`, ${look} oxygen reading${look===1?"":"s"} to check`; $("#wardTime").textContent=t==null?"":`Hour ${t.toFixed(1)}`; $("#wardLatest").hidden=!S.ward; $("#wardLatest").textContent=S.latest?`Back to hour ${(DEMO_H-.04).toFixed(1)}`:"Go to the latest time";
+  const low=b=>lowOxygen(nowKind(b.status,b.stale),b.vitals.spo2,b.normal?.spo2,(b.conditions||[]).includes("copd")), help=beds.filter(b=>wardRank(b)<=3).length, look=beds.filter(b=>silent(nowKind(b.status,b.stale),b.vitals)||low(b)).length, t=S.ward?.beds[0]?.t;
+  $("#wardSum").textContent=!beds.length?"":help?`${help} of ${beds.length} beds need${help===1?"s":""} help`:"No bed needs help"; if(look) $("#wardSum").textContent+=`, ${look} sensor${look===1?"":"s"} to check`; $("#wardTime").textContent=t==null?"":`Hour ${t.toFixed(1)}`; $("#wardLatest").hidden=!S.ward; $("#wardLatest").textContent=S.latest?`Back to hour ${(DEMO_H-.04).toFixed(1)}`:"Go to the latest time";
   box.innerHTML=beds.map(b=>{ const k=nowKind(b.status,b.stale), late=lastGood(b.last_good,b.since||0)[1], lo=low(b);
-    return `<li><div class="bed ${k}" data-bed="${b.bed}"><div class="id"><button class="open" type="button" data-key="bed-${b.bed}">${b.live?'<span class="livedot"></span>':""}${b.bed}</button><span class="st">${tag(k)}</span><p class="say ${lo?"look":""}">${esc(stripLine(b,k,lo,late))}</p></div>
+    return `<li style="--i:${beds.indexOf(b)}"><div class="bed ${k}" data-bed="${b.bed}"><div class="id"><button class="open" type="button" data-key="bed-${b.bed}">${b.live?'<span class="livedot"></span>':""}${b.bed}</button><span class="st">${tag(face(k,b.vitals))}</span><p class="say ${lo||silent(k,b.vitals)?"look":""}">${esc(stripLine(b,k,lo,late))}</p></div>
       <span class="risk"><small>Risk</small><b data-n="risk"></b></span><canvas class="tr" height="84" aria-hidden="true"></canvas>
       ${VUNIT.map(([f,n,d])=>{ const o=outside(b.vitals[f],b.normal?.[f],d); return `<span class="vt ${f}"><small>${n}</small><b data-n="${f}" class="${o?"out":""}"></b>${o?`<span class="sr">${o>0?"above":"below"} this patient's normal</span>`:""}</span>`; }).join("")}</div></li>`; }).join("")+(S.ward?"":'<li class="empty pad">'+(S.wardMsg||"")+"</li>");
   $$("#beds .bed").forEach(e=>{ const b=beds.find(x=>x.bed===e.dataset.bed), k=nowKind(b.status,b.stale), id=b.bed;
     e.querySelectorAll("[data-n]").forEach(x=>{ const f=x.dataset.n, v=f==="risk"?(b.risk==null?null:b.risk*100):b.vitals[f]; x._v=nums[id+f]; num(x,v,f==="t_core"?1:0,f==="risk"?"%":"",fresh); if(v==null&&f==="risk") x.textContent="–"; }); drawStrip(e.querySelector("canvas"),b);
     if(k==="ALERT"){ if(S.flashed&&!S.flashed.has(id)){ S.flashed.add(id); flash(e.querySelector(".tag")); } } else S.flashed?.delete(id);
-    const a=was[id], z=e.getBoundingClientRect(), dy=a?a.top-z.top:0; if(Math.abs(dy)>1&&!calm()) e.parentNode.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:480,easing:"cubic-bezier(.2,.7,.2,1)"});      // a bed whose rank changed slides to its new row
+    const a=was[id], z=e.getBoundingClientRect(), dy=a?a.top-z.top:0; if(Math.abs(dy)>1&&!calm()) e.parentNode.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:360,easing:"cubic-bezier(.2,.7,.2,1)"});      // a bed whose rank changed slides to its new row
     e.onclick=()=>openBed(id); });
   if(focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
 }
+// Opening a bed: its two lines leave the strip, split into four and grow into the monitor. Going back plays it the other way.
+// The page underneath is already complete, numbers and status included, so nothing waits for the third of a second this takes.
+const FROM = {hr:"hr", spo2:"hr", resp_rate:"resp_rate", t_core:"resp_rate"};      // which strip line each trace comes out of
+const place = cv => { const r=cv.getBoundingClientRect(), z=r.width/cv.clientWidth||1; return {x:r.left/z, y:r.top/z, w:r.width/z, h:r.height/z}; };
+function stripPlace(cv){ const m=cv?._map; if(!m) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v,rec)=>{ const s=FROM[f], q=rec.f[s]; return m.Y[s]&&q!=null?r.y+m.Y[s](q):null; }, left:r.x+m.L, lw:1.75}; }
+function monPlace(){ const cv=$("#monCv"), m=MON; if(!m||!cv.clientWidth) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v)=>m.Y[f]?r.y+m.Y[f](v):null, left:r.x+m.L, lw:2}; }
+function grow(a, b, recs, t1, done){
+  document.querySelector("#grow")?.remove(); const cv=document.createElement("canvas"); cv.id="grow"; cv.setAttribute("aria-hidden","true"); document.body.append(cv);
+  const w=cv.clientWidth, h=cv.clientHeight, dpr=devicePixelRatio||1, g=cv.getContext("2d"); cv.width=w*dpr; cv.height=h*dpr; g.scale(dpr,dpr); g.lineJoin=g.lineCap="round";
+  const seen=recs.filter(r=>r.t<=t1+1e-6), lines=LANES.map(([f,,,,c])=>({c, pts:seen.map(r=>{ const v=r.f[f]; if(v==null) return null; const y0=a.y(f,v,r), y1=b.y(f,v,r); return y0==null||y1==null?null:[a.x(r.t),y0,b.x(r.t),y1]; })}));
+  const t0=performance.now(); let over=false; const end=()=>{ if(over) return; over=true; cv.remove(); done(); };
+  const frame=now=>{ if(over) return; const p=Math.min(1,Math.max(0,(now-t0)/280)), e=1-(1-p)**3, m=(x,y)=>x+(y-x)*e; if(p>=1) return end();
+    g.clearRect(0,0,w,h); g.save(); g.beginPath(); g.rect(m(a.left,b.left)-2,0,w,h); g.clip(); g.lineWidth=m(a.lw,b.lw);
+    for(const {c,pts} of [...lines].reverse()){ g.strokeStyle=c; g.beginPath(); let up=true, last=null; for(const q of pts){ if(!q){ up=true; continue; } const x=m(q[0],q[2]), y=m(q[1],q[3]); g[up?"moveTo":"lineTo"](x,y); if(up) g.lineTo(x+.01,y); up=false; last=[x,y]; } g.stroke();
+      if(last){ g.fillStyle=c; g.beginPath(); g.arc(last[0],last[1],4,0,7); g.fill(); } }
+    g.restore(); requestAnimationFrame(frame); };
+  frame(t0); requestAnimationFrame(frame); setTimeout(end,600);                 // even if frames stop, the real traces come back
+}
+function growOpen(id, change){
+  const el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"] canvas`), a=!calm()&&stripPlace(el), t1=el?._map?.t1; S.wardTop=scrollY; if(!a) return change();
+  S.grow=true; change(); const b=tabNow()==="patient"&&S.reveal===false&&monPlace(), run=S.runId; if(!b){ S.grow=false; drawMon(); return; }
+  grow(a,b,S.data.records,t1,()=>{ S.grow=false; if(S.runId===run&&tabNow()==="patient") drawMon(); });
+}
+function growBack(){
+  if(calm()||S.isLive||!S.data||!S.ward?.beds.some(b=>b.bed===S.name)||S.wardView==="real") return false; const a=monPlace(); if(!a) return false; play(false);
+  const recs=S.data.records, id=S.name; S.growBed=id; showTab("ward"); scrollTo(0,S.wardTop||0); const el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"] canvas`), b=stripPlace(el), t1=el?._map?.t1;
+  const done=()=>{ if(S.growBed===id) S.growBed=null; const bed=wardBeds().find(x=>x.bed===id), c=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"] canvas`); if(bed&&c) drawStrip(c,bed); };
+  if(b) grow(a,b,recs,t1,done); else done(); document.querySelector(`[data-key="${CSS.escape("bed-"+id)}"]`)?.focus({preventScroll:true}); return true;
+}
 async function openBed(id, o={}){
-  const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():swap(f); if(!b) return;
+  const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():(o.tab||"patient")==="patient"&&!b?.live?growOpen(id,f):swap(f); if(!b) return;
   if(b.live){ move(()=>openLive(o.tab)); return; }
   el?.classList.add("busy");
   try{ const r=await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b.params)});
@@ -713,6 +783,7 @@ function paintRecords(){
   if(!j){ box.innerHTML='<div class="empty"><span class="spin"></span> Reading the records. The first time can take up to 30 seconds.</div>'; $("#recPage").textContent=""; return; }
   if(j.unavailable){ box.innerHTML=`<div class="card empty"><p>${esc(j.unavailable)}</p><p class="hint">docs/MANUAL.md says how to download the open datasets and where to put them.</p></div>`; $("#recPage").textContent=""; return; }
   const c=j.counts; $$("#recOutcome button").forEach(b=>b.querySelector(".ct").textContent=(b.dataset.v?c[b.dataset.v]:c.septic+c.late+c.never).toLocaleString());
+  $("#recLate").textContent=c.late?`The other ${c.late.toLocaleString()} got sepsis after the hours shown here, so they are only under Everyone.`:"";
   box.innerHTML=j.records.map((r,i)=>{ const v=r.hr, lo=Math.min(...v), hi=Math.max(...v), p=v.map((x,k)=>`${k?"L":"M"}${(k/Math.max(1,v.length-1)*200).toFixed(1)} ${(34-(x-lo)/(hi-lo||1)*30).toFixed(1)}`).join("");
     return `<button class="rec" type="button" data-id="${esc(r.id)}" data-key="rec-${esc(r.id)}" style="--i:${i}"><span class="rl"><b>${recAge(r)}</b><span class="hint">${r.hospital?"Hospital "+esc(r.hospital):esc(j.name)}</span></span>
       <svg viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true"><path d="${p}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
@@ -855,8 +926,8 @@ function renderFairness(){
 
 /* ---------------- when sepsis might start (Why) */
 function renderProg(){
-  const p=S.data.records[S.now].prog;
-  $("#progCard").innerHTML=!p||p.if_onset_median_h==null?'<p class="empty">No estimate yet.</p>'
+  const p=S.data.records[S.now].prog, fa=firstAlertT(), t=S.data.records[S.now].t;
+  $("#progCard").innerHTML=fa!=null&&t-fa>=1?`<p class="bigline">${outlook(S.data.records,S.now,kind(S.data.records[S.now].status))}</p><p class="hint">The guess about timing stops one hour after the first alert.</p>`:!p||p.if_onset_median_h==null?'<p class="empty">No estimate yet.</p>'
     :`<p class="bigline">In about ${Math.round(p.if_onset_median_h)} hour${Math.round(p.if_onset_median_h)===1?"":"s"}</p><p class="hint">A rough guess, and only if sepsis develops at all. It comes from a separate part of the model, so it can disagree with the risk above.</p>`;
 }
 
@@ -875,9 +946,9 @@ addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.data) paintScrub(); renderAll(); });
 
 /* ---------------- settings + accessibility */
-const SET_DEF = {theme:"auto", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false};
+const SET_DEF = {v:2, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false};
 let SET = {...SET_DEF};
-try{ SET = {...SET_DEF, ...JSON.parse(localStorage.getItem("prodrome-settings")||"{}")}; }catch{}
+try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old}; if(!old.v&&old.theme==="auto") SET.theme="light"; }catch{}      // "auto" was the old starting value, saved without being chosen
 function applySettings(){
   const r = document.documentElement;
   r.dataset.theme = SET.theme==="auto" ? "" : SET.theme;
@@ -1036,11 +1107,12 @@ function sbar(){
     : k==="LOST" ? "No current sensor readings: Prodrome cannot judge this patient. Check the sensors and take a full set of observations now."
     : k==="UNKNOWN" ? "Prodrome's status was not recognised. Take a full set of observations now."
     : k==="warm" ? "Still learning this person's baseline. Continue routine observations."
+    : silent(k,f) ? `${silent(k,f)[0]}: there is no ${silent(k,f)[1]} reading. Until it works, check by hand.`
     : "Continue routine monitoring. Re-check if the trend changes.";
   return [
-`S  ${S.name||"Patient"}: Prodrome status ${KTEXT[k]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pct(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
+`S  ${S.name||"Patient"}: Prodrome status ${KTEXT[face(k,f)]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pct(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
 `B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):"Live bed"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
-`A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${reading(f.spo2,0)}${f.spo2==null?"":"%"}, temp ${reading(f.t_core,1)}${f.t_core==null?"":" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${cur.prog?" "+cur.prog.summary+".":""}`,
+`A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${reading(f.spo2,0)}${f.spo2==null?"":"%"}, temp ${reading(f.t_core,1)}${f.t_core==null?"":" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${(x=>x?" "+x:"")(k==="LOST"||k==="UNKNOWN"?"":outlook(S.data.records,S.now,k))}`,
 `   Checklist: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${S.care.meds.length?S.care.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${m.t.toFixed(1)} h)`).join("; "):"none"}.`,
 `R  ${rec}`,
 ``,

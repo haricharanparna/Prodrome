@@ -168,3 +168,22 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - Evidence now shows where NEWS2 did better: fewer false alarms and no REVIEWs. The numbers are from the same earlier simulated test.
 
 **Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.
+
+## Home page, part 1: the hand (23 December 2026, not finished)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written direction. Claude wrote the code, the wording and the tests.
+
+- An earlier version showed a whole patient in a bed. The team turned it down, and it was removed.
+- The hand is a drawing, not a scan of anyone. Its shape comes from Blender's Human Base Meshes (CC0, blender.org/download/demo-files).
+  `web/hand_shape.py` lays it palm down, bends the fingers and adds skin creases. `web/make_hand.py` adds the sheet and sensors, works out light and shadow with Blender, and saves points.
+- The sensor boards use the makers' outer sizes. The small parts on them were placed by Claude to look right, and were not checked against the makers' drawings.
+- Bed 4's saved output gives the readings and the pace of the pulse. The path of the green light through the hand is a drawing.
+- Made with React, Motion, Tailwind, Vite and Three.js (all MIT licence). Headlines use Archivo (SIL Open Font License).
+
+### Progress saved for the team (23 December 2026, still in progress)
+- Claude has built first versions of all eight home page scenes. Scenes 3 to 8 have not been approved by the team or fully checked.
+- Results on the home page are the existing Evidence numbers from 120 simulated patients. No model was trained and the final test wasn't opened.
+- New rules chosen by Claude, for the team to check: a bed with no pulse or oxygen reading says CHECK SENSOR instead of OK, and a bed's message
+  names the reading with the most NEWS2 points, then the one furthest outside the patient's normal.
+- The handover note says how long a long alert has lasted, and alert history uses only readings up to the chosen time.
+- The server now reads the rest of a request that is too big, so its error message arrives.

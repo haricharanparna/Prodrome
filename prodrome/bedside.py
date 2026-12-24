@@ -83,9 +83,18 @@ def normal_ranges(rec):
     return {p[0]: normal_range(mean.get(p[0]), sd.get(p[0]), p[0]) for p in PLAIN} if mean and sd else None
 
 
+def points(f, x):
+    """NEWS2 points (scale 1) for one vital sign: how far it is from normal for anyone, 0 to 3."""
+    edges, pts = {"hr": ((40, 50, 90, 110, 130), (3, 1, 0, 1, 2, 3)), "resp_rate": ((8, 11, 20, 24), (3, 1, 0, 2, 3)),
+                  "spo2": ((91, 93, 95), (3, 2, 1, 0)), "t_core": ((35.0, 36.0, 38.0, 39.0), (3, 1, 0, 1, 2))}[f]
+    return pts[sum(x > e for e in edges)]
+
+
 def outside(rec):
     """Vital signs outside this patient's normal now, furthest first: [(entry of PLAIN, distance past the range)].
-    The distance is negative below the range. It is measured from the edge of the range, on the numbers as shown."""
+    The distance is negative below the range. It is measured from the edge of the range, on the numbers as shown.
+    Furthest = most NEWS2 points, then most standard deviations past the range. On deviations alone, a breathing rate of 32
+    and an oxygen of 94% come out about equal, though the first is much further from normal for anyone."""
     rng, sd, out = normal_ranges(rec) or {}, rec.get("sd") or {}, []
     for p in PLAIN:
         f, d = p[0], p[3]
@@ -95,8 +104,8 @@ def outside(rec):
         x = shown(v, d)
         by = x - r[1] if x > r[1] else x - r[0] if x < r[0] else 0
         if by:
-            out.append((abs(by) / sd[f], p, round(by, d)))
-    return [(p, by) for _, p, by in sorted(out, key=lambda o: -o[0])]
+            out.append(((points(f, x), abs(by) / sd[f]), p, round(by, d)))
+    return [(p, by) for _, p, by in sorted(out, key=lambda o: o[0], reverse=True)]
 
 
 def _amount(p, by):

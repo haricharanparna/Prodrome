@@ -6,6 +6,9 @@ __pycache__/
 .venv/
 venv/
 
+# Home page packages (npm install in web/ brings them back)
+node_modules/
+
 # Local tools / editors
 .claude/
 .vscode/

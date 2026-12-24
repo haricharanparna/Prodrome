@@ -1,13 +1,14 @@
-/* Prodrome dashboard styles. Ward and Patient are black monitor screens in every theme (html.screen). Care, Evidence and Settings are
-   plain pages: black on white, or white on black. Colour is only for the traces (app.js, M), ALERT (red) and REVIEW (amber).
+/* Prodrome dashboard styles. Ward and Patient are black monitor screens in every theme (html.screen). Care, Evidence and Settings
+   have the home page's morning colours: near-black on a cool white, or white on black if chosen. Colour is only for the traces (app.js, M), ALERT (red) and REVIEW (amber).
    Bold is only for the bed, its status and the one next step. */
 
 /* ---------- type: bundled, so it works offline (licence in fonts/OFL.txt) */
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/IBMPlexSans-Regular.woff2);font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans";src:url(fonts/IBMPlexSans-SemiBold.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:"Archivo";src:url(fonts/Archivo-Variable.woff2);font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 
 /* ---------- colours */
-:root{--bg:#ffffff;--ink:#0a0a0a;--mute:#565656;--line:#cccccc;--soft:#f1f1f1;--btn:#0a0a0a;--onbtn:#ffffff;
+:root{--bg:#f2f5f4;--ink:#111412;--mute:#4a504d;--line:#b9c0bd;--soft:#e4e9e7;--btn:#111412;--onbtn:#f2f5f4;
   --alert:#c4161c;--onalert:#ffffff;--review:#ffb000;--onreview:#0a0a0a;--alertline:#e3262d;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000000;--ink:#f5f5f5;--mute:#b8b8b8;--line:#3d3d3d;--soft:#1c1c1c;--btn:#f5f5f5;--onbtn:#000000;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#000000;--ink:#f5f5f5;--mute:#b8b8b8;--line:#3d3d3d;--soft:#1c1c1c;--btn:#f5f5f5;--onbtn:#000000;color-scheme:dark}
@@ -15,12 +16,16 @@ html.screen:root{--bg:#000000;--ink:#f5f5f5;--mute:#b8b8b8;--line:#3d3d3d;--soft
 html[data-cb=on]:root{--alert:#8f0d12;--review:#ffd04a;--alertline:#ff6a5e}
 html[data-contrast=high]:root{--mute:var(--ink);--line:var(--ink)}
 
+/* ---------- the bed's lines on their way between the ward and the monitor */
+#grow,#arrive{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}#arrive{z-index:101;background:#000}
+
 /* ---------- basics */
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{zoom:var(--zoom,1);background:var(--bg)}
 body{margin:0;font:400 16px/1.45 "IBM Plex Sans",Arial,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;--pad:24px}
 html[data-font=readable] body{letter-spacing:.03em;word-spacing:.1em;line-height:1.65}
 h1,h2,h3,p,dl,dd,ol,ul{margin:0}h1,h2,h3,b,strong,th,dt{font-weight:400}h1{font-size:24px;line-height:1.2}h2{font-size:18px;line-height:1.3}h3{font-size:16px;line-height:1.35;color:var(--mute)}
+h1,.open,.brand,dialog h2:first-child,.sp-title{font-family:"Archivo","Arial Black",Arial,sans-serif;font-weight:780!important;font-stretch:125%;letter-spacing:-.02em}
 main{flex:1;outline:0}a,.lk{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 button{font:inherit;color:inherit;cursor:pointer}.lk{background:none;border:0;padding:4px 0;text-align:left}.lk:hover,a:hover{text-decoration-thickness:2px}
 .b{background:none;border:1px solid var(--ink);padding:9px 16px;border-radius:0}.b:hover{background:var(--soft)}.b.primary{background:var(--btn);border-color:var(--btn);color:var(--onbtn)}.b.primary:hover{text-decoration:underline;text-underline-offset:3px}.b:disabled{opacity:.5;cursor:default}
@@ -30,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}.lk{background:none;border:0;pa
 .skip{position:absolute;left:-999px;top:0;z-index:30;background:var(--bg);padding:12px 16px}.skip:focus{left:8px}
 .scroll{overflow-x:auto}canvas{display:block;width:100%}.empty{padding:20px 0;color:var(--mute)}
 .tag{display:inline-block;padding:1px 8px;font-size:15px;line-height:1.45;font-weight:600;white-space:nowrap;vertical-align:middle}
-.tag.ALERT{background:var(--alert);color:var(--onalert)}.tag.REVIEW{background:var(--review);color:var(--onreview)}.tag.LOST,.tag.UNKNOWN{background:var(--ink);color:var(--bg)}.tag.ok,.tag.warm{padding-left:0}
+.tag.ALERT{background:var(--alert);color:var(--onalert)}.tag.REVIEW{background:var(--review);color:var(--onreview)}.tag.LOST,.tag.UNKNOWN{background:var(--ink);color:var(--bg)}.tag.GONE{outline:1.5px solid var(--ink);outline-offset:-1.5px}.tag.ok,.tag.warm{padding-left:0}
 .out,td.hi{outline:1.5px solid currentColor}td.hi{outline-offset:-3px}
 input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:0;padding:8px 10px;min-width:0;max-width:100%}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--btn);margin:0;flex:none}input[type=checkbox]{-webkit-appearance:none;appearance:none;padding:0;border:1.5px solid var(--ink);background:none;display:grid;place-items:center;cursor:pointer}input[type=checkbox]:checked{background:var(--btn)}input[type=checkbox]:checked::after{content:"";width:28%;height:58%;margin-top:-12%;border:solid var(--onbtn);border-width:0 3px 3px 0;transform:rotate(45deg)}
@@ -47,10 +52,12 @@ footer{padding:12px var(--pad) 16px;font-size:15px;color:var(--mute)}
 /* ---------- ward: one strip per bed, like a central nursing station */
 .wbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:7px var(--pad)}.sim{color:var(--mute);font-size:15px}.wbar .lk{padding:0}#wardTitle{font-size:18px}#wardSum{font-size:18px}#wardView{margin-left:auto}#wardView .on{display:none}
 .beds{list-style:none;padding:0;border-top:1px solid var(--line)}
-.bed,.axis{display:grid;grid-template-columns:226px 74px minmax(0,1fr) repeat(4,86px);column-gap:12px;padding:0 var(--pad)}
-.bed{position:relative;height:100px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer}.bed.ALERT::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--alertline)}.bed:hover{background:#141414}.bed.busy{opacity:.5}
+.bed,.axis,.whead{display:grid;grid-template-columns:262px 58px minmax(0,1fr) repeat(4,84px);column-gap:12px;padding:0 var(--pad)}
+.bed{position:relative;height:97px;align-items:center;border-bottom:1px solid var(--line);cursor:pointer}.bed.ALERT::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--alertline)}.bed:hover{background:#141414}.bed.busy{opacity:.5}
+.whead{height:26px;align-items:center;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}.whead+.beds,.whead+.beds li:first-child{border-top-color:var(--line)}
+@media (min-width:881px){.risk small,.vt small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.say,.id{white-space:nowrap}}
 .id{min-width:0}.open{background:none;border:0;padding:0;margin-right:10px;font-size:20px;line-height:1.3;font-weight:600;vertical-align:middle}.open::after{content:"";position:absolute;inset:0}.open:focus-visible{outline:0}.open:focus-visible::after{outline:2px solid #fff;outline-offset:-3px}.say{margin-top:3px;line-height:1.25}
-.risk small,.vt small{display:block;font-size:14px;line-height:1.3;white-space:nowrap}.risk small{color:var(--mute)}.risk b,.vt b{display:inline-block;font-size:28px;line-height:1.2}.vt b{padding:0 5px;margin:2px 0 0 -6px;line-height:1.1}.vt b.nil{font-size:15px;line-height:33px;color:var(--mute)}
+.risk small,.vt small{display:block;font-size:14px;line-height:1.3;white-space:nowrap}.risk small{color:var(--mute)}.risk b,.vt b{display:inline-block;font-size:28px;line-height:1.2}.vt b{padding:0 5px;margin:2px 0 0 -6px;line-height:1.1}.vt b.nil{white-space:nowrap;padding:0;margin-left:0;font-size:15px;line-height:33px;color:var(--mute)}
 .vt.hr{color:#4be07a}.vt.resp_rate{color:#f5e663}.vt.spo2{color:#45d6ee}.vt.t_core{color:#ff93be}.bed:is(.ok,.warm) .open,.bed:is(.ok,.warm) .tag{font-weight:400}.bed:is(.ok,.warm) :is(.say,.tag){color:var(--mute)}.bed.ok .say.look{color:var(--ink)}
 .axis{font-size:14px;color:var(--mute);height:22px;align-items:center}.axis div{grid-column:3;display:flex;justify-content:space-between;padding-left:74px}
 .wardend{display:flex;flex-wrap:wrap;gap:0 22px;align-items:baseline;padding:2px var(--pad);font-size:15px;color:var(--mute)}.newhere{margin-right:auto}.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px}
@@ -122,18 +129,19 @@ dialog{border:1px solid var(--ink);border-radius:0;background:var(--bg);color:va
 #splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#000;color:#f5f5f5;transition:opacity .3s,visibility .3s}#splash.gone{opacity:0;visibility:hidden}.sp-line{width:300px;height:60px;margin:12px 0;fill:none;stroke:#4be07a;stroke-width:2}.sp-line path{stroke-dasharray:420;animation:draw 1.4s linear infinite}.sp-foot{position:absolute;bottom:24px;font-size:15px;color:#b8b8b8}@keyframes draw{from{stroke-dashoffset:420}70%,to{stroke-dashoffset:0}}
 
 /* ---------- motion: traces draw, strips slide (app.js), pages fade. "Reduce motion" turns all of it off */
-.beds.fresh .tr{animation:wipe .8s linear}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.beds.fresh .tr{animation:wipe .4s cubic-bezier(.3,.1,.3,1)}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.beds.fresh>li{animation:rise .22s ease-out backwards;animation-delay:calc(var(--i)*30ms)}@keyframes rise{from{opacity:.35;transform:translateY(10px)}}      /* never fully hidden: a number can always be read */
 main{view-transition-name:page}::view-transition-old(root),::view-transition-new(root){animation:none}::view-transition-group(*),::view-transition-old(page),::view-transition-new(page){animation-duration:.16s}
 @media (prefers-reduced-motion:reduce){*,::before,::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),html[data-motion=reduce]::view-transition-old(*),html[data-motion=reduce]::view-transition-new(*){animation:none!important;transition:none!important}
 
 /* ---------- narrow windows and phones */
-@media (max-width:1100px) and (min-width:881px){.bed,.axis{grid-template-columns:200px 62px minmax(0,1fr) repeat(4,72px);column-gap:8px}#medForm{grid-template-columns:1fr 1fr}}
+@media (max-width:1100px) and (min-width:881px){.bed,.axis,.whead{grid-template-columns:256px 52px minmax(0,1fr) repeat(4,74px);column-gap:8px}#medForm{grid-template-columns:1fr 1fr}}
 @media (max-width:880px){
   body{--pad:16px}
   header{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;padding-top:6px}#helpBtn{grid-column:2;grid-row:1}nav{grid-column:1/-1;gap:0;justify-content:space-between}nav button{padding:7px 0 6px;border-top:0;font-size:15px}
   .wbar{gap:0 12px}#wardSum{order:-1;flex-basis:100%}
-  .bed{height:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding-top:10px;padding-bottom:10px}.id{grid-column:1/4}.risk{text-align:right}.tr{grid-column:1/-1;grid-row:2}.vt b{font-size:24px}.vt small{font-size:14px}.axis{display:none}.wardend{padding-top:10px;gap:4px 20px}.newhere{flex-basis:100%}
+  .bed{height:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding-top:10px;padding-bottom:10px}.id{grid-column:1/4}.risk{text-align:right}.tr{grid-column:1/-1;grid-row:2}.vt b{font-size:24px}.vt small{font-size:14px}.axis,.whead{display:none}.wardend{padding-top:10px;gap:4px 20px}.newhere{flex-basis:100%}
   .setgrid{columns:1}.bedside,.line,.careg,.duo{grid-template-columns:minmax(0,1fr)}.now{padding:14px 16px}.big{margin:12px 0 6px;font-size:22px}.what{margin-bottom:12px}.mon{border-left:0;border-top:1px solid var(--line)}
   .rd{left:16px;right:16px;width:auto;display:grid;grid-template-columns:1fr auto}.rd .nr{grid-column:1}.rd .v{grid-column:2;grid-row:1/3}.rd .v b{font-size:30px}.rd .v small{display:none}
   .player{gap:4px 16px;padding:4px 16px 0}.player #scrub{width:calc(100% + 10px);max-width:none;margin:0 -5px}#toEnd{margin-left:auto}

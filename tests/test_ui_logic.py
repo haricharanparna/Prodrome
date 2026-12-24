@@ -223,7 +223,8 @@ def test_pages_are_black_and_white_with_only_monitor_and_status_colours():
     status = [v for k, v in _tokens(css, ":root{--bg").items() if k in ("alert", "review", "alertline")] + \
         [v for v in _tokens(css, "html[data-cb=on]:root{").values()]
     for c in set(re.findall(r"#[0-9a-f]{6}\b", css)) - set(m) - set(status):
-        assert c[1:3] == c[3:5] == c[5:7], c + " isn't grey"
+        rgb = [int(c[i:i + 2], 16) for i in (1, 3, 5)]                             # the morning pages are a very slightly cool white
+        assert max(rgb) - min(rgb) <= 7, c + " isn't grey"
 
 
 def test_the_monitor_is_readable():
@@ -253,12 +254,13 @@ def test_the_page_asks_nothing_from_the_internet():
     css = (UI / "app.css").read_text(encoding="utf-8")
     page = (UI / "index.html").read_text(encoding="utf-8")
     fonts = re.findall(r"url\((.*?)\)", css)
-    assert len(fonts) == 2 and all((UI / f).is_file() for f in fonts)
+    assert len(fonts) == 3 and all((UI / f).is_file() for f in fonts)
     assert not re.search(r"(src|<link[^>]*href)=\"https?:", page) and "@import" not in css
     assert not re.search(r"fetch\([\"'`]https?:", HTML)
     server = (UI.parent / "server.py").read_text(encoding="utf-8")
     assert all(Path(f).name in server for f in fonts)
-    assert "SIL OPEN FONT LICENSE" in (UI / "fonts" / "OFL.txt").read_text(encoding="utf-8").upper()
+    for licence in ("OFL.txt", "OFL-Archivo.txt"):
+        assert "SIL OPEN FONT LICENSE" in (UI / "fonts" / licence).read_text(encoding="utf-8").upper()
 
 
 @needs_node
@@ -283,10 +285,10 @@ def test_a_strip_says_one_line_of_eight_words_at_most():
     lines = js(
         "(()=>{ const out=[]; for(const k of ['ALERT','REVIEW','LOST','UNKNOWN','ok','warm']) for(const first_alert of [null,11.7]) for(const stale of [true,false])"
         " for(const check of [null,{kind:'bp'},{kind:'sensor',sensor:'temp'}]) for(const low of [null,'x']) for(const late of [[],['Breathing (camera): 40 min ago']])"
-        " for(const short of ['Oxygen 2 points below normal','Readings within normal']) out.push(stripLine({short,vitals:{spo2:88},first_alert,check,stale},k,low,late)); return out; })()")
+        " for(const short of ['Oxygen 2 points below normal','Readings within normal']) out.push(stripLine({short,vitals:{hr:70,resp_rate:14,t_core:37,spo2:88},first_alert,check,stale},k,low,late)); return out; })()")
     assert len(lines) > 200 and all(line and len(line.split()) <= 8 for line in lines)
     assert js("stripLine({short:'x',check:{kind:'bp'}},'REVIEW')") == "Take a blood pressure"
-    assert js("stripLine({short:'x',vitals:{spo2:91.2},first_alert:3},'ok','low')") == "Oxygen 91% is low: check it"
+    assert js("stripLine({short:'x',vitals:{hr:70,resp_rate:14,t_core:37,spo2:91.2},first_alert:3},'ok','low')") == "Oxygen 91% is low: check it"
 
 
 def test_the_demo_checklist_never_says_hours_overdue():
@@ -317,3 +319,58 @@ def test_event_labels_never_overlap_each_other_or_a_line():
     bad, n, short = js(check)
     assert n > 10000 and bad == 0 and short < n / 100                             # the short words are a rare fallback
     assert [q["side"] for q in js("placeLabels([{x:180,w:92},{x:184,w:100}],360)")] == [-1, 1]      # close lines keep their order
+
+
+@needs_node
+def test_an_ok_bed_with_no_reading_says_which_sensor_to_check():
+    full = "{hr:70,spo2:97,resp_rate:14,t_core:36.8}"
+    assert js("[silent('ok',%s),face('ok',%s)]" % (full, full)) == [None, "ok"]
+    for gone, words in (("hr", "Check the pulse sensor"), ("spo2", "Check the pulse sensor"), ("resp_rate", "Check the camera"),
+                        ("t_core", "Check the temperature sensors")):
+        f = "{...%s,%s:null}" % (full, gone)
+        assert js("KTEXT[face('ok',%s)]" % f) == "CHECK SENSOR"
+        line = js("stripLine({short:'Readings within normal',vitals:%s,first_alert:3},'ok',null,[])" % f)
+        assert line == words + ": no reading" and len(line.split()) <= 8
+        assert js("face('ALERT',%s)" % f) == "ALERT" and js("face('REVIEW',%s)" % f) == "REVIEW"      # never softens a warning
+    beds = "[{status:'ok',vitals:%s},{status:'ok',vitals:{...%s,hr:null}},{status:'REVIEW',vitals:%s}]" % (full, full, full)
+    assert js("wardOrder(%s).map(b=>face(kind(b.status),b.vitals))" % beds) == ["REVIEW", "GONE", "ok"]
+
+
+STAY = ("(()=>{ const s=[]; for(let i=0;i<=360;i++){ const t=i/12; s.push({t, risk:.5, status:t<14.3?'ok':t>20&&t<20.2?'REVIEW - x':'ALERT',"
+        " prog:{summary:'97% chance of onset within 6 h; risk steady'}}); } return s; })()")
+
+
+@needs_node
+def test_a_long_alert_says_how_long_it_has_lasted_instead_of_a_forecast():
+    at = "outlook(%s,Math.round(%s*12),kind(%s[Math.round(%s*12)].status))"
+    say = lambda t: js(at % (STAY, t, STAY, t))
+    assert "within 6 h" in say(14.5)                                              # a new alert still gives the forecast
+    assert say(18) == "It has been alerting for 3.7 h without a break."
+    for t in (15.5, 20.1, 20.3, 25.8, 30):
+        assert "within" not in say(t) and "chance" not in say(t)
+    body = HTML[HTML.index("const outlook"):HTML.index("// Alert history at a moment")]
+    assert "onset_hours" not in body and "info" not in body                       # the simulated onset never decides it
+
+
+@needs_node
+def test_alert_history_uses_nothing_after_the_chosen_time():
+    cut = js("pastEvents(%s,Math.round(18*12))" % STAY)
+    assert len(cut) == 1 and cut[0]["going"] and cut[0]["t1"] == pytest.approx(18) and cut[0]["t1"] - cut[0]["t0"] == pytest.approx(3.67, abs=.01)
+    assert cut == js("pastEvents(%s.slice(0,18*12+1),18*12)" % STAY)                 # the same as if the later records didn't exist
+    assert [e["k"] for e in js("pastEvents(%s,300)" % STAY)] == ["ALERT", "REVIEW", "ALERT"]
+    assert js("pastEvents(%s,12)" % STAY) == []
+    part = HTML[HTML.index("function renderAlerts("):HTML.index('$$("#fbar button")')]
+    assert "pastEvents(recs,S.now)" in part and "began<=now" in part and "spans(" not in part
+
+
+def test_real_patient_counts_explain_the_ones_in_between():
+    assert 'id="recLate"' in HTML and "The other ${c.late" in HTML and "after the hours shown here" in HTML
+
+
+def test_the_page_never_hides_the_browsers_own_functions():
+    """A top-level function called `history` once replaced window.history, and the ward stopped loading."""
+    code = (UI / "app.js").read_text(encoding="utf-8")
+    names = set(re.findall(r"^(?:async )?(?:function|const|let|var)\*? ([A-Za-z_$][\w$]*)", code, re.M))
+    taken = {"history", "location", "document", "window", "navigator", "screen", "event", "name", "status", "top", "parent", "self", "origin",
+             "fetch", "open", "close", "stop", "print", "find", "focus", "blur", "scroll", "alert", "confirm", "prompt", "performance", "crypto"}
+    assert len(names) > 80 and not names & taken, names & taken

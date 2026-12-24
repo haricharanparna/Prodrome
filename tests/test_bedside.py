@@ -210,3 +210,14 @@ def test_the_demo_ward_opens_where_every_status_shows():
         assert b["t"] == pytest.approx(25.83, abs=.01) and (b["first_alert"] is None or b["first_alert"] <= b["t"])
         assert b["trace"][-1]["t"] == b["t"] and b["trace"][0]["t"] == pytest.approx(b["t"] - 12, abs=.1)
         assert b["trace"][-1]["f"]["hr"] == b["vitals"]["hr"]
+
+
+def test_the_message_names_the_reading_furthest_from_normal(ward):
+    recs = [record(i / 12, resp_rate=22, spo2=94.0) for i in range(12)]              # 22 and 94%: both outside
+    assert bedside.what_changed(recs, 11)[1] == "Breathing 6 above normal"
+    assert [bedside.points("resp_rate", x) for x in (8, 9, 12, 21, 25)] == [3, 1, 0, 2, 3]      # as in the NEWS2 chart
+    assert [bedside.points("spo2", x) for x in (91, 92, 94, 96)] == [3, 2, 1, 0]
+    assert [bedside.points("t_core", x) for x in (35.0, 36.0, 38.0, 39.0, 39.1)] == [3, 1, 0, 1, 2]
+    from prodrome import server
+    bed = next(b for b in server.ward({"seed": 11, "at": 25.84})["beds"] if b["bed"] == "Bed 5")
+    assert bed["short"] == "Breathing 6 above normal" and "Breathing is 6 above" in bed["changed"]

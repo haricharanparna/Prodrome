@@ -11,6 +11,7 @@ import json
 import math
 import re
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -36,9 +37,13 @@ from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED, recordings_dir
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "results"
 UI = Path(__file__).resolve().parent / "ui"
-PAGES = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+PAGES = {"/": ("home/index.html", "text/html"),                              # the story; built from web/, served without Node
+         "/home/home.js": ("home/home.js", "text/javascript"), "/home/home.css": ("home/home.css", "text/css"),
+         "/home/hand.bin": ("home/hand.bin", "application/octet-stream"), "/home/hand-phone.bin": ("home/hand-phone.bin", "application/octet-stream"),
+         "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
+         "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
-PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2")})
+PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 TRACED = ("hr", "resp_rate")                # drawn on each bed's strip in the ward
 STARTED = time.time()
@@ -48,6 +53,7 @@ _state = {}
 _cache = OrderedDict()                      # recent simulations, so opening a ward bed is instant
 CACHE_SIZE = 16
 MAX_BODY = 10000
+LINGER_S = 5.0                              # how long to keep reading a refused request, so its answer arrives
 
 
 class BadRequest(ValueError):
@@ -425,7 +431,9 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 <= n <= MAX_BODY:
             raise BadRequest("the request is too large or has a bad length")
         try:
-            body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            raw = self.rfile.read(n)
+            self.taken = n
+            body = json.loads(raw.decode("utf-8") or "{}")
         except ValueError:
             raise BadRequest("the request is not valid JSON")
         if not isinstance(body, dict):
@@ -433,6 +441,33 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_POST(self):
+        self.taken = 0
+        try:
+            self._post()
+        finally:
+            self._drain()
+
+    def _drain(self):
+        """Read what is left of a request that was refused before its end. Closing with unread data resets the
+        connection, and the browser then loses the answer that was already sent."""
+        try:
+            left = int(self.headers.get("Content-Length") or 0) - self.taken
+        except ValueError:
+            left = -1
+        if left == 0 and not self.headers.get("Transfer-Encoding"):
+            return
+        self.close_connection = True
+        end = time.monotonic() + LINGER_S
+        try:
+            self.connection.shutdown(socket.SHUT_WR)        # the answer is complete; the browser may stop sending
+            while time.monotonic() < end:
+                self.connection.settimeout(max(0.05, end - time.monotonic()))
+                if not self.rfile.read1(65536):
+                    break
+        except OSError:                                     # already gone, or too slow
+            pass
+
+    def _post(self):
         url = urlsplit(self.path)
         if not self._allowed(url):
             return

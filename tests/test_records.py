@@ -143,7 +143,7 @@ def test_status_and_page_files(ask):
     s = json.loads(ask("/api/status")[2])
     assert s["members"] >= 1 and s["uptime_s"] >= 0 and set(s["records"]) == {"c2019", "eicu"}
     assert s["trained_on"] == "simulated patients" and s["live"] in ("none", "stale", "on")
-    for path, kind in (("/", "text/html"), ("/app.css", "text/css"), ("/app.js", "text/javascript")):
+    for path, kind in (("/", "text/html"), ("/app", "text/html"), ("/home/home.js", "text/javascript"), ("/home/home.css", "text/css"), ("/home/hand.bin", "application/octet-stream"), ("/home/hand-phone.bin", "application/octet-stream"), ("/home/hand-solid.bin", "application/octet-stream"), ("/app.css", "text/css"), ("/app.js", "text/javascript")):
         code, ctype, body = ask(path)
         assert code == 200 and ctype.startswith(kind) and len(body) > 1000
     for path in ("/server.py", "/../server.py", "/ui/app.js", "/app.js/..", "/%2e%2e/server.py"):
