@@ -2,7 +2,7 @@
 
   python -m prodrome.server            # then open http://127.0.0.1:8765
 
-Serves ui/index.html and a small JSON API. Listens on localhost only by default. With --host 0.0.0.0
+Serves the page in ui/ and a small JSON API. Listens on localhost only by default. With --host 0.0.0.0
 other devices on the network can connect, but only with the access key printed at start-up (traffic is
 not encrypted, so use a trusted network). Details entered in the form are never written to disk.
 """
@@ -11,6 +11,7 @@ import json
 import math
 import re
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -25,7 +26,8 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
-from .bedside import GROUP, annotate, last_good, status_hours, usable
+from . import records
+from .bedside import GROUP, annotate, last_good, normal_ranges, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
@@ -34,13 +36,24 @@ from .config import FEATURES, GROUPS, EPOCHS_PER_HOUR, DERIVED, recordings_dir
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = Path("results") if Path("results/results.json").exists() else ROOT / "results"
-UI = Path(__file__).resolve().parent / "ui" / "index.html"
+UI = Path(__file__).resolve().parent / "ui"
+PAGES = {"/": ("home/index.html", "text/html"),                              # the story; built from web/, served without Node
+         "/home/home.js": ("home/home.js", "text/javascript"), "/home/home.css": ("home/home.css", "text/css"),
+         "/home/hand.bin": ("home/hand.bin", "application/octet-stream"), "/home/hand-phone.bin": ("home/hand-phone.bin", "application/octet-stream"),
+         "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
+         "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
+VITALS = ("hr", "resp_rate", "spo2", "t_core")
+TRACED = ("hr", "resp_rate")                # drawn on each bed's strip in the ward
+STARTED = time.time()
 torch.set_num_threads(4)
 _lock = threading.Lock()                    # one simulation at a time (it also guards _state and _cache)
 _state = {}
 _cache = OrderedDict()                      # recent simulations, so opening a ward bed is instant
 CACHE_SIZE = 16
 MAX_BODY = 10000
+LINGER_S = 5.0                              # how long to keep reading a refused request, so its answer arrives
 
 
 class BadRequest(ValueError):
@@ -170,7 +183,7 @@ def _shown(r):
 
 def slim_records(recs):
     return [{"t": r["t_hours"], "risk": r.get("risk"), "spread": r.get("spread"), "status": r["status"],
-             "changed": r["changed"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "cusum": r["cusum"],
+             "changed": r["changed"], "short": r["short"], "check": r["check"], "f": _shown(r), "sqi": r["sqi"], "z": r["z"], "normal": normal_ranges(r), "cusum": r["cusum"],
              "why": r.get("explanation"), "prog": r.get("progression")} for r in annotate(recs)]
 
 
@@ -254,9 +267,11 @@ WARD_NAMES = ["Bed 1", "Bed 2", "Bed 3", "Bed 4", "Bed 5", "Bed 6"]
 
 
 def ward(body):
-    """A simulated six-bed ward: a mix of patients, some developing sepsis, all at the same moment."""
+    """A simulated six-bed ward: a mix of patients, some developing sepsis, all at the same moment.
+    `at` is that moment in hours; without it, the latest reading."""
     seed = int(_num(body, "seed", 0, 1e6, 11))
     hours = int(_num(body, "hours", 16, 48, 30))
+    at = _num(body, "at", 1, hours, hours)
     rng = np.random.default_rng(seed)
     beds = []
     for i, name in enumerate(WARD_NAMES):
@@ -270,14 +285,18 @@ def ward(body):
             p[k] = bool(rng.random() < pr)
         ov = overrides_from(p, hours)
         recs, info = _run(hours, p["seed"], ov, False)
-        risk = [r.get("risk") for r in recs]
+        recs = [r for r in recs if r["t"] <= at + 1e-6]
         cur = recs[-1]
         first = next((r["t"] for r in recs if r["status"] == "ALERT"), None)
-        beds.append({"bed": name, "params": p, "status": cur["status"], "risk": cur.get("risk"),
-                     "spread": cur.get("spread"), "changed": cur["changed"], "check": cur["check"],
-                     "last_good": info["last_good"], "status_hours": info["status_hours"], "risk_trace": risk[::3], "first_alert": first,
-                     "vitals": {k: cur["f"].get(k) for k in ("hr", "resp_rate", "spo2", "t_core")},
-                     "news2": info["news2"][-1], "age": info["age"], "sex": info["sex"],
+        raw = [{"t_hours": r["t"], "status": r["status"], "features": r["f"], "sqi": r["sqi"]} for r in recs]
+        last12 = [r for r in recs if r["t"] >= cur["t"] - 12 - 1e-6]
+        beds.append({"bed": name, "params": p, "t": cur["t"], "status": cur["status"], "risk": cur.get("risk"),
+                     "spread": cur.get("spread"), "changed": cur["changed"], "short": cur["short"], "check": cur["check"],
+                     "last_good": last_good(raw), "status_hours": status_hours(raw), "first_alert": first,
+                     "trace": [{"t": r["t"], "f": {k: r["f"].get(k) for k in TRACED},
+                                "normal": r["normal"] and {k: r["normal"][k] for k in TRACED}} for r in last12],
+                     "vitals": {k: cur["f"].get(k) for k in VITALS}, "normal": cur["normal"],
+                     "news2": info["news2"][len(recs) - 1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})
     return {"beds": beds}
 
@@ -297,9 +316,38 @@ def health():
     return {"ok": True, "members": len(st["ens"].members)}
 
 
+def status():
+    """What is running and connected, for the Settings tab."""
+    st, j = _load(), live()
+    info = j["info"]
+    return {"uptime_s": time.time() - STARTED, "members": len(st["ens"].members),
+            "trained_on": "hospital records" if st["results"].get("config", {}).get("data") else "simulated patients",
+            "live": "none" if not info else "stale" if info["stale"] else "on",
+            "live_age_s": info["seconds_since_update"] if info else None, "records": records.available(),
+            "network": bool(_state.get("network"))}
+
+
+def record_list(q):
+    """Real ICU records this computer has: ?source=c2019|eicu &outcome= &hospital= &page="""
+    try:
+        return records.listing(q.get("source", "c2019"), q.get("outcome", ""), q.get("hospital", ""), int(_num(q, "page", 0, 1e6, 0)))
+    except records.Unavailable as e:
+        return {"unavailable": str(e), "records": []}
+
+
+def record_one(q):
+    try:
+        return records.record(q.get("source", "c2019"), q.get("id", ""))
+    except records.Unavailable as e:
+        raise BadRequest(str(e))
+    except KeyError:
+        raise BadRequest("no such record, or it isn't one this app may open")
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
-    GET = {"/api/meta": meta, "/api/live": live, "/api/health": health}
+    GET = {"/api/meta": meta, "/api/live": live, "/api/health": health, "/api/status": status}
+    QUERY = {"/api/records": record_list, "/api/record": record_one}     # these take ?name=value
     POST = {"/api/simulate": simulate, "/api/ward": ward}
 
     def _send(self, code, body, ctype="application/json", headers=()):
@@ -364,10 +412,13 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if not self._allowed(url):
             return
-        if url.path in ("/", "/index.html"):
-            return self._send(200, UI.read_bytes(), "text/html; charset=utf-8")
+        if url.path in PAGES:
+            name, ctype = PAGES[url.path]
+            return self._send(200, (UI / name).read_bytes(), ctype + "; charset=utf-8")
         if url.path in self.GET:
             return self._answer(self.GET[url.path])
+        if url.path in self.QUERY:
+            return self._answer(self.QUERY[url.path], {k: v[0] for k, v in parse_qs(url.query).items()})
         self._send(404, {"error": "not found"})
 
     do_HEAD = do_GET
@@ -380,7 +431,9 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 <= n <= MAX_BODY:
             raise BadRequest("the request is too large or has a bad length")
         try:
-            body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            raw = self.rfile.read(n)
+            self.taken = n
+            body = json.loads(raw.decode("utf-8") or "{}")
         except ValueError:
             raise BadRequest("the request is not valid JSON")
         if not isinstance(body, dict):
@@ -388,6 +441,33 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_POST(self):
+        self.taken = 0
+        try:
+            self._post()
+        finally:
+            self._drain()
+
+    def _drain(self):
+        """Read what is left of a request that was refused before its end. Closing with unread data resets the
+        connection, and the browser then loses the answer that was already sent."""
+        try:
+            left = int(self.headers.get("Content-Length") or 0) - self.taken
+        except ValueError:
+            left = -1
+        if left == 0 and not self.headers.get("Transfer-Encoding"):
+            return
+        self.close_connection = True
+        end = time.monotonic() + LINGER_S
+        try:
+            self.connection.shutdown(socket.SHUT_WR)        # the answer is complete; the browser may stop sending
+            while time.monotonic() < end:
+                self.connection.settimeout(max(0.05, end - time.monotonic()))
+                if not self.rfile.read1(65536):
+                    break
+        except OSError:                                     # already gone, or too slow
+            pass
+
+    def _post(self):
         url = urlsplit(self.path)
         if not self._allowed(url):
             return
@@ -437,6 +517,7 @@ def main(argv=None):
     if a.host in ("127.0.0.1", "localhost", "::1"):
         print("Prodrome app running at http://localhost:%d  (Ctrl+C to stop)" % port, flush=True)
     else:
+        _state["network"] = True
         srv.key = a.key or secrets.token_urlsafe(9)
         shown = "THIS-DEVICE-ADDRESS" if a.host == "0.0.0.0" else a.host
         print("Prodrome app running for other devices. Open this link (it contains the access key):\n"

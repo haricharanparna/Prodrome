@@ -97,3 +97,102 @@ lowers an ALERT. Claude wrote the code, the wording and the tests.
 
 **Not done:** no model was trained, no result changed and the final test wasn't opened. "Check one thing" is a prototype rule: no
 clinician has reviewed it, and it was only tried on simulated patients. Nothing was run on real sensors or a Jetson.
+
+## Redesign and real records (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team asked for a finished backend, as much real data as possible, a new colour scheme and
+page transitions. Claude chose the design and wrote the code, the wording and the tests.
+
+- **Real ICU records** in the Ward tab (`prodrome/records.py`): Challenge 2019 training patients and the eICU demo. No Prodrome risk is
+  shown for them. Final test patients are refused, and nothing opens unless the patient lists match the committed checksums.
+- MIMIC-IV demo patients are left out, because they may overlap with Challenge hospital A and so with the final test.
+- Claude chose: no score when fewer than 3 of 5 vital signs are known, and other missing values count as normal, as in the Phase 3 plan.
+- A system status card in Settings, and new tests in `tests/test_records.py`.
+- New look: neutral page, with red, amber and green used only for status. The page is now three files: `index.html`, `app.css` and `app.js`.
+- Short transitions between pages, which follow the "reduce motion" setting. No 21st.dev components were used.
+
+**Not done:** no model was trained, no accuracy was measured on the real records and the final test wasn't opened.
+
+## Simpler pages and a new user guide (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team said the site was confusing and asked for clearer pages, better cards, a more detailed user
+guide and less clutter. Claude chose the layout and wrote the code and the wording.
+
+- Each page now starts with one question or one next step. Technical detail is in sections that open when needed.
+- Bed cards are grouped by what to do. Vital signs say "higher than usual" instead of standard deviations: under 1.5 is "usual", 1.5 to 2.5
+  "a little", 2.5 to 4 plain, and 4 or more "much". Claude chose these limits, for the team to check.
+- OK is described as "no warning right now", because a bed can be OK while one vital sign is far from normal.
+- Added a welcome box, in-app help with a word list, and a rewritten `docs/MANUAL.md`.
+- Removed from the pages: the chance-of-onset figures and time bands (the handover note keeps the 6-hour chance), the onset timeline picture, the second fairness chart, the hospital filter for real
+  records, and the About feature cards. The model still calculates everything it did before.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. No first-time user or clinician has tried the new pages.
+
+## New colours and menu (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6) with Figma. The team asked for a better colour scheme made in Figma, an evenly filled menu and a quieter
+simulated-data label.
+
+- Claude drew three schemes in Figma and chose "Harbor blue": a navy frame with blue controls, in light and dark.
+- The simulated-data notice moved from the top of each page to small print at the bottom. Accuracy results still say that they come from
+  simulated patients. A bed with real sensors and the real records still have a label in the header.
+
+## Ward board and bedside monitor (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6) with Figma. The team rejected the navy design because it looked AI-made, and wrote the new direction: a ward
+whiteboard, a black bedside monitor, no cards, and set colours and font. Claude drew it and one alternative in Figma, the team chose the ward board,
+and Claude wrote the code, the wording and the tests. This replaces the look described in the sections above.
+
+- The font is Atkinson Hyperlegible, with its Mono version for numbers (SIL Open Font License, copies in `prodrome/ui/fonts`). It works offline.
+- **The demo no longer uses a finger temperature**, because that sensor isn't in the parts list. The model and alert level weren't changed. Bed 4
+  still alerts at 14.3 h. Bed 5 moved from 14.2 to 14.5 h, Bed 6 from 3.6 to 11.3 h, and Bed 2, which never gets sepsis, from 11.7 to 18.8 h. The
+  results on the Evidence page come from the earlier simulated test and weren't measured again.
+- Claude chose these rules, for the team to check: "outside normal" is more than 2 standard deviations from this patient's own mean. An OK bed says
+  to check the oxygen when it is below that range, or 91% or less (83% or less with COPD), the levels that score 3 in NEWS2.
+- The server now also sends each patient's normal range and the font files. The compact sidebar setting is gone because there is no sidebar.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.
+
+## Monitor-style pages and one rule for "normal" (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team rejected parts of the ward board (tall rows, green bar, long sentences, the font) and wrote the new
+direction: build every page around the black monitor. Claude wrote the code, the wording and the tests. This replaces the look described above.
+
+- Ward and Patient are black with monitor colours. Care, Evidence and Settings are plain white, or black in dark mode.
+- The font is IBM Plex Sans (SIL Open Font License, copy in `prodrome/ui/fonts`), taken from IBM's own GitHub repository. Atkinson was removed.
+- **Fixed a contradiction:** the sentence could call a value high while the box and the shaded range said it was normal. All three now use one
+  range from `prodrome/bedside.py`: this patient's mean plus or minus 2 standard deviations. Distances are measured from the edge of that range.
+  This replaces the 1.5 standard deviations used before for "changed". The sentence covers only the four vital signs on the monitor.
+- The server also sends a short line for each bed and 12 hours of heart rate and breathing, and can show the ward at a chosen hour.
+- The demo opens at 25.8 h, chosen because ALERT, REVIEW and OK all appear then. In the demo the checklist clock starts when it is opened.
+- Evidence now shows where NEWS2 did better: fewer false alarms and no REVIEWs. The numbers are from the same earlier simulated test.
+
+**Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.
+
+## Home page and app finish (23 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written direction. Claude wrote the code, the wording and the tests.
+
+- An earlier version showed a whole patient in a bed. The team turned it down, and it was removed.
+- The hand is a drawing, not a scan of anyone. Its shape comes from Blender's Human Base Meshes (CC0, blender.org/download/demo-files).
+  `web/hand_shape.py` lays it palm down, bends the fingers and adds skin creases. `web/make_hand.py` adds the sheet and sensors, works out light and shadow with Blender, and saves points.
+- The sensor boards use the makers' outer sizes. The small parts on them were placed by Claude to look right, and were not checked against the makers' drawings.
+- Bed 4's saved output gives the readings and the pace of the pulse. The path of the green light through the hand is a drawing.
+- Made with React, Motion, Tailwind, Vite and Three.js (all MIT licence). Headlines use Archivo (SIL Open Font License).
+
+- Scenes 1 to 5 use Bed 4's saved output, and scene 6 uses Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both. The lines are tilted
+  like a flat sheet seen at an angle, and no reading is changed. Bed 6 had already been on ALERT, and the page says so.
+- The results on the home page are the existing Evidence numbers from 120 simulated patients, with their notes. A test checks that they match `results/results.json`.
+- ALERT and "3.3 hours" are drawn on the page as shapes, because redrawing giant text dropped frames. `web/letters.py` saves the shapes from the Archivo font, and they look the same.
+- No model was trained, the alert threshold is unchanged, and the final test wasn't opened.
+- The team approved the opening, the hand, the "One breath above normal" zoom and "3.3 hours". Scenes 3, 6, 7 and 8 still need the team's review.
+
+**Rules Claude chose, for the team to check**
+- A bed with no pulse, breathing or temperature reading says CHECK SENSOR instead of OK, and comes after beds with no signal.
+- A bed's message names the reading with the most NEWS2 points, then the one furthest outside the patient's normal.
+- Once an ALERT has lasted an hour, the handover note says how long it has lasted instead of the 6-hour chance. It never uses the known onset time to decide this.
+- Alert history uses only readings up to the chosen time.
+- Care, Evidence and Settings now start light. Dark is still a choice.
+
+**Problem found on the way:** when a request was too big, the server could close the connection before its error message arrived. It now reads the rest first. That test passed
+200 times in a row with the computer busy.

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-HTML = (Path(__file__).resolve().parents[1] / "prodrome" / "ui" / "index.html").read_text(encoding="utf-8")
+UI = Path(__file__).resolve().parents[1] / "prodrome" / "ui"
+HTML = "".join((UI / f).read_text(encoding="utf-8") for f in ("index.html", "app.js"))
 PURE = HTML[HTML.index("/* pure:start"):HTML.index("/* pure:end */")]
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 
@@ -106,6 +107,43 @@ def test_a_recent_alert_is_not_talked_down_by_a_normal_blood_pressure():
 
 
 @needs_node
+def test_distance_from_normal_is_said_in_words_and_never_hides_a_missing_reading():
+    assert js("[[70,0.4],[70,-1.6],[70,3],[70,-9]].map(a=>vsNormal(...a))") == ["within normal", "within normal", "above normal", "well below normal"]
+    assert js("[vsNormal(70,3,0),vsNormal(70,1.9,1)]") == ["within normal", "above normal"]      # a vital sign's range decides, not its z-score
+    assert js("[vsNormal(null,0),vsNormal(70,null),pct(null),pct(0.531)]") == ["no reading", "no reading", "\u2013", "53%"]
+
+
+@needs_node
+def test_a_high_risk_is_never_called_low():
+    assert js("riskText(0.97,0.13,[])").startswith("The risk is raised.")
+    assert js("riskText(0.5,0.13,['temperature'])") == "The risk is raised. It comes mostly from temperature."
+    assert js("riskText(0.01,0.13,['temperature'])") == "The risk is below the alert level."
+    assert "The risk is low" not in HTML
+
+
+def test_a_bed_opens_at_the_moment_the_ward_shows():
+    part = HTML[HTML.index("function openRun("):HTML.index("/* ---------------- time / replay */")]
+    assert "at==null?j.records.length-1:" in part and "r.t<=at" in part and "play(true)" not in part
+    assert "b.params.scenario,b.t,o.tab" in HTML and "at:DEMO_H" in HTML
+
+
+def test_ok_is_never_described_as_healthy():
+    assert "Nothing unusual" not in HTML and "No warning right now" in HTML
+
+
+def test_folded_sections_open_when_something_links_to_them():
+    for part in ("vitals", "obs"):
+        assert re.search(rf'<details class="more" id="{part}">', HTML), part
+    for part in ("careMore", "scores", "modelMore", "fairness", "about"):
+        assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
+    for part in ("why", "compare", "alerts", "records"):                          # always open now
+        assert re.search(rf'<div class="part line" id="{part}">', HTML), part
+    for part in ("medlog", "handover"):                                           # beside the checklist, always open
+        assert '<section class="part" id="%s">' % part in HTML
+    assert 'fold?.tagName==="DETAILS") fold.open=true' in HTML
+
+
+@needs_node
 def test_ward_order_puts_who_needs_attention_first():
     beds = [{"bed": b, "status": s, "risk": r, "first_alert": f, "last_good": {"pulse": 0}} for b, s, r, f in [
         ("calm", "ok", 0.01, None), ("learning", "warming up", None, None), ("had alert", "ok", 0.01, 3), ("alert low", "ALERT", 0.5, 2),
@@ -132,3 +170,207 @@ def test_time_since_last_good_reading_text():
     assert js("lastGood({pulse:0,temp:0,breath:null},0)")[1] == ["Breathing (camera): none yet"]
     assert js("lastGood({pulse:150,temp:180,breath:200},0)")[0] == "2.5 h ago"
     assert js("lastGood({pulse:null,temp:null,breath:null},0)")[0] == "none yet"
+
+
+@needs_node
+def test_real_records_are_labelled_as_real_and_without_a_prodrome_risk():
+    at = "{wardTab:true, realRecords:%s}"
+    text = js("dataLabel(%s)" % (at % "true"))
+    assert "real, de-identified" in text and "not live" in text and "risk is not shown" in text and "simulated" not in text
+    assert js("dataBadge(%s)[0]" % (at % "true")) == "real ICU records"
+    assert "simulated" in js("dataLabel(%s)" % (at % "false"))
+    assert "simulated" in js("dataLabel({wardTab:false, realRecords:true})")      # other tabs still show simulated patients
+
+
+def test_motion_can_be_turned_off():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    assert "prefers-reduced-motion:reduce" in css and "html[data-motion=reduce]" in css
+    assert "!document.startViewTransition" in HTML                                # older browsers just switch pages
+
+
+def _light(value):
+    r, g, b = (int(value[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return sum(k * (c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4) for k, c in ((.2126, r), (.7152, g), (.0722, b)))
+
+
+def _ratio(a, b):
+    hi, lo = sorted((_light(a), _light(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+def _tokens(css, start):
+    block = css[css.index(start):]
+    return dict(re.findall(r"--(\w+):(#[0-9a-f]{6})\b", block[:block.index("}")]))
+
+
+def test_text_colours_are_readable_in_both_themes():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    light, dark = _tokens(css, ":root{--bg"), _tokens(css, ":root[data-theme=dark]{")
+    assert dark == _tokens(css, ":root:not([data-theme=light]){") == _tokens(css, "html.screen:root{")      # by choice, by system, and on Ward and Patient
+    cb = _tokens(css, "html[data-cb=on]:root{")
+    assert cb["alert"] != light["alert"] and cb["review"] != light["review"]
+    for base in (dict(light), dict(light, **dark)):
+        for extra in ({}, cb):
+            t = dict(base, **extra)
+            pairs = [(a, b) for a in ("ink", "mute") for b in ("bg", "soft")]
+            for a, b in pairs + [("onalert", "alert"), ("onreview", "review"), ("onbtn", "btn")]:
+                assert _ratio(t[a], t[b]) >= 4.5, (a, b, t[a], t[b])
+
+
+def test_pages_are_black_and_white_with_only_monitor_and_status_colours():
+    css = (UI / "app.css").read_text(encoding="utf-8").lower()
+    m = re.findall(r"#[0-9a-f]{6}", re.search(r"const M = \{.*", HTML).group(0))
+    status = [v for k, v in _tokens(css, ":root{--bg").items() if k in ("alert", "review", "alertline")] + \
+        [v for v in _tokens(css, "html[data-cb=on]:root{").values()]
+    for c in set(re.findall(r"#[0-9a-f]{6}\b", css)) - set(m) - set(status):
+        rgb = [int(c[i:i + 2], 16) for i in (1, 3, 5)]                             # the morning pages are a very slightly cool white
+        assert max(rgb) - min(rgb) <= 7, c + " isn't grey"
+
+
+def test_the_monitor_is_readable():
+    m = dict(re.findall(r"(\w+):\"(#[0-9a-f]{6})\"", re.search(r"const M = \{.*", HTML).group(0)))
+    for name in ("ink", "dim", "hr", "spo2", "breath", "temp"):
+        assert _ratio(m[name], m["bg"]) >= 4.5, name
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    for start in (":root{--bg", "html[data-cb=on]:root{"):                        # event lines are shapes, so 3:1
+        t = _tokens(css, start)
+        assert _ratio(t["alertline"], m["bg"]) >= 3 and _ratio(t["review"], m["bg"]) >= 3
+
+
+def test_alert_and_review_differ_in_brightness_for_colour_blind_readers():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    for start in (":root{--bg", "html[data-cb=on]:root{"):
+        t = _tokens(css, start)
+        assert _ratio(t["alert"], t["review"]) >= 3
+
+
+def test_simulated_data_is_quiet_but_still_said_on_every_page():
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    assert page.index('id="dataLabel"') > page.index("</main>")                   # outside the tabs, so all five show it
+    assert "From simulated patients. There is no valid accuracy figure for real patients yet." in page
+
+
+def test_the_page_asks_nothing_from_the_internet():
+    css = (UI / "app.css").read_text(encoding="utf-8")
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    fonts = re.findall(r"url\((.*?)\)", css)
+    assert len(fonts) == 3 and all((UI / f).is_file() for f in fonts)
+    assert not re.search(r"(src|<link[^>]*href)=\"https?:", page) and "@import" not in css
+    assert not re.search(r"fetch\([\"'`]https?:", HTML)
+    server = (UI.parent / "server.py").read_text(encoding="utf-8")
+    assert all(Path(f).name in server for f in fonts)
+    for licence in ("OFL.txt", "OFL-Archivo.txt"):
+        assert "SIL OPEN FONT LICENSE" in (UI / "fonts" / licence).read_text(encoding="utf-8").upper()
+
+
+@needs_node
+def test_a_box_means_outside_the_range_the_server_sent():
+    assert js("[53.6,53.4,78.4,78.6,null].map(v=>outside(v,[54,78]))") == [0, -1, 0, 1, 0]
+    assert js("[outside(200,null),outside(37.54,[36.4,37.5],1),outside(37.56,[36.4,37.5],1)]") == [0, 0, 1]
+    assert "2*n[1]" not in HTML and "normalRange" not in HTML                     # the page never works out a range itself
+
+
+@needs_node
+def test_low_oxygen_on_an_ok_bed_asks_for_a_check():
+    n = "[94,99]"
+    assert js("lowOxygen('ok',91,%s,false)" % n) == "Check the oxygen reading. 91% is 3 points below this patient's normal."
+    assert js("lowOxygen('ok',91,[86,97],false)") == "Check the oxygen reading. 91% is low."       # low for anyone
+    assert js("lowOxygen('ok',90,[86,94],true)") is None                          # usual for this patient with COPD
+    assert js("lowOxygen('ok',83,[78,90],true)") == "Check the oxygen reading. 83% is low."
+    assert js("[lowOxygen('ok',97,%s),lowOxygen('ok',null,%s),lowOxygen('ALERT',80,%s)]" % (n, n, n)) == [None] * 3
+
+
+@needs_node
+def test_a_strip_says_one_line_of_eight_words_at_most():
+    lines = js(
+        "(()=>{ const out=[]; for(const k of ['ALERT','REVIEW','LOST','UNKNOWN','ok','warm']) for(const first_alert of [null,11.7]) for(const stale of [true,false])"
+        " for(const check of [null,{kind:'bp'},{kind:'sensor',sensor:'temp'}]) for(const low of [null,'x']) for(const late of [[],['Breathing (camera): 40 min ago']])"
+        " for(const short of ['Oxygen 2 points below normal','Readings within normal']) out.push(stripLine({short,vitals:{hr:70,resp_rate:14,t_core:37,spo2:88},first_alert,check,stale},k,low,late)); return out; })()")
+    assert len(lines) > 200 and all(line and len(line.split()) <= 8 for line in lines)
+    assert js("stripLine({short:'x',check:{kind:'bp'}},'REVIEW')") == "Take a blood pressure"
+    assert js("stripLine({short:'x',vitals:{hr:70,resp_rate:14,t_core:37,spo2:91.2},first_alert:3},'ok','low')") == "Oxygen 91% is low: check it"
+
+
+def test_the_demo_checklist_never_says_hours_overdue():
+    part = HTML[HTML.index("function bundleSince("):HTML.index("setInterval(()=>{ if(tabNow()")]
+    assert "S.isLive?careNow()-fa:S.care.opened" in part and "opened:null" in HTML
+    assert "h ago" not in HTML[HTML.index("function renderBundleBar("):HTML.index("quick-start presets")]
+
+
+def test_evidence_shows_where_news2_is_better():
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    assert page.index('id="kpis"') < page.index('id="limits"') < page.index('id="modelMore"') < page.index('id="fairness"')
+    r = json.loads((UI.parents[1] / "results" / "results.json").read_text(encoding="utf-8"))
+    assert r["config"]["patients"] * 0.2 == 120 and "120 simulated" in page        # the held-out fifth
+    a, b = r["test_siteA"]["Prodrome"], r["test_siteA"]["NEWS2"]
+    assert b["patients_detected"] * 40 == pytest.approx(21) and "40 of them got sepsis" in page
+    assert a["false_alarms_per_patient_day"] > b["false_alarms_per_patient_day"] and '"NEWS2 better"' in HTML
+
+
+@needs_node
+def test_event_labels_never_overlap_each_other_or_a_line():
+    check = """(()=>{ let bad=0, n=0, short=0; for(const w of [360,820]) for(let a=16;a<w-16;a+=w/23) for(let b=16;b<w-16;b+=w/29) for(let c=16;c<w-16;c+=w/19){
+      let it=[{x:a,w:92},{x:b,w:100},{x:c,w:104}], p=placeLabels(it,w); n++;
+      if(!p){ short++; it=[{x:a,w:46},{x:b,w:56},{x:c,w:50}]; p=placeLabels(it,w); if(!p){ bad++; continue; } }
+      const box=p.map((q,i)=>q.side>0?[it[i].x+7,it[i].x+7+it[i].w]:[it[i].x-7-it[i].w,it[i].x-7]);
+      for(let i=0;i<3;i++){ if(box[i][0]<0||box[i][1]>w) bad++; for(let j=0;j<3;j++) if(i!==j){
+        if(p[i].level===p[j].level&&box[i][0]<box[j][1]&&box[j][0]<box[i][1]) bad++;
+        if(p[j].level<=p[i].level&&it[j].x>box[i][0]&&it[j].x<box[i][1]) bad++; } } } return [bad,n,short]; })()"""
+    bad, n, short = js(check)
+    assert n > 10000 and bad == 0 and short < n / 100                             # the short words are a rare fallback
+    assert [q["side"] for q in js("placeLabels([{x:180,w:92},{x:184,w:100}],360)")] == [-1, 1]      # close lines keep their order
+
+
+@needs_node
+def test_an_ok_bed_with_no_reading_says_which_sensor_to_check():
+    full = "{hr:70,spo2:97,resp_rate:14,t_core:36.8}"
+    assert js("[silent('ok',%s),face('ok',%s)]" % (full, full)) == [None, "ok"]
+    for gone, words in (("hr", "Check the pulse sensor"), ("spo2", "Check the pulse sensor"), ("resp_rate", "Check the camera"),
+                        ("t_core", "Check the temperature sensors")):
+        f = "{...%s,%s:null}" % (full, gone)
+        assert js("KTEXT[face('ok',%s)]" % f) == "CHECK SENSOR"
+        line = js("stripLine({short:'Readings within normal',vitals:%s,first_alert:3},'ok',null,[])" % f)
+        assert line == words + ": no reading" and len(line.split()) <= 8
+        assert js("face('ALERT',%s)" % f) == "ALERT" and js("face('REVIEW',%s)" % f) == "REVIEW"      # never softens a warning
+    beds = "[{status:'ok',vitals:%s},{status:'ok',vitals:{...%s,hr:null}},{status:'REVIEW',vitals:%s}]" % (full, full, full)
+    assert js("wardOrder(%s).map(b=>face(kind(b.status),b.vitals))" % beds) == ["REVIEW", "GONE", "ok"]
+
+
+STAY = ("(()=>{ const s=[]; for(let i=0;i<=360;i++){ const t=i/12; s.push({t, risk:.5, status:t<14.3?'ok':t>20&&t<20.2?'REVIEW - x':'ALERT',"
+        " prog:{summary:'97% chance of onset within 6 h; risk steady'}}); } return s; })()")
+
+
+@needs_node
+def test_a_long_alert_says_how_long_it_has_lasted_instead_of_a_forecast():
+    at = "outlook(%s,Math.round(%s*12),kind(%s[Math.round(%s*12)].status))"
+    say = lambda t: js(at % (STAY, t, STAY, t))
+    assert "within 6 h" in say(14.5)                                              # a new alert still gives the forecast
+    assert say(18) == "It has been alerting for 3.7 h without a break."
+    for t in (15.5, 20.1, 20.3, 25.8, 30):
+        assert "within" not in say(t) and "chance" not in say(t)
+    body = HTML[HTML.index("const outlook"):HTML.index("// Alert history at a moment")]
+    assert "onset_hours" not in body and "info" not in body                       # the simulated onset never decides it
+
+
+@needs_node
+def test_alert_history_uses_nothing_after_the_chosen_time():
+    cut = js("pastEvents(%s,Math.round(18*12))" % STAY)
+    assert len(cut) == 1 and cut[0]["going"] and cut[0]["t1"] == pytest.approx(18) and cut[0]["t1"] - cut[0]["t0"] == pytest.approx(3.67, abs=.01)
+    assert cut == js("pastEvents(%s.slice(0,18*12+1),18*12)" % STAY)                 # the same as if the later records didn't exist
+    assert [e["k"] for e in js("pastEvents(%s,300)" % STAY)] == ["ALERT", "REVIEW", "ALERT"]
+    assert js("pastEvents(%s,12)" % STAY) == []
+    part = HTML[HTML.index("function renderAlerts("):HTML.index('$$("#fbar button")')]
+    assert "pastEvents(recs,S.now)" in part and "began<=now" in part and "spans(" not in part
+
+
+def test_real_patient_counts_explain_the_ones_in_between():
+    assert 'id="recLate"' in HTML and "The other ${c.late" in HTML and "after the hours shown here" in HTML
+
+
+def test_the_page_never_hides_the_browsers_own_functions():
+    """A top-level function called `history` once replaced window.history, and the ward stopped loading."""
+    code = (UI / "app.js").read_text(encoding="utf-8")
+    names = set(re.findall(r"^(?:async )?(?:function|const|let|var)\*? ([A-Za-z_$][\w$]*)", code, re.M))
+    taken = {"history", "location", "document", "window", "navigator", "screen", "event", "name", "status", "top", "parent", "self", "origin",
+             "fetch", "open", "close", "stop", "print", "find", "focus", "blur", "scroll", "alert", "confirm", "prompt", "performance", "crypto"}
+    assert len(names) > 80 and not names & taken, names & taken

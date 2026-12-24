@@ -25,7 +25,7 @@ def test_links_work(guide):
 
 
 def test_the_app_links_to_the_manual_where_it_is():
-    html = (ROOT / "prodrome" / "ui" / "index.html").read_text(encoding="utf-8")
+    html = "".join((ROOT / "prodrome" / "ui" / f).read_text(encoding="utf-8") for f in ("index.html", "app.js"))
     for path in re.findall(r"Prodrome/blob/main/([^\"#]+)", html):
         assert (ROOT / path).exists(), path
 
