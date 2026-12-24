@@ -197,6 +197,30 @@ direction: build every page around the black monitor. Claude wrote the code, the
 **Problem found on the way:** when a request was too big, the server could close the connection before its error message arrived. It now reads the rest first. That test passed
 200 times in a row with the computer busy.
 
+## Real-data validation run (24 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written instructions. Claude wrote the plan change, code, tests and report. The plan change was pushed before any training.
+
+- Logistic regression and gradient boosting were trained on this laptop on real past ICU records. No network was trained, and the final test wasn't opened.
+- The results are in [results_real_validation/report.md](results_real_validation/report.md). They are validation results, not final results. "Prodrome" there is gradient boosting, not our network.
+- **What didn't work:** no version of the personal baseline was clearly better than none, the lead over NEWS2 is not clear, and the best settings never say REVIEW. The blood pressure question had too few cases to answer.
+- **Added after seeing the results:** the luck check (`prodrome/phase3/luck.py`). It changes no choice.
+- Checked by Claude: shuffled labels, records cut short, onsets against the raw files, and the main numbers recomputed with separate code. No person has checked them yet.
+- The number of leaves in gradient boosting, the model type and the baseline version were chosen on the same validation patients, so the scores may still be slightly flattering.
+- The team accepted these validation results on 24 December 2026 and dropped the personal baseline.
+- **Also added after seeing the results:** three more looks with the saved predictions ([extra.md](results_real_validation/extra.md), `prodrome/phase3/extra.py`). Nothing was trained.
+
+## Version 2 of the simple model (24 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written instructions. Claude wrote the plan's wording, the code, tests and report. The plan was pushed before training,
+and its later additions (sections 9b and 9c) before any comparison was calculated.
+
+- Trained on this laptop on real past ICU records, with 5-fold cross-validation and one validation run. The final test wasn't opened.
+- The results are in [results_v2_validation/report.md](results_v2_validation/report.md). They are not final results.
+- **What didn't work:** version 2 wasn't clearly better, so version 1 stays. REVIEW caught far fewer sepsis patients, so it stays off.
+- **A planned check failed:** one of three shuffled-label runs was outside its limits. Claude looked for the cause after seeing the results and found a harmless one. The report explains it.
+- No person has checked these results yet.
+
 ## Ward: one patient at a time (24 December 2026)
 
 Claude Code built version B of three pictures the team chose from. It replaces the rows. The team chose the version, the rule that two urgent

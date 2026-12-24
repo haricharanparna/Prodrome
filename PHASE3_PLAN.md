@@ -3,7 +3,8 @@
 Written on 22 December 2026, **before any Phase 3 model was trained and before any result was seen**. Status: planned and
 prepared (Part A), and approved by the team on 22 December 2026, before training. Training is Part B, the final test is Part C. `DATA_RULES.md` applies throughout.
 
-If anything here changes later, the change, its date and its reason go in the last section.
+If anything here changes later, the change, its date and its reason go in the last section. **Changed on 24 December 2026,
+before any training: simple models only, no networks.**
 
 ## 1. Questions
 
@@ -190,4 +191,61 @@ sessions can stop at any time, so checkpoints go to Google Drive about every 2 m
 - Warning times can be understated by up to an hour (`DATA_RULES.md`, 2).
 
 ## Changes to this plan
-None yet.
+- **24 December 2026, after the validation results:** version 2 has its own plan, [VERSION2_PLAN.md](VERSION2_PLAN.md). The main question, the split
+  and the lock stay the same. The final test now has two extra comparisons: AUROC, and sepsis patients caught at 0.5 calls or fewer.
+### 24 December 2026: simple models only, on this laptop
+Written and committed **before any Phase 3 model was trained and before any result was seen**.
+
+**Reason:** this laptop would need days to train the 30 networks, and we submit on Sunday 27 December. Gradient boosting and
+logistic regression were already in the plan and take hours.
+
+**What changes**
+- **No networks are trained.** Only the simple models of section 3 are used, with the same settings and seeds.
+- **Rule 1 (the baseline)** uses gradient boosting with its 5 seeds, trained on A and B, on all four versions: `current`, `wide`,
+  `open6` and `off`. "Clearly better" means exactly what it meant before.
+- **Rule 2 is not tested. Prodrome's network has no valid real-patient result**, and we say so wherever results are shown.
+  "Prodrome" in the real-data results means the better simple model (higher validation AUROC) with Prodrome's inputs, baseline
+  version from rule 1 and alert rules.
+- **Rule 4** compares simple models trained on `A`, on A and B, and on `AB_small`, with the baseline version from rule 1. Both
+  kinds are trained. As before, only the final test can answer it. On validation patients it is only described.
+
+**What stays the same:** the main question, rule 3, rules 5 and 6, the patient split, the alert rules, the measures and the locked
+final test.
+
+**How validation results are reported.** Alert settings chosen and scored on the same patients look better than they are. So
+validation patients are also split into 5 groups by person (seed 0, separately per hospital and septic, late or never). Calibration,
+"I don't know" limits, NEWS2's workload and alert settings come from 4 groups and are scored on the fifth, in turn. **These
+results come first in the report.** The settings for the final test still come from all validation patients, as planned. All of it is
+called validation results, never final results.
+
+**Each hospital at its own NEWS2 workload** (added later the same day, still before any model was trained on the full training set):
+the settings match NEWS2's workload for A and B together, so inside one hospital the workloads can differ. The same comparison is
+therefore also given with settings chosen, the same way, on that hospital's validation patients only. It changes no decision.
+
+**Checks**
+- Sepsis labels are shuffled between training rows, 3 times, and gradient boosting (15 leaves) is trained on them. Validation
+  AUROC must be between 0.45 and 0.55 each time. If not, no result is reported until the cause is found.
+- For real training patients, cutting a record short must not change any input or score before the cut.
+- A validation AUROC above 0.80, or a detection rate more than 20 points above NEWS2's, is treated as a possible mistake and
+  investigated before it is reported.
+
+**One extra question, exploratory:** when Prodrome says REVIEW, does the blood pressure recorded in that hour turn it into the right
+answer more often? It changes no decision and can't be called a finding. Fixed now:
+- **Which REVIEWs:** every new REVIEW Prodrome gives validation patients, with the settings chosen on all of them. Late-onset
+  patients are left out. If the chosen settings have "I don't know" switched off, the best settings with it switched on, within the
+  same workload, are used for this question only.
+- **Blood pressure:** the systolic value in the row of the hour that caused the REVIEW. Nothing is carried forward. We report how
+  many REVIEWs have one. The rest are left out of the comparison.
+- **Answer with blood pressure:** the app's own rule. Systolic 100 or below means "get a clinician now", above 100 means "keep
+  watching".
+- **Right answer:** "get a clinician now" is right if sepsis starts within the next 12 hours, the same window as detection.
+  "Keep watching" is right if it doesn't.
+- **Main measure: balanced accuracy**, the average of the share right when sepsis follows and the share right when it doesn't. Plain
+  accuracy misleads here: sepsis follows few REVIEWs, so always saying "keep watching" would look good. Any fixed answer
+  scores 50% on balanced accuracy.
+- **Without blood pressure:** Prodrome forced to choose by its own risk. The REVIEWs with the highest risk get "get a clinician now",
+  as many as the blood pressure rule picked.
+- **"It helps"** needs a 95% interval for balanced accuracy above 50%. **"It adds to Prodrome's own risk"** also needs the
+  interval for the difference between the two to be above 0. Whole patients are resampled 1,000 times.
+- With fewer than 20 REVIEWs followed by sepsis, the answer is "too few to say".
+- Known weakness: low blood pressure is part of the sepsis definition itself (SOFA), which favours the blood pressure rule.

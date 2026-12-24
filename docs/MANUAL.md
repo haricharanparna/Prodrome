@@ -31,6 +31,7 @@ Prodrome looks for early signs in four steps:
 
 1. **Measure.** Sensors read pulse, oxygen, temperature and breathing. Poor signals are thrown away.
 2. **Learn.** It learns what is normal for this one patient. A heart rate of 90 may be normal for one person and high for another.
+   Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.
 3. **Compare.** Every 5 minutes, several AI models look for changes that fit sepsis.
 4. **Say so.** It raises an ALERT, or says REVIEW when it isn't sure.
 

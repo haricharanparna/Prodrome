@@ -37,11 +37,16 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
   group** where there's enough data, so abstention is equally reliable for every group.
 - **Explanations:** how much each sensor raised the risk, and the vital signs furthest from normal.
 
-## Phase 3: the real-data test (planned, not run)
+## Phase 3: the real-data test (validation done, final test locked)
 
 [PHASE3_PLAN.md](../PHASE3_PLAN.md) fixes the question, patients, comparisons and decision rules **before** any training. The code
 is in `prodrome/phase3/`, and [notebooks/phase3_colab.ipynb](../notebooks/phase3_colab.ipynb) trains on a free cloud GPU. The final
 test patients are locked.
+
+On 24 December 2026 the simple models were trained and checked on validation patients:
+[validation results, not final results](../results_real_validation/report.md). No network was trained. The personal baseline
+didn't help and is dropped from the real-data model. [Three extra looks](../results_real_validation/extra.md) were added after seeing the results. To repeat it:
+`python -m prodrome.phase3.simple all --root <challenge2019> --out <folder outside Git> --results <new folder>`.
 
 ```bash
 python -m prodrome.phase3.split --root <challenge2019> --used <used_patients.csv>     # patient lists, checked by checksum
@@ -57,7 +62,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `config.py` | Settings, sensor groups, feature lists (`prodrome_settings.json` can override simple values) |
 | `simulate.py` | Simulated patients and raw sensor/camera signals |
 | `signals.py`, `rppg.py`, `camera.py` | Signal quality and vital signs from raw signals; camera heart rate; camera breathing/movement |
-| `baseline.py` | Personal baseline, drift detector, derived vital signs |
+| `baseline.py` | Personal baseline, drift detector, derived vital signs. The baseline [didn't help on real hourly records](../results_real_validation/report.md#did-the-personal-baseline-help) and is untested on 5-minute readings |
 | `model.py`, `alerting.py` | AI model; alert policy (ALERT / REVIEW / quiet) |
 | `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
 | `fairness.py`, `audit.py` | Fairness audit |
@@ -91,8 +96,8 @@ python -m prodrome.phase3.run all --out <same folder>                           
 >   at hospital A and 11 of 39 at hospital B;
 > - the eICU sepsis labels used different time windows from Challenge 2019, and the eICU runs used the same early model.
 >
-> The rules are now fixed in [DATA_RULES.md](../DATA_RULES.md). There is no valid real-data accuracy figure until the model
-> is retrained.
+> The rules are now fixed in [DATA_RULES.md](../DATA_RULES.md). These early runs stay invalid. The valid
+> validation results are in [results_real_validation](../results_real_validation/report.md).
 
 These early runs on real ICU records use the open
 PhysioNet/CinC Challenge 2019 sepsis data (Reyna MA et al., *Early Prediction of Sepsis From Clinical Data:

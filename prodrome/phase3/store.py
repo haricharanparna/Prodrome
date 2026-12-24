@@ -51,9 +51,15 @@ def _save(path, write):
     os.replace(tmp, path)
 
 
-def make_piece(paths, arms=ARMS):
-    """-> (index arrays, {arm: features}) for a list of .psv files."""
-    c = assemble([read_stay(p) for p in paths], max_hours=MAX_HOURS, site="challenge2019")
+def make_piece(paths, arms=ARMS, without=(), usual=None):
+    """-> (index arrays, {arm: features}) for a list of .psv files. without: vital signs to erase first.
+    usual: {vital sign: value} to put in place of its every reading, at the same times."""
+    stays = [read_stay(p) for p in paths]
+    for s in stays if without else ():
+        s["series"] = {k: x for k, x in s["series"].items() if k not in without}
+    for s in stays if usual else ():
+        s["series"] = {k: (x[0], np.where(np.isfinite(np.asarray(x[1], float)), usual[k], np.nan)) if k in usual else x for k, x in s["series"].items()}
+    c = assemble(stays, max_hours=MAX_HOURS, site="challenge2019")
     if c.n_patients != len(paths):
         raise SystemExit("some patients in the list are not eligible any more: the data rules have changed")
     hosp = np.array([os.path.basename(os.path.dirname(p))[-1] for p in paths])
@@ -70,14 +76,31 @@ def make_piece(paths, arms=ARMS):
             index = {"pid": p, "hour": t // H, "y": y.numpy().astype(np.int8), "prog": pr.numpy().astype(np.int8),
                      "quality": np.isfinite(c.X[p, t][:, VITALS]).mean(1).astype(np.float32),
                      "onset": np.where(on >= 0, on // H, on), "hosp": hosp, "id": c.meta["stay_ids"]}
+            index["sbp"] = _this_hour(stays, "sbp")[p, t // H]
             for name, f in SCORES.items():
                 index[name] = np.asarray(f(c.ward))[p, t].astype(np.float32)
     return index, X
 
 
-def build(root, out, part, arms=ARMS, open_final_test=False, max_pieces=None, log=print):
-    ids = read_part(root, part, open_final_test)
-    ids = [ids[k] for k in np.random.default_rng(0).permutation(len(ids))]        # every piece is a mix of both hospitals
+def _this_hour(stays, name):
+    """(patients, hours): the value in that hour's own row, NaN if it wasn't recorded then. Never carried forward."""
+    out = np.full((len(stays), MAX_HOURS + 1), np.nan, np.float32)
+    for p, st in enumerate(stays):
+        t, v = (np.asarray(a, float) for a in st["series"].get(name, ((), ())))
+        ok = (t >= 0) & (t <= MAX_HOURS)
+        out[p, t[ok].astype(int)] = v[ok]
+    return out
+
+
+def shuffled(ids):
+    """In a fixed random order, so every piece is a mix of both hospitals."""
+    return [ids[k] for k in np.random.default_rng(0).permutation(len(ids))]
+
+
+def build(root, out, part, arms=ARMS, open_final_test=False, max_pieces=None, log=print, ids=None):
+    """ids: only these patients (the trial run); they must belong to an unlocked part."""
+    if ids is None:
+        ids = shuffled(read_part(root, part, open_final_test))
     d = Path(out, part)
     d.mkdir(parents=True, exist_ok=True)
     pieces = [ids[k:k + PIECE] for k in range(0, len(ids), PIECE)][:max_pieces]
