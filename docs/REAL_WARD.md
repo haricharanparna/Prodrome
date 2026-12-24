@@ -12,7 +12,9 @@ Written on 24 December 2026, before anyone looked at which patients the rule pic
 
 Nobody is swapped out, whatever the result. Missed patients, false alarms and gaps in the readings stay.
 
-The replay starts paused at hour 12.
+The replay starts paused at hour 12. When a record ends, that patient folds into one line at the bottom, and "Show them" brings them back. With
+fewer than 3 patients left, a button skips 6 hours ahead. The replay doesn't stop early, because one patient's sepsis begins after that point
+and must stay visible.
 
 ## What the Ward shows
 
@@ -31,7 +33,7 @@ worked out from the same readings. It is not a Prodrome ALERT, and the page says
 |---|---|
 | URGENT (red) | NEWS2 is 7 or more |
 | CHECK SOON (amber) | NEWS2 is 5 or 6, or one reading alone scores 3 |
-| CHECK SENSOR | No heart rate, breathing or oxygen for more than 2 hours, no blood pressure for more than 4, or no temperature for more than 8 |
+| NO RECENT READING | No heart rate, breathing or oxygen for more than 2 hours, no blood pressure for more than 4, or no temperature for more than 8 |
 | No warning | None of these |
 
 Beds are listed in the order of this table. Two beds with the same red or amber status swap places only when the lower one scores at least

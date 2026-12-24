@@ -98,7 +98,7 @@ def say(r):
         return "Waiting for the first readings."
     if r["status"] == "SENSOR":
         a = r["age"][k]
-        return "Check the sensor: no %s reading %s." % (NAME[k], "yet" if a is None else "for %d hours" % a)
+        return "No %s recorded %s." % (NAME[k], "yet" if a is None else "for %d hours" % a)      # an old record: there is no sensor to check
     do = {"URGENT": "Get a clinician now", "CHECK": "Ask a clinician to check soon", "OK": "Keep watching"}[r["status"]]
     return "%s: %s." % (do, odd) if odd else do + "."
 

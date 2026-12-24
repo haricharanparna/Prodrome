@@ -85,9 +85,9 @@ def test_missing_readings_never_look_calm():
     s["series"]["rr"] = (np.array([1., 2.]), np.array([15., 15.]))
     rows = replay.follow(s)
     assert rows[3]["status"] == "OK" and rows[4]["status"] == "SENSOR"
-    assert replay.say(rows[4]) == "Check the sensor: no breathing reading for 3 hours."
+    assert replay.say(rows[4]) == "No breathing recorded for 3 hours."      # an old record has no sensor to check
     del s["series"]["rr"]
-    assert replay.say(replay.follow(s)[0]) == "Check the sensor: no breathing reading yet."
+    assert replay.say(replay.follow(s)[0]) == "No breathing recorded yet."
 
 
 def test_status_follows_news2():
@@ -109,8 +109,27 @@ def test_page_logic():
     block = re.search(r"/\* pure:start.*?\*/(.*?)/\* pure:end \*/", JS.read_text(encoding="utf-8"), re.S).group(1)
     out = subprocess.run(["node", "-e", block + """
       const b=(...s)=>s.map(status=>({status}));
-      console.log(JSON.stringify([headline(b("URGENT","URGENT","CHECK")),headline(b("URGENT")),headline(b("CHECK","OK")),headline(b("SENSOR","OK")),headline(b("WAITING","WAITING")),headline(b("OK")),
+      console.log(JSON.stringify([headline(b("URGENT","URGENT","CHECK")),headline(b("URGENT")),headline(b("CHECK","OK")),headline(b("SENSOR","OK")),headline(b("SENSOR","OK"),true),headline(b("WAITING","WAITING")),headline(b("OK")),
         pieces([1,2,3,4,5],[7,8,null,9,9]), tip(pieces([1,2],[10,20]),1.5), tip(pieces([1,2,3],[10,null,20]),2.5), heldAt([1,2,3],[5,null,null],3,2), heldAt([1,2,3],[5,null,null],3,1), heldAt([1],[null],1,2)]))"""],
                          capture_output=True, text=True, check=True).stdout
-    assert json.loads(out) == ["2 patients need help now.", "1 patient needs help now.", "1 patient needs a check soon.", "1 sensor needs a check.", "Waiting for the first readings.",
+    assert json.loads(out) == ["2 patients need help now.", "1 patient needs help now.", "1 patient needs a check soon.", "1 patient has no recent reading.", "1 sensor needs a check.", "Waiting for the first readings.",
                                "No one needs help right now.", [[[1, 7], [2, 8]], [[4, 9], [5, 9]]], [1.5, 15], [1, 10], [5, 2], [None, 2], [None, None]]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_practice_beds_use_the_same_board():
+    app = (JS.parent / "app.js").read_text(encoding="utf-8")
+    pure = re.search(r"/\* pure:start.*?\*/(.*?)/\* pure:end \*/", app, re.S).group(1)
+    own = JS.read_text(encoding="utf-8")
+    state = own[own.index("function simState(){"):own.index("function useBoard") if own.index("function useBoard") > own.index("function simState(){") else own.index("const rangeOf")]
+    maps = re.search(r"const SIMKEY = .*", own).group(0)
+    bed = lambda name, status, short, **v: {"bed": name, "t": 20., "status": status, "short": short, "changed": short + ".", "risk": .5, "news2": 3, "age": 60, "sex": "M", "conditions": [], "last_good": {"pulse": 0},
+        "vitals": dict({"hr": 70, "resp_rate": 16, "spo2": 97, "t_core": 36.8}, **v), "normal": {"hr": [60, 80], "resp_rate": [12, 20], "spo2": [94, 99], "t_core": [36, 37.5]},
+        "check": {"kind": "bp"} if status.startswith("REVIEW") else None, "first_alert": None, "trace": [{"t": 20., "f": dict({"hr": 70, "resp_rate": 16, "spo2": 97, "t_core": 36.8}, **v), "normal": {}}]}
+    beds = [bed("Bed 1", "ALERT", "Breathing 5 above normal", resp_rate=25), bed("Bed 2", "REVIEW - x", "Heart rate 5 above normal", hr=85), bed("Bed 3", "ok", "No heart rate reading", hr=None), bed("Bed 4", "ok", "Readings within normal")]
+    out = subprocess.run(["node", "-e", pure + maps + state + "\nconst RR={sim:{cur:null}}, beds=%s, S={ward:{beds}}, wardBeds=()=>beds; console.log(JSON.stringify(simState().beds.map(b=>[b.status,b.word,b.main,b.say])))" % json.dumps(beds)],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [
+        ["URGENT", "ALERT", "rr", "Get a clinician now: breathing 5 above normal."], ["CHECK", "REVIEW", "hr", "Not sure. Take a blood pressure."],
+        ["SENSOR", "CHECK SENSOR", "hr", "Check the pulse sensor: no reading."], ["OK", "OK", json.loads(out.stdout)[3][2], "Keep watching."]]

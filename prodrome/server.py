@@ -45,7 +45,6 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
-TRACED = ("hr", "resp_rate")                # drawn on each bed's strip in the ward
 STARTED = time.time()
 torch.set_num_threads(4)
 _lock = threading.Lock()                    # one simulation at a time (it also guards _state and _cache)
@@ -293,8 +292,8 @@ def ward(body):
         beds.append({"bed": name, "params": p, "t": cur["t"], "status": cur["status"], "risk": cur.get("risk"),
                      "spread": cur.get("spread"), "changed": cur["changed"], "short": cur["short"], "check": cur["check"],
                      "last_good": last_good(raw), "status_hours": status_hours(raw), "first_alert": first,
-                     "trace": [{"t": r["t"], "f": {k: r["f"].get(k) for k in TRACED},
-                                "normal": r["normal"] and {k: r["normal"][k] for k in TRACED}} for r in last12],
+                     "trace": [{"t": r["t"], "f": {k: r["f"].get(k) for k in VITALS},
+                                "normal": r["normal"] and {k: r["normal"][k] for k in VITALS}} for r in last12],
                      "vitals": {k: cur["f"].get(k) for k in VITALS}, "normal": cur["normal"],
                      "news2": info["news2"][len(recs) - 1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})

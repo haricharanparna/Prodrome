@@ -124,7 +124,7 @@ def test_a_high_risk_is_never_called_low():
 def test_a_bed_opens_at_the_moment_the_ward_shows():
     part = HTML[HTML.index("function openRun("):HTML.index("/* ---------------- time / replay */")]
     assert "at==null?j.records.length-1:" in part and "r.t<=at" in part and "play(true)" not in part
-    assert "b.params.scenario,b.t,o.tab" in HTML and "at:DEMO_H" in HTML
+    assert "b.params.scenario,b.t,o.tab" in HTML and "wardAt(seed,DEMO_H)" in HTML
 
 
 def test_ok_is_never_described_as_healthy():

@@ -37,25 +37,17 @@
 <!-- ============================== WARD: one strip per bed, most urgent first -->
 <section id="ward" hidden>
   <div class="wbar">
-    <p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p>
-    <h1 id="wardTitle">Demo ward</h1><span class="sim" id="dataBadge">simulated</span>
-    <p id="wardSum" role="status"></p>
-    <span id="wardTime"></span><button class="lk" type="button" id="wardLatest" hidden></button>
+    <p class="rlabel" id="boardLabel"></p>
+    <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">simulated</span>
     <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="now" aria-pressed="true">Real patients, replayed</button><button class="lk" type="button" data-v="sim" aria-pressed="false">Practice patients</button><button class="lk" type="button" data-v="real" aria-pressed="false">All past records</button></div>
   </div>
-  <div id="nowView">
-    <h1 id="nowHead" role="status">Loading the patients…</h1>
-    <p class="nownote">Prodrome's risk is not ready yet. For now, status comes from NEWS2, a hospital warning score. The grey band is its usual range.</p>
-    <div class="nowaxis" aria-hidden="true"><div><span>12 hours ago</span><span>Now</span></div></div>
-    <ol id="rows"></ol>
-  </div>
   <p id="noReal" class="pad" hidden></p>
-  <div id="simView">
-    <div class="whead" aria-hidden="true"><span>Bed</span><span>Risk</span><span>Last 12 hours</span><span>Heart rate</span><span>Breathing</span><span>Oxygen %</span><span>Temp °C</span></div>
-    <ol class="beds" id="beds"><li class="empty">Loading the ward…</li></ol>
-    <div class="axis" aria-hidden="true"><div><span>12 h ago</span><span>6 h ago</span><span>now</span></div></div>
-    <div class="wardend"><span class="newhere" id="intro" hidden>New here? A box means outside that patient's normal. <button class="lk" type="button" onclick="$('#help').showModal()">What the words mean</button> <button class="lk" type="button" id="introClose">Hide</button></span>
-      <button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
+  <div id="board">
+    <h1 id="nowHead" role="status">Loading the patients…</h1>
+    <div class="nowaxis"><p id="nowNote"></p><div aria-hidden="true"><span>12 hours ago</span><span id="bandNote"></span><span>Now</span></div></div>
+    <ol id="rows"></ol>
+    <div id="left" hidden><span></span> <button class="lk" type="button" id="showLeft" aria-expanded="false"></button> <button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div>
+    <div id="simTools" hidden><button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
   </div>
   <div id="recView" class="pad" hidden>
     <div id="recBrowse">
@@ -407,7 +399,7 @@
 <div class="tip" id="tip"></div>
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
-  <input type="range" id="hour" min="1" max="72" value="12" aria-label="Replay hour">
+  <input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour">
   <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
 <script src="replay.js"></script>

@@ -351,6 +351,9 @@ const ASK = {pulse:"Check the pulse sensor", temp:"Check the temperature sensors
 const stripLine = (b, k, low, late) => k==="ALERT"?(b.stale?"No new readings: check the sensors":b.short==="Readings within normal"?"High risk, readings normal":b.short)
   : k==="REVIEW"?(b.check&&b.check.kind==="sensor"?ASK[b.check.sensor]:"Take a blood pressure") : k==="LOST"?"Check the sensors and the patient" : k==="UNKNOWN"?"Check the patient"
   : silent(k,b.vitals)?`${silent(k,b.vitals)[0]}: no reading` : low?`Oxygen ${Math.round(b.vitals.spo2)}% is low: check it` : late&&late.length?late[0] : k==="ok"&&b.first_alert!=null?`Had an alert at ${b.first_alert.toFixed(1)} h` : b.short;
+// The same line as a full sentence that starts with what to do, for the Ward's rows.
+const rowLine = (b, k, low, late) => { const s=stripLine(b,k,low,late), lc=s.charAt(0).toLowerCase()+s.slice(1), calmOk=k==="ok"&&!silent(k,b.vitals)&&!low&&!(late&&late.length);
+  return (k==="ALERT"&&!b.stale?`Get a clinician now: ${lc}`:k==="REVIEW"?`Not sure. ${s}`:calmOk?(s==="Readings within normal"?"Keep watching":`Keep watching: ${lc}`):s)+"."; };
 // The handover note's outlook. Once a patient has been alerting for an hour, a forecast is out of date: say how long it has lasted.
 // Only what was known at that moment decides this, never the simulated onset time.
 const hoursOf = (recs, i, k) => { let a=i; while(a>0&&kind(recs[a-1].status)===k) a--; return recs[i].t-recs[a].t; };
@@ -390,7 +393,7 @@ function num(el, v, d, unit="", now){
   el._g=setTimeout(()=>{ cancelAnimationFrame(el._f); put(to); },380);      // the true number, even if the browser stops drawing frames
 }
 function renderAll(){
-  const tab=tabNow(); if(!tab) return; const past=S.wardView==="now"&&(tab==="ward"||tab==="patient"); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur;
+  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||tab==="patient"&&S.wardView==="now"; if(past) useBoard(); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur;
   if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(R.cur) showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
   paintDataLabel(tab); renderBundleBar(tab); paintPill();
   const has=!!S.data; autoOpen(tab); $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
@@ -421,7 +424,7 @@ function paintDataLabel(tab){
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
   const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated";      // said in the small print; beside the bed only for live sensors
-  $("#wardTitle").textContent=past?"All past records":"Practice patients"; $("#ptName").textContent=S.name||"Your patient";
+   $("#ptName").textContent=S.name||"Your patient";
   $("#care .phead h1").textContent=S.data?(S.isLive?"":"Practice patient: ")+(S.name||"Your patient"):"Care"; $("#carePill").hidden=!S.data;
 }
 // The left side: what to do, then why.
@@ -670,19 +673,17 @@ function drawArrive(p, to){
   if(!to){ g.moveTo(-4,j.y*h); a.forEach(q=>g.lineTo(...q)); } else a.forEach((q,i)=>{ const z=to[i]||q; g[i?"lineTo":"moveTo"](m(q[0],z[0]),m(q[1],z[1])); }); g.stroke();
 }
 function arrive(){
-  const cv=$("#arrive"), end=()=>{ cv?.remove(); }; if(!ARRIVE||!cv||ARRIVE.done) return end(); ARRIVE.done=true;
-  const el=document.querySelector('#beds [data-bed="Bed 4"] canvas'), b=wardBeds().find(x=>x.bed==="Bed 4"), k=el?._map; if(calm()||!k||!b||b.trace.length<ARRIVE.v.length) return end();
+  const cv=$("#arrive"), end=()=>{ cv?.remove(); landed(); }; if(!ARRIVE||!cv||ARRIVE.done) return end(); ARRIVE.done=true;
+  const el=rowOf("Bed 4")?.querySelector("canvas"), b=wardBeds().find(x=>x.bed==="Bed 4"), k=el?._map; if(calm()||!k||!b||b.trace.length<ARRIVE.v.length) return end();
   const r=place(el), hr=b.trace.slice(-ARRIVE.v.length); let last=null; const to=hr.map(x=>{ if(x.f.hr!=null) last=r.y+k.Y.hr(x.f.hr); return [r.x+k.X(x.t),last??r.y]; });
-  cv.style.background="none"; const t0=performance.now(), f=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/380)); if(p>=1) return end(); drawArrive(p,to); requestAnimationFrame(f); }; drawArrive(0,to); requestAnimationFrame(f); setTimeout(end,700);
+  cv.style.background="none"; let over=false; const stop=()=>{ if(!over){ over=true; end(); } }, t0=performance.now(), f=t=>{ if(over) return; const p=Math.min(1,Math.max(0,(t-t0)/380)); if(p>=1) return stop(); drawArrive(p,to); requestAnimationFrame(f); }; drawArrive(0,to); requestAnimationFrame(f); setTimeout(stop,700);
 }
 if(ARRIVE&&!calm()){ const cv=document.createElement("canvas"); cv.id="arrive"; cv.setAttribute("aria-hidden","true"); document.body.append(cv); $("#splash")?.classList.add("quiet"); drawArrive(0); }
-async function loadWard(seed, latest){
-  S.wardAsked=true; const same=S.ward&&S.seed===seed; S.seed=seed; S.latest=!!latest; S.wardFailed=false;
-  if(!same){ S.ward=null; S.wardFresh=true; S.flashed=new Set(); S.wardMsg='<span class="spin"></span> Loading six beds…'; renderWard(); }
-  try{ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(latest?{seed}:{seed,at:DEMO_H})});
-    const j=await r.json(); if(!r.ok) throw new Error(j.error); S.ward=j; }
-  catch(err){ S.wardFailed=true; S.wardMsg="Couldn't load the ward: "+esc(err.message); }
-  renderWard(); if(ARRIVE&&!ARRIVE.done) $("#splash")?.remove(); arrive(); hideSplash(); if(["patient","care"].includes(tabNow())&&!S.data) renderAll();
+async function wardAt(seed, at){ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seed,at})}), j=await r.json(); if(!r.ok) throw new Error(j.error); return j; }
+async function loadWard(seed){                                // six practice patients, opened at DEMO_H
+  S.wardAsked=true; S.wardFailed=false; if(S.seed!==seed){ S.ward=null; RR.sim.cur=null; RR.sim.seen={}; } S.seed=seed; if(S.wardView==="sim") renderWard();
+  try{ S.ward=await wardAt(seed,DEMO_H); RR.sim.T=RR.sim.hour=DEMO_H; }catch(err){ S.wardFailed=true; S.wardMsg="Couldn't load the practice patients: "+err.message; }
+  if(S.wardView==="sim"){ if(S.ward) setHour(simState()); renderAll(); } if(ARRIVE&&!ARRIVE.done) $("#splash")?.remove(); arrive(); hideSplash(); if(["patient","care"].includes(tabNow())&&!S.data) renderAll();
 }
 function wardBeds(){                                          // simulated beds plus the live one, in one shape
   const beds=(S.ward?.beds||[]).slice(), j=S.liveData;
@@ -692,44 +693,14 @@ function wardBeds(){                                          // simulated beds 
       vitals:c.f, normal:c.normal, conditions:[], trace:j.records.filter(r=>r.t>=c.t-12)}); }
   return wardOrder(beds);
 }
-const VUNIT = [["hr","Heart rate",0],["resp_rate","Breathing",0],["spo2","Oxygen %",0],["t_core","Temp °C",1]];
-// One bed's strip: the last 12 hours of heart rate over breathing, with this patient's normal range shaded.
-function drawStrip(cv, b){
-  if(!cv.clientWidth) return; cv._map=null; const Y={}; const {g,w,h}=setup(cv), L=74, end=b.trace.at(-1)?.t??0, X=t=>L+(1-(end-t)/12)*(w-L-3), lane=(h-8)/2;
-  g.lineJoin="round"; g.lineCap="round"; g.font=FONT(14);
-  [["hr","Heart",M.hr],["resp_rate","Breathing",M.breath]].forEach(([f,name,c],li)=>{ const y0=li*(lane+8), v=b.trace.map(r=>r.f[f]), n=b.trace.map(r=>r.normal?.[f]), all=[...v.filter(x=>x!=null),...n.filter(Boolean).flat()];
-    g.fillStyle=c; g.fillText(name,0,y0+lane/2+5); if(!all.length) return; const lo=Math.min(...all), hi=Math.max(...all), y=Y[f]=x=>y0+lane-2-(x-lo)/(hi-lo||1)*(lane-4), xs=b.trace.map(r=>X(r.t));
-    g.fillStyle=M.band; const idx=n.map((r,i)=>r?i:-1).filter(i=>i>=0); g.beginPath(); idx.forEach((i,j)=>g[j?"lineTo":"moveTo"](xs[i],y(n[i][1]))); for(const i of [...idx].reverse()) g.lineTo(xs[i],y(n[i][0])); g.fill();
-    if(S.growBed===b.bed) return;                              // its lines are still on their way back from the monitor
-    g.strokeStyle=c; g.lineWidth=1.75; g.beginPath(); let up=true; v.forEach((x,i)=>{ if(x==null){ up=true; return; } g[up?"moveTo":"lineTo"](xs[i],y(x)); if(up) g.lineTo(xs[i]+.01,y(x)); up=false; }); g.stroke();
-    g.lineWidth=4; g.beginPath(); v.forEach((x,i)=>{ if(outside(x,n[i],0)&&i+1<v.length&&v[i+1]!=null){ g.moveTo(xs[i],y(x)); g.lineTo(xs[i+1],y(v[i+1])); } }); g.stroke(); });
-  cv._map={X, Y, L, t0:end-12, t1:end};
-}
 function renderWard(){
-  const now=S.wardView==="now"; $("#ward").classList.toggle("nowmode",now); $("#nowView").hidden=!now; if(now){ $("#simView").hidden=$("#recView").hidden=true; if(R.cur){ layout(); drawAll(); } return; }
-  const real=S.wardView==="real"; $("#simView").hidden=real; $("#recView").hidden=!real; if(real){ $("#wardSum").textContent=$("#wardTime").textContent=""; $("#wardLatest").hidden=true; return renderRecords(); }
-  const beds=wardBeds(), was={}, nums={}, box=$("#beds"), focus=document.activeElement?.dataset?.key;
-  $$("#beds .bed").forEach(e=>{ was[e.dataset.bed]=e.getBoundingClientRect(); e.querySelectorAll("[data-n]").forEach(x=>nums[e.dataset.bed+x.dataset.n]=x._v); });
-  const fresh=!!S.wardFresh&&!!S.ward; box.classList.toggle("fresh",fresh); if(fresh) S.wardFresh=false;
-  $("#intro").hidden=!introOn();
-  const low=b=>lowOxygen(nowKind(b.status,b.stale),b.vitals.spo2,b.normal?.spo2,(b.conditions||[]).includes("copd")), help=beds.filter(b=>wardRank(b)<=3).length, look=beds.filter(b=>silent(nowKind(b.status,b.stale),b.vitals)||low(b)).length, t=S.ward?.beds[0]?.t;
-  $("#wardSum").textContent=!beds.length?"":help?`${help} of ${beds.length} beds need${help===1?"s":""} help`:"No bed needs help"; if(look) $("#wardSum").textContent+=`, ${look} sensor${look===1?"":"s"} to check`; $("#wardTime").textContent=t==null?"":`Hour ${t.toFixed(1)}`; $("#wardLatest").hidden=!S.ward; $("#wardLatest").textContent=S.latest?`Back to hour ${(DEMO_H-.04).toFixed(1)}`:"Go to the latest time";
-  box.innerHTML=beds.map(b=>{ const k=nowKind(b.status,b.stale), late=lastGood(b.last_good,b.since||0)[1], lo=low(b);
-    return `<li style="--i:${beds.indexOf(b)}"><div class="bed ${k}" data-bed="${b.bed}"><div class="id"><button class="open" type="button" data-key="bed-${b.bed}">${b.live?'<span class="livedot"></span>':""}${b.bed}</button><span class="st">${tag(face(k,b.vitals))}</span><p class="say ${lo||silent(k,b.vitals)?"look":""}">${esc(stripLine(b,k,lo,late))}</p></div>
-      <span class="risk"><small>Risk</small><b data-n="risk"></b></span><canvas class="tr" height="84" aria-hidden="true"></canvas>
-      ${VUNIT.map(([f,n,d])=>{ const o=outside(b.vitals[f],b.normal?.[f],d); return `<span class="vt ${f}"><small>${n}</small><b data-n="${f}" class="${o?"out":""}"></b>${o?`<span class="sr">${o>0?"above":"below"} this patient's normal</span>`:""}</span>`; }).join("")}</div></li>`; }).join("")+(S.ward?"":'<li class="empty pad">'+(S.wardMsg||"")+"</li>");
-  $$("#beds .bed").forEach(e=>{ const b=beds.find(x=>x.bed===e.dataset.bed), k=nowKind(b.status,b.stale), id=b.bed;
-    e.querySelectorAll("[data-n]").forEach(x=>{ const f=x.dataset.n, v=f==="risk"?(b.risk==null?null:b.risk*100):b.vitals[f]; x._v=nums[id+f]; num(x,v,f==="t_core"?1:0,f==="risk"?"%":"",fresh); if(v==null&&f==="risk") x.textContent="–"; }); drawStrip(e.querySelector("canvas"),b);
-    if(k==="ALERT"){ if(S.flashed&&!S.flashed.has(id)){ S.flashed.add(id); flash(e.querySelector(".tag")); } } else S.flashed?.delete(id);
-    const a=was[id], z=e.getBoundingClientRect(), dy=a?a.top-z.top:0; if(Math.abs(dy)>1&&!calm()) e.parentNode.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:360,easing:"cubic-bezier(.2,.7,.2,1)"});      // a bed whose rank changed slides to its new row
-    e.onclick=()=>openBed(id); });
-  if(focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
+  const real=S.wardView==="real"; $("#ward").classList.toggle("nowmode",!real); $("#board").hidden=real; $("#recView").hidden=!real; if(real) return renderRecords(); useBoard();
+  if(R.cur){ layout(); drawAll(); } else $("#nowHead").textContent=S.wardFailed&&R===RR.sim?S.wardMsg:"Loading the patients…";
 }
-// Opening a bed: its two lines leave the strip, split into four and grow into the monitor. Going back plays it the other way.
+// Opening a practice bed: the line leaves its row, splits into four and grows into the monitor. Going back plays it the other way.
 // The page underneath is already complete, numbers and status included, so nothing waits for the third of a second this takes.
-const FROM = {hr:"hr", spo2:"hr", resp_rate:"resp_rate", t_core:"resp_rate"};      // which strip line each trace comes out of
 const place = cv => { const r=cv.getBoundingClientRect(), z=r.width/cv.clientWidth||1; return {x:r.left/z, y:r.top/z, w:r.width/z, h:r.height/z}; };
-function stripPlace(cv){ const m=cv?._map; if(!m) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v,rec)=>{ const s=FROM[f], q=rec.f[s]; return m.Y[s]&&q!=null?r.y+m.Y[s](q):null; }, left:r.x+m.L, lw:1.75}; }
+function stripPlace(cv){ const m=cv?._map; if(!m) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v,rec)=>{ const s=m.main, q=rec.f[s]; return m.Y[s]&&q!=null?r.y+m.Y[s](q):null; }, left:r.x+m.L, lw:1.75}; }
 function monPlace(){ const cv=$("#monCv"), m=MON; if(!m||!cv.clientWidth) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v)=>m.Y[f]?r.y+m.Y[f](v):null, left:r.x+m.L, lw:2}; }
 function grow(a, b, recs, t1, done){
   document.querySelector("#grow")?.remove(); const cv=document.createElement("canvas"); cv.id="grow"; cv.setAttribute("aria-hidden","true"); document.body.append(cv);
@@ -744,28 +715,25 @@ function grow(a, b, recs, t1, done){
   frame(t0); requestAnimationFrame(frame); setTimeout(end,600);                 // even if frames stop, the real traces come back
 }
 function growOpen(id, change){
-  const el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"] canvas`), a=!calm()&&stripPlace(el), t1=el?._map?.t1; S.wardTop=scrollY; if(!a) return change();
+  const el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"] canvas`), a=!calm()&&stripPlace(el), t1=el?._map?.t1; S.wardTop=scrollY; if(!a) return change();
   S.grow=true; change(); const b=tabNow()==="patient"&&S.reveal===false&&monPlace(), run=S.runId; if(!b){ S.grow=false; drawMon(); return; }
   grow(a,b,S.data.records,t1,()=>{ S.grow=false; if(S.runId===run&&tabNow()==="patient") drawMon(); });
 }
 function growBack(){
   if(calm()||S.isLive||!S.data||!S.ward?.beds.some(b=>b.bed===S.name)||S.wardView==="real") return false; const a=monPlace(); if(!a) return false; play(false);
-  const recs=S.data.records, id=S.name; S.growBed=id; showTab("ward"); scrollTo(0,S.wardTop||0); const el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"] canvas`), b=stripPlace(el), t1=el?._map?.t1;
-  const done=()=>{ if(S.growBed===id) S.growBed=null; const bed=wardBeds().find(x=>x.bed===id), c=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"] canvas`); if(bed&&c) drawStrip(c,bed); };
-  if(b) grow(a,b,recs,t1,done); else done(); document.querySelector(`[data-key="${CSS.escape("bed-"+id)}"]`)?.focus({preventScroll:true}); return true;
+  const recs=S.data.records, id=S.name; S.growBed=id; showTab("ward"); scrollTo(0,S.wardTop||0); const el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"] canvas`), b=stripPlace(el), t1=el?._map?.t1;
+  const done=()=>{ if(S.growBed===id) S.growBed=null; drawAll(); };
+  if(b) grow(a,b,recs,t1,done); else done(); document.querySelector(`[data-key="${CSS.escape("past-"+id)}"]`)?.focus({preventScroll:true}); return true;
 }
 async function openBed(id, o={}){
-  const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():(o.tab||"patient")==="patient"&&!b?.live?growOpen(id,f):swap(f); if(!b) return;
+  const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():(o.tab||"patient")==="patient"&&!b?.live?growOpen(id,f):swap(f); if(!b) return;
   if(b.live){ move(()=>openLive(o.tab)); return; }
   el?.classList.add("busy");
   try{ const r=await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b.params)});
     const j=await r.json(); if(!r.ok) throw new Error(j.error); if(o.auto&&(S.data||tabNow()!==o.tab)) return; move(()=>openRun(j,b.bed,b.params.scenario,b.t,o.tab)); }
   catch(err){ alert("Couldn't open "+b.bed+": "+err.message); } finally{ el?.classList.remove("busy"); }
 }
-const introOn=()=>{ try{ return localStorage.getItem("prodrome-intro")!=="off"; }catch{ return true; } };
-$("#introClose").onclick=()=>{ try{ localStorage.setItem("prodrome-intro","off"); }catch{} $("#intro").hidden=true; $("#beds .open")?.focus({preventScroll:true}); };
-$("#wardNew").onclick=()=>loadWard(Math.floor(Math.random()*1e6),S.latest);
-$("#wardLatest").onclick=()=>loadWard(S.seed,!S.latest);
+$("#wardNew").onclick=()=>loadWard(Math.floor(Math.random()*1e6));
 
 /* ---------------- real ICU records (open datasets on this computer; the server refuses final-test patients) */
 const REC = {source:"c2019", outcome:"septic", hospital:"", page:0, list:null, one:null, key:""};
@@ -830,7 +798,7 @@ pick("recOutcome","outcome"); $("#recSource").onchange=e=>{ REC.source=e.target.
 $("#recPrev").onclick=()=>{ REC.page--; loadRecords(); }; $("#recNext").onclick=()=>{ REC.page++; loadRecords(); };
 $("#recBack").onclick=()=>swap(()=>{ REC.one=null; $("#recOne").dataset.id=""; paintRecords(); loadRecords(); },-1);
 const markView=()=>$$("#wardView button").forEach(x=>{ const on=x.dataset.v===S.wardView; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
-$$("#wardView button").forEach(b=>b.onclick=()=>swap(()=>{ S.wardView=b.dataset.v; markView(); if(S.wardView==="sim"&&!S.wardAsked) loadWard(11); renderAll(); }));
+$$("#wardView button").forEach(b=>b.onclick=()=>swap(()=>{ S.wardView=b.dataset.v; markView(); if(S.wardView==="sim"&&!S.wardAsked) loadWard(11); if(S.wardView==="now"&&!RR.now.cur) startWard(); renderAll(); }));
 
 /* ---------------- system status (Settings) */
 async function renderSystem(){
@@ -938,7 +906,7 @@ function renderProg(){
 
 /* ---------------- live bed (Jetson recordings) */
 async function checkLive(){
-  try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; if(tabNow()==="ward") renderAll(); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
+  try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; if(tabNow()==="ward"&&S.wardView==="sim"&&S.ward&&j.records.length&&!R.playing) setHour(simState()); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
 }
 function openLive(tab){ const j=S.liveData; S.isLive=true; openRun(j,j.info.simulated?"Simulated patch":"Live bed","live",null,tab); }
 function refreshLive(j){
@@ -1158,4 +1126,4 @@ document.fonts?.ready.then(()=>renderAll());
 Promise.all([document.fonts?.load(FONT(16))]).then(()=>renderAll()).catch(()=>{});
 const boot = () => fetch("/api/meta").then(r=>r.json())      // called at the end of replay.js, once both scripts are here
   .then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]||h==="details"?h:"ward"); if(!tabNow()) showTab("ward"); startWard();})
-  .catch(()=>{ hideSplash(); showTab("ward"); $("#beds").innerHTML='<li class="empty">Can\'t reach the Prodrome server. Start it with <code>prodrome-app</code>, then reload this page.</li>'; });
+  .catch(()=>{ hideSplash(); showTab("ward"); $("#nowHead").textContent="Can't reach the Prodrome server. Start it, then reload this page."; });

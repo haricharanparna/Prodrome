@@ -38,7 +38,8 @@ Prodrome looks for early signs in four steps:
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
    The home page opens. Scroll to follow one simulated patient's night, or press **Open the ward** at the top right.
-2. **Look at the Ward page.** It opens at hour 25.8 of the simulated stay, when some beds are on ALERT, one is on REVIEW and some are OK.
+2. **Look at the Ward page.** From the home page it opens on the practice patients at hour 25.8, when some beds are on ALERT and one is on REVIEW.
+   If it shows real past patients instead, click **Practice patients** at the top right.
 3. **Click Bed 4.** The top left says what to do and why.
 4. **Drag the slider** under the monitor back to the start and press the play button. You will see the risk stay low, then climb.
    Prodrome alerts at about 14.3 hours, and sepsis starts at about 17.6 hours.
@@ -55,6 +56,7 @@ To go back at any time, click **Ward**. For a short reminder, press **Help** at 
 | **NO SIGNAL** (black) | The sensors aren't giving usable readings. | Check the sensors and the patient. |
 | **CHECK STATUS** (black) | The page received a status it doesn't recognise. | Don't treat it as OK. Check the patient. |
 | **CHECK SENSOR** (outlined) | No warning, but a sensor has no reading right now. | Fix the sensor the bed names. |
+| **NO RECENT READING** (outlined) | Past patients only: a vital sign wasn't recorded for hours. | Don't treat it as OK. There is no sensor to check in an old record. |
 | **LEARNING** (plain text) | Prodrome is still learning this patient's normal. This takes about an hour. | Carry on with routine checks. |
 | **OK** (plain text) | No warning from Prodrome right now. | Carry on with routine checks. |
 
@@ -63,38 +65,44 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
-The ward looks like the screen at a hospital's nursing station: one strip for each bed, with the most urgent bed at the top.
+One large sentence at the top says how many patients need help. Below it is one row for each bed, with the most urgent at the top. Rows that
+need help are taller and brighter. When the order changes, the rows slide to their new places.
 
-1. Beds on ALERT, with a red edge.
-2. Beds on REVIEW, with an unknown status, or with no signal.
-3. Beds with a sensor to check.
-4. OK beds. Any that had an alert earlier come first.
-5. Beds still learning their normal.
+The Ward shows one of two groups. The line at the top always says which:
 
-When two beds have the same status, the higher risk comes first. If a bed's place changes, its strip slides to the new place.
+- **Real past ICU patients, replayed.** Six patients from an open research dataset, one reading an hour. They need the dataset on your computer.
+  For now their status comes from NEWS2, a published hospital score, because Prodrome's own risk isn't connected yet: URGENT is a score of 7 or
+  more, and CHECK SOON is 5 or 6, or 3 points for a single vital sign. [How the six were picked](REAL_WARD.md).
+- **Practice patients.** Six simulated patients with Prodrome's status. If the dataset isn't on your computer, the Ward opens here and says why.
 
-| Part of the strip | Meaning |
+| Part of the row | Meaning |
 |---|---|
-| Line under the bed name | The main reason or the next step, in a few words. It names the reading that is furthest from normal |
-| Risk | Prodrome's estimate, from 0 to 100%, that sepsis is developing |
-| Green and yellow lines | Heart rate and breathing over the last 12 hours. The grey band is this patient's normal range. The line is thicker outside it |
-| Four numbers | The latest readings. **A box means the number is outside this patient's normal range** |
+| Sentence | What to do, and the main reason |
+| Line | The reading that matters most, over the last 12 hours. The grey band is the usual adult range for past patients, and each patient's own normal for practice patients |
+| Large number | The latest value of that reading. If it isn't from this hour, it says how old it is |
 
-**What "normal" means.** Prodrome uses one range for each vital sign: this patient's own average, plus or minus 2 standard deviations. The
-sentence, the boxes and the grey bands all use it. "Breathing 3 above normal" means 3 above the top of that range.
+**See more.** Point at a row, tap it, or move to it with the Tab key to see the other vital signs and the reason. **A box means the number is
+outside the grey band's range.** Click or press Enter to open the full Patient chart.
 
-**Low oxygen on an OK bed.** The strip says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
+**Move through time.** Press play, choose a speed, or drag the slider. On the keyboard, use the left and right arrows and the space bar.
+
+**Patients who have left.** When a past patient's record ends, they fold into one line at the bottom. **Show them** brings them back. When fewer
+than 3 patients are left, **Skip 6 hours** moves ahead faster.
+
+**What "normal" means.** Prodrome uses one range for each vital sign: this patient's own average, plus or minus 2 standard deviations. For
+practice patients, the sentence, the boxes and the grey bands all use it. "Breathing 3 above normal" means 3 above the top of that range.
+
+**Low oxygen on an OK bed.** For practice patients, the row says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
 less with COPD, a long-term lung disease). Prodrome looks only for sepsis, so an OK bed can still need help.
 
-If a sensor has been silent for 15 minutes longer than the others, the strip says to check it.
+If a sensor has been silent for 15 minutes longer than the others, the row says to check it.
 
 **Links:**
 
-- **Go to the latest time** moves the ward to the end of the simulated stay. Press it again to go back to hour 25.8.
-- **New patients** replaces the six beds with new simulated patients.
+- **New patients**, under the practice beds, replaces the six beds with new simulated patients.
 - **Make your own patient** lets you pick a ready-made example and press **Start**. Open **Change the details** to set the age, conditions,
   medicines, how bad the sepsis is, and when it starts.
-- **Real past patients** shows hospital records from research datasets. See [section 10](#10-real-past-patients).
+- **All past records** shows hospital records from research datasets. See [section 10](#10-real-past-patients).
 
 ## 5. Patient: how are they, and what should I do
 
@@ -242,7 +250,7 @@ Status changes are announced to screen readers, and every page works without a m
 
 ## 10. Real past patients
 
-On the Ward page, choose **Real past patients** to see how sepsis looked in real intensive care patients. The records come from two open
+On the Ward page, choose **All past records** to see how sepsis looked in real intensive care patients. The records come from two open
 research datasets, with names and dates removed. Filter by who got sepsis, then open a patient to see vital signs, blood tests, when sepsis
 began, and the NEWS2 score hour by hour.
 
