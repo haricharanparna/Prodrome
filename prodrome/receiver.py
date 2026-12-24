@@ -156,13 +156,12 @@ async def run_simulated(assembler, hours=6.0, speed=300.0, loss=0.01, mtu_payloa
                         septic=True, seed=7, stop=None):
     """Stands in for the patch: the same packets the firmware will send, with random loss,
     delivered through the same assembler. speed=300 plays a 5-min window every second."""
-    from .simulate import simulate_cohort, simulate_window
+    from .simulate import fill_gaps, simulate_cohort, simulate_window
     from .config import FEATURES, EPOCH_MIN
     rng = np.random.default_rng(seed)
     c = simulate_cohort(1, max(16, int(np.ceil(hours))), seed=seed, overrides={"septic": septic})
     X = c.X[0]
-    for t in range(1, len(X)):
-        X[t] = np.where(np.isnan(X[t]), X[t - 1], X[t])
+    fill_gaps(X)
     seq, battery = 0, 100.0
     n_windows = int(hours * 60 / EPOCH_MIN)
     log("simulated patch: %d windows, %s, onset at %s h, %.0f%% packet loss" % (

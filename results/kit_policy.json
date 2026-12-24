@@ -1,0 +1,105 @@
+{
+ "sensors": "camera and chest temperature; no pulse board, ECG or finger temperature",
+ "data": "simulated patients only",
+ "model": "79b56cffa84ccfc7",
+ "policy": {
+  "threshold": 0.03695796579122523,
+  "sustain": 3,
+  "max_spread": null,
+  "refractory": 48
+ },
+ "tuned_on_seed": 611,
+ "patients_per_group": 130,
+ "test": [
+  {
+   "seed": 501,
+   "normal_settings": {
+    "septic_patients": 47.0,
+    "patients_detected": 0.66,
+    "patients_flagged_alert_or_review": 0.787,
+    "median_hours_warning": 3.083,
+    "false_alarms_per_patient_day": 0.012,
+    "reviews_per_patient_day": 0.48
+   },
+   "kit_settings": {
+    "septic_patients": 47.0,
+    "patients_detected": 0.83,
+    "patients_flagged_alert_or_review": 0.83,
+    "median_hours_warning": 3.25,
+    "false_alarms_per_patient_day": 0.252,
+    "reviews_per_patient_day": 0.061
+   },
+   "kit_settings_by_skin_tone": {
+    "I-II": {
+     "septic_patients": 17.0,
+     "patients_detected": 0.882,
+     "patients_flagged_alert_or_review": 0.882,
+     "median_hours_warning": 3.0,
+     "false_alarms_per_patient_day": 0.255,
+     "reviews_per_patient_day": 0.0
+    },
+    "III-IV": {
+     "septic_patients": 8.0,
+     "patients_detected": 0.75,
+     "patients_flagged_alert_or_review": 0.75,
+     "median_hours_warning": 3.542,
+     "false_alarms_per_patient_day": 0.185,
+     "reviews_per_patient_day": 0.019
+    },
+    "V-VI": {
+     "septic_patients": 22.0,
+     "patients_detected": 0.818,
+     "patients_flagged_alert_or_review": 0.818,
+     "median_hours_warning": 3.792,
+     "false_alarms_per_patient_day": 0.285,
+     "reviews_per_patient_day": 0.109
+    }
+   }
+  },
+  {
+   "seed": 502,
+   "normal_settings": {
+    "septic_patients": 37.0,
+    "patients_detected": 0.622,
+    "patients_flagged_alert_or_review": 0.892,
+    "median_hours_warning": 3.333,
+    "false_alarms_per_patient_day": 0.011,
+    "reviews_per_patient_day": 0.427
+   },
+   "kit_settings": {
+    "septic_patients": 37.0,
+    "patients_detected": 0.973,
+    "patients_flagged_alert_or_review": 0.973,
+    "median_hours_warning": 3.625,
+    "false_alarms_per_patient_day": 0.214,
+    "reviews_per_patient_day": 0.058
+   },
+   "kit_settings_by_skin_tone": {
+    "I-II": {
+     "septic_patients": 12.0,
+     "patients_detected": 0.917,
+     "patients_flagged_alert_or_review": 0.917,
+     "median_hours_warning": 3.583,
+     "false_alarms_per_patient_day": 0.135,
+     "reviews_per_patient_day": 0.025
+    },
+    "III-IV": {
+     "septic_patients": 7.0,
+     "patients_detected": 1.0,
+     "patients_flagged_alert_or_review": 1.0,
+     "median_hours_warning": 3.667,
+     "false_alarms_per_patient_day": 0.24,
+     "reviews_per_patient_day": 0.025
+    },
+    "V-VI": {
+     "septic_patients": 18.0,
+     "patients_detected": 1.0,
+     "patients_flagged_alert_or_review": 1.0,
+     "median_hours_warning": 3.667,
+     "false_alarms_per_patient_day": 0.267,
+     "reviews_per_patient_day": 0.098
+    }
+   }
+  }
+ ]
+}

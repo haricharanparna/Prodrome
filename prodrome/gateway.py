@@ -49,11 +49,33 @@ def load_ensemble(path):
     return ens
 
 
-def load_policy(results_dir="results"):
+KIT_POLICY = "kit_policy.json"
+
+
+def model_id(results_dir="results"):
+    """Fingerprint of the trained model, so alert settings tuned for another model are never used."""
+    import hashlib
+    import os
+    with open(os.path.join(results_dir, "prodrome_ensemble.pt"), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:16]
+
+
+def load_policy(results_dir="results", sensors=None):
+    """Alert settings. sensors: names of the connected sensors, if known. A camera and chest temperature without a pulse
+    board, ECG or finger sensor have their own settings (kit_policy.py); every other set uses the normal ones."""
     import json
     import os
-    res = json.load(open(os.path.join(results_dir, "results.json")))
-    return AlertPolicy(**{k: (float("inf") if v is None else v) for k, v in res["policy"].items()})
+    with open(os.path.join(results_dir, "results.json")) as f:
+        p = json.load(f)["policy"]
+    path, s = os.path.join(results_dir, KIT_POLICY), set(sensors or ())
+    if {"camera", "t_core"} <= s and not s & {"ppg", "ecg", "t_periph"} and os.path.exists(path):
+        with open(path) as f:
+            kit = json.load(f)
+        if kit["model"] == model_id(results_dir):
+            p = kit["policy"]
+        else:
+            print("kit_policy.json was tuned for another model, so the normal alert settings are used. Run: python -m prodrome.kit_policy")
+    return AlertPolicy(**{k: (float("inf") if v is None else v) for k, v in p.items()})
 
 
 NO_SIGNAL = "NO SIGNAL - no sensor is giving a usable reading"
