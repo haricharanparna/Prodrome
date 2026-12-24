@@ -83,5 +83,5 @@ const MORPH_F = "precision highp float; in float vA; out vec4 o; void main(){ fl
 /** The bloodstream once more, calm, behind the last words. */
 export class Stream implements Show {
   loud = 1; private b: Blood; constructor(c: HTMLCanvasElement, phone: boolean) { this.b = new Blood(c, phone); }
-  fit(w: number, h: number) { this.b.fit(w, h); } frame(_k: number, dt: number, p: { x: number; y: number }) { this.b.loud = this.loud ** 2 * 0.6; this.b.frame(0.23, 1, dt || 0.016, p); } dispose() { this.b.dispose(); }
+  fit(w: number, h: number) { this.b.fit(w, h); } frame(_k: number, dt: number, p: { x: number; y: number }) { this.b.loud = this.loud ** 2 * 0.6; this.b.frame(0.25, 1, dt || 0.016, p); } dispose() { this.b.dispose(); }
 }

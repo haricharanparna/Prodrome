@@ -186,6 +186,7 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - "One night" draws Bed 4's saved output, and "Not sure" draws Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both, and no reading is changed.
   Bed 6 had already been on ALERT, and the page says so.
 - AI also wrote the 3D kit (`web/src/kit.ts`) and the moving pictures behind the sections (`web/src/scenes.tsx`). The kit is a drawing of the planned hardware, not a wiring guide. The team still needs to check it against the real parts.
+- The opening can be played with: hold the first cell to start, push the cells with the pointer and tap the germs. It is an illustration, not a model of how infection or immune cells behave. The heart valve, the vessel and the camera effects (`web/src/lens.ts`) are drawn in code and are not to scale.
 - The home page's sounds (`web/src/sound.tsx`) are made in code, with no recordings. The heartbeat is a drawing in sound, not a recording of a patient. AI checked timing and loudness by measurement; the team still needs to listen to it.
 - The results on the home page are the existing Evidence numbers from 120 simulated patients, with their notes. A test checks that they match `results/results.json`.
 - No model was trained, the alert threshold is unchanged, and the final test wasn't opened.

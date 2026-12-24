@@ -33,7 +33,7 @@ export class Hand {
   private u = {
     uLo: { value: LO }, uSpan: { value: SPAN }, uFront: { value: 0 }, uSolid: { value: 0 }, uSize: { value: new Vector2(1, 1) }, uDpr: { value: 1 }, uNear: { value: 0 }, uWords: { value: new Vector2(0, 0.42) }, uEye: { value: new Vector3() }, uMid: { value: new Vector3() }, uWide: { value: 0.2 },
     uLine: { value: new Vector4() }, uPhase: { value: 0 }, uBeat: { value: 0 }, uLit: { value: new Vector4() }, uAlpha: { value: 1 }, uTip: { value: SPOT.tip },
-    uGreen: { value: new Color().setStyle("#4be07a", "") }, uPink: { value: new Color().setStyle("#ff93be", "") }, uYellow: { value: new Color().setStyle("#f5e663", "") },
+    uGreen: { value: new Color().setStyle("#ff4d52", "") }, uPink: { value: new Color().setStyle("#e3b1ff", "") }, uYellow: { value: new Color().setStyle("#f5e663", "") },
   };
 
   constructor(readonly canvas: HTMLCanvasElement, private phone: boolean) {
@@ -80,6 +80,8 @@ const _q = new Vector3(), files: Record<string, Promise<ArrayBuffer>> = {};
 
 /** The light on any place: saved light and shadow, a thin bright edge, the heartbeat passing through, and each sensor's own colour. */
 const SHARED = `precision highp float; precision highp int;
+#define NIGHT vec3(.302, .031, .063)
+#define WARM vec3(1., .84, .82)
 in vec4 position; in vec4 aNormal; in vec4 aBit;
 uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 uLo, uSpan, uEye, uTip, uMid, uGreen, uPink, uYellow; uniform float uFront, uSolid, uDpr, uNear, uPhase, uAlpha, uBeat, uWide; uniform vec2 uSize, uWords; uniform vec4 uLine, uLit;
 float is(float part, float k){ return float(abs(part - k) < .5); }
@@ -101,7 +103,7 @@ float words(vec4 c){ vec2 at = c.xy / c.w; return max(.96 * (1. - smoothstep(uWo
 
 const SURFACE = SHARED + `out vec4 vColor;
 void main(){ vec3 p = uLo + position.xyz * uSpan, n = normalize(aNormal.xyz), e = uEye - p; float light; vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.); vec3 col = shine(p, n, dot(n, normalize(e)), light);
-  vColor = vec4(col * mix(.42, .60, uNear) * (1. - min(1., words(c))), uSolid * uAlpha); gl_Position = uSolid < .002 ? vec4(2., 2., 2., 1.) : c; }`;
+  vColor = vec4(NIGHT + col * WARM * mix(.42, .60, uNear) * (1. - min(1., words(c))), uSolid * uAlpha); gl_Position = uSolid < .002 ? vec4(2., 2., 2., 1.) : c; }`;
 const FLAT = "precision highp float; in vec4 vColor; out vec4 o; void main(){ o = vec4(min(vColor.rgb, 1.) * vColor.a, vColor.a); }";
 
 const POINTS = SHARED + `out vec4 vColor; out float vSize;
@@ -116,7 +118,7 @@ void main(){
   c.xy = (mix(from, ndc, k) + vec2(arc * .35, arc)) * c.w; c.z = mix(-c.w * .98, c.z, settled); col = mix(uGreen, col, smoothstep(.12, .8, k));
   if (is(aBit.x, 6.) + is(aBit.x, 1.) > .5) col *= mix(1., mix(.42, .60, uNear) * (.92 + .22 * h2), settled);                             // the sheet stays a quiet weave under the hand
   vSize = mix(1.5, mix(1.45, 1.9, uNear) + .35 * min(light, 1.), settled) * uDpr + .5; float turned = mix(1., smoothstep(-.02, .10, face), settled);
-  vColor = vec4(col, uAlpha * shown * turned * (1. - min(1., quiet) * settled)); gl_PointSize = vSize; gl_Position = c; if (vColor.a < .004) gl_Position = vec4(2., 2., 2., 1.);
+  vColor = vec4(mix(col, NIGHT + col * WARM, settled), uAlpha * shown * turned * (1. - min(1., quiet) * settled)); gl_PointSize = vSize; gl_Position = c; if (vColor.a < .004) gl_Position = vec4(2., 2., 2., 1.);
 }`;
 const LIGHT = `precision highp float; in vec4 vColor; in float vSize; out vec4 o;
 void main(){ float d = length(gl_PointCoord - .5) * vSize, a = clamp(vSize * .5 - d + .15, 0., 1.); if (a <= 0.) discard; o = vec4(min(vColor.rgb, 1.), vColor.a * a); o.rgb *= o.a; }`;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { LANES, LIT, SCENE, WARD_HR, heartbeat, inScene, paint, part, rows, step } from "./night";
 import { BEAT_S, Hand } from "./hand";
-import { SoundButton, sound, useCues, useSound } from "./sound";
+import { SoundButton, sound, startSound, useCues, useSound } from "./sound";
 import { Blood, WHEN } from "./blood";
 import { FiveCells, Morph, Picture, Stream } from "./scenes";
 import { Kit, type Part } from "./kit";
@@ -11,7 +11,7 @@ import { AGREE, ALERT, BREATH, Compare, LIMIT, Models, Night, ONSET, RESULT, REV
 const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf", WHO = "https://www.who.int/news-room/detail/08-09-2020-who-calls-for-global-action-on-sepsis---cause-of-1-in-5-deaths-worldwide";
 type P = MotionValue<number>;
 /** How many screens of scrolling the opening takes. */
-const BEFORE = 6;
+const BEFORE = 9;
 /** The menu. */
 const PARTS = [["signals", "Signals"], ["kit", "The kit"], ["why", "Why"], ["steps", "How it works"], ["night", "One night"], ["unsure", "Not sure"], ["results", "Results"], ["limits", "Limits"]].map(([id, name]) => ({ id: `s-${id}`, name }));
 const BIG = "text-[clamp(38px,5.6vw,100px)]", PAD = "mx-auto w-full max-w-[1500px] px-5 md:px-12";
@@ -22,11 +22,11 @@ export function Home() {
   const { scrollYProgress: q0 } = useScroll({ target: before, offset: ["start start", "end start"] }), q = useSpring(q0, { stiffness: 120, damping: 30, mass: 0.35, restDelta: 0.0001 });
   const intro = useMotionValue(reduce ? 1 : 0), [opening, setOpening] = useState(!reduce), words = useRef<{ stop(): void } | null>(null), [no3d, setNo3d] = useState(false), flat = useRef(false);
   // the headline is written once the cells have become the line, and again after a trip back up
-  const arrive = useCallback((v: number) => { if (flat.current) return; const on = v >= WHEN.hand[0]; setOpening(!on); if (on && !words.current) words.current = animate(intro, 1, { duration: 1.5, ease: [0.45, 0, 0.2, 1] }); if (v < 0.85 && words.current) { words.current.stop(); words.current = null; intro.set(0); } }, [intro]);
+  const arrive = useCallback((v: number) => { if (flat.current) return; const on = v >= WHEN.hand[0]; setOpening(!on); if (on && !words.current) words.current = animate(intro, 1, { duration: 1.5, ease: [0.45, 0, 0.2, 1] }); if (v < 0.9 && words.current) { words.current.stop(); words.current = null; intro.set(0); } }, [intro]);
   useMotionValueEvent(q, "change", (v) => { if (!reduce) arrive(v); });
   const plain = useCallback(() => { if (flat.current) return; flat.current = true; setNo3d(true); setOpening(false); }, []);
   useEffect(() => { if (!opening) return; const key = (e: KeyboardEvent) => { const el = before.current; if (e.key !== "Escape" || !el) return; scrollTo({ top: el.offsetHeight, behavior: "instant" }); q.jump(1); arrive(1); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [opening, q, arrive]);
-  useSound(!reduce); useCues(q, [[WHEN.line[0], () => sound.whoosh()], [WHEN.line[1], () => sound.beep(1.4)]], !reduce);
+  useSound(!reduce); useCues(q, [[0.15, () => sound.whoosh(1.3)], [WHEN.word[0] + 0.02, () => sound.whoosh(1.2)], [WHEN.word[1] - 0.01, sound.name], [WHEN.line[0], () => sound.whoosh()], [WHEN.line[1], () => sound.beep(1.4)]], !reduce);
   const [exit, setExit] = useState(false);
   useEffect(() => { const back = () => setExit(false); addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
   const toWard = useCallback((e: MouseEvent) => { if (reduce || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); sound.whoosh(1.2); setExit(true); }, [reduce]);
@@ -70,10 +70,10 @@ function Menu({ shown, toWard, reduce }: { shown: boolean; toWard: (e: MouseEven
         <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Open the ward</a></span></div>
         <p className={`m-0 text-balance text-[14px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}>Simulated patient, research prototype. Not a medical device.</p>
       </header>
-      <nav aria-label="Parts of this page" inert={!shown} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#333] bg-[#0c0c0c] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown ? "" : "-translate-y-20 opacity-0"}`}>
+      <nav aria-label="Parts of this page" inert={!shown} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#8a3038] bg-[#1f0306] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown ? "" : "-translate-y-20 opacity-0"}`}>
         <span className="px-4 font-semibold">Prodrome</span>
-        <span className="hidden xl:flex">{PARTS.map((s) => <a key={s.id} href={`#${s.id}`} onClick={(e) => go(e, s.id)} aria-current={here === s.id ? "true" : undefined} className={`relative whitespace-nowrap rounded-full px-3 py-2 no-underline transition-colors ${here === s.id ? "text-white" : "text-mute hover:text-white"}`}>{here === s.id && <motion.span layoutId={reduce ? undefined : "here"} className="absolute inset-0 rounded-full bg-[#2b2b2b]" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}<span className="relative">{s.name}</span></a>)}</span>
-        <span className="flex items-center gap-1">{!reduce && <SoundButton className="hover:bg-[#2b2b2b]" />}<a href="/app" onClick={toWard} className="whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#dcdcdc]">Open the ward</a></span>
+        <span className="hidden xl:flex">{PARTS.map((s) => <a key={s.id} href={`#${s.id}`} onClick={(e) => go(e, s.id)} aria-current={here === s.id ? "true" : undefined} className={`relative whitespace-nowrap rounded-full px-3 py-2 no-underline transition-colors ${here === s.id ? "text-white" : "text-mute hover:text-white"}`}>{here === s.id && <motion.span layoutId={reduce ? undefined : "here"} className="absolute inset-0 rounded-full bg-[#6e1a20]" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}<span className="relative">{s.name}</span></a>)}</span>
+        <span className="flex items-center gap-1">{!reduce && <SoundButton className="hover:bg-[#6e1a20]" />}<a href="/app" onClick={toWard} className="whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6]">Open the ward</a></span>
       </nav>
     </>
   );
@@ -96,17 +96,17 @@ const KITS = [{ from: 0, title: "One small kit.", text: "A computer and four sen
 /** The planned kit, taken apart and wired up as you scroll. Drag to turn it. */
 function Bedside({ reduce }: { reduce: boolean }) {
   const [el, k] = useThrough(reduce), kit = useRef<Kit | null>(null), tags = useRef<(HTMLDivElement | null)[]>([]), lines = useRef<(SVGPathElement | null)[]>([]), pick = (v: number) => KITS.reduce((a, t, i) => (v >= t.from ? i : a), 0), [i, setI] = useState(pick(k.get())), drag = useRef<number | null>(null), [none, setNone] = useState(false), [held, setHeld] = useState(false), release = () => { drag.current = null; setHeld(false); if (kit.current) kit.current.spin = 0; }; useMotionValueEvent(k, "change", (v) => setI(pick(v)));
-  useCues(k, [[0.06, () => sound.whoosh()], [0.34, () => sound.click(0.7)], [0.63, () => sound.click(0.75)], ...[0, 1, 2, 3, 4].map((n) => [0.715 + n * 0.014, () => sound.click(1 + n * 0.12)] as [number, () => void])], !reduce && !none);
+  useCues(k, [[0.06, () => sound.whoosh()], [0.34, () => sound.metal(true)], [0.63, () => sound.metal(false)], ...[0, 1, 2, 3, 4].map((n) => [0.715 + n * 0.014, () => sound.link(n, n * 0.35 - 0.7)] as [number, () => void])], !reduce && !none);
   const drawn = useCallback((s: Kit) => { const v = k.get(), phone = innerWidth < 760, w = el.current?.clientWidth ?? 0; PARTS3D.forEach((x, n) => { const tag = tags.current[n], line = lines.current[n]; if (!tag || !line) return; const o = Math.min(part(v, [x.on[0], x.on[0] + 0.05]), 1 - part(v, [x.on[1], x.on[1] + 0.04])) * (x.id !== "jetson" && x.id !== "heat" ? 1 - part(v, [0.32, 0.36]) * (1 - part(v, [0.62, 0.68])) : 1), q = s.seen[x.id], u = phone ? 0.42 : 1, tw = tag.offsetWidth, th = tag.offsetHeight, left = x.at[0] < 0;
     const tx = Math.max(phone ? 10 : 32, Math.min(w - tw - (phone ? 10 : 32), q.x + x.at[0] * u - (left ? tw : 0))), ty = Math.max(phone ? 104 : 84, q.y + x.at[1] * (phone ? 0.75 : 1) - th / 2); tag.style.opacity = line.style.opacity = `${o}`; tag.style.transform = `translate3d(${tx}px,${ty}px,0)`; const ex = phone ? Math.max(tx + 10, Math.min(tx + tw - 10, q.x)) : left ? tx + tw : tx, ey = phone ? (x.at[1] < 0 ? ty + th : ty) : ty + th / 2; line.setAttribute("d", `M${q.x} ${q.y}L${phone ? ex : ex + (left ? 26 : -26)} ${ey}L${ex} ${ey}`); }); }, [k, el]);
-  if (none) return <section id="s-kit" className="bg-black py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#333] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[14px] text-mute">The planned kit, not yet tested on a person.</p></div></section>;
+  if (none) return <section id="s-kit" className="bg-night py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#8a3038] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[14px] text-mute">The planned kit, not yet tested on a person.</p></div></section>;
   return (
-    <section ref={el} id="s-kit" className="relative bg-black" style={{ height: reduce ? undefined : "460vh" }}>
+    <section ref={el} id="s-kit" className="relative bg-night" style={{ height: reduce ? undefined : "460vh" }}>
       <div className={`${reduce ? "relative h-[max(100vh,700px)]" : "sticky top-0 h-screen"} touch-pan-y select-none overflow-hidden ${reduce ? "" : "cursor-grab active:cursor-grabbing"}`} onPointerDown={(e) => { if (reduce) return; drag.current = e.clientX; setHeld(true); e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (drag.current == null || !kit.current) return; kit.current.spin += (e.clientX - drag.current) * 0.006; drag.current = e.clientX; }} onPointerUp={release} onPointerCancel={release}>
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_50%_44%,#2a0709_0%,transparent_100%)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_50%_44%,#8d1119_0%,transparent_100%)]" />
         <Picture make={(c, phone) => new Kit(c, phone)} k={k} hold={kit} drawn={drawn} failed={() => setNone(true)} />
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" fill="none" stroke="#fff" strokeWidth={1.25}><defs><marker id="spot" viewBox="0 0 10 10" refX={5} refY={5} markerWidth={8} markerHeight={8} markerUnits="userSpaceOnUse"><circle cx={5} cy={5} r={5} fill="#fff" /></marker></defs>{PARTS3D.map((x, n) => <path key={x.id} markerStart="url(#spot)" ref={(e) => { lines.current[n] = e; }} style={{ opacity: 0 }} />)}</svg>
-        {PARTS3D.map((x, n) => <div key={x.id} ref={(e) => { tags.current[n] = e; }} style={{ opacity: 0 }} className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[#161616] px-3 py-2 leading-tight max-md:px-2 max-md:py-1"><span className="block text-[14px] font-semibold md:text-[16px]">{x.name}</span><span className="block text-[14px] text-mute max-md:hidden">{x.text}</span></div>)}
+        {PARTS3D.map((x, n) => <div key={x.id} ref={(e) => { tags.current[n] = e; }} style={{ opacity: 0 }} className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[#1f0306] px-3 py-2 leading-tight max-md:px-2 max-md:py-1"><span className="block text-[14px] font-semibold md:text-[16px]">{x.name}</span><span className="block text-[14px] text-mute max-md:hidden">{x.text}</span></div>)}
         <div className={`${PAD} pointer-events-none absolute inset-x-0 bottom-[5vh] transition-opacity duration-300 ${held ? "opacity-0" : ""}`}><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[i].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[i].text}</p></motion.div><p className="mb-0 mt-4 text-[14px] text-mute">A drawing of the planned kit, not yet tested on a person.{reduce ? "" : " Drag to turn it."}</p></div>
       </div>
     </section>
@@ -116,7 +116,7 @@ function Bedside({ reduce }: { reduce: boolean }) {
 function Why({ reduce }: { reduce: boolean }) {
   const [el, k] = useThrough(reduce);
   return (
-    <section ref={el} id="s-why" className="relative bg-black" style={{ height: reduce ? undefined : "280vh" }}>
+    <section ref={el} id="s-why" className="relative bg-night" style={{ height: reduce ? undefined : "280vh" }}>
       <div className={`${reduce ? "relative py-32" : "sticky top-0 h-screen"} flex flex-col justify-end overflow-hidden pb-[9vh] ${reduce ? "min-h-[760px]" : ""}`}>
         <Picture make={(c) => new FiveCells(c)} k={k} />
         <div className={`${PAD} relative grid items-end gap-x-16 gap-y-6 md:grid-cols-[auto_1fr]`}>
@@ -153,25 +153,25 @@ function Verb({ k, i, word, text }: { k: P; i: number; word: string; text: strin
 function Bar({ k, i, name }: { k: P; i: number; name: string }) { const n = DOES.length, scaleX = useTransform(k, [i / n, (i + 1) / n], [0, 1]); return <div className="flex-1"><span className="mb-3 block text-[15px] max-md:hidden">{name.slice(0, -1)}</span><div className="h-[3px] overflow-hidden rounded-full bg-white/30"><motion.div style={{ scaleX }} className="h-full origin-left bg-white" /></div></div>; }
 
 const TALE = [
-  { from: 0, hour: 9, stop: "Learning", title: "Nothing looks wrong.", text: "The grey bands are what Prodrome has learned is normal for this patient." },
+  { from: 0, hour: 9, stop: "Learning", title: "Nothing looks wrong.", text: "The shaded bands are what Prodrome has learned is normal for this patient." },
   { from: 0.3, hour: 12.2, stop: "12 h check", title: "The routine check looks fine.", text: "NEWS2, a score hospitals use, is 1. Urgent starts at 5." },
   { from: 0.52, hour: ALERT + 0.05, stop: `${ALERT.toFixed(1)} h alert`, title: "Prodrome shows ALERT.", text: `Breathing is ${BREATH.toFixed(1)} a minute. This patient's normal stops at ${LIMIT}. NEWS2 is still 1.` },
   { from: 0.76, hour: 18.5, stop: `${ONSET.toFixed(1)} h sepsis`, title: `${(Math.round((ONSET - ALERT) * 12) / 12).toFixed(1)} hours later, sepsis starts.`, text: "The alert came first, for this one simulated patient." },
 ];
 /** The room turns red behind the chart when the alert comes. */
-function Wash({ k }: { k: P }) { return <motion.div aria-hidden="true" style={{ opacity: useTransform(k, [0.52, 0.57, 1], [0, 1, 0.55]) }} className="pointer-events-none absolute inset-0"><div className="sticky top-0 h-screen bg-[radial-gradient(ellipse_70%_60%_at_78%_60%,#5a0b10_0%,transparent_100%)]" /></motion.div>; }
+function Wash({ k }: { k: P }) { return <motion.div aria-hidden="true" style={{ opacity: useTransform(k, [0.52, 0.57, 1], [0, 1, 0.55]) }} className="pointer-events-none absolute inset-0"><div className="sticky top-0 h-screen bg-[radial-gradient(ellipse_70%_60%_at_78%_60%,#b3131c_0%,transparent_100%)]" /></motion.div>; }
 /** One simulated night. Scrolling moves the clock; pointing reads any hour that has passed. */
 function OneNight({ reduce }: { reduce: boolean }) {
   const [el, k] = useThrough(reduce), hour = useTransform(k, [0, 0.24, 0.3, 0.4, 0.52, 0.56, 0.76, 0.9], [2.5, 9, 10.5, 12.2, ALERT - 0.4, ALERT, ALERT, 18.5]), pick = (v: number) => TALE.reduce((a, t, i) => (v >= t.from ? i : a), 0), [i, setI] = useState(pick(k.get())); useMotionValueEvent(k, "change", (v) => setI(pick(v)));
   useCues(k, [[0.555, sound.alert], [0.87, sound.sink]], !reduce);
   const jump = (n: number) => { const e = el.current!; scrollTo({ top: e.offsetTop + (TALE[n].from + (n === 3 ? 0.16 : 0.08)) * (e.offsetHeight - innerHeight), behavior: reduce ? "instant" : "smooth" }); };
   return (
-    <section ref={el} id="s-night" className="relative bg-black" style={{ height: reduce ? undefined : "520vh" }}>
+    <section ref={el} id="s-night" className="relative bg-night" style={{ height: reduce ? undefined : "520vh" }}>
       <Wash k={k} />
       <div className={`${reduce ? "h-[max(100vh,760px)]" : "sticky top-0 h-screen"} ${PAD} relative flex flex-col pb-[4vh] pt-[11vh]`}>
         <div className="relative min-h-[132px] md:min-h-[clamp(116px,17vh,190px)]" aria-live="polite"><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }} className="grid items-end gap-x-12 gap-y-3 md:grid-cols-[1fr_minmax(0,36ch)]"><h2 className="head m-0 text-[clamp(28px,4vw,72px)]">{TALE[i].title}</h2><p className="m-0 md:text-[18px]">{TALE[i].text}</p></motion.div></div>
         <div className="mt-[3vh] min-h-0 flex-1"><Night hour={hour} /></div>
-        {!reduce && <div className="mt-[2.5vh] grid grid-cols-4 gap-2 md:ml-[188px]">{TALE.map((t, n) => <button key={t.stop} type="button" onClick={() => jump(n)} aria-current={n === i ? "step" : undefined} className={`border-0 border-t-2 bg-transparent px-0 pt-2 text-left text-[14px] transition-colors md:text-[15px] ${n <= i ? "border-white" : "border-[#333]"} ${n === i ? "text-white" : "text-mute hover:text-white"}`}>{t.stop}</button>)}</div>}
+        {!reduce && <div className="mt-[2.5vh] grid grid-cols-4 gap-2 md:ml-[188px]">{TALE.map((t, n) => <button key={t.stop} type="button" onClick={() => jump(n)} aria-current={n === i ? "step" : undefined} className={`border-0 border-t-2 bg-transparent px-0 pt-2 text-left text-[14px] transition-colors md:text-[15px] ${n <= i ? "border-white" : "border-[#8a3038]"} ${n === i ? "text-white" : "text-mute hover:text-white"}`}>{t.stop}</button>)}</div>}
         <p className="mb-0 mt-[1.5vh] text-[14px] text-mute">Bed 4 is a simulated patient. A thin line means a sensor gave no reading.<span className="max-lg:hidden"> Point at the chart to read any hour.</span></p>
       </div>
     </section>
@@ -180,7 +180,7 @@ function OneNight({ reduce }: { reduce: boolean }) {
 
 function Unsure() {
   return (
-    <section id="s-unsure" className="flex min-h-screen items-center border-t border-[#222] bg-black py-[16vh]"><div className={`${PAD} grid items-center gap-x-20 gap-y-14 lg:grid-cols-[5fr_7fr]`}>
+    <section id="s-unsure" className="flex min-h-screen items-center border-t border-[#8a3038] bg-night py-[16vh]"><div className={`${PAD} grid items-center gap-x-20 gap-y-14 lg:grid-cols-[5fr_7fr]`}>
       <div><h2 className={`head m-0 ${BIG}`}>Not sure? It says so.</h2><p className="mb-0 mt-6 max-w-[42ch] md:text-[19px]">At {REVIEW.toFixed(1)} h one of the three models stops agreeing. Prodrome shows REVIEW instead of guessing, and asks for one check: take a blood pressure. By {AGREE.toFixed(1)} h they agree again.</p>
         <p className="mb-0 mt-5 max-w-[48ch] text-[14px] text-mute">Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
       <Models /></div></section>
@@ -189,21 +189,21 @@ function Unsure() {
 
 function Results() {
   return (
-    <section id="s-results" className="bg-[#f2f5f4] pb-[8vh] pt-[18vh] text-[#111412]"><div className={PAD}>
+    <section id="s-results" className="bg-[#fdf3f1] pb-[8vh] pt-[18vh] text-[#2b0508]"><div className={PAD}>
       <h2 className={`head m-0 mb-[9vh] max-w-[16ch] ${BIG}`}>Tested on {RESULT.patients} simulated patients.</h2>
       <Compare title={`It caught all ${RESULT.caught[0]}.`} text={`${RESULT.septic} of the patients got sepsis. NEWS2 caught ${RESULT.caught[1]} of them.`} values={RESULT.caught} most={RESULT.septic} say={(n) => `${n} of ${RESULT.septic}`} marks="dots" />
       <Compare title={`${RESULT.hours[0].toFixed(1)} hours of warning.`} text="The typical time from the first alert to sepsis." values={RESULT.hours} most={RESULT.hours[0]} digits={1} say={(n) => `${n} h`} />
       <Compare title="Three times the false alarms." text={`Here NEWS2 is better. This is how many you would get watching 100 patients for a day. Prodrome also asks for ${RESULT.checks} checks.`} values={RESULT.alarms} most={RESULT.alarms[0]} say={(n) => n} marks="ticks" />
-      <p className="m-0 max-w-[80ch] border-t border-[#c3cac7] pt-6 text-[15px] text-[#4a504d]">There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have. NEWS2 levels come from the <a className="link" href={NEWS2}>Royal College of Physicians chart</a>.</p>
+      <p className="m-0 max-w-[80ch] border-t border-[#e3c8c8] pt-6 text-[15px] text-[#6b4246]">There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have. NEWS2 levels come from the <a className="link" href={NEWS2}>Royal College of Physicians chart</a>.</p>
     </div></section>
   );
 }
 
 function Limits() {
   return (
-    <section id="s-limits" className="bg-[#f2f5f4] pb-[18vh] pt-[14vh] text-[#111412]"><div className={PAD}>
+    <section id="s-limits" className="bg-[#fdf3f1] pb-[18vh] pt-[14vh] text-[#2b0508]"><div className={PAD}>
       <h2 className={`head m-0 mb-[7vh] ${BIG}`}>What it can't do yet.</h2>
-      {[["It has never watched a real patient.", "The numbers above come from simulated ones."], ["It hasn't been tested on real sensors.", "The software is written. The bedside kit still has to be built and checked."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#c3cac7] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-[#4a504d] md:text-[18px]">{b}</p></div>)}
+      {[["It has never watched a real patient.", "The numbers above come from simulated ones."], ["It hasn't been tested on real sensors.", "The software is written. The bedside kit still has to be built and checked."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#e3c8c8] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-[#6b4246] md:text-[18px]">{b}</p></div>)}
     </div></section>
   );
 }
@@ -211,11 +211,11 @@ function Limits() {
 function Close({ toWard, reduce }: { toWard: (e: MouseEvent) => void; reduce: boolean }) {
   const line = "M0 " + WARD_HR.map((v, i) => `${((i / (WARD_HR.length - 1)) * 1000).toFixed(1)} ${(100 - v * 100).toFixed(1)}`).join("L");
   return (
-    <section className="relative flex min-h-[115vh] flex-col overflow-hidden bg-black" aria-label="Open the ward">
-      <Picture make={(c, phone) => new Stream(c, phone)} k={useMotionValue(0)} /><div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,#000_0%,transparent_22%,transparent_50%,#000_82%),linear-gradient(to_right,rgba(0,0,0,.72),transparent_75%)]" />
+    <section className="relative flex min-h-[115vh] flex-col overflow-hidden bg-night" aria-label="Open the ward">
+      <Picture make={(c, phone) => new Stream(c, phone)} k={useMotionValue(0)} /><div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,#4d0810_0%,transparent_22%,transparent_50%,#4d0810_82%),linear-gradient(to_right,rgba(58,5,11,.82),transparent_75%)]" />
       <div className={`${PAD} relative flex flex-1 flex-col justify-center pt-[16vh]`}><h2 className="head m-0 text-[clamp(46px,9.4vw,180px)]">See it running.</h2><p className="mb-0 mt-6 md:text-[19px]">Six simulated beds on one screen.</p>
-        <p className="mb-0 mt-9"><a href="/app" onClick={toWard} className="inline-block rounded-full bg-white px-8 py-4 text-[19px] font-semibold text-black no-underline hover:bg-[#dcdcdc]">Open the live ward</a></p></div>
-      <svg viewBox="0 -4 1000 108" preserveAspectRatio="none" className="relative mt-[6vh] block h-[18vh] w-full" aria-hidden="true" fill="none"><motion.path d={line.replace("M0 0", "M0")} stroke="#4be07a" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ clipPath: reduce ? "inset(-10% 0% -10% 0)" : "inset(-10% 100% -10% 0)" }} whileInView={{ clipPath: "inset(-10% 0% -10% 0)" }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.4, 0, 0.2, 1] }} /></svg>
+        <p className="mb-0 mt-9"><a href="/app" onClick={toWard} className="inline-block rounded-full bg-white px-8 py-4 text-[19px] font-semibold text-black no-underline hover:bg-[#ffd9d6]">Open the live ward</a></p></div>
+      <svg viewBox="0 -4 1000 108" preserveAspectRatio="none" className="relative mt-[6vh] block h-[18vh] w-full" aria-hidden="true" fill="none"><motion.path d={line.replace("M0 0", "M0")} stroke="#ff4d52" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ clipPath: reduce ? "inset(-10% 0% -10% 0)" : "inset(-10% 100% -10% 0)" }} whileInView={{ clipPath: "inset(-10% 0% -10% 0)" }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.4, 0, 0.2, 1] }} /></svg>
       <footer className={`${PAD} relative grid gap-x-16 gap-y-4 pb-10 pt-[6vh] text-[14px] text-mute md:grid-cols-[1fr_2fr]`}>
         <div><p className="m-0 text-[17px] font-semibold text-white">FutureMinds SI</p><p className="m-0 mt-1">A student research project, built with help from AI tools.</p></div>
         <p className="m-0 max-w-[90ch]">Bed 4 and Bed 6 are simulated patients, and every reading above is their saved output. The heartbeat, the hand, the kit and the blood cells are drawings. The hand is shaped from Blender's <a className="link" href="https://www.blender.org/download/demo-files/">Human Base Meshes</a> (CC0). Made with React, Motion, Three.js, Tailwind and Vite (MIT), and the fonts Archivo and IBM Plex Sans (OFL).</p>
@@ -229,7 +229,7 @@ function Exit() {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = cv.current!, w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), phone = w < 760, g = c.getContext("2d")!; c.width = w * d; c.height = h * d; g.scale(d, d); g.lineJoin = g.lineCap = "round"; const r = rows(w), y = h * (phone ? 0.66 : 0.62), tall = h * 0.13;
-    const run = animate(0, 1, { duration: 0.6, ease: [0.5, 0, 0.2, 1], onUpdate: (k) => { g.clearRect(0, 0, w, h); const x = w * (1 - k); g.fillStyle = "#000"; g.fillRect(x, 0, w - x, h); g.save(); g.beginPath(); g.rect(x, 0, w, h); g.clip(); g.strokeStyle = LANES[0].color; g.lineWidth = phone ? 2 : 3; g.beginPath(); g.moveTo(-4, y); WARD_HR.forEach((v, j) => g.lineTo(r.left + (j / (WARD_HR.length - 1)) * (r.right - r.left), y - tall * v)); g.stroke(); g.restore(); g.fillStyle = "#fff"; if (k < 1) g.fillRect(x, 0, 6, h); },
+    const run = animate(0, 1, { duration: 0.6, ease: [0.5, 0, 0.2, 1], onUpdate: (k) => { g.clearRect(0, 0, w, h); const x = w * (1 - k); g.fillStyle = "#000"; g.fillRect(x, 0, w - x, h); g.save(); g.beginPath(); g.rect(x, 0, w, h); g.clip(); g.strokeStyle = "#4be07a"; g.lineWidth = phone ? 2 : 3; g.beginPath(); g.moveTo(-4, y); WARD_HR.forEach((v, j) => g.lineTo(r.left + (j / (WARD_HR.length - 1)) * (r.right - r.left), y - tall * v)); g.stroke(); g.restore(); g.fillStyle = "#fff"; if (k < 1) g.fillRect(x, 0, 6, h); },
       onComplete: () => { try { sessionStorage.setItem("prodrome-line", JSON.stringify({ left: r.left / w, right: r.right / w, y: y / h, tall: tall / h, v: WARD_HR.map((v) => +v.toFixed(3)) })); } catch { /* the ward simply opens */ } location.assign("/app"); } });
     return () => run.stop();
   }, []);
@@ -239,7 +239,7 @@ function Exit() {
 /** Reduced motion: the same scene, as still pictures one under another. */
 function Stills() { return <>{[0, inScene(0.3), inScene(0.6), inScene(0.745), inScene(0.865)].map((p, i) => <div key={p} id={i === 1 ? "s-signals" : undefined} className="relative h-screen"><Fixed at={p} /></div>)}</>; }
 /** No 3D on this device: the same words, without the pictures. */
-function Plain() { return <><div className="relative h-screen"><Fixed at={0} /></div><div id="s-signals" className={`${PAD} grid gap-x-12 gap-y-14 py-[16vh] md:grid-cols-2`}>{WORDS.slice(1).map((x) => <div key={x.title} className="border-t border-[#333] pt-6"><h2 className="head m-0 whitespace-pre-line text-[clamp(26px,3vw,52px)]">{x.title}</h2>{x.text && <p className="mb-0 mt-3">{x.text}</p>}<p className="mb-0 mt-2 text-[14px] text-mute">{x.small}</p></div>)}</div></>; }
+function Plain() { return <><div className="relative h-screen"><Fixed at={0} /></div><div id="s-signals" className={`${PAD} grid gap-x-12 gap-y-14 py-[16vh] md:grid-cols-2`}>{WORDS.slice(1).map((x) => <div key={x.title} className="border-t border-[#8a3038] pt-6"><h2 className="head m-0 whitespace-pre-line text-[clamp(26px,3vw,52px)]">{x.title}</h2>{x.text && <p className="mb-0 mt-3">{x.text}</p>}<p className="mb-0 mt-2 text-[14px] text-mute">{x.small}</p></div>)}</div></>; }
 function Fixed({ at }: { at: number }) { return <Stage p={useMotionValue(at)} intro={useMotionValue(1)} still />; }
 
 function Stage({ p, intro, still = false, children }: { p: P; intro: P; still?: boolean; children?: ReactNode }) {
@@ -268,7 +268,7 @@ function Stage({ p, intro, still = false, children }: { p: P; intro: P; still?: 
     const tick = (t: number) => { id = 0; const s = step(p.get()), alive = !!figure.current && s > 0.02 && box.current!.getBoundingClientRect().bottom > 0; if (alive) { const was = (clock.current / BEAT_S) % 1; clock.current += last ? Math.min(0.05, (t - last) / 1000) : 0; const now = (clock.current / BEAT_S) % 1, r = box.current!.getBoundingClientRect(), near = Math.min(1, Math.max(0, r.bottom / innerHeight)) ** 2; sound.beat(was, now, 0.365, 0.6, 0.5 * near); if (s > LIT.finger[1] && was < 0.365 && now >= 0.365) sound.beep(near); } last = alive ? t : 0; if (alive || dirty) draw(); dirty = false; if (alive) id = requestAnimationFrame(tick); };
     const a = p.on("change", mark), b = intro.on("change", mark); mark(); return () => { a(); b(); cancelAnimationFrame(id); };
   }, [draw, p, intro, still]);
-  useCues(p, [[inScene(LIT.finger[0]), () => sound.click()], [inScene(LIT.chest[0]), () => sound.click(0.85)], [inScene(LIT.motion[0]), () => sound.click(0.95)], [inScene(LIT.camera[0]), sound.breath]], !still);
+  useCues(p, [[inScene(LIT.finger[0]), () => sound.link(0)], [inScene(LIT.chest[0]), () => sound.link(1)], [inScene(LIT.motion[0]), () => sound.link(3)], [inScene(LIT.camera[0]), sound.breath]], !still);
   const wipe = useTransform(intro, (v) => `inset(-10% ${(1 - v) * 100}% -10% 0)`);
   const hint = useTransform(intro, [0.85, 1], [0, 1]);
   return (
@@ -301,37 +301,58 @@ function Wipe({ p, show, title, text, small, place = "inset-x-5 top-[max(146px,1
 }
 
 const OPENING: Words[] = [
-  { show: [0.24, 0.27, 0.36, 0.39], title: "It starts small.", text: "An infection gets in. It is easy to miss." },
-  { show: [0.42, 0.45, 0.54, 0.57], title: "The body fights back.", text: "The heart speeds up. Breathing gets faster." },
-  { show: [0.59, 0.62, 0.72, 0.75], title: "Sometimes too hard.", text: "In sepsis, the body's own reaction harms its organs." },
+  { show: [0.115, 0.14, 0.19, 0.215], title: "It starts with a beat.", text: "The heart's valve opens, and blood rushes out." },
+  { show: [0.275, 0.3, 0.375, 0.4], title: "Then something gets in.", text: "An infection. It is small, and easy to miss. Tap the yellow germs." },
+  { show: [0.425, 0.45, 0.525, 0.55], title: "The body fights back.", text: "The heart speeds up, and white cells rush in. Move, and they follow you." },
+  { show: [0.575, 0.6, 0.665, 0.69], title: "Sometimes too hard.", text: "In sepsis, the body's own reaction harms its organs." },
 ];
 /** Before the night: one red blood cell, the bloodstream, and the cells that become the first heartbeat. */
 function Opening({ q, failed }: { q: P; failed: () => void }) {
-  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), wake = useMotionValue(0);
+  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), wake = useMotionValue(0), held = useMotionValue(0), show3d = useRef<Blood | null>(null), [germs, setGerms] = useState(0);
   const opacity = useTransform(q, [...WHEN.hand], [1, 0]), visibility = useTransform(q, (v) => (v >= WHEN.hand[1] ? "hidden" : "visible"));
   useEffect(() => {
-    let blood: Blood, id = 0, last = 0, lost = false; const c = cv.current!, el = box.current!, pointer = { x: 0, y: 0 };
-    try { blood = new Blood(c, innerWidth < 760); } catch { failed(); return; }
-    const tick = (t: number) => { id = 0; if (lost || q.get() >= WHEN.hand[1]) { last = 0; return; } const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; blood.frame(q.get(), wake.get(), dt, pointer); id = requestAnimationFrame(tick); };
+    let blood: Blood, id = 0, last = 0, lost = false; const c = cv.current!, el = box.current!, pointer = { x: 0, y: 0, on: 0 }; let calm = 0;
+    try { blood = new Blood(c, innerWidth < 760); show3d.current = blood; } catch { failed(); return; }
+    const tick = (t: number) => { id = 0; if (lost || q.get() >= WHEN.hand[1]) { last = 0; return; } const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; blood.hold = held.get(); blood.frame(q.get(), wake.get(), dt, pointer); id = requestAnimationFrame(tick); };
     const go = () => { if (!id) id = requestAnimationFrame(tick); }, fit = () => { blood.fit(el.clientWidth, el.clientHeight); go(); }; fit(); const ro = new ResizeObserver(fit); ro.observe(el);
-    const move = (e: PointerEvent) => { if (e.pointerType !== "touch") { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; } }, drop = () => { lost = true; failed(); };
-    addEventListener("pointermove", move, { passive: true }); c.addEventListener("webglcontextlost", drop); const off = q.on("change", go);
-    let gone = false, up: { stop(): void } | null = null; document.fonts.load('780 40px "Archivo"').finally(() => { if (!gone) up = animate(wake, 1, { duration: 2.2, ease: [0.3, 0, 0.1, 1] }); });
-    return () => { gone = true; up?.stop(); cancelAnimationFrame(id); ro.disconnect(); off(); removeEventListener("pointermove", move); c.removeEventListener("webglcontextlost", drop); blood.dispose(); };
-  }, [q, wake, failed]);
-  const over = useTransform(q, [0.08, 0.14, 0.88, 0.94], [0, 1, 1, 0]);                                              // keeps the bar at the top readable over the cells
-  // the name opens out from narrow to wide, like a breath, and closes again as the current takes hold
-  const name = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.25, 1]), 1 - part(v, [0.03, 0.12]))), fontStretch = useTransform(name, (v) => `${62 + 63 * v}%`), show = useTransform(name, (v) => v), under = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.75, 1]), 1 - part(v, [0.02, 0.07])));
-  const shade = useTransform(q, [0.2, 0.26, 0.74, 0.8], [0, 1, 1, 0]);
+    const move = (e: PointerEvent) => { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; pointer.on = 1; clearTimeout(calm); if (e.pointerType === "touch") calm = window.setTimeout(() => { pointer.on = 0; }, 900); };
+    const tap = (e: globalThis.MouseEvent) => { const v = q.get(); if (v > 0.06 && v < WHEN.line[0] && blood.tap((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)) setGerms((n) => n + 1); }, leave = () => { pointer.on = 0; }; el.addEventListener("click", tap); document.documentElement.addEventListener("pointerleave", leave);
+    const drop = () => { lost = true; failed(); };
+    addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", move, { passive: true }); c.addEventListener("webglcontextlost", drop); const off = q.on("change", go);
+    let gone = false, up: { stop(): void } | null = null; document.fonts.load('780 40px "Archivo"').finally(() => { if (gone) return; blood.type(); up = animate(wake, 1, { duration: 3, ease: [0.3, 0, 0.1, 1] }); });
+    return () => { gone = true; up?.stop(); cancelAnimationFrame(id); ro.disconnect(); off(); removeEventListener("pointermove", move); removeEventListener("pointerdown", move); el.removeEventListener("click", tap); document.documentElement.removeEventListener("pointerleave", leave); clearTimeout(calm); show3d.current = null; c.removeEventListener("webglcontextlost", drop); blood.dispose(); };
+  }, [q, wake, held, failed]);
+  const over = useTransform(q, [0.05, 0.1, 0.7, 0.76], [0, 1, 1, 0]);                                              // keeps the bar at the top readable over the cells
+  const under = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.75, 1]), 1 - part(v, [0.02, 0.07])));
+  const shade = useTransform(q, [0.09, 0.14, 0.66, 0.72], [0, 1, 1, 0]);
   return (
-    <motion.div ref={box} style={{ opacity, visibility }} className="absolute inset-0 bg-black">
-      <motion.p aria-hidden="true" style={{ fontStretch, opacity: show }} className="head absolute inset-x-0 top-1/2 m-0 -translate-y-1/2 text-center text-[14.6vw] max-md:top-[69%]">Prodrome</motion.p>
+    <motion.div ref={box} style={{ opacity, visibility }} className="absolute inset-0 bg-night">
       <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-      <motion.div aria-hidden="true" style={{ opacity: shade }} className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.92),rgba(0,0,0,.55)_28%,transparent_58%)]" />
-      <motion.div aria-hidden="true" style={{ opacity: over }} className="absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(0,0,0,.88),rgba(0,0,0,.66)_50%,transparent)]" />
-      <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[7vh] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 md:text-[19px]">Scroll</p></motion.div>
-      {OPENING.map((x) => <Wipe key={x.title} p={q} {...x} place="inset-x-5 bottom-[9vh] md:inset-x-12" size="text-[clamp(40px,7.4vw,140px)]" />)}
+      <motion.div aria-hidden="true" style={{ opacity: shade }} className="absolute inset-0 bg-[linear-gradient(to_top,rgba(58,5,11,.92),rgba(58,5,11,.55)_28%,transparent_58%)]" />
+      <motion.div aria-hidden="true" style={{ opacity: over }} className="absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(58,5,11,.88),rgba(58,5,11,.66)_50%,transparent)]" />
+      <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[7vh] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 text-right md:text-[19px]"><b className="font-semibold">Hold the cell</b><br />or scroll</p></motion.div>
+      <motion.p style={{ opacity: useTransform(q, [0.79, 0.82, 0.865, 0.885], [0, 1, 1, 0]) }} className="absolute inset-x-6 top-[63%] m-0 text-balance text-center text-[clamp(20px,2.1vw,36px)] leading-[1.3]">Sepsis shows small signs before it strikes.<br />Prodrome is built to catch them.</motion.p>
+      <Hold held={held} q={q} wake={wake} />
+      {OPENING.map((x) => <Wipe key={x.title} p={q} {...x} place="inset-x-5 bottom-[9vh] md:inset-x-12" size="text-[clamp(40px,7.4vw,140px)]">{x.show[0] > 0.2 && x.show[0] < 0.5 && germs > 0 && <p className="mb-0 mt-2 font-semibold text-[#f5e663]" aria-live="polite">{germs} {germs === 1 ? "germ" : "germs"} burst</p>}</Wipe>)}
     </motion.div>
+  );
+}
+
+/** Press and hold the first cell: its heart races, blood rushes in from the dark, and at the end it lets go and carries you into the vessel. */
+function Hold({ held, q, wake }: { held: P; q: P; wake: P }) {
+  const run = useRef<{ stop(): void } | null>(null), ride = useRef<{ stop(): void } | null>(null), gone = useRef(false), down = useRef(false);
+  const opacity = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.75, 1]), 1 - part(v, [0.02, 0.06]))), visibility = useTransform(q, (v) => (v > 0.06 ? "hidden" : "visible")), scale = useTransform(held, [0, 1], [1, 0.86]);
+  useMotionValueEvent(q, "change", (v) => { if (v < 0.01) gone.current = false; });
+  const go = () => { if (gone.current) return; gone.current = true; down.current = false; run.current?.stop(); sound.burst(); navigator.vibrate?.(60); run.current = animate(held, 0, { duration: 1.6, delay: 0.5 }); ride.current = animate(scrollY, innerHeight * BEFORE * 0.315, { duration: 6.5, ease: [0.5, 0, 0.15, 1], onUpdate: (y) => scrollTo({ top: y, behavior: "instant" }) }); };
+  const press = (mouse: boolean) => { if (gone.current || down.current) return; down.current = true; if (mouse) startSound(); run.current?.stop(); run.current = animate(held, 1, { duration: 1.5 * (1 - held.get()), ease: "linear", onComplete: go }); };
+  const release = () => { if (!down.current) return; down.current = false; run.current?.stop(); run.current = animate(held, 0, { duration: 0.7, ease: "easeOut" }); };
+  // the reader can take over the ride at any moment
+  useEffect(() => { const stop = () => { ride.current?.stop(); ride.current = null; }, kinds = ["wheel", "touchmove", "keydown"] as const; kinds.forEach((x) => addEventListener(x, stop, { passive: true })); return () => { stop(); run.current?.stop(); kinds.forEach((x) => removeEventListener(x, stop)); }; }, []);
+  return (
+    <motion.button type="button" aria-label="Start: hold the cell, or press Enter" style={{ opacity, visibility, scale }} onPointerDown={(e) => { if (e.button === 0) press(e.pointerType === "mouse"); }} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={(e) => e.preventDefault()} onClick={(e) => { if (e.detail === 0) go(); }}
+      className="absolute left-1/2 top-1/2 h-[min(57vh,66vw)] w-[min(57vh,66vw)] -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-pan-y select-none rounded-full border-0 bg-transparent p-0 [-webkit-touch-callout:none]">
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90 overflow-visible" fill="none" aria-hidden="true"><circle cx={50} cy={50} r={49} stroke="#fff" strokeWidth={0.6} opacity={0.75} /><motion.circle cx={50} cy={50} r={49} stroke="#fff" strokeWidth={1.6} strokeLinecap="round" style={{ pathLength: held }} /></svg>
+    </motion.button>
   );
 }
 
