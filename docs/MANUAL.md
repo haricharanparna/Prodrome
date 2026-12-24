@@ -33,13 +33,14 @@ Prodrome looks for early signs in four steps:
 2. **Learn.** It learns what is normal for this one patient. A heart rate of 90 may be normal for one person and high for another.
    Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.
 3. **Compare.** Every 5 minutes, several AI models look for changes that fit sepsis.
-4. **Say so.** It raises an ALERT, or says REVIEW when it isn't sure.
+4. **Say so.** It raises an ALERT. The simulated practice patients can also say REVIEW, a request for a second look. On past ICU records, REVIEW caught 23% of sepsis patients, against 47% without it at the same limit on calls, so it is off for real patients.
 
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
    The home page opens. Scroll to follow one simulated patient's night, or press **Open the ward** at the top right.
-2. **Look at the Ward page.** It opens at hour 25.8 of the simulated stay, when some beds are on ALERT, one is on REVIEW and some are OK.
+2. **Look at the Ward page.** From the home page it opens on the practice patients at hour 25.8, when some beds are on ALERT and one is on REVIEW.
+   If it shows real past patients instead, click **Practice patients** at the top right.
 3. **Click Bed 4.** The top left says what to do and why.
 4. **Drag the slider** under the monitor back to the start and press the play button. You will see the risk stay low, then climb.
    Prodrome alerts at about 14.3 hours, and sepsis starts at about 17.6 hours.
@@ -52,10 +53,11 @@ To go back at any time, click **Ward**. For a short reminder, press **Help** at 
 | Status | What it means | What to do |
 |---|---|---|
 | **ALERT** (red) | Sepsis may be developing. | Get a clinician to see the patient now. Then open the checklist. |
-| **REVIEW** (amber) | Prodrome isn't sure. Its models disagree, or a signal is poor. | Look at the patient and do the one check it asks for. |
+| **REVIEW** (amber) | Practice patients only. Its models disagree, or a signal is poor. We tested this on past records and it didn't help. | Look at the patient and do the one check it asks for. |
 | **NO SIGNAL** (black) | The sensors aren't giving usable readings. | Check the sensors and the patient. |
 | **CHECK STATUS** (black) | The page received a status it doesn't recognise. | Don't treat it as OK. Check the patient. |
 | **CHECK SENSOR** (outlined) | No warning, but a sensor has no reading right now. | Fix the sensor the bed names. |
+| **NO RECENT READING** (outlined) | Past patients only: a vital sign wasn't recorded for hours. | Don't treat it as OK. There is no sensor to check in an old record. |
 | **LEARNING** (plain text) | Prodrome is still learning this patient's normal. This takes about an hour. | Carry on with routine checks. |
 | **OK** (plain text) | No warning from Prodrome right now. | Carry on with routine checks. |
 
@@ -64,57 +66,81 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
-The ward looks like the screen at a hospital's nursing station: one strip for each bed, with the most urgent bed at the top.
+**The patient who needs help most fills the screen:** bed, status, what to do, why, and one large number. The other five wait along the bottom
+edge as live lines with their bed number and status, always in bed order.
 
-1. Beds on ALERT, with a red edge.
-2. Beds on REVIEW, with an unknown status, or with no signal.
-3. Beds with a sensor to check.
-4. OK beds. Any that had an alert earlier come first.
-5. Beds still learning their normal.
+- **Someone else gets worse:** they glide to the centre and the first patient goes back to the edge.
+- **Two urgent patients** share the centre, half each. If there are more, a red line at the top names them.
+- **Nobody has a warning:** all six are shown together under "No warnings right now". That doesn't mean everyone is healthy.
+- **Records that have ended** stay on screen, marked "Left at hour 37".
 
-When two beds have the same status, the higher risk comes first. If a bed's place changes, its strip slides to the new place.
+Status is shown by a shape and a word as well as a colour: red triangle for urgent, amber diamond for a check, white square for no recent reading,
+and an open ring for no warning.
 
-| Part of the strip | Meaning |
+The Ward shows one of two groups. The line at the top always says which:
+
+- **Real past ICU patients, replayed.** Six patients from an open research dataset, one reading an hour. They need the dataset on your computer.
+  Prodrome's status comes from a simpler model trained on other real patients. NEWS2, a published hospital score, is beside it in the full chart.
+  It misses some patients and raises false alarms, and all of them stay visible. [How the six were picked and scored](REAL_WARD.md).
+- **Live bed.** If a Jetson is sending readings, its bed joins the practice patients. See [Live bed](#live-bed).
+- **Practice patients.** Six simulated patients with Prodrome's status. If the dataset isn't on your computer, the Ward opens here and says why.
+
+| In the centre | Meaning |
 |---|---|
-| Line under the bed name | The main reason or the next step, in a few words. It names the reading that is furthest from normal |
-| Risk | Prodrome's estimate, from 0 to 100%, that sepsis is developing |
-| Green and yellow lines | Heart rate and breathing over the last 12 hours. The grey band is this patient's normal range. The line is thicker outside it |
-| Four numbers | The latest readings. **A box means the number is outside this patient's normal range** |
+| Large sentence | What to do |
+| Line under it | The main reason. A thin white line points to the part of the chart it is about |
+| Chart | The reading that matters most, over up to 12 hours. The grey band is the usual adult range for past patients, and each patient's own normal for practice patients |
+| Large number | The latest value of that reading. If it isn't from this hour, it says how old it is |
 
-**What "normal" means.** Prodrome uses one range for each vital sign: this patient's own average, plus or minus 2 standard deviations. The
-sentence, the boxes and the grey bands all use it. "Breathing 3 above normal" means 3 above the top of that range.
+**Look at someone else.** Click or tap any patient to bring them to the centre. They stay there until you press **Back to most urgent** or Escape.
+If another patient becomes urgent meanwhile, a red line across the top says who and why, with a button to show them. It is also announced to screen
+readers, and by sound or voice if you turned those on in Settings.
 
-**Low oxygen on an OK bed.** The strip says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
+**See more.** **Other readings and why** shows the other vital signs and the reason. A box means the number is outside the grey band's range.
+**Full chart**, or a click in the centre, opens the Patient page. On the keyboard, use Tab or the up and down arrows to choose a patient, then Enter.
+
+**Move through time.** Press play, choose a speed, or drag the slider. On the keyboard, use the left and right arrows and the space bar.
+
+**Skipping ahead.** When fewer than 3 past patients are left, **Skip 6 hours** moves ahead faster.
+
+**What "normal" means.** Prodrome uses one range for each vital sign: this patient's own average, plus or minus 2 standard deviations. For
+practice patients, the sentence, the boxes and the grey bands all use it. "Breathing 3 above normal" means 3 above the top of that range.
+
+**Low oxygen on an OK bed.** For practice patients, the Ward says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
 less with COPD, a long-term lung disease). Prodrome looks only for sepsis, so an OK bed can still need help.
 
-If a sensor has been silent for 15 minutes longer than the others, the strip says to check it.
+If a sensor has been silent for 15 minutes longer than the others, the Ward says to check it.
 
 **Links:**
 
-- **Go to the latest time** moves the ward to the end of the simulated stay. Press it again to go back to hour 25.8.
-- **New patients** replaces the six beds with new simulated patients.
+- **New patients**, under the practice patients, replaces the six beds with new simulated patients.
 - **Make your own patient** lets you pick a ready-made example and press **Start**. Open **Change the details** to set the age, conditions,
   medicines, how bad the sepsis is, and when it starts.
-- **Real past patients** shows hospital records from research datasets. See [section 10](#10-real-past-patients).
+- **All past records** shows hospital records from research datasets. See [section 10](#10-real-past-patients).
 
 ## 5. Patient: how are they, and what should I do
 
 ### What to do
 
-If no bed is open, this page opens the most urgent one. The left side gives the status, then:
+This page shows the patient chosen in the Ward, or the most urgent one. At the top:
 
-- **The big sentence:** the next step.
-- **The line under it:** the reason. It names the main vital sign outside this patient's normal range, and where it is heading.
+- **The big sentence:** what to do.
+- **The line under it:** the reason. A thin white line points from it to the exact reading it is about.
 
-The sepsis risk is at the bottom of the monitor.
+All the vital signs share one time scale, with one white "now" line through them.
 
-A high risk doesn't always mean ALERT. If the models disagree or a signal is poor, Prodrome says REVIEW instead.
+**Real past patients** show heart rate, oxygen, breathing, temperature and blood pressure, one reading an hour, with the NEWS2 score underneath.
+The vital sign that matters most is on top and larger. The grey bands are the usual adult range. The page shows when sepsis began only once the
+replay gets there. Prodrome's own risk isn't connected yet, so the rest of this section is about practice patients and live beds.
+
+For those, the sepsis risk is at the bottom of the monitor. A high risk doesn't always mean ALERT. If the models disagree or a signal is poor,
+Prodrome says REVIEW instead.
 
 ### Check one thing
 
 > **Prototype rule, not yet tested.** It doesn't replace clinical judgement. If you are worried about the patient, get help.
 
-This part appears only during a REVIEW. It says why Prodrome is unsure and asks for one check:
+This part appears only during a REVIEW, so only for simulated practice patients. It says why Prodrome is unsure and asks for one check:
 
 - **A poor or missing signal:** fix the sensor it names. If you can't, choose to check blood pressure instead.
 - **Anything else:** measure the blood pressure and type in the top number (systolic).
@@ -167,11 +193,13 @@ means zero.
 > Always follow your hospital's own protocol. Prodrome never chooses a medicine or a dose. The only amount it works out is the published
 > fluid guide of 30 mL per kg.
 
-If no bed is open, this page opens the most urgent one.
+This page always shows the patient chosen in the Ward. For past and simulated patients it is **for practice only**, and the page says so.
 
-**First-hour sepsis checklist.** Tick each step when it is done. For a simulated patient, the clock starts when you open the checklist. For a
-live bed, it starts at the first ALERT. The page says so if the steps aren't finished within an hour. Steps marked "Not needed now" can still
-be ticked.
+**First-hour sepsis checklist.** It shows one step at a time. Press **Done** or **Skip** to see the next one. The other steps are in the quiet
+list beside it, with the hour each was done, and **Undo** brings a step back. Fluids and blood pressure medicines appear as a step only when the
+readings call for them. If the patient has no urgent warning, you can still press **Practise the checklist**.
+
+For past and simulated patients, the clock starts when you open the checklist. For a live bed, it starts at the first ALERT.
 
 **Numbers to watch** (press to open). The latest blood pressure, lactate, shock index and hospital scores. A box means a worrying value.
 
@@ -182,7 +210,7 @@ be ticked.
 - **Steroids** can reduce fever and change blood tests.
 - **Weak immunity** can mean there is no fever at all.
 
-**Medicines given.** Type the medicine, dose and route, then press **Add**. The time comes from the slider on the Patient page.
+**Medicines given.** Type the medicine, dose and route, then press **Add**. The time comes from the moment you are looking at.
 Antibiotics, fluids and blood pressure medicines tick their checklist step for you.
 
 **Handover note.** A ready-made summary for the next clinician, set out as SBAR: situation, background, assessment, recommendation.
@@ -194,8 +222,14 @@ copies in the open patient's latest checks.
 
 ## 7. Evidence: how well does it work
 
-**These results come from simulated patients only.** They show that the software works. They don't show how well it would do with real
-patients, and there is no valid accuracy figure for real patients yet.
+**There is no approved result for real patients yet, so the page doesn't claim one.** It shows one hollow square for each of the 14,933 past
+ICU patients kept for the final test. When the test has been run and the team has approved the result, each patient is sorted into caught,
+missed, false alarm or left alone, with the exact numbers, ranges and source beside them.
+
+**What it can't do yet** lists the limits.
+
+**Earlier test on simulated patients** (press to open) compares Prodrome with **NEWS2**, a score that hospitals already use. It shows that the
+software works. It doesn't show how well it would do with real patients.
 
 | Result | Meaning |
 |---|---|
@@ -205,17 +239,16 @@ patients, and there is no valid accuracy figure for real patients yet.
 | False alarms per patient per day | Alerts for patients who weren't developing sepsis. Lower is better |
 | AUROC | How well the risk separates patients with and without sepsis. 1 is perfect, 0.5 is guessing |
 
-The chart compares Prodrome with **NEWS2**, a score that hospitals already use. In this test Prodrome caught more patients and warned earlier.
-NEWS2 was better on false alarms and never asked for a REVIEW.
+In that simulated test Prodrome caught more patients and warned earlier. NEWS2 was better on false alarms and never asked for a REVIEW.
 
-**Full results** compares every method. **Fairness** checks whether it works equally well for every skin tone, age and sex. Light sensors can
-be less accurate on darker skin, so this matters. **What it can't do yet** lists the limits.
+**Full simulated results** compares every method. **Fairness** checks whether it works equally well for every skin tone, age and sex. Light
+sensors can be less accurate on darker skin, so this matters.
 
 ## 8. Settings and accessibility
 
 | Setting | What it does |
 |---|---|
-| Theme | Light, dark, or the same as your computer. It starts light. Ward and Patient are always black, like a monitor |
+| Theme | For Evidence and Settings: black, light, or the same as your computer. It starts black. Ward, Patient and Care are always black, like a monitor |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
@@ -225,7 +258,7 @@ be less accurate on darker skin, so this matters. **What it can't do yet** lists
 | Spoken alerts | Reads status changes out loud |
 | Test alert | Plays the tone and the voice once |
 
-**System** shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back.
+**System** (press to open) shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back.
 
 Status changes are announced to screen readers, and every page works without a mouse.
 
@@ -243,7 +276,7 @@ Status changes are announced to screen readers, and every page works without a m
 
 ## 10. Real past patients
 
-On the Ward page, choose **Real past patients** to see how sepsis looked in real intensive care patients. The records come from two open
+On the Ward page, choose **All past records** to see how sepsis looked in real intensive care patients. The records come from two open
 research datasets, with names and dates removed. Filter by who got sepsis, then open a patient to see vital signs, blood tests, when sepsis
 began, and the NEWS2 score hour by hour.
 
@@ -262,14 +295,45 @@ hold `challenge2019/` and `eicu_demo/`. Challenge 2019 also needs the team's pri
 
 1. Wire the sensors ([hardware plan](HARDWARE_PLAN.md), [Jetson setup](JETSON_SETUP.md)) and check them:
    `python3 -m prodrome.jetson_sensors --check`
-2. Start recording: `prodrome-record --camera csi --continuous --sink model`
-3. Start the app: `prodrome-app --host 0.0.0.0 --live`
-4. Open the link it prints, such as `http://192.168.1.50:8765/?key=...`, on a laptop on the same Wi-Fi. The key keeps other people out, but the
-   connection isn't encrypted, so use a network you trust.
+2. Start the app on the laptop: `prodrome-app --receive`. The first time, it makes the laptop's certificate and prints a pairing code. Save that
+   code on the Jetson in `~/.prodrome-pair`, and keep it private.
+3. Start sending on the Jetson: `python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20` (use your laptop's address).
 
-A **Live bed** joins the ward and updates every 15 seconds. It spends the first hour learning. After that, `--continuous` refreshes vital signs
-every 30 seconds and the risk every 5 minutes. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without
-`--continuous`. A bed fed by `prodrome-receive --simulate` is labelled *Simulated patch*.
+### Live bed
+
+The Jetson only reads the sensors and sends vital signs, never pictures. The link is encrypted, and the Jetson checks that it is talking to the
+right laptop. The laptop runs the AI. In **Ward**, press **Practice patients** to find the bed.
+
+- **The model fits the sensors.** There are four, one for each set of readings: heart rate and breathing, with or without oxygen and temperature.
+  The page names the one in use and says *Trained on ICU records. Not tested with our sensors.*
+- **Missing never means normal.** The bed says **Oxygen not measured** or **Temperature not measured** beside any OK. Without a recent heart rate or
+  breathing rate there is no risk at all.
+- **Type in a reading you took.** Oxygen counts for 2 hours and temperature for 8, from the time it was taken. Then the bed goes back to the
+  model without it. Impossible values and times in the future are refused.
+- **Chest skin isn't body temperature.** The chest sensor counts only after you type in a thermometer reading, which shows how far apart they are.
+- **The first hour** gives no risk. After that the risk uses the middle reading of each hour, so a sudden change takes about half an hour to count.
+- **Lost Wi-Fi.** The Jetson keeps up to a day of readings and sends them later with their own times. After 15 minutes without any, the bed asks you to
+  check the sensors.
+
+**No sensors yet?** A pretend Jetson sends a simulated patient, marked as simulated, and can break things on purpose:
+`python -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10`
+
+### The older way: the model on the Jetson
+
+`prodrome-record --camera csi --continuous --sink model` runs the model trained on simulated patients on the Jetson itself, and
+`prodrome-app --host 0.0.0.0 --live` shows it there. That page isn't encrypted, so use a network you trust. This model has no valid result on real
+patients. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without `--continuous`.
+
+**Missing a sensor?** That's fine. A vital sign with no sensor shows **not fitted**, and Prodrome never asks you to check a board you don't
+have. The list is made when recording starts, so read its "can measure" line and restart if a board is missing from it. A sensor that fails
+later still shows **CHECK SENSOR**. With fewer sensors, Prodrome also misses more.
+
+With the older way, a bed with a camera and one chest temperature sensor, but no pulse board, ECG or finger sensor, uses its own alert settings. In simulated
+patients they catch more sepsis than the normal settings, with more false alarms ([results](../results/kit_policy.json)). They haven't been
+tested on real patients. After retraining the model, run `python -m prodrome.kit_policy` again; until then the normal settings are used.
+
+**No sensors at all?** `python -m prodrome.jetson_sensors --simulate --sink model` plays a simulated patient as a live bed, as if only the
+camera, chest temperature and motion boards were connected. Add `--pulse-board` to include the pulse board.
 
 ## 12. Privacy
 
@@ -289,7 +353,7 @@ every 30 seconds and the risk every 5 minutes. If readings stop, the bed changes
 | My ticks and notes are gone | They are cleared when the page reloads. Copy the handover note first |
 | The numbers look old | The slider may be in the past. Press **Latest** |
 | A vital sign says "no reading" | On a simulated patient this is normal and passes. On a live bed, check that sensor |
-| Lots of REVIEW at the start | Prodrome is still getting to know the patient |
+| Lots of REVIEW at the start | Practice patients only: Prodrome is still getting to know the patient |
 | No sound | Turn on **Alert sound**, then press **Test alert** once. Browsers need one click before they play sound |
 | A real dataset "isn't on this computer" | Add the data ([section 10](#10-real-past-patients)) |
 | A sensor shows NOT FOUND | Check its 3.3 V, GND, SDA and SCL wires, then run `sudo i2cdetect -y -r 1` |

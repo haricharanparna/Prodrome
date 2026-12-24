@@ -13,7 +13,7 @@ const STOPS = [
   { p: later(0.38), hour: 12, label: "12 h", name: "The routine check", word: "Check", small: false },
   { p: later(0.6), hour: ALERT, label: "14.3 h", name: "The alert", word: "Alert", small: true },
   { p: later(1), hour: ONSET, label: "17.6 h", name: "Sepsis starts", word: "Sepsis", small: true },
-  { p: at(21.3), hour: REVIEW, label: `${REVIEW.toFixed(1)} h`, name: "Not sure", word: "Review", small: true },
+  { p: at(21.3), hour: REVIEW, label: `${REVIEW.toFixed(1)} h`, name: "Second look", word: "Review", small: true },
   { p: at(26.6), hour: 30, label: "Morning", short: "End", name: "The results", word: "", small: true },
 ];
 const LAST_HOUR = 30, OPEN = at(32.6);
@@ -157,9 +157,9 @@ const WORDS: Words[] = [
   { show: night(0.345, 0.365, 0.425, 0.445), title: "The 12-hour check looks fine.", text: "NEWS2, a score hospitals use, is 1. Urgent starts at 5." },
   { show: night(0.485, 0.505, 0.615, 0.635), title: "One breath above normal.", text: `Breathing is ${BREATH_AT_ALERT.toFixed(1)} a minute. This patient's normal stops at ${LIMIT_AT_ALERT}. NEWS2 is still 1.`, place: "inset-x-5 bottom-[14vh] max-md:right-[33%] md:left-[68.5%] md:right-8", size: "text-[clamp(26px,3vw,58px)]" },
   { show: screens(18.6, 18.9, 20.15, 20.35), title: "Same night, another bed.", text: "Bed 6, also simulated. Prodrome is three AI models. While they agree, you see one line." },
-  { show: screens(20.4, 20.7, 21.5, 21.7), title: "Not sure? It says so.", text: "One model stops agreeing. Prodrome shows REVIEW instead of guessing." },
-  { show: screens(21.75, 22.0, 22.75, 22.95), title: "It asks for one check.", text: "Take a blood pressure.", small: "A prototype rule, not yet tested. Bed 6 had been on ALERT before, so it still needs a clinician." },
-  { show: screens(23.0, 23.2, 23.55, 23.7), title: "The models agree again.", text: "By 26.1 h this patient is back on ALERT." },
+  { show: screens(20.4, 20.7, 21.5, 21.7), title: "We tried a second look.", text: "One model stops agreeing. Prodrome shows REVIEW and asks for one check." },
+  { show: screens(21.75, 22.0, 22.75, 22.95), title: "It didn't help.", text: "On past ICU records it caught 23% of sepsis patients. Without it, 47%.", small: "Training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. Not a final result." },
+  { show: screens(23.0, 23.2, 23.55, 23.7), title: "So we switched it off.", text: "Only simulated patients still show REVIEW. By 26.1 h, Bed 6 is back on ALERT." },
   { show: screens(25.2, 25.55, 26.75, 26.95), title: `It caught all ${RESULT.caught[0]}.`, text: `Each beat is one simulated patient who got sepsis. NEWS2 caught ${RESULT.caught[1]}.`, day: true },
   { show: screens(27.0, 27.3, 28.35, 28.55), title: `${RESULT.hours[0].toFixed(1)} hours of warning.`, text: `The typical time from the first alert to sepsis. NEWS2 gave ${RESULT.hours[1].toFixed(1)}.`, day: true },
   { show: screens(28.6, 28.9, 30.05, 30.25), title: "Three times the false alarms.", text: `Here NEWS2 is better. Each red mark is one false alarm if you watched 100 patients for a day. Prodrome also asks for ${RESULT.checks} checks.`, day: true },

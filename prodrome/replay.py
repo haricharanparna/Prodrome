@@ -238,6 +238,8 @@ def main(argv=None):
     ap.add_argument("--controls", type=int, default=5, help="unmodified stays, for false alarms")
     ap.add_argument("--hours", type=int, default=24, help="length of each replayed stay")
     ap.add_argument("--skin-tone", type=int, choices=range(1, 7), help="Fitzpatrick type, for per-group uncertainty")
+    ap.add_argument("--sensors", nargs="+", choices=["camera", "t_core", "t_periph", "imu", "ppg", "ecg"],
+                    help="what the recording was made with, so the live bed's alert settings are used")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="replay", help="folder for replay.json and replay_report.md")
     a = ap.parse_args(argv)
@@ -245,7 +247,7 @@ def main(argv=None):
     wins = load_windows(a.features, a.t_from, a.t_to)
     print("%d usable windows from %s" % (len(wins), a.features))
     ens = load_ensemble(os.path.join(a.results, "prodrome_ensemble.pt"))
-    pol = load_policy(a.results)
+    pol = load_policy(a.results, a.sensors)
     out = replay(wins, ens, pol, a.trials, a.controls, a.hours, a.seed, a.skin_tone)
     out["hours"] = a.hours
     os.makedirs(a.out, exist_ok=True)

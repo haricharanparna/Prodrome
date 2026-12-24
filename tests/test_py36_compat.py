@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1] / "prodrome"
 JETSON_MODULES = ["__init__", "alerting", "baseline", "camera", "config", "drivers", "gateway", "jetson_sensors",
-                  "model", "outputs", "protocol", "receiver", "rppg", "signals", "simulate", "study"]
+                  "link", "model", "outputs", "protocol", "receiver", "rppg", "signals", "simulate", "study"]
 NEWER_APIS = [r"\.fromisoformat\(", r"\.removeprefix\(", r"\.removesuffix\(", r"math\.(dist|prod|isqrt|comb)\(",
               r"functools\.cache\b", r"cached_property", r"from __future__ import annotations", r"capture_output\s*=",
               r"\bbreakpoint\(", r"importlib\.(resources|metadata)", r"nullcontext", r"_ns\("]

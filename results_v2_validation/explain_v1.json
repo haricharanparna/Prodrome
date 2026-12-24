@@ -1,0 +1,20 @@
+{
+ "alert_hours": 4000,
+ "named_beat_unnamed": 0.99425,
+ "median_fall_named": 1.458852493535987,
+ "median_fall_unnamed": 0.13829784607973838,
+ "how_many_named": {
+  "0": 1,
+  "1": 42,
+  "2": 3534,
+  "3": 423
+ },
+ "first_named": {
+  "hr": 461,
+  "rr": 954,
+  "spo2": 126,
+  "temp": 2458
+ },
+ "shown": true,
+ "status": "added after the version 2 results were seen. Changes no choice. The final test has not been opened."
+}

@@ -262,6 +262,16 @@ def _face_trace(t, beats, skin_tone, move, rng):
                   + light[:, None] + 0.6 * mv[:, None] * np.array([1.0, 0.85, 0.7]))
     return rgb + rng.normal(0, 0.12, rgb.shape)
 
+def fill_gaps(X):
+    """In place: each blank reading (time, feature) takes the last one before it, or the first one after it at the start.
+    simulate_window needs a number for every vital sign, and a cohort leaves some out on purpose."""
+    for t in range(1, len(X)):
+        X[t] = np.where(np.isnan(X[t]), X[t - 1], X[t])
+    for t in range(len(X) - 2, -1, -1):
+        X[t] = np.where(np.isnan(X[t]), X[t + 1], X[t])
+    return X
+
+
 def simulate_window(hr=75, rmssd=30, sdnn=None, resp_rate=15, perf_index=3.0, spo2=97, pulse_amp_var=10,
                     t_core=36.9, t_periph=33.0, motion=0.0, skin_tone=2, seed=None):
     """One 30 s window of raw patch signals. `motion` ~ accelerometer activity (g); 0 = still, ~1 = heavy."""
