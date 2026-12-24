@@ -24,6 +24,10 @@ No hardware yet? This runs a simulated patient through the same steps, as if onl
 and the motion board were connected. Add --pulse-board to include the pulse board. Open prodrome-app to watch it:
   python3 -m prodrome.jetson_sensors --simulate --sink model
 
+The recommended way to run a live bed: the Jetson only sends vital signs, and the laptop runs the AI (docs/JETSON_SETUP.md).
+  python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20
+  python3 -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10
+
 Needs: pip3 install smbus2 spidev   (enable SPI first: sudo /opt/nvidia/jetson-io/jetson-io.py)
 Python 3.6 compatible. NOT YET TESTED ON REAL CHIPS: register values follow the datasheets and
 public example code; confirm them against the datasheet of the exact breakout you buy.
@@ -198,7 +202,42 @@ def build_window(buf, seconds=WINDOW_S, nominal_fs=None):
 
 
 # ============================================================================ no hardware
-def run_simulated(sinks, hours=16.0, speed=600.0, pulse_board=False, septic=True, seed=7, sleep=time.sleep):
+FAULTS = ("no-temp", "no-camera", "no-pulse", "bad-camera", "bad-pulse", "no-wifi", "restart")
+
+
+def read_fault(text):
+    """"no-temp:3-5" -> ("no-temp", 3.0, 5.0). "restart:10" happens once, at hour 10."""
+    name, _, when = text.partition(":")
+    a, _, b = when.partition("-")
+    try:
+        if name not in FAULTS:
+            raise ValueError
+        return name, float(a), float(b or a)
+    except ValueError:
+        raise argparse.ArgumentTypeError("use NAME:FROM-TO in hours, with NAME one of %s" % ", ".join(FAULTS))
+
+
+def break_window(win, faults, rng):
+    """A pulled-out sensor gives nothing; a bad signal gives noise."""
+    for name in faults:
+        if name == "no-temp":
+            win["t_core"] = np.zeros_like(win["t_core"])
+            win["missing"] = win["missing"] + ["t_core"]
+        elif name == "no-camera":
+            win.update(chest=None, face_rgb=None, camera_missing=True)
+        elif name == "no-pulse":
+            for k in ("ppg_ir", "ppg_red"):
+                win[k] = np.zeros_like(win[k])
+            win["missing"] = win["missing"] + ["ppg_ir", "ppg_red"]
+        elif name == "bad-camera" and win.get("chest") is not None:
+            for k in ("chest", "face_rgb"):
+                win[k] = rng.normal(0, 1, np.shape(win[k])) * (np.std(win[k]) + 1e-9) + np.mean(win[k])
+        elif name == "bad-pulse":
+            for k in ("ppg_ir", "ppg_red"):
+                win[k] = rng.normal(0, 1, np.shape(win[k])) * (np.std(win[k]) + 1e-9) + np.mean(win[k])
+
+
+def run_simulated(sinks, hours=16.0, speed=600.0, pulse_board=False, septic=True, seed=7, sleep=time.sleep, faults=()):
     """One simulated patient through the wired setup: the same windows the boards would give, one per 5 minutes."""
     from .config import BASE_FEATURES, EPOCH_MIN
     from .outputs import send
@@ -209,6 +248,7 @@ def run_simulated(sinks, hours=16.0, speed=600.0, pulse_board=False, septic=True
     n = min(len(X), int(hours * 60 / EPOCH_MIN))
     log("simulated patient, not real readings: %d windows, %s" % (
         n, "sepsis at %.1f h" % (c.onset[0] * EPOCH_MIN / 60.0) if c.onset[0] >= 0 else "stays well"))
+    began = 0
     missing = ["ecg", "t_periph"] + ([] if pulse_board else ["ppg_ir", "ppg_red"])
     for t in range(n):
         v = dict(zip(BASE_FEATURES, X[t]))
@@ -220,6 +260,18 @@ def run_simulated(sinks, hours=16.0, speed=600.0, pulse_board=False, septic=True
         for k in missing:
             win[k] = np.zeros_like(win[k])
         win.update(missing=list(missing), camera_missing=False, lost_packets=0, status=None, received_at=time.time(), closed_by="simulated")
+        hour, wide = t * EPOCH_MIN / 60.0, EPOCH_MIN / 60.0
+        now = [f for f, a, b in faults if a <= hour < (a + wide - 1e-9 if f == "restart" else b)]
+        break_window(win, now, np.random.default_rng(seed * 10000 + t))
+        if "restart" in now:
+            began = t                                       # a Jetson that restarts counts its time from zero again
+            log("simulated: the Jetson restarts at %.1f h" % hour)
+        win["clock_s"] = (t - began) * EPOCH_MIN * 60.0
+        for s in sinks:
+            if hasattr(s, "offline"):
+                s.offline = "no-wifi" in now
+                if "restart" in now:
+                    s.restart()
         send(sinks, win)
         if t < n - 1:
             sleep(EPOCH_MIN * 60 / speed)
@@ -231,7 +283,9 @@ def main(argv=None):
     from .outputs import build_outputs, send
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="probe each sensor and exit")
-    ap.add_argument("--sink", action="append", choices=["record", "features", "model"])
+    ap.add_argument("--sink", action="append", choices=["record", "features", "model", "send"])
+    ap.add_argument("--laptop", help="--sink send: the laptop's address, or address:port")
+    ap.add_argument("--pair", help="--sink send: file with the pairing code (default ~/.prodrome-pair)")
     ap.add_argument("--outdir", default=recordings_dir(), help="default: %(default)s")
     ap.add_argument("--results", default="results")
     ap.add_argument("--continuous", action="store_true", help="a window every 30 s instead of every 5 min")
@@ -246,13 +300,20 @@ def main(argv=None):
     ap.add_argument("--well", action="store_true", help="--simulate: the patient stays well")
     ap.add_argument("--hours", type=float, default=16.0, help="--simulate: hours to play (default: %(default)s)")
     ap.add_argument("--speed", type=float, default=600.0, help="--simulate: times faster than real life (default: %(default)s)")
+    ap.add_argument("--fault", action="append", type=read_fault, default=[], metavar="NAME:FROM-TO",
+                    help="--simulate: something goes wrong between these hours. NAME: " + ", ".join(FAULTS))
     a = ap.parse_args(argv)
+    laptop = None
+    if a.laptop:
+        from .link import PORT
+        host, _, port = a.laptop.partition(":")
+        laptop = (host, int(port or PORT))
 
     if a.simulate:
         fitted = ["camera", "t_core", "imu"] + (["ppg"] if a.pulse_board else [])
         try:
-            run_simulated(build_outputs(a.sink, a.outdir, a.results, simulated=True, sensors=fitted),
-                          hours=a.hours, speed=a.speed, pulse_board=a.pulse_board, septic=not a.well)
+            run_simulated(build_outputs(a.sink, a.outdir, a.results, simulated=True, sensors=fitted, laptop=laptop, pair=a.pair),
+                          hours=a.hours, speed=a.speed, pulse_board=a.pulse_board, septic=not a.well, faults=a.fault)
         except KeyboardInterrupt:
             log("stopped")
         return
@@ -301,7 +362,7 @@ def main(argv=None):
 
     period = WINDOW_S if a.continuous else 300
     sinks = build_outputs(a.sink, a.outdir, a.results,
-                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period, sensors=connected)
+                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period, sensors=connected, laptop=laptop, pair=a.pair)
     n = 0
     try:
         while not a.windows or n < a.windows:

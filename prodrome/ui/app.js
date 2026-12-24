@@ -312,7 +312,7 @@ const riskText = (risk, level, why) => risk==null ? "There is no risk estimate y
 const SILENT = {pulse:["Check the pulse sensor","heart rate or oxygen",["hr","spo2"]], breath:["Check the camera","breathing",["resp_rate"]], temp:["Check the temperature sensors","temperature",["t_core"]]};
 // f.none lists the vital signs a live bed has no sensor for: those are "not fitted", never a sensor to check.
 const fitted = (f, x) => !(f&&f.none||[]).includes(x);
-const missing = (f, x) => fitted(f,x) ? "no reading" : "not fitted";
+const missing = (f, x) => fitted(f,x) ? "no reading" : f.how||"not fitted";
 const silent = (k, f) => { if(k!=="ok"||!f) return null; const s=Object.values(SILENT).find(([,,fs])=>fs.some(x=>fitted(f,x)&&(f[x]==null||!Number.isFinite(+f[x]))));
   return !s?null : s===SILENT.pulse&&!fitted(f,"spo2") ? ["Check the camera","heart rate",["hr"]] : s; };
 const face = (k, f) => silent(k,f)?"GONE":k;                                          // what the label says; the status itself stays the server's
@@ -361,7 +361,7 @@ const stripLine = (b, k, low, late) => k==="ALERT"?(b.stale?"No new readings: ch
   : silent(k,b.vitals)?`${silent(k,b.vitals)[0]}: no reading` : low?`Oxygen ${Math.round(b.vitals.spo2)}% is low: check it` : late&&late.length?late[0] : k==="ok"&&b.first_alert!=null?`Had an alert at ${b.first_alert.toFixed(1)} h` : b.short;
 // The same line as a full sentence that starts with what to do, for the Ward's rows.
 const rowLine = (b, k, low, late) => { const s=stripLine(b,k,low,late), lc=s.charAt(0).toLowerCase()+s.slice(1), calmOk=k==="ok"&&!silent(k,b.vitals)&&!low&&!(late&&late.length);
-  return (k==="ALERT"&&!b.stale?`Get a clinician now: ${lc}`:k==="REVIEW"?`Not sure. ${s}`:calmOk?(s==="Readings within normal"?"Keep watching":`Keep watching: ${lc}`):s)+"."; };
+  return (k==="ALERT"&&!b.stale?`Get a clinician now: ${lc}`:k==="REVIEW"?`Not sure. ${s}`:calmOk?(b.lacks?.length?`Keep watching: ${low1(b.lacks.join(" and ")).replace(" not measured and T"," and t")}`:s==="Readings within normal"?"Keep watching":`Keep watching: ${lc}`):s)+"."; };
 // The handover note's outlook. Once a patient has been alerting for an hour, a forecast is out of date: say how long it has lasted.
 // Only what was known at that moment decides this, never the simulated onset time.
 const hoursOf = (recs, i, k) => { let a=i; while(a>0&&kind(recs[a-1].status)===k) a--; return recs[i].t-recs[a].t; };
@@ -447,17 +447,31 @@ const NOW = {
 const list = a => a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a.at(-1), low1 = x => /^[A-Z]{2}/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1);
 function renderNow(cur,k,thr,recs){
   const i=S.data.info, old=stale()&&S.now>=recs.length-1, fa=recs.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1), o2=lowOxygen(k,cur.f.spo2,cur.normal?.spo2,i.copd);
-  let [head,why]=NOW[k]; const c=k==="REVIEW"?cur.check:null;
+  let [head,why]=NOW[k]; const usual=i.usual, within=usual?"in the usual range":"within this patient's normal";
+  if(usual&&k==="LOST") [head,why]=["No recent reading: check the sensors and the patient","Without a recent heart rate and breathing rate there is no risk estimate."];
+  if(usual&&k==="warm") why="Prodrome needs an hour of readings before it can estimate a risk.";
+  const c=k==="REVIEW"?cur.check:null;
   const sil=silent(k,cur.f);
-  if(sil){ head=sil[0]; why=`No ${sil[1]} reading right now.${outside4(cur)?" "+cur.changed:" The rest are within this patient's normal."}`+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:""); }
+  if(sil){ head=sil[0]; why=`${cur.stuck||`No ${sil[1]} reading right now.`}${outside4(cur)?" "+cur.changed:` The rest are ${within}.`}`+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:""); }
   else if(o2){ [head,why]=o2.split(". "); }
   else if(c){ head=(c.kind==="bp"||S.bpAnyway?"Take a blood pressure":c.ask.split(":")[0]).replace(/\.$/,""); why=c.why; }
-  else if(k==="ALERT") why=old?"There has been no signal since the alert. Check the sensors too.":outside4(cur)?cur.changed:"The risk is high, though each reading is within this patient's normal.";
-  else if(k==="ok") why=fa?`No warning right now, but there was an ALERT at ${fa.t.toFixed(1)} h.`:"No warning right now."+(outside4(cur)?" "+cur.changed:"");
+  else if(k==="ALERT") why=old?"There has been no signal since the alert. Check the sensors too.":outside4(cur)?cur.changed:`The risk is high, though each reading is ${within}.`+(usual?" "+cur.changed.split(". ").slice(1).join(". "):"");
+  else if(k==="ok") why=fa?`No warning right now, but there was an ALERT at ${fa.t.toFixed(1)} h.`:"No warning right now."+(outside4(cur)||cur.lacks?.length?" "+cur.changed:"");
   const has=(i.conditions||[]).map(x=>low1(CONDN[x]||x)), takes=(i.medications||[]).map(x=>x==="beta_blocker"?"a beta blocker":low1(CONDN[x]||x));
-  $("#ptWho").textContent=[i.age!=null?`${Math.round(i.age)}-year-old ${i.sex?"man":"woman"}.`:"Live sensors on this bed.",has.length?`Has ${list(has)}.`:"",takes.length?`Takes ${list(takes)}.`:""].filter(Boolean).join(" ");
-  $("#nowText").textContent=/[.!?]$/.test(head)?head:head+"."; $("#nowWhy").textContent=why; $("#openList").hidden=k!=="ALERT";
+  $("#ptWho").textContent=[i.age!=null?`${Math.round(i.age)}-year-old ${i.sex?"man":"woman"}.`:i.usual?`Live sensors on this bed. Model: ${i.model||"none, because heart rate or breathing is missing"}. ${i.label}`:"Live sensors on this bed.",has.length?`Has ${list(has)}.`:"",takes.length?`Takes ${list(takes)}.`:""].filter(Boolean).join(" ");
+  $("#nowText").textContent=/[.!?]$/.test(head)?head:head+"."; $("#nowWhy").textContent=why; $("#openList").hidden=k!=="ALERT"; renderTyped();
 }
+// Oxygen and temperature measured by staff, for a live bed whose sensors don't give them. The server checks and expires them.
+function renderTyped(){
+  const i=S.data.info, el=$("#typed"); el.hidden=!(S.isLive&&i.usual); if(el.hidden) return;
+  const said=(i.typed||[]).map(x=>`${x.vital==="spo2"?"Oxygen":"Temperature"} ${x.value}${x.vital==="spo2"?"%":" °C"}, ${x.minutes_ago<1?"just now":x.minutes_ago+" min ago"}`).join(". ");
+  $("#typedNow").textContent=(said?`Typed in: ${said}. `:"")+"Oxygen counts for 2 hours and temperature for 8."+(i.skin!=null&&!i.skin_corrected?` Chest skin reads ${i.skin} °C, which isn't body temperature. Type a thermometer reading to use it.`:"");
+}
+$("#typed").onsubmit=async e=>{ e.preventDefault(); const say=$("#typedSay"), v=$("#typedValue").value.trim(); say.textContent="";
+  if(!v){ say.textContent="Type a number."; return $("#typedValue").focus(); }
+  try{ const r=await fetch("/api/typed",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vital:$("#typedVital").value,value:+v,minutes_ago:+$("#typedAgo").value})}), j=await r.json(); if(!r.ok) throw new Error(j.error);
+    $("#typedValue").value=""; S.liveData=j; if(S.isLive) refreshLive(j); say.textContent="Saved."; }
+  catch(err){ say.textContent=err.message; } };
 const outside4 = r => LANES.some(([f,,,d])=>outside(r.f[f],r.normal?.[f],d));
 function renderCheck(k){
   const cur=S.data.records[S.now], el=$("#check1"), c=k==="REVIEW"?cur.check:null, la=S.data.records.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1)?.t, a=bpNow(k,S.care.bp,cur.t,la);
@@ -537,7 +551,7 @@ function drawMon(){
   const rd=$("#rd"); if(!rd.children.length) rd.innerHTML=[...LANES,["risk","Sepsis risk","",0,M.ink]].map(([f,nm,u,,col])=>`<div class="rd" style="color:${col}"><span class="nm">${nm}</span><span class="v"><b></b><small>${u}</small></span><span class="nr"></span></div>`).join("");
   const inst=S.playing||S.hover!=null;
   [...rd.children].forEach((e,i)=>{ e.style.top=(small?Yt(i)-head+2:Yt(i)+(lane-62)/2)+"px"; const b=e.querySelector("b"), nr=e.querySelector(".nr"); let t;
-    if(i<4){ const [f,,,d]=LANES[i], r=c.normal?.[f], o=outside(c.f[f],r,d); num(b,c.f[f],d,"",inst,missing(c.f,f)); e.querySelector("small").hidden=c.f[f]==null; t=!fitted(c.f,f)?"no sensor on this bed":r?`normal ${r[0].toFixed(d)}–${r[1].toFixed(d)}`:"learning normal"; b.classList.toggle("out",!!o); if(c.risk==null&&fitted(c.f,f)) t="learning normal"; }
+    if(i<4){ const [f,,,d]=LANES[i], r=c.normal?.[f], o=outside(c.f[f],r,d); num(b,c.f[f],d,"",inst,missing(c.f,f)); e.querySelector("small").hidden=c.f[f]==null; t=!fitted(c.f,f)?S.data.info.usual?"by any sensor here":"no sensor on this bed":r?`${S.data.info.usual?"usual":"normal"} ${r[0].toFixed(d)}–${r[1].toFixed(d)}`:"learning normal"; b.classList.toggle("out",!!o); if(c.risk==null&&fitted(c.f,f)&&!S.data.info.usual) t="learning normal"; }
     else { num(b,c.risk==null?null:c.risk*100,0,"%",inst); if(c.risk==null) b.textContent="–"; t=`alerts from ${pct(thr)}`; } if(nr.dataset.h!==t){ nr.dataset.h=t; nr.innerHTML=t; } });
   cv.setAttribute("aria-label",monText(c)); pointNow(Y,cx,ci);
 }
@@ -703,7 +717,7 @@ function wardBeds(){                                          // simulated beds 
   const beds=(S.ward?.beds||[]).slice(), j=S.liveData;
   if(j&&j.records.length){ const c=j.records.at(-1);
     beds.push({bed:j.info.simulated?"Simulated live bed":"Live bed", live:true, stale:!!j.info.stale, status:c.status, risk:c.risk, changed:c.changed, short:c.short, check:c.check,
-      last_good:j.info.last_good, status_hours:j.info.status_hours, since:j.info.seconds_since_update, first_alert:j.records.find(r=>r.status==="ALERT")?.t??null,
+      last_good:j.info.last_good, status_hours:j.info.status_hours, since:j.info.seconds_since_update, first_alert:j.records.find(r=>r.status==="ALERT")?.t??null, lacks:c.lacks,
       vitals:c.f, normal:c.normal, conditions:[], trace:j.records.filter(r=>r.t>=c.t-12)}); }
   return wardOrder(beds);
 }
@@ -1132,8 +1146,8 @@ function sbar(){
   const st=CARE(), doneL=BUNDLE.filter(b=>st.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${hourAt(st.done[b.id])})`), log=`   Checklist: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${st.meds.length?st.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${hourAt(m.t)})`).join("; "):"none"}.`;
   if(pastCare()){ const b=pastBed(), rd=PKEYS.map(k=>`${PV[k].name.toLowerCase()} ${shown(k,b.now[k])}${b.now[k]!=null&&b.age_h?.[k]?` (${ago(b.age_h[k])})`:""}`).join(", ");
     return [`S  ${b.bed}: ${wordOf(b).toLowerCase()} at hour ${Math.floor(R.hour)}. ${sayOf(b)}`,`B  ${personOf(b)}. A past ICU patient. This dataset doesn't list conditions or medicines.${b.onset!=null?` Sepsis began at hour ${b.onset}.`:""}`,
-      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="CHECK"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":"Continue routine monitoring. NEWS2 can miss sepsis, so check again if you are worried."}`,``,
-      "Practice only: a real past patient, replayed. Status from NEWS2, not from Prodrome. Made with Prodrome, a research prototype. Not for clinical decisions."].join("\n"); }
+      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="CHECK"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":`Continue routine monitoring. ${byAI()?"Prodrome":"NEWS2"} can miss sepsis, so check again if you are worried.`}`,``,
+      `Practice only: a real past patient, replayed. ${byAI()?"Status from Prodrome, trained on past ICU records.":"Status from NEWS2, not from Prodrome."} Made with Prodrome, a research prototype. Not for clinical decisions.`].join("\n"); }
   const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f, bp=st.bp.filter(b=>b.t<=cur.t+1e-9).sort((a,b)=>a.t-b.t).at(-1);
   const ctx=[...(i.conditions||[]),...(i.medications||[])].map(c=>CONDN[c]||c).join(", ")||"none recorded";
   const rec = k==="ALERT" ? "Urgent review by a clinician now. Screen for sepsis and complete the hour-1 bundle. Escalate if blood pressure is low."

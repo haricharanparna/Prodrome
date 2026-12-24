@@ -36,8 +36,11 @@ function useBoard(){                                           // real past pati
   const to=RR[S.wardView==="sim"?"sim":"now"], live=S.liveData?.records.length&&!S.liveData.info.simulated;
   $("#boardLabel").textContent=to===RR.now?"Real past ICU patients, replayed. Research prototype, not a medical device.":(live?"Live bed: sensor readings. Other beds: simulated.":"Practice patients, all simulated.")+" Research prototype, not a medical device.";
   if(to===R&&$("#rows").dataset.src===S.wardView) return; if(R.playing) runPlay(false); cancelAnimationFrame(R.raf); R=to; $("#rows").dataset.src=S.wardView; $("#rows").innerHTML=""; for(const k in STAGE) delete STAGE[k]; R.seen={}; $("#simTools").hidden=!isSim();
-  $("#barNote").textContent=$("#nowNote").textContent=isSim()?"Status from Prodrome, trained on simulated patients.":"Status from NEWS2. Prodrome's risk is not ready yet."; if(R.cur){ R.T=R.hour; setHour(R.cur); }
+  $("#barNote").textContent=$("#nowNote").textContent=statusNote(); if(R.cur){ R.T=R.hour; setHour(R.cur); }
 }
+// Where the status on this board comes from. Without the model file, NEWS2 stands in and the page says so.
+const byAI = () => !isSim()&&R.cur?.source==="Prodrome";
+const statusNote = () => isSim()?"Status from Prodrome, trained on simulated patients.":!R.cur?"":byAI()?"Status from Prodrome, trained on past ICU records. NEWS2 is beside it in the full chart.":"Status from NEWS2. Prodrome's risk isn't on this computer.";
 // The practice ward (and a live bed, if there is one) in the same shape as the server's replay.
 function simState(){
   const hour=S.ward.beds[0].t, before=RR.sim.cur;
@@ -62,7 +65,7 @@ async function askHour(h){
   finally{ me.busy=false; }
 }
 function setHour(j){
-  R.old=R.cur; R.cur=j; R.hour=j.hour; const from=R.T, first=!R.old, t0=performance.now();
+  R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...PKEYS,"score",...(byAI()?["risk"]:[])]; $("#barNote").textContent=$("#nowNote").textContent=statusNote(); const from=R.T, first=!R.old, t0=performance.now();
   $("#hour").max=j.end; $("#hour").value=j.hour; paintRange($("#hour")); $("#hourNow").textContent=hourText(j.hour); $("#hour").setAttribute("aria-valuetext",`${hourText(j.hour)}. ${headOf(j.beds)}`);
   for(const b of j.beds){ const v=R.view[b.bed]||(R.view[b.bed]={main:b.main,was:null}); v.was=v.main!==b.main?v.main:null; v.main=b.main; if(b.status==="URGENT") R.urgent[b.bed]=Math.min(R.urgent[b.bed]??1e9,j.hour); else if(R.urgent[b.bed]>j.hour) delete R.urgent[b.bed]; }
   paintRows(first); if(pastTab(tabNow())) paintPast(); else if(tabNow()==="care"&&!isSim()) renderCare();
@@ -136,7 +139,8 @@ function settle(){ const end=performance.now()+(calm()?0:MOVE+30); cancelAnimati
 
 const RISE = {hr:10, rr:4, spo2:2, temp:.5, sbp:10};
 function reasonOf(b){                                          // the second line: how the reading got here, and which part of the line shows it
-  if(b.status==="ENDED"||b.status==="WAITING") return {text:""}; const k=b.main, v=b.now[k], i=b.say.indexOf(": "), own=i>0?b.say.slice(i+2).replace(/\.$/,""):"";
+  if(b.status==="ENDED"||b.status==="WAITING") return {text:""}; const k=b.main, v=b.now[k], i=b.say.indexOf(": "), own=i>0?b.say.slice(i+2).replace(/\.$/,""):"", plain=byAI()&&b.status==="URGENT"&&!b.named?.length;
+  if(plain) return {text:own?own[0].toUpperCase()+own.slice(1)+".":"The risk is high."};                  // no reason to give, so nothing is pointed at
   if(v==null){ const q=heldAt(b.t,b.f[k],R.hour,1e9)[1], last=q==null?null:heldAt(b.t,b.f[k],R.hour,1e9); return {text:last?.[0]!=null?`The last one was ${shown(k,last[0])}.`:""}; }
   const c=climb(b.t,b.f[k],outside(v,rangeOf(b,k),PV[k].d),RISE[k]), odd=own&&own[0].toUpperCase()+own.slice(1);
   const say=c?`${c.up?"Up":"Down"} from ${shown(k,c.from)}${c.hours<=1?isSim()&&c.hours<1?" in the last hour":" an hour ago":` in ${Math.round(c.hours)} hours`}`:"";
@@ -227,7 +231,8 @@ const wardLine = bed => { const m=R.view[bed]?.map; return m&&{el:$("#stageCv"),
 
 /* ---------------- one patient's full chart: every vital sign over one time scale, with one "now" line through them all.
    The reading that matters most is on top and taller; when that changes, the lanes glide to their new places. */
-const LANE = [...PKEYS,"score"], NAMEH = 26;
+let LANE = [...PKEYS,"score"]; const NAMEH = 26, ODD = {score:{name:"NEWS2 score",c:"#f5f5f5"}, risk:{name:"Prodrome risk",c:"#f5f5f5"}}, NEWS_LIMIT = () => byAI()?5:7;      // 5 or more is the usual rule Prodrome was compared with
+const oddV = (b, k) => k==="score"?b.scores:b.risks.map(x=>x==null?null:x*100), oddT = (k, v) => k==="score"?String(v):v.toFixed(1)+"%";
 function laneGoal(b){
   const p=phoneW(), top=$("#pastHead").offsetHeight+(p?4:0), foot=34, main=R.view[b.bed]?.main||b.main, h=$("#pastCv").clientHeight, rest=LANE.filter(k=>k!==main), out={}; let y=top;
   const mh=p?150:Math.max(108,(h-top-foot)*.29), rh=(h-top-foot-mh)/rest.length; for(const k of [main,...rest]){ const q=k===main?mh:rh; out[k]=[y,y+q]; y+=q; } return out;
@@ -237,19 +242,21 @@ function pastMap(){
   const first=b.t[0], end=Math.max(first+4,R.T), X=t=>pad+(t-first)/(end-first)*W, main=R.view[R.bed].main, goal=laneGoal(b), key=main+w+"/"+h+"/"+goal[main][0], now=performance.now(), L=R.lanes&&R.lanes.bed===R.bed?R.lanes:null, lanes={};
   if(!L) R.lanes={bed:R.bed,key,main,goal,from:goal,t0:-1e9}; else if(L.key!==key) R.lanes={bed:R.bed,key,main,goal,from:L.main!==main&&!calm()&&!R.fly?laneNow(L,now):goal,t0:L.main!==main?now:-1e9};
   const at=laneNow(R.lanes,now);
-  for(const k of LANE){ const [y0,y1]=at[k], top=y0+(p?NAMEH+4:8), bot=y1-6, [lo,hi]=k==="score"?[0,Math.max(12,...b.scores)]:k===main?closeScale(k,b,0,T):scaleOf(k,b,0,T); lanes[k]={top,bot,mid:(y0+y1)/2,y0,y1,Y:v=>bot-3-(v-lo)/(hi-lo)*(bot-top-6),lo,hi}; }
+  for(const k of LANE){ const [y0,y1]=at[k], top=y0+(p?NAMEH+4:8), bot=y1-6, [lo,hi]=k==="score"?[0,Math.max(12,...b.scores)]:k==="risk"?[0,Math.max(b.level*200,...oddV(b,"risk"))]:k===main?closeScale(k,b,0,T):scaleOf(k,b,0,T); lanes[k]={top,bot,mid:(y0+y1)/2,y0,y1,Y:v=>bot-3-(v-lo)/(hi-lo)*(bot-top-6),lo,hi}; }
   return {cv,w,h,b,T,end,first,W,X,lanes,side,L:pad,foot:34,main,moving:now-R.lanes.t0<MOVE};
 }
 function laneNow(L, now){ const e=ease(Math.min(1,Math.max(0,(now-L.t0)/MOVE))), o={}; for(const k of LANE) o[k]=L.goal[k].map((v,i)=>L.from[k][i]+(v-L.from[k][i])*e); return o; }
 const wideFont = px => `800 ${px}px "Archivo", "Arial Black", Arial, sans-serif`;
 function drawPast(others=1){
-  if(!R.bed) return; const p=phoneW(), cv0=$("#pastCv"), head=$("#pastHead").offsetHeight, z=+SET.zoom||1, need=p?head+34+150+5*82:Math.max(innerHeight/z-$("header").offsetHeight-68,head+34+112+5*52); if(cv0.clientHeight!==Math.round(need)) cv0.style.height=Math.round(need)+"px";
+  if(!R.bed) return; const p=phoneW(), cv0=$("#pastCv"), head=$("#pastHead").offsetHeight, z=+SET.zoom||1, need=p?head+34+150+(LANE.length-1)*82:Math.max(innerHeight/z-$("header").offsetHeight-68,head+34+112+(LANE.length-1)*52); if(cv0.clientHeight!==Math.round(need)) cv0.style.height=Math.round(need)+"px";
   const m=pastMap(), {cv,w,h,b,T,X,lanes,side,foot,W,L,main,first}=m; if(!w) return; const dpr=Math.min(2,devicePixelRatio||1), g=cv.getContext("2d"), cw=Math.round(w*dpr), ch=Math.round(h*dpr); if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const hv=R.hover==null?null:Math.max(first,Math.min(Math.floor(T),R.hover)), at=hv??Math.floor(T), i=b.t.indexOf(at), end=Math.max(...LANE.map(k=>lanes[k].y1)); R.map=m; g.textBaseline="alphabetic";
-  LANE.forEach(k=>{ const l=lanes[k], big=k===main, c=k==="score"?"#f5f5f5":PV[k].c;
-    if(k!=="score"){ const u=R.cur.usual[k], a=l.Y(Math.min(l.hi,u[1])), q=l.Y(Math.max(l.lo,u[0])); g.fillStyle="#1f1f1f"; g.fillRect(p?0:L,a,p?w:X(m.end)-L,q-a);
+  LANE.forEach(k=>{ const l=lanes[k], big=k===main, c=(PV[k]||ODD[k]).c;
+    if(k==="risk"){ const y=l.Y(b.level*100), v=oddV(b,k); g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,y); g.lineTo(X(m.end),y); g.stroke(); g.setLineDash([]); g.globalAlpha=others; g.lineWidth=2.5; g.lineJoin="round";
+      for(const hot of [false,true]){ g.strokeStyle=hot?"#ff6a5e":c; g.save(); g.beginPath(); g.rect(L-4,hot?l.top-4:y,X(m.end)-L+8,hot?y-l.top+4:l.bot-y+4); g.clip(); g.beginPath(); let on=false; b.t.forEach((t,q)=>{ if(t>T||v[q]==null){ on=false; return; } g[on?"lineTo":"moveTo"](X(t),l.Y(v[q])); on=true; }); g.stroke(); g.restore(); } g.globalAlpha=1; }
+    else if(k!=="score"){ const u=R.cur.usual[k], a=l.Y(Math.min(l.hi,u[1])), q=l.Y(Math.max(l.lo,u[0])); g.fillStyle="#1f1f1f"; g.fillRect(p?0:L,a,p?w:X(m.end)-L,q-a);
       if(!(R.fly===R.bed&&big)) line(g,b,k,X,l.Y,T,{lw:big?p?5:7:2.5,r:big?p?4:5.5:2.5,big:big?p?9:12:5,alpha:(R.fly===R.bed?others:1)*(b.status==="ENDED"?.7:1),hollow:big}); }
-    else { g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,l.Y(7)); g.lineTo(X(m.end),l.Y(7)); g.stroke(); g.setLineDash([]); g.globalAlpha=others; b.t.forEach((t,q)=>{ if(t<=T){ const x=X(t), y=l.Y(b.scores[q]), bw=Math.min(14,Math.max(3,W/(m.end-first)*.55)); g.fillStyle=b.scores[q]>=7?"#ff6a5e":c; g.fillRect(Math.max(L,Math.min(x-bw/2,X(m.end)-bw)),y,bw,l.bot-3-y); } }); g.globalAlpha=1; } });
+    else { g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,l.Y(NEWS_LIMIT())); g.lineTo(X(m.end),l.Y(NEWS_LIMIT())); g.stroke(); g.setLineDash([]); g.globalAlpha=others; b.t.forEach((t,q)=>{ if(t<=T){ const x=X(t), y=l.Y(b.scores[q]), bw=Math.min(14,Math.max(3,W/(m.end-first)*.55)); g.fillStyle=b.scores[q]>=NEWS_LIMIT()?"#ff6a5e":c; g.fillRect(Math.max(L,Math.min(x-bw/2,X(m.end)-bw)),y,bw,l.bot-3-y); } }); g.globalAlpha=1; } });
   // one line for now, and one for the moment being pointed at
   const nx=X(T), tag=(x,s,on)=>{ g.font=`${on?"600 ":""}16px "IBM Plex Sans", Arial, sans-serif`; const sw=g.measureText(s).width, tx=Math.max(L,Math.min(x-sw/2,p?w-16-sw:X(m.end)+14-sw)); return [tx,sw]; };
   g.strokeStyle="#fff"; g.lineWidth=hv==null||hv===Math.floor(T)?2:1; g.beginPath(); const over=lanes[main].top-4; if(p) for(const l of Object.values(lanes)){ g.moveTo(nx,l.top-2); g.lineTo(nx,l.bot+2); } else { g.moveTo(nx,over); g.lineTo(nx,end); } g.stroke();
@@ -258,10 +265,10 @@ function drawPast(others=1){
   // the time scale under everything: labels only where they fit
   const ty=end+24, busy=[], put=(x,s,on)=>{ const [tx,sw]=tag(x,s,on); if(busy.some(([a,c])=>tx<c+12&&tx+sw>a-12)) return; busy.push([tx,tx+sw]); g.fillStyle=on?"#fff":"#d0d0d0"; g.fillText(s,tx,ty); };
   if(!same) put(X(hv),`Hour ${hv}`,true); put(nx,b.status==="ENDED"?`Left, hour ${Math.floor(T)}`:"Now",true); if(b.onset!=null&&b.onset<=T) put(X(b.onset),"Sepsis began",true); put(X(first),`Hour ${first}`); const span=m.end-first, st=span>48?12:span>20?6:span>9?3:1; for(let t=Math.ceil(first/st)*st;t<=T;t+=st) put(X(t),String(t));
-  LANE.forEach(k=>{ const l=lanes[k], big=k===main, c=k==="score"?"#f5f5f5":PV[k].c, [v,old]=k==="score"?[b.scores[i],0]:heldAt(b.t,b.f[k],at,R.cur.hold[k]), u=R.cur.usual[k], name=k==="score"?"NEWS2 score":PV[k].name, txt=v==null?"no reading":k==="score"?String(v):shown(k,v), age=old?v==null?"last "+ago(old):ago(old):"";
-    g.fillStyle=c; if(p){ const y=l.y0+20; g.font=FONT(16); g.fillText(name+(v==null&&old?", "+age:old?", "+age:big?`, usual ${u[0]} to ${u[1]}`:k==="score"?", urgent from 7":""),16,y); g.textAlign="right"; g.font=`600 ${v==null?16:big?26:20}px "IBM Plex Sans", Arial, sans-serif`; g.fillText(txt,w-16,y+1); g.textAlign="left"; return; }
+  LANE.forEach(k=>{ const l=lanes[k], big=k===main, odd=ODD[k], c=(PV[k]||odd).c, [v,old]=odd?[oddV(b,k)[i],0]:heldAt(b.t,b.f[k],at,R.cur.hold[k]), u=R.cur.usual[k], name=(PV[k]||odd).name, lim=k==="score"?`urgent from ${NEWS_LIMIT()}`:k==="risk"?`alerts from ${(b.level*100).toFixed(1)}%`:"", txt=v==null?odd?"none yet":"no reading":odd?oddT(k,v):shown(k,v), age=old?v==null?"last "+ago(old):ago(old):"";
+    g.fillStyle=c; if(p){ const y=l.y0+20; g.font=FONT(16); g.fillText(name+(v==null&&old?", "+age:old?", "+age:big?`, usual ${u[0]} to ${u[1]}`:lim?", "+lim:""),16,y); g.textAlign="right"; g.font=`600 ${v==null?16:big?26:20}px "IBM Plex Sans", Arial, sans-serif`; g.fillText(txt,w-16,y+1); g.textAlign="left"; return; }
     const x=w-side+2, half=(l.y1-l.y0)/2; if(big&&v!=null){ const px=Math.min(92,(l.y1-l.y0)*.62); g.save(); g.font=wideFont(px); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g) g.letterSpacing="-3px"; g.fillText(txt,x-3,l.mid+px*.2); g.restore(); g.fillStyle=c; g.font=FONT(16); g.fillText(`${name}. ${age?age[0].toUpperCase()+age.slice(1):`Usual: ${u[0]} to ${u[1]}`}`,x,l.mid+px*.2+24); }
-    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||(k==="score"?"urgent from 7":""), y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle="#d0d0d0"; g.fillText(note,x,y+21); } } });
+    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle="#d0d0d0"; g.fillText(note,x,y+21); } } });
   // the reason points at the reading it is about
   const spot=R.at[R.bed], val=spot==null||R.fly||others<1?null:tip(pieces(b.t,b.f[main]),spot); R.ptr2=null; if(same&&val&&val[0]===spot&&!m.moving&&R.p===1&&!(p&&X(spot)>w-110)&&pointTo(g,$("#pastReason"),cv,X(spot),lanes[main].Y(val[1])-(p?7:10))) R.ptr2={t:spot,v:val[1]};
   $("#pastAt").textContent=same?"":`Showing hour ${hv}`; if(m.moving&&!R.laneRaf) R.laneRaf=requestAnimationFrame(()=>{ R.laneRaf=0; drawPast(); });
@@ -269,7 +276,7 @@ function drawPast(others=1){
 function paintPast(){
   const b=R.cur.beds.find(x=>x.bed===R.bed); if(!b) return; $("#pastName").textContent=b.bed; const h=markOf(b), tg=$("#pastTag"); if(tg.dataset.h!==h){ tg.dataset.h=h; tg.innerHTML=h; } $("#pastBody").className=b.status;
   $("#pastSay").textContent=sayOf(b); $("#pastReason").textContent=reasonOf(b).text; $("#pastWho").textContent=personOf(b); $("#pastWhy").textContent=b.why; $("#pastOnset").textContent=b.onset!=null?`Sepsis began at hour ${b.onset}.`:"";
-  $("#pastCv").setAttribute("aria-label",`${b.bed} at hour ${R.hour}. `+PKEYS.map(k=>`${PV[k].name} ${shown(k,b.now[k])}`).join(", ")+`. NEWS2 ${b.score}.`);
+  $("#pastCv").setAttribute("aria-label",`${b.bed} at hour ${R.hour}. `+PKEYS.map(k=>`${PV[k].name} ${shown(k,b.now[k])}`).join(", ")+`. NEWS2 ${b.score}.`+(b.risk==null?"":` Prodrome risk ${oddT("risk",b.risk*100)}, alerts from ${(b.level*100).toFixed(1)}%.`));
 }
 // The row's line leaves the board and becomes its lane in the chart; going back plays it the other way. The numbers are already in place.
 function fly(bed, a, b, done){

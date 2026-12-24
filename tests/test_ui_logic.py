@@ -402,7 +402,7 @@ def test_care_shows_the_first_step_still_to_do():
 
 def test_care_says_past_patients_are_for_practice():
     assert "For practice only. This is a past patient, so nothing you do here changes their care." in HTML
-    assert "Practice only: a real past patient, replayed. Status from NEWS2, not from Prodrome." in HTML
+    assert "Practice only: a real past patient, replayed. ${byAI()" in HTML
 
 
 def test_the_server_only_shows_an_approved_result(tmp_path):

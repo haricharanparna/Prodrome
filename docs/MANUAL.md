@@ -33,7 +33,7 @@ Prodrome looks for early signs in four steps:
 2. **Learn.** It learns what is normal for this one patient. A heart rate of 90 may be normal for one person and high for another.
    Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.
 3. **Compare.** Every 5 minutes, several AI models look for changes that fit sepsis.
-4. **Say so.** It raises an ALERT, or says REVIEW when it isn't sure.
+4. **Say so.** It raises an ALERT. The simulated practice patients can also say REVIEW, a request for a second look. On past ICU records, REVIEW caught 23% of sepsis patients, against 47% without it at the same limit on calls, so it is off for real patients.
 
 ## 2. Your first five minutes
 
@@ -53,7 +53,7 @@ To go back at any time, click **Ward**. For a short reminder, press **Help** at 
 | Status | What it means | What to do |
 |---|---|---|
 | **ALERT** (red) | Sepsis may be developing. | Get a clinician to see the patient now. Then open the checklist. |
-| **REVIEW** (amber) | Prodrome isn't sure. Its models disagree, or a signal is poor. | Look at the patient and do the one check it asks for. |
+| **REVIEW** (amber) | Practice patients only. Its models disagree, or a signal is poor. We tested this on past records and it didn't help. | Look at the patient and do the one check it asks for. |
 | **NO SIGNAL** (black) | The sensors aren't giving usable readings. | Check the sensors and the patient. |
 | **CHECK STATUS** (black) | The page received a status it doesn't recognise. | Don't treat it as OK. Check the patient. |
 | **CHECK SENSOR** (outlined) | No warning, but a sensor has no reading right now. | Fix the sensor the bed names. |
@@ -80,8 +80,9 @@ and an open ring for no warning.
 The Ward shows one of two groups. The line at the top always says which:
 
 - **Real past ICU patients, replayed.** Six patients from an open research dataset, one reading an hour. They need the dataset on your computer.
-  For now their status comes from NEWS2, a published hospital score, because Prodrome's own risk isn't connected yet: URGENT is a score of 7 or
-  more, and CHECK SOON is 5 or 6, or 3 points for a single vital sign. [How the six were picked](REAL_WARD.md).
+  Prodrome's status comes from a simpler model trained on other real patients. NEWS2, a published hospital score, is beside it in the full chart.
+  It misses some patients and raises false alarms, and all of them stay visible. [How the six were picked and scored](REAL_WARD.md).
+- **Live bed.** If a Jetson is sending readings, its bed joins the practice patients. See [Live bed](#live-bed).
 - **Practice patients.** Six simulated patients with Prodrome's status. If the dataset isn't on your computer, the Ward opens here and says why.
 
 | In the centre | Meaning |
@@ -139,7 +140,7 @@ Prodrome says REVIEW instead.
 
 > **Prototype rule, not yet tested.** It doesn't replace clinical judgement. If you are worried about the patient, get help.
 
-This part appears only during a REVIEW. It says why Prodrome is unsure and asks for one check:
+This part appears only during a REVIEW, so only for simulated practice patients. It says why Prodrome is unsure and asks for one check:
 
 - **A poor or missing signal:** fix the sensor it names. If you can't, choose to check blood pressure instead.
 - **Anything else:** measure the blood pressure and type in the top number (systolic).
@@ -294,20 +295,40 @@ hold `challenge2019/` and `eicu_demo/`. Challenge 2019 also needs the team's pri
 
 1. Wire the sensors ([hardware plan](HARDWARE_PLAN.md), [Jetson setup](JETSON_SETUP.md)) and check them:
    `python3 -m prodrome.jetson_sensors --check`
-2. Start recording: `prodrome-record --camera csi --continuous --sink model`
-3. Start the app: `prodrome-app --host 0.0.0.0 --live`
-4. Open the link it prints, such as `http://192.168.1.50:8765/?key=...`, on a laptop on the same Wi-Fi. The key keeps other people out, but the
-   connection isn't encrypted, so use a network you trust.
+2. Start the app on the laptop: `prodrome-app --receive`. The first time, it makes the laptop's certificate and prints a pairing code. Save that
+   code on the Jetson in `~/.prodrome-pair`, and keep it private.
+3. Start sending on the Jetson: `python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20` (use your laptop's address).
 
-A **Live bed** joins the ward and updates every 15 seconds. It spends the first hour learning. After that, `--continuous` refreshes vital signs
-every 30 seconds and the risk every 5 minutes. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without
-`--continuous`. A bed fed by `prodrome-receive --simulate` is labelled *Simulated live bed*.
+### Live bed
+
+The Jetson only reads the sensors and sends vital signs, never pictures. The link is encrypted, and the Jetson checks that it is talking to the
+right laptop. The laptop runs the AI. In **Ward**, press **Practice patients** to find the bed.
+
+- **The model fits the sensors.** There are four, one for each set of readings: heart rate and breathing, with or without oxygen and temperature.
+  The page names the one in use and says *Trained on ICU records. Not tested with our sensors.*
+- **Missing never means normal.** The bed says **Oxygen not measured** or **Temperature not measured** beside any OK. Without a recent heart rate or
+  breathing rate there is no risk at all.
+- **Type in a reading you took.** Oxygen counts for 2 hours and temperature for 8, from the time it was taken. Then the bed goes back to the
+  model without it. Impossible values and times in the future are refused.
+- **Chest skin isn't body temperature.** The chest sensor counts only after you type in a thermometer reading, which shows how far apart they are.
+- **The first hour** gives no risk. After that the risk uses the middle reading of each hour, so a sudden change takes about half an hour to count.
+- **Lost Wi-Fi.** The Jetson keeps up to a day of readings and sends them later with their own times. After 15 minutes without any, the bed asks you to
+  check the sensors.
+
+**No sensors yet?** A pretend Jetson sends a simulated patient, marked as simulated, and can break things on purpose:
+`python -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10`
+
+### The older way: the model on the Jetson
+
+`prodrome-record --camera csi --continuous --sink model` runs the model trained on simulated patients on the Jetson itself, and
+`prodrome-app --host 0.0.0.0 --live` shows it there. That page isn't encrypted, so use a network you trust. This model has no valid result on real
+patients. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without `--continuous`.
 
 **Missing a sensor?** That's fine. A vital sign with no sensor shows **not fitted**, and Prodrome never asks you to check a board you don't
 have. The list is made when recording starts, so read its "can measure" line and restart if a board is missing from it. A sensor that fails
 later still shows **CHECK SENSOR**. With fewer sensors, Prodrome also misses more.
 
-A bed with a camera and one chest temperature sensor, but no pulse board, ECG or finger sensor, uses its own alert settings. In simulated
+With the older way, a bed with a camera and one chest temperature sensor, but no pulse board, ECG or finger sensor, uses its own alert settings. In simulated
 patients they catch more sepsis than the normal settings, with more false alarms ([results](../results/kit_policy.json)). They haven't been
 tested on real patients. After retraining the model, run `python -m prodrome.kit_policy` again; until then the normal settings are used.
 
@@ -332,7 +353,7 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 | My ticks and notes are gone | They are cleared when the page reloads. Copy the handover note first |
 | The numbers look old | The slider may be in the past. Press **Latest** |
 | A vital sign says "no reading" | On a simulated patient this is normal and passes. On a live bed, check that sensor |
-| Lots of REVIEW at the start | Prodrome is still getting to know the patient |
+| Lots of REVIEW at the start | Practice patients only: Prodrome is still getting to know the patient |
 | No sound | Turn on **Alert sound**, then press **Test alert** once. Browsers need one click before they play sound |
 | A real dataset "isn't on this computer" | Add the data ([section 10](#10-real-past-patients)) |
 | A sensor shows NOT FOUND | Check its 3.3 V, GND, SDA and SCL wires, then run `sudo i2cdetect -y -r 1` |

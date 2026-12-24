@@ -70,7 +70,7 @@
       <p class="hint" id="recKey">Vital signs as recorded. The dashed line marks sepsis onset, if there was one.</p>
       <div class="vgrid" id="recVit"></div>
       <div class="card"><h2>Blood tests</h2><div id="recLabs" class="scroll"></div></div>
-      <p class="hint"><b>Why is there no Prodrome risk here?</b> Prodrome has only learned from simulated patients so far, so its score for a real person would mean nothing yet.</p>
+      <p class="hint"><b>Why is there no Prodrome risk here?</b> This page only shows what was recorded. Prodrome's risk is in the Ward, for six past patients whose records it wasn't trained on.</p>
     </div>
   </div>
 </section>
@@ -95,6 +95,9 @@
     <p class="preason" id="nowWhy"></p>
     <div class="naside"><p id="ptWho"></p><button class="b primary" type="button" id="openList" onclick="go('care')">Open the checklist</button>
     <div class="check1" id="check1" hidden></div>
+    <form class="check1" id="typed" hidden novalidate><label for="typedValue">Type in a reading you took</label>
+      <div class="row"><select id="typedVital" aria-label="Which reading"><option value="spo2">Oxygen, %</option><option value="temp">Temperature, °C</option></select><input type="number" id="typedValue" inputmode="decimal" step="0.1" autocomplete="off" aria-describedby="typedSay typedNow"><select id="typedAgo" aria-label="When it was taken"><option value="0">Now</option><option value="15">15 min ago</option><option value="30">30 min ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select><button class="b primary" type="submit">Save</button></div>
+      <p id="typedSay" role="status"></p><p class="hint" id="typedNow"></p></form>
     <div class="bbar" id="bundleBar" hidden></div></div>
   </div>
   <div class="mon" id="mon">
@@ -256,10 +259,11 @@
   <summary><span><b>How it works</b><small>Four steps, every 5 minutes</small></span></summary>
   <div class="card"><ol class="how">
     <li>Sensors read pulse, oxygen, temperature and breathing. Poor signals are thrown away.</li>
-    <li>Prodrome learns what is normal for this one patient.</li>
+    <li>For the practice patients it also learns what is normal for each one. On real hourly records that didn't improve detection.</li>
     <li>Several AI models look for changes that fit sepsis.</li>
-    <li>If they agree, it raises an ALERT. If they don't, it says REVIEW and asks for a check.</li>
+    <li>If the risk is high, it raises an ALERT.</li>
   </ol>
+  <p class="hint"><b>Tested, and it didn't help:</b> asking for a second look (REVIEW). On past ICU records it caught 23% of sepsis patients, against 47% without it. Only the simulated practice patients still use it.</p>
   <p class="hint">More in the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p></div>
 </details>
 </section>
@@ -379,7 +383,7 @@
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use Prodrome</h2>
   <ol class="steps"><li><b>Ward:</b> find the patient at the top of the list. They need help first.</li><li><b>Patient:</b> do the one step in bold.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
-  <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">REVIEW</span></dt><dd>Prodrome isn't sure. Do the one check it asks for.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
+  <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">REVIEW</span></dt><dd>Practice patients only. A second look: do the one check it asks for. In our test on past records it didn't help.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
   <details class="more"><summary>What do the words mean?</summary>
     <dl class="words"><dt>Sepsis</dt><dd>The body's reaction to an infection starts to damage its own organs.</dd><dt>Sepsis risk</dt><dd>Prodrome's estimate, from 0 to 100%, that sepsis is about to start.</dd><dt>This patient's normal</dt><dd>What Prodrome learned from this patient's own earlier readings.</dd><dt>Oxygen (SpO₂)</dt><dd>How much oxygen the blood carries.</dd><dt>Onset</dt><dd>The moment sepsis starts.</dd><dt>NEWS2, qSOFA, SIRS</dt><dd>Scores hospitals already use to spot very ill patients.</dd><dt>Lactate</dt><dd>A blood test. A high value can mean organs aren't getting enough oxygen.</dd></dl></details>
   <details class="more"><summary>Keyboard shortcuts</summary>

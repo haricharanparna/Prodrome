@@ -21,24 +21,33 @@ and must stay visible.
 - **Only the past.** The server sends readings up to the replay hour and nothing later. When sepsis began is sent only once the replay has reached it.
 - **Hourly readings.** One dot is one recorded value. Lines only join readings from hours next to each other. A missed hour is a gap.
 - **Only what was recorded:** heart rate, breathing, oxygen, temperature and blood pressure. No camera, movement or finger temperature.
-- **Risk not ready yet.** Prodrome's risk is not shown until a model trained on real patients is connected, with settings that were not chosen on
-  these patients. The model trained on simulated patients is never used here.
+- **Prodrome's status, from version 1.** A simpler model (gradient boosting), trained on other real patients. Its alert setting, for about 0.5
+  calls per patient per day, was chosen on training patients only. The model trained on simulated patients is never used here.
+- **Misses and false alarms stay.** Patients are never swapped because Prodrome did badly on them.
 
-## Where the status comes from until then
+## Where the status comes from
 
-From NEWS2, the hospital warning score ([Royal College of Physicians, 2017](https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/)),
-worked out from the same readings. It is not a Prodrome ALERT, and the page says so.
+Connected on 24 December 2026, after the team approved the [validation results](../results_v2_validation/report.md).
 
 | Status | When |
 |---|---|
-| URGENT (red) | NEWS2 is 7 or more |
-| CHECK SOON (amber) | NEWS2 is 5 or 6, or one reading alone scores 3 |
-| NO RECENT READING | No heart rate, breathing or oxygen for more than 2 hours, no blood pressure for more than 4, or no temperature for more than 8 |
-| No warning | None of these |
+| ALERT (red) | Version 1's risk is at or above its alert level |
+| NO RECENT READING | No ALERT, and heart rate, breathing or oxygen is more than 2 hours old, or a reading is impossible or frozen |
+| No warning | None of these. If there was an ALERT earlier, the row says so |
+
+- There is no REVIEW. It was tested on past records and caught fewer sepsis patients.
+- An ALERT names the 2 or 3 readings that raised the risk most. On training patients the named readings mattered more than the others in 99% of
+  4,000 ALERT hours. If those readings are old, the ALERT says so. The model still counts them for longer than the page shows them as current.
+- NEWS2 is beside Prodrome's risk in the full chart, with a line at 5, its usual urgent level, so the two can be compared hour by hour.
+- An ALERT here stays while the risk is high. In the results, a new call is counted at most every 8 hours unless the risk clearly rises.
+
+**Without the model file.** The model is made from patient records, so it isn't on GitHub. A computer that has the dataset but not the model shows
+NEWS2's status instead ([Royal College of Physicians, 2017](https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/)): URGENT from 7,
+CHECK SOON at 5 or 6 or when one reading scores 3. The page says so.
 
 The first status in this table that anyone has decides who fills the screen: up to two URGENT patients, or else one patient. The others wait at
-the edge in bed order. Two patients with the same red or amber status change places in the centre only when the other scores at least 2 points
-more, so nearly equal patients don't jump around every hour.
+the edge in bed order. Two patients with the same red or amber status change places in the centre only when the other's risk is clearly higher (odds
+1.5 times, or 2 NEWS2 points), so nearly equal patients don't jump around every hour.
 
 "Up from 24 an hour ago" is said only when a reading is further outside its usual range than at any time in the last 6 hours.
 

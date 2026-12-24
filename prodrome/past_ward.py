@@ -1,5 +1,8 @@
 """Six real past ICU patients (Challenge 2019, validation list only), replayed hour by hour for the Ward.
 
+The status comes from version 1 of the simple model (prodrome/icu.py), trained on other real patients. On a computer without the
+model file it comes from NEWS2, and the page says so.
+
 docs/REAL_WARD.md is the rule for picking them and for what may be shown. In short: a fixed seed picks 3 who got sepsis and
 3 who didn't, the answer holds nothing from after the replay hour, and patient numbers never leave this file.
 """
@@ -8,6 +11,7 @@ import threading
 
 import numpy as np
 
+from . import icu, inputs
 from .records import HOURS, Unavailable, data_dir
 from .scores import news2
 
@@ -90,6 +94,28 @@ def follow(stay):
     return out
 
 
+def judge(rows, stay, z, why, setting, reasons=False):
+    """Prodrome's status in place of NEWS2's, hour by hour. z: {hour: risk on the log-odds scale}, why: {hour: named readings}.
+    ALERT while the risk is at the alert level. `call` marks the hours a new ALERT is raised, as counted in the results."""
+    policy, at, alerted, main = icu.Policy(setting), {k: stay["series"].get(k, ((), ())) for k in inputs.VITALS}, None, "hr"
+    for r in rows:
+        s, trouble, most = z.get(r["t"]), inputs.problems(at, r["t"]), max(r["points"], key=r["points"].get)
+        over, call = policy.step(r["t"], s) if s is not None else (False, False)
+        alerted = r["t"] if call else alerted
+        named = [k for k in why.get(r["t"], ()) if r["held"][k] is not None] if over and reasons else []
+        old = [k for k in why.get(r["t"], ()) if r["held"][k] is None and r["age"].get(k)] if over and reasons else []      # still behind the risk, but too old to show as current
+        status = "URGENT" if over else "WAITING" if s is None else "SENSOR" if trouble else "OK"
+        if status == "SENSOR":
+            main = next(iter(trouble))
+        elif named or old:
+            main = (named or old)[0]
+        elif r["held"][main] is None or r["points"][most] > r["points"][main]:
+            main = most if r["points"][most] else next((k for k in VITALS if r["held"][k] is not None), "hr")
+        r.update(status=status, main=main, risk=None if s is None else icu.sigmoid(s), z=s, call=call, alerted=alerted, named=named, old=old, trouble=trouble,
+                 reasons=reasons, level=icu.sigmoid(setting["threshold"]))
+    return rows
+
+
 def say(r):
     """One plain sentence: what to do, and the reading that matters most."""
     k, v = r["main"], r["held"][r["main"]]
@@ -97,15 +123,35 @@ def say(r):
     if r["status"] == "WAITING":
         return "Waiting for the first readings."
     if r["status"] == "SENSOR":
-        a = r["age"][k]
+        a, wrong = r["age"][k], r.get("trouble", {}).get(k)
+        if wrong == "impossible":
+            return "The last %s reading can't be right." % NAME[k]
+        if wrong == "frozen":
+            return "The %s hasn't changed for hours, so it may be stuck." % NAME[k]
         return "No %s recorded %s." % (NAME[k], "yet" if a is None else "for %d hours" % a)      # an old record: there is no sensor to check
     do = {"URGENT": "Get a clinician now", "CHECK": "Ask a clinician to check soon", "OK": "Keep watching"}[r["status"]]
+    if "risk" in r and r["status"] == "URGENT" and not r["named"] and r["old"]:
+        a = int(r["age"][k])
+        return "%s: the risk is high, but the last %s reading is %d hour%s old." % (do, NAME[k], a, "" if a == 1 else "s")
+    if "risk" in r and r["status"] == "URGENT" and not r["named"]:
+        return do + ": the risk is high."
+    if "risk" in r and r["status"] == "URGENT" and not odd:
+        return "%s: the risk comes mostly from %s." % (do, NAME[k])
+    if r["status"] == "OK" and r.get("alerted"):
+        return "Keep watching: there was an ALERT at hour %d." % r["alerted"]
     return "%s: %s." % (do, odd) if odd else do + "."
 
 
 def why(r):
     parts = ["%s %d" % (NAME[k], p) for k, p in sorted(r["points"].items(), key=lambda x: -x[1]) if p] + (["extra oxygen 2"] if r["o2"] else [])
     text = "NEWS2 score %d%s." % (r["score"], ": " + ", ".join(parts) if parts else "")
+    if r.get("risk") is not None:
+        more = ""
+        if r["status"] == "URGENT":
+            more = " The readings that raised it most: %s." % " and ".join(NAME[k] for k in r["named"]) if r["named"] else \
+                " It rests on old readings: %s." % " and ".join(NAME[k] for k in r["old"]) if r["old"] else \
+                "" if r["reasons"] else " It gives no reasons, because they didn't pass our check."
+        text = "Prodrome's risk is %.1f%%. It alerts from %.1f%%.%s %s" % (100 * r["risk"], 100 * r["level"], more, text)
     return text + (" Not counted, no recent reading: %s." % ", ".join(NAME[k] for k in r["missing"]) if r["missing"] else "")
 
 
@@ -115,9 +161,14 @@ def _load():
         if folder not in _beds:
             from .datasets.challenge2019 import read_stay
             root, six = chosen()
-            stays = [read_stay(str(root / ("training_set" + r["hospital"]) / (r["id"] + ".psv"))) for r in six]
-            _beds[folder] = [{"bed": "Bed %d" % (i + 1), "age": s["age"], "sex": s["sex"], "onset": s["onset_h"], "hours": follow(s)}
-                             for i, s in enumerate(stays)]
+            paths = [root / ("training_set" + r["hospital"]) / (r["id"] + ".psv") for r in six]
+            stays, model = [read_stay(str(p)) for p in paths], icu.load()
+            rows = [follow(s) for s in stays]
+            if model:
+                m = model["past"]
+                rows = [judge(r, s, *icu.past_scores(p, m), m["setting"], m["reasons"]) for r, s, p in zip(rows, stays, paths)]
+            _beds[folder] = [{"bed": "Bed %d" % (i + 1), "age": s["age"], "sex": s["sex"], "onset": s["onset_h"], "hours": r}
+                             for i, (s, r) in enumerate(zip(stays, rows))]
         return _beds[folder]
 
 
@@ -127,18 +178,20 @@ def status_at(b, hour):
 
 def order(beds, hour):
     """Bed numbers, most urgent status first. Among URGENT or CHECK SOON beds, one overtakes another only if its score is
-    GAP points higher, so nearly equal beds don't swap places every hour. Other beds stay in bed order."""
+    GAP points higher (or its risk clearly higher), so nearly equal beds don't swap places every hour. Other beds stay in bed order."""
     now = list(range(len(beds)))
     for h in range(1, hour + 1):
         rank = [RANK[status_at(b, h)] for b in beds]
-        score = [b["hours"][min(h, len(b["hours"])) - 1]["score"] for b in beds]
+        last = [b["hours"][min(h, len(b["hours"])) - 1] for b in beds]
+        ours = any("risk" in r for r in last)
+        score, gap = [r["z"] if r.get("z") is not None else -99 for r in last] if ours else [r["score"] for r in last], icu.WORSE if ours else GAP
         now.sort(key=lambda i: (rank[i], i if rank[i] > 1 else 0))      # a stable sort: the rest keep their places
         moved = True
         while moved:
             moved = False
             for k in range(len(now) - 1):
                 a, b = now[k], now[k + 1]
-                if rank[a] == rank[b] < 2 and score[b] >= score[a] + GAP:
+                if rank[a] == rank[b] < 2 and score[b] >= score[a] + gap:
                     now[k], now[k + 1], moved = b, a, True
     return now
 
@@ -154,4 +207,7 @@ def state(hour):
                      "say": "This patient's record ended at hour %d." % r["t"] if ended else say(r), "why": why(r), "now": r["held"], "age_h": r["age"],
                      "points": r["points"], "missing": r["missing"], "onset": b["onset"] if b["onset"] is not None and b["onset"] <= hour else None,
                      "t": [x["t"] for x in rows], "f": {k: [x["f"][k] for x in rows] for k in VITALS}, "scores": [x["score"] for x in rows]})
-    return {"hour": hour, "start": START_H, "end": HOURS, "usual": USUAL, "hold": HOLD_H, "risk": None, "beds": beds}
+        if "risk" in r:
+            beds[-1].update(word={"URGENT": "ALERT"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], named=r["named"],
+                            alerts=[x["t"] for x in rows if x["call"]])
+    return {"hour": hour, "source": "Prodrome" if beds and "risk" in beds[0] else "NEWS2", "start": START_H, "end": HOURS, "usual": USUAL, "hold": HOLD_H, "beds": beds}

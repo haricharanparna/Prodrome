@@ -219,7 +219,7 @@ and its later additions (sections 9b and 9c) before any comparison was calculate
 - The results are in [results_v2_validation/report.md](results_v2_validation/report.md). They are not final results.
 - **What didn't work:** version 2 wasn't clearly better, so version 1 stays. REVIEW caught far fewer sepsis patients, so it stays off.
 - **A planned check failed:** one of three shuffled-label runs was outside its limits. Claude looked for the cause after seeing the results and found a harmless one. The report explains it.
-- No person has checked these results yet.
+- The team read these results and approved them on 24 December 2026. No clinician has.
 
 ## Ward: one patient at a time (24 December 2026)
 
@@ -253,3 +253,24 @@ No clinician has reviewed these pages.
 
 Later the same day, on the team's instructions, Evidence and Settings also start black, with Light as a choice. Everyone is moved to black once,
 because the earlier light setting was saved without being chosen. The bed in the centre of the Ward now always has the biggest name.
+
+## Prodrome's real-record model in the Ward, and the live bed (24 December 2026)
+
+Claude Code did this to the team's written instructions, after the team approved the version 2 results.
+
+- **Checks first:** a luck check at all three settings, one more comparison in the final test plan, version 2's inputs for live beds, and an
+  explanation check for version 1. No live bed result had been seen when the live bed inputs were changed.
+- **Ward:** version 1 decides the status of the six past patients. Its setting was chosen on training patients. NEWS2 is beside it in the full chart.
+- **REVIEW and the personal baseline** are no longer described as strengths, because neither helped on real records.
+- **Live bed:** the Jetson sends vital signs over an encrypted link and the laptop runs the AI (`link.py`, `live_bed.py`).
+
+Chosen by the AI, for the team to check:
+
+- An ALERT in the Ward stays while the risk is at the alert level. A bed moves ahead of another only when its odds are 1.5 times higher.
+- An ALERT that rests on readings more than 2 hours old says so.
+- A live sensor counts as silent after 15 minutes. The chest sensor must have a reading within 30 minutes of the thermometer reading to be corrected.
+- When the readings behind a live ALERT run out, the ALERT stays for 8 hours.
+- Simulated and real readings never share the live bed: a change from one to the other starts it again.
+
+Tested with a pretend Jetson only. The models are trained on hourly ICU records, and nothing here has been tried with real sensors, on a real Jetson
+or on a person. No clinician has reviewed it.

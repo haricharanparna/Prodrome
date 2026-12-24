@@ -27,6 +27,7 @@ import numpy as np
 import torch
 
 from . import past_ward, records
+from . import link, live_bed
 from .bedside import GROUP, annotate, last_good, normal_ranges, not_fitted, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
@@ -248,11 +249,14 @@ class LiveReader:
 
 
 _live = LiveReader()
+_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
 
 
 def live(_body=None):
     """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder)."""
     st = _load()
+    if _bed is not None:
+        return _bed.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}
     recs = _live.read(LIVE)
     if not recs:
         return {"records": [], "info": None, "policy": st["results"]["policy"]}
@@ -340,6 +344,17 @@ def status():
             "network": bool(_state.get("network"))}
 
 
+def typed(body):
+    """Oxygen or temperature measured by staff, for the live bed: {vital, value, minutes_ago}."""
+    if _bed is None:
+        raise BadRequest("There is no live bed.")
+    try:
+        _bed.type_in(body.get("vital"), body.get("value"), body.get("minutes_ago") or 0)
+    except live_bed.Refused as e:
+        raise BadRequest(str(e))
+    return live()
+
+
 def record_list(q):
     """Real ICU records this computer has: ?source=c2019|eicu &outcome= &hospital= &page="""
     try:
@@ -369,7 +384,7 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/live": live, "/api/health": health, "/api/status": status}
     QUERY = {"/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
-    POST = {"/api/simulate": simulate, "/api/ward": ward}
+    POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
 
     def _send(self, code, body, ctype="application/json", headers=()):
         data = body if isinstance(body, bytes) else json.dumps(_clean(body)).encode()
@@ -512,7 +527,7 @@ class Server(ThreadingMixIn, HTTPServer):                   # ThreadingHTTPServe
 def main(argv=None):
     """prodrome-app [--port 8765] [--results results] [--host 127.0.0.1] [--key KEY] [--live [FILE]]"""
     import argparse
-    global RESULTS, LIVE
+    global RESULTS, LIVE, _bed
     ap = argparse.ArgumentParser(description="Prodrome local web app")
     ap.add_argument("port", nargs="?", type=int, default=8765)
     ap.add_argument("--port", dest="port_opt", type=int)
@@ -521,6 +536,8 @@ def main(argv=None):
     ap.add_argument("--key", help="access key for other devices (default: a new random one each start)")
     ap.add_argument("--live", nargs="?", const=str(LIVE), default=str(LIVE),
                     help="gateway.jsonl to show as the live bed (default %(default)s)")
+    ap.add_argument("--receive", nargs="?", const=str(link.PORT), metavar="[ADDRESS:]PORT",
+                    help="live bed: receive vital signs from the Jetson over an encrypted link (default port %d)" % link.PORT)
     a = ap.parse_args(argv)
     if a.key is not None and not re.match(r"^[A-Za-z0-9_-]{8,}$", a.key):       # it travels in a link and a cookie
         ap.error("--key needs at least 8 characters, using only letters, digits, - and _")
@@ -535,6 +552,17 @@ def main(argv=None):
     except OSError as e:
         raise SystemExit("Can't use port %d (%s). Is Prodrome already running? Try: prodrome-app --port %d"
                          % (port, e.strerror or e, port + 1))
+    if a.receive:
+        folder, (host, _, rport) = Path(recordings_dir()), a.receive.rpartition(":")
+        if not rport.isdigit():
+            ap.error("--receive takes a port, or ADDRESS:PORT")
+        _bed = live_bed.LiveBed(folder / "live_bed.jsonl")
+        try:
+            _, code = link.receiver(_bed, str(folder), host=host or "0.0.0.0", port=int(rport))
+        except OSError as e:
+            raise SystemExit("Can't use port %d for the Jetson (%s)." % (int(rport), e.strerror or e))
+        print("Live bed: waiting for the Jetson on port %s. On the Jetson, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"
+              % (rport, code), flush=True)
     if a.host in ("127.0.0.1", "localhost", "::1"):
         print("Prodrome app running at http://localhost:%d  (Ctrl+C to stop)" % port, flush=True)
     else:

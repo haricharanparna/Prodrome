@@ -65,7 +65,7 @@ def ward(monkeypatch):
 def test_answer_stops_at_the_hour_and_hides_a_later_onset(ward):
     for hour in (1, 12, 19, 20, 50):
         s = past_ward.state(hour)
-        assert s["risk"] is None and len(s["beds"]) == 6
+        assert s["source"] == "NEWS2" and len(s["beds"]) == 6
         for b in s["beds"]:
             assert max(b["t"]) <= hour and all(len(v) == len(b["t"]) for v in b["f"].values())
         first = next(b for b in s["beds"] if b["bed"] == "Bed 1")
