@@ -191,6 +191,8 @@ sessions can stop at any time, so checkpoints go to Google Drive about every 2 m
 - Warning times can be understated by up to an hour (`DATA_RULES.md`, 2).
 
 ## Changes to this plan
+- **24 December 2026, after the validation results:** version 2 has its own plan, [VERSION2_PLAN.md](VERSION2_PLAN.md). The main question, the split
+  and the lock stay the same. The final test now has two extra comparisons: AUROC, and sepsis patients caught at 0.5 calls or fewer.
 ### 24 December 2026: simple models only, on this laptop
 Written and committed **before any Phase 3 model was trained and before any result was seen**.
 

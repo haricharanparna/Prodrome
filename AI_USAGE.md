@@ -228,3 +228,70 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - The sign-in and encryption were written and tested by Claude. **Nobody with security training has reviewed them.**
 - The papers were found and their details checked by Claude against Crossref or PubMed. The comparison with other work is a short search. **The team should read the papers before using any claim.**
 - Choices Claude made, for the team to check: the group sizes needed before a fairness gap is flagged, the drift cutoffs (0.1 and 0.25), and the simulated courses (fast, slow, recovery, not sepsis).
+
+## Version 2 of the simple model (24 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written instructions. Claude wrote the plan's wording, the code, tests and report. The plan was pushed before training,
+and its later additions (sections 9b and 9c) before any comparison was calculated.
+
+- Trained on this laptop on real past ICU records, with 5-fold cross-validation and one validation run. The final test wasn't opened.
+- The results are in [results_v2_validation/report.md](results_v2_validation/report.md). They are not final results.
+- **What didn't work:** version 2 wasn't clearly better, so version 1 stays. REVIEW caught far fewer sepsis patients, so it stays off.
+- **A planned check failed:** one of three shuffled-label runs was outside its limits. Claude looked for the cause after seeing the results and found a harmless one. The report explains it.
+- The team approved these results on 24 December 2026: version 1 is used for past patients and the final test. No clinician has reviewed them.
+- **Added afterwards** ([after.md](results_v2_validation/after.md)): a luck check at three workloads, version 1's explanation check, the sensor check, and three models for the live bed. None changed a choice.
+- **What they showed:** at NEWS2's workload, better alarm timing mostly spreads alarms over more patients. No small live bed model is clearly better than NEWS2.
+
+## Ward: one patient at a time (24 December 2026)
+
+Claude Code built version B of three pictures the team chose from. It replaces the rows. The team chose the version, the rule that two urgent
+patients share the screen, and that a new urgent patient is always announced.
+
+Chosen by the AI, for the team to check:
+
+- Who fills the screen: up to two URGENT patients, or else the first CHECK SOON, or else the first with no recent reading, or else an OK bed whose
+  oxygen is low. With none of these, all six are shown together.
+- The other patients stay in bed order at the edge, so they are easy to find.
+- "Up from 24 an hour ago" appears only for a rise or fall of at least 10 (heart rate, blood pressure), 4 (breathing), 2 (oxygen) or 0.5
+  (temperature) that is further outside the range than any reading in the last 6 hours.
+- "No one needs help right now" became "No warnings right now", because NEWS2 can miss a patient who is getting sepsis.
+
+No clinician has reviewed it.
+
+## Patient, Care, Evidence and Settings matched to the Ward (24 December 2026)
+
+Claude Code rebuilt these four pages to the team's written instructions: one large name and one instruction, a pointer to the exact reading, one
+checklist step at a time, one mark per tested patient, and the patient's line carried from page to page.
+
+Chosen by the AI, for the team to check:
+
+- Care can skip a step as well as finish it, and lets people practise when there is no warning.
+- Evidence shows the 14,933 locked final test patients as hollow squares until a result is approved. A fourth group, "left alone", holds
+  patients with no sepsis and no flag, so that every patient has a mark.
+- The simulated results moved into a section that opens on click, still labelled simulated.
+
+No clinician has reviewed these pages.
+
+Later the same day, on the team's instructions, Evidence and Settings also start black, with Light as a choice. Everyone is moved to black once,
+because the earlier light setting was saved without being chosen. The bed in the centre of the Ward now always has the biggest name.
+
+## Prodrome's real-record model in the Ward, and the live bed (24 December 2026)
+
+Claude Code did this to the team's written instructions, after the team approved the version 2 results.
+
+- **Checks first:** a luck check at all three settings, one more comparison in the final test plan, version 2's inputs for live beds, and an
+  explanation check for version 1. No live bed result had been seen when the live bed inputs were changed.
+- **Ward:** version 1 decides the status of the six past patients. Its setting was chosen on training patients. NEWS2 is beside it in the full chart.
+- **REVIEW and the personal baseline** are no longer described as strengths, because neither helped on real records.
+- **Live bed:** the Jetson sends vital signs over an encrypted link and the laptop runs the AI (`link.py`, `live_bed.py`).
+
+Chosen by the AI, for the team to check:
+
+- An ALERT in the Ward stays while the risk is at the alert level. A bed moves ahead of another only when its odds are 1.5 times higher.
+- An ALERT that rests on readings more than 2 hours old says so.
+- A live sensor counts as silent after 15 minutes. The chest sensor must have a reading within 30 minutes of the thermometer reading to be corrected.
+- When the readings behind a live ALERT run out, the ALERT stays for 8 hours.
+- Simulated and real readings never share the live bed: a change from one to the other starts it again.
+
+Tested with a pretend Jetson only. The models are trained on hourly ICU records, and nothing here has been tried with real sensors, on a real Jetson
+or on a person. No clinician has reviewed it.

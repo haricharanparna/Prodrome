@@ -1,6 +1,6 @@
 # Prodrome: Product Requirements Document
 
-**Product:** Prodrome, personalised and uncertainty-aware early warning for sepsis
+**Product:** Prodrome, early warning for sepsis from low-cost bedside sensors
 **Team:** FutureMinds SI
 **Status:** Research prototype. Software complete and tested; hardware build and volunteer study next.
 **Last updated:** 22 December 2026
@@ -22,12 +22,10 @@ Prodrome is a low-cost bedside system that:
 
 1. **Watches continuously.** A pulse board, a skin-temperature sensor, a motion sensor and a camera
    are wired to a Jetson Nano 2GB.
-2. **Learns each person's normal.** It keeps a personal baseline, so a beta blocker or an athlete's slow
-   heart doesn't fool it.
-3. **Spots sustained drift**, estimates the risk of sepsis in the next 6 hours, and estimates when onset
-   is likely.
-4. **Is honest about uncertainty.** When it isn't sure, it says *"I don't know, please review"* (REVIEW)
-   instead of raising an alarm (ALERT).
+2. **Reads the vital signs together.** A model trained on past ICU records looks at heart rate, breathing, oxygen
+   and temperature, and how they have changed over the last 12 hours.
+3. **Estimates the risk** that sepsis starts in the next 6 hours.
+4. **Says what it can't see.** A missing reading is shown as "Not measured" and never counts as normal.
 5. **Supports the response.** The dashboard has an hour-1 bundle timer, a medication log, an SBAR
    handover note, and NEWS2, qSOFA and SIRS for comparison.
 
@@ -38,17 +36,29 @@ The name comes from *prodrome*: the early signs that come before an illness.
 | Problem today | Consequence | How Prodrome responds |
 |---|---|---|
 | Vital signs are checked only every 4–12 h on wards | Deterioration between checks goes unnoticed | Continuous readings every 5 minutes |
-| Scores use fixed population thresholds | Beta blockers, fever-lowering drugs, old age and fitness hide or mimic sepsis | Personal baseline: drift from *this person's* normal |
-| Alarm fatigue: too many false alarms | Staff learn to ignore alerts | A tuned alert policy, plus REVIEW instead of ALERT when uncertain |
+| Scores use fixed population thresholds | Beta blockers, fever-lowering drugs, old age and fitness hide or mimic sepsis | Several readings judged together. A personal baseline was tested and didn't help (see 2.1) |
+| Alarm fatigue: too many false alarms | Staff learn to ignore alerts | An alert limit of about 0.5 calls per patient per day, chosen on training patients. REVIEW was tested and didn't help (see 2.1) |
 | Optical sensors are less accurate on darker skin | Unequal care | A fairness audit by skin tone; quality checks that reject bad readings |
 | Continuous monitors are expensive | Not available where most needed | About $120 of parts on top of a Jetson Nano and a camera |
+
+### 2.1 What we tested on real records, and what didn't help
+
+These are validation results on past ICU records ([report](results_v2_validation/report.md)), not final results.
+
+- **Personal baseline:** all three versions scored slightly lower than having none, so it was dropped. It is untested on 5-minute readings.
+- **REVIEW ("I'm not sure, please check"):** within 0.5 calls per patient per day it caught 23% of sepsis patients, against 47% without it.
+  It is off for real patients.
+- **At the usual NEWS2 workload** the simpler model caught more sepsis patients than NEWS2 at 5 or more (92% and 74%), but it also raised an alarm in 92% of
+  all patients against 70%. Beyond luck, it was no better there.
+- **At about 0.5 calls** it did best: half the sepsis patients caught, with an alarm in 38% of all patients.
+- Only the simulated practice patients still use the personal baseline and REVIEW.
 
 ## 3. Goals and non-goals
 
 ### Goals
 - **G1.** Warn hours before sepsis onset, with fewer false alarms than NEWS2.
-- **G2.** Personalise: judge each patient against their own baseline.
-- **G3.** Quantify uncertainty and defer to a human (REVIEW) when unsure.
+- **G2.** Test whether a personal baseline helps. *Tested on hourly records: it didn't.*
+- **G3.** Test whether asking for a second look helps. *Tested: it didn't, so REVIEW is off for real patients.*
 - **G4.** Run entirely on a low-cost edge device, with no cloud and no patient data leaving the bed.
 - **G5.** Be fair: measure and report performance by skin tone, age and sex.
 - **G6.** Help the clinician act, not just alarm: next steps, bundle timer, handover.
@@ -73,20 +83,20 @@ The name comes from *prodrome*: the early signs that come before an illness.
 ## 5. System overview
 
 ```
- Sensors (3.3 V, I2C)           Jetson Nano 2GB (edge)                        Laptop / browser
- ───────────────────            ─────────────────────────────────────        ────────────────
- SEN-15219 pulse board ─┐       drivers → 30 s windows → signal quality       Dashboard (Wi-Fi)
- TMP117 temperature ────┼──►    → features → personal baseline + CUSUM   ──►  Ward, Patient, Care,
- LIS3DH motion ─────────┤       → ensemble model → calibration → conformal    Evidence, Settings
- Pi HQ camera (CSI) ────┘       "I don't know" → alert policy
-                                → recordings/*.jsonl
+ Sensors (3.3 V, I2C)           Jetson Nano 2GB (bedside)                    Laptop
+ ───────────────────            ─────────────────────────────────            ─────────────────────────────
+ SEN-15219 pulse board ─┐       drivers → 30 s windows                       picks the model that fits
+ TMP117 temperature ────┼──►    → signal quality             encrypted  ──►  the sensors → risk → ALERT
+ LIS3DH motion ─────────┤       → heart rate, breathing,     Wi-Fi link      Ward, Patient, Care,
+ Pi HQ camera (CSI) ────┘         oxygen, skin temperature                   Evidence, Settings
 ```
 
 | Layer | Modules |
 |---|---|
 | Sensors and drivers | `drivers.py`, `jetson_sensors.py`, `camera.py`, `rppg.py` |
 | Signal processing | `signals.py` (quality, motion cancelling, heart rate, breathing, HRV) |
-| Personalisation | `baseline.py` (EWMA personal baseline, CUSUM drift detector) |
+| Real-record models | `icu.py`, `inputs.py`, `past_ward.py`, `live_bed.py`, `link.py` |
+| Personalisation (simulated patients only) | `baseline.py` (EWMA personal baseline, CUSUM drift detector) |
 | Model | `model.py` (transformer ensemble with modality dropout, survival-based progression head) |
 | Decision | `gateway.py`, `alerting.py` (calibration, Mondrian conformal abstention, alert policy) |
 | Interface | `server.py`, `ui/` (home page and dashboard, works offline) |
@@ -137,11 +147,11 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 ### 7.2 Model and decision
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| M1 | A personal baseline per vital sign, learned while the patient is well | P0 | Done |
+| M1 | A personal baseline per vital sign, learned while the patient is well | P0 | Built, tested, didn't help. Simulated patients only |
 | M2 | A CUSUM drift detector for many small changes in the sepsis direction | P0 | Done |
 | M3 | An ensemble model giving the risk of onset within 6 h, robust to missing sensors | P0 | Done |
 | M4 | Calibrated probabilities (a 20% risk means about 20%) | P0 | Done |
-| M5 | Conformal abstention: REVIEW instead of ALERT when unsure, with optional per-skin-tone thresholds | P0 | Done |
+| M5 | Conformal abstention: REVIEW instead of ALERT when unsure, with optional per-skin-tone thresholds | P0 | Built, tested, didn't help. Simulated patients only |
 | M6 | An alert policy (threshold, sustain time, uncertainty cap, 4 h refractory) tuned on validation patients only | P0 | Done |
 | M7 | A progression estimate: chance of onset within 2/4/6/12/24 h and the likely time | P1 | Done |
 | M8 | An explanation of which signals drove the risk | P1 | Done |
@@ -153,7 +163,7 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 |---|---|---|---|
 | U1 | A loading screen ("PRODROME by FutureMinds SI") on every load, with no Skip button | P2 | Done |
 | U2 | A collapsible, grouped sidebar (Patients / This patient / Tools / System), with a title bar on every page | P1 | Done |
-| U3 | **Ward:** all beds at once, colour-coded OK, REVIEW or ALERT | P0 | Done |
+| U3 | **Ward:** the patient who needs help fills the screen, with the others always in view | P0 | Done |
 | U4 | **Patient:** quick-start presets, numbered steps, a live plain-language summary | P1 | Done |
 | U5 | **Monitor:** a risk ring, trend, uncertainty, onset odds, vital tiles, and next-step buttons for each state | P0 | Done |
 | U6 | **Vitals, Why, Clinical, Alerts:** charts, drift bars, comparison with NEWS2/qSOFA/SIRS, alert timeline | P0 | Done |
@@ -205,7 +215,7 @@ Full MIMIC-IV and eICU need credentialed access, which the team does not have.
 
 ### Key results (real data)
 
-**Sepsis prediction: no valid real-patient accuracy yet.** The early Challenge 2019 and eICU runs had data-handling
+**Sepsis prediction: validation results on past records for a simpler model (section 2.1). The network has no valid real-patient accuracy yet, and the final test hasn't been opened.** The early Challenge 2019 and eICU runs had data-handling
 mistakes (readings used up to an hour early, each one counted about 12 times), so their scores must not be quoted.
 [docs/DETAILS.md](docs/DETAILS.md) explains what went wrong, [DATA_RULES.md](DATA_RULES.md) has the corrected rules, and
 [PHASE3_PLAN.md](PHASE3_PLAN.md) describes the new test.
@@ -243,7 +253,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 | Risk | Impact | Mitigation |
 |---|---|---|
 | The model may not transfer to new hospitals | Overstated performance | No real-data score is quoted until the Phase 3 test |
-| Few septic patients get a full ALERT | Missed cases | REVIEW catches more; tune the policy on more data |
+| Many sepsis patients are missed at a low alarm rate | Missed cases | Say so plainly: about half are caught at 0.5 calls per patient per day. REVIEW made this worse |
 | New drivers are untested on real boards | Problems on hardware day | Simulated-bus tests, automatic fallbacks, `--check` diagnostics |
 | Optical sensors are less accurate on darker skin | Unfair care | Quality gating, per-skin-tone uncertainty, H5–H6 testing |
 | Labels are proxies (Sepsis-3 from records; antibiotic-only in eICU) | Noisy evaluation | Each label rule documented in the reports |

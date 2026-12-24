@@ -42,3 +42,7 @@ replay/
 results_*/*.pt
 results_*/*.onnx
 results_multi/
+*.joblib
+*.pem
+live_bed.jsonl
+link-secret.txt

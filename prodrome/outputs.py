@@ -3,6 +3,7 @@
 
   record    save the raw window (.npz) + one line of metadata (index.jsonl)
   features  print vitals and per-sensor quality (numpy/scipy only, no PyTorch)
+  send      vital signs only, over an encrypted link to the laptop, which runs the AI (link.py)
   model     full gateway: personal baseline, risk, "I don't know", alert policy (needs PyTorch)
 
 The model output also writes gateway.jsonl to the recordings folder (config.recordings_dir), which the dashboard's live mode reads.
@@ -296,8 +297,9 @@ def bed_file(bed=None):
 
 
 def build_outputs(chosen, outdir=None, results="results", patient=None, period_s=None,
-                  simulated=False, sensors=None, bed=None):
-    """bed: name of an extra live bed; its records go to gateway-NAME.jsonl. sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
+                  simulated=False, sensors=None, bed=None, laptop=None, pair=None):
+    """bed: name of an extra live bed; its records go to gateway-NAME.jsonl. laptop: (address, port) for "send"; pair: the file with the pairing code.
+    sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
     chosen, outdir = chosen or ["features"], outdir or recordings_dir()
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)
@@ -308,6 +310,11 @@ def build_outputs(chosen, outdir=None, results="results", patient=None, period_s
             sinks.append(RecordSink(outdir))
         elif s == "features":
             sinks.append(FeatureSink(os.path.join(outdir, "features.jsonl") if "record" in chosen else None))
+        elif s == "send":
+            from . import link
+            if not laptop:
+                raise SystemExit("--sink send needs --laptop ADDRESS")
+            sinks.append(link.SendSink(laptop[0], laptop[1], *link.read_pair(pair or link.pair_file()), sensors=sensors, simulated=simulated, log=log))
         elif s == "model":
             sinks.append(ModelSink(results, os.path.join(outdir, bed_file(bed)), patient=patient,
                                    period_s=period_s, simulated=simulated, sensors=sensors))

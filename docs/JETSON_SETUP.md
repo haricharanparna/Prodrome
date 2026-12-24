@@ -90,7 +90,23 @@ python3 -m prodrome.jetson_sensors --continuous --windows 10 --sink features --s
 ```
 Saved data goes in `~/prodrome-recordings/`, outside the project folder (`--outdir` changes it): raw windows (`win-*.npz`), an index, and extracted features.
 
-## 7. Full risk model on the Nano (optional)
+## 7. Send vital signs to the laptop (recommended)
+
+The Nano only reads the sensors. The laptop runs the AI, so the Nano needs no PyTorch.
+
+1. On the laptop: `prodrome-app --receive`. Windows may ask to allow it through the firewall: allow **private networks** only.
+2. Save the pairing code it prints on the Nano:
+   ```bash
+   nano ~/.prodrome-pair && chmod 600 ~/.prodrome-pair
+   ```
+3. On the Nano, with the laptop's address:
+   ```bash
+   python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20
+   ```
+The link is encrypted, and only heart rate, breathing, oxygen and skin temperature are sent. If the Wi-Fi drops, up to a day of readings waits
+and is sent later. This has been tested with a pretend Jetson on one laptop, not on a real Nano or over real Wi-Fi.
+
+## 7b. Full risk model on the Nano (optional, simulated-data model)
 
 `--sink model` runs the personal baseline, risk model and alert policy. It needs PyTorch:
 1. Install NVIDIA's PyTorch wheel for your JetPack version (NVIDIA's "PyTorch for Jetson" page

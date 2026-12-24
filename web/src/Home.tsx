@@ -13,7 +13,7 @@ type P = MotionValue<number>;
 /** How many screens of scrolling the opening takes. */
 const BEFORE = 9;
 /** The menu. */
-const PARTS = [["signals", "Signals"], ["kit", "The kit"], ["why", "Why"], ["steps", "How it works"], ["night", "One night"], ["unsure", "Not sure"], ["results", "Results"], ["limits", "Limits"]].map(([id, name]) => ({ id: `s-${id}`, name }));
+const PARTS = [["signals", "Signals"], ["kit", "The kit"], ["why", "Why"], ["steps", "How it works"], ["night", "One night"], ["unsure", "Second look"], ["results", "Results"], ["limits", "Limits"]].map(([id, name]) => ({ id: `s-${id}`, name }));
 const BIG = "text-[clamp(38px,5.6vw,100px)]", PAD = "mx-auto w-full max-w-[1500px] px-5 md:px-12";
 
 export function Home() {
@@ -181,8 +181,9 @@ function OneNight({ reduce }: { reduce: boolean }) {
 function Unsure() {
   return (
     <section id="s-unsure" className="flex min-h-screen items-center border-t border-[#8a3038] bg-night py-[16vh]"><div className={`${PAD} grid items-center gap-x-20 gap-y-14 lg:grid-cols-[5fr_7fr]`}>
-      <div><h2 className={`head m-0 ${BIG}`}>Not sure? It says so.</h2><p className="mb-0 mt-6 max-w-[42ch] md:text-[19px]">At {REVIEW.toFixed(1)} h one of the three models stops agreeing. Prodrome shows REVIEW instead of guessing, and asks for one check: take a blood pressure. By {AGREE.toFixed(1)} h they agree again.</p>
-        <p className="mb-0 mt-5 max-w-[48ch] text-[14px] text-mute">Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
+      <div><h2 className={`head m-0 ${BIG}`}>We tried a second look.</h2><p className="mb-0 mt-6 max-w-[42ch] md:text-[19px]">At {REVIEW.toFixed(1)} h one of the three models stops agreeing. Prodrome shows REVIEW and asks for one check: take a blood pressure. By {AGREE.toFixed(1)} h they agree again.</p>
+        <p className="mb-0 mt-5 max-w-[42ch] font-semibold md:text-[19px]">On past ICU records it didn't help: it caught 23% of sepsis patients. Without it, 47%. So we switched it off, and only simulated patients still show it.</p>
+        <p className="mb-0 mt-5 max-w-[48ch] text-[14px] text-mute">The ICU numbers come from training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. They are not a final result. Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
       <Models /></div></section>
   );
 }

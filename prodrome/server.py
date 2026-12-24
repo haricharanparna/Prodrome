@@ -26,7 +26,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
-from . import access, records, vault
+from . import access, link, live_bed, past_ward, records, vault
 from .bedside import GROUP, annotate, last_good, normal_ranges, not_fitted, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
@@ -44,10 +44,9 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/login": ("login.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
-TRACED = ("hr", "resp_rate")                # drawn on each bed's strip in the ward
 STARTED = time.time()
 torch.set_num_threads(4)
 _lock = threading.Lock()                    # one simulation at a time (it also guards _state and _cache)
@@ -257,6 +256,7 @@ class LiveReader:
 
 _live = LiveReader()
 _others = {}                                                # readers of the extra live beds, by name
+_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
 
 
 def live_beds():
@@ -265,7 +265,7 @@ def live_beds():
     return out + sorted(m.group(1) for m in (re.match(r"^gateway-([A-Za-z0-9_-]{1,30})\.jsonl$", p.name) for p in LIVE.parent.glob("gateway-*.jsonl")) if m)[:40]
 
 
-def _bed(name):
+def live_file(name):
     """(reader, file) of a live bed."""
     if not name:
         return _live, LIVE
@@ -281,7 +281,9 @@ def reset_baseline(name):
         raise BadRequest("This bed isn't sending readings, so its baseline can't be restarted.")
     if info["records"][-1]["status"].startswith(("ALERT", "REVIEW")):
         raise BadRequest("This bed is on ALERT or REVIEW. Deal with that first: a restart would hide the risk for an hour.")
-    path = _bed(name)[1]
+    if _bed is not None and not name:
+        raise BadRequest("The baseline restart isn't available for a bed paired with --receive.")
+    path = live_file(name)[1]
     with open(str(path) + ".reset", "w") as f:
         f.write(str(time.time()))
     return {"ok": True}
@@ -290,7 +292,10 @@ def reset_baseline(name):
 def live(q=None):
     """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder). ?bed=NAME for an extra bed."""
     st = _load()
-    reader, path = _bed((q or {}).get("bed"))
+    name = (q or {}).get("bed")
+    if _bed is not None and not name:                       # the bed paired with --receive takes the place of the usual one
+        return dict(_bed.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}, beds=live_beds())
+    reader, path = live_file(name)
     recs = reader.read(path)
     if not recs:
         return {"records": [], "info": None, "policy": st["results"]["policy"], "beds": live_beds()}
@@ -334,19 +339,29 @@ def ward(body):
         beds.append({"bed": name, "params": p, "t": cur["t"], "status": cur["status"], "risk": cur.get("risk"),
                      "spread": cur.get("spread"), "changed": cur["changed"], "short": cur["short"], "check": cur["check"],
                      "last_good": last_good(raw), "status_hours": status_hours(raw), "first_alert": first,
-                     "trace": [{"t": r["t"], "f": {k: r["f"].get(k) for k in TRACED},
-                                "normal": r["normal"] and {k: r["normal"][k] for k in TRACED}} for r in last12],
+                     "trace": [{"t": r["t"], "f": {k: r["f"].get(k) for k in VITALS},
+                                "normal": r["normal"] and {k: r["normal"][k] for k in VITALS}} for r in last12],
                      "vitals": {k: cur["f"].get(k) for k in VITALS}, "normal": cur["normal"],
                      "news2": info["news2"][len(recs) - 1], "age": info["age"], "sex": info["sex"],
                      "conditions": info["conditions"], "hours": hours})
     return {"beds": beds}
 
 
+def evidence(path=None):
+    """The real-patient result shown on Evidence: group counts only, and only once the team has marked the file approved."""
+    path = path or ROOT / "results_final" / "evidence.json"
+    try:
+        found = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) and found.get("approved") is True else None
+
+
 def meta():
     st = _load()
     fpath = RESULTS / "fairness.json"
     fair = json.loads(fpath.read_text()) if fpath.exists() else None     # re-read: audit may finish later
-    return {"results": st["results"], "labels": LABEL, "units": UNITS, "features": FEATURES, "groups": GROUPS,
+    return {"results": st["results"], "evidence": evidence(), "labels": LABEL, "units": UNITS, "features": FEATURES, "groups": GROUPS,
             "derived": DERIVED,
             "fairness": fair}
 
@@ -366,6 +381,17 @@ def status():
             "live": "locked" if _live.locked else "none" if not info else "stale" if info["stale"] else "on",
             "sensors": info["sensors"] if info else None, "live_age_s": info["seconds_since_update"] if info else None, "records": records.available(),
             "network": bool(_state.get("network"))}
+
+
+def typed(body):
+    """Oxygen or temperature measured by staff, for the live bed: {vital, value, minutes_ago}."""
+    if _bed is None:
+        raise BadRequest("There is no live bed.")
+    try:
+        _bed.type_in(body.get("vital"), body.get("value"), body.get("minutes_ago") or 0)
+    except live_bed.Refused as e:
+        raise BadRequest(str(e))
+    return live()
 
 
 def record_list(q):
@@ -394,11 +420,20 @@ def _lab(name, body=None, user=None):
         raise BadRequest(str(e))
 
 
+def replay_at(q):
+    """Six real past patients at one hour: ?hour=. Nothing later than that hour is sent."""
+    try:
+        return past_ward.state(_num(q, "hour", 1, records.HOURS, past_ward.START_H))
+    except records.Unavailable as e:
+        return {"unavailable": str(e), "beds": []}
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
-    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one}     # these take ?name=value
-    POST = {"/api/simulate": simulate, "/api/ward": ward}
+    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
+    POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
+    NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
 
     OPEN = ("/login", "/app.css") + tuple(p for p in PAGES if p.startswith("/fonts/"))      # needed to sign in
     QUIET = ("/api/live", "/api/health", "/api/status", "/api/lab/jobs", "/api/lab/system")     # pages ask for these by themselves
@@ -426,7 +461,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if url.path not in self.QUIET:
             access.touch(token)
-        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient"}.get(url.path)
+        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient", "/api/replay": "looked at the past patients"}.get(url.path)
         if what:
             q = parse_qs(url.query)
             access.record(self.user["name"], what, (q.get("id") or q.get("bed") or [""])[0], every_s=600)
@@ -571,7 +606,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._answer(lambda: _lab("post " + url.path[9:], self._body(MAX_TABLE if big else MAX_BODY), self.user))
         if url.path not in self.POST:
             return self._send(404, {"error": "not found"})
+        if not access.may(self.user, self.NEEDS.get(url.path)):
+            access.record(self.user["name"], "refused", url.path[5:])
+            return self._send(403, {"error": "Your role (%s) can't do this." % self.user["role"]})
         self._answer(lambda: self.POST[url.path](self._body()))
+        if self.user and url.path in self.NEEDS:
+            access.record(self.user["name"], "typed in a reading")
 
     def log_message(self, fmt, *args):
         pass
@@ -610,7 +650,7 @@ def _tidy(encrypt):
 def main(argv=None):
     """prodrome-app [--port 8765] [--results results] [--host 127.0.0.1] [--key KEY] [--live [FILE]]"""
     import argparse
-    global RESULTS, LIVE
+    global RESULTS, LIVE, _bed
     ap = argparse.ArgumentParser(description="Prodrome local web app")
     ap.add_argument("port", nargs="?", type=int, default=8765)
     ap.add_argument("--port", dest="port_opt", type=int)
@@ -623,6 +663,8 @@ def main(argv=None):
     ap.add_argument("--cert", help="your own certificate file for --https")
     ap.add_argument("--cert-key", help="its private key file")
     ap.add_argument("--encrypt", action="store_true", help="ask for a passphrase and encrypt what Prodrome saves")
+    ap.add_argument("--receive", nargs="?", const=str(link.PORT), metavar="[ADDRESS:]PORT",
+                    help="live bed: receive vital signs from the Jetson over an encrypted link (default port %d)" % link.PORT)
     a = ap.parse_args(argv)
     if a.encrypt:
         import getpass
@@ -657,6 +699,20 @@ def main(argv=None):
     tls = bool(getattr(srv, "tls", None))
     web, _state["https"] = "https" if tls else "http", tls
     threading.Thread(target=_tidy, args=(locked,), daemon=True).start()
+    if a.receive:
+        folder, (host, _, rport) = Path(recordings_dir()), a.receive.rpartition(":")
+        if not rport.isdigit():
+            ap.error("--receive takes a port, or ADDRESS:PORT")
+        try:
+            _bed = live_bed.LiveBed(folder / "live_bed.jsonl")
+        except vault.Locked as e:
+            raise SystemExit("The live bed's records can't be opened: %s" % e)
+        try:
+            _, code = link.receiver(_bed, str(folder), host=host or "0.0.0.0", port=int(rport))
+        except OSError as e:
+            raise SystemExit("Can't use port %d for the Jetson (%s)." % (int(rport), e.strerror or e))
+        print("Live bed: waiting for the Jetson on port %s. On the Jetson, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"
+              % (rport, code), flush=True)
     if a.host in ("127.0.0.1", "localhost", "::1"):
         print("Prodrome app running at %s://localhost:%d  (Ctrl+C to stop)" % (web, port), flush=True)
     else:

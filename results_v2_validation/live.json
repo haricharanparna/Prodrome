@@ -1,0 +1,2029 @@
+{
+ "status": "report only: it changed no choice, and these models never enter the final test. Validation patients.",
+ "label": "Trained on ICU records. Not tested with our sensors.",
+ "date": "2026-12-24",
+ "recipe_from_version": 2,
+ "recipe": {
+  "groups": [
+   "base",
+   "change"
+  ],
+  "kind": "gbm"
+ },
+ "ranking": {
+  "A and B": {
+   "all readings": {
+    "auroc": {
+     "value": 0.7212868811949417,
+     "ci95": [
+      0.6941671906157023,
+      0.7485116559276576
+     ]
+    },
+    "auprc": {
+     "value": 0.0193710425687497,
+     "ci95": [
+      0.015495655377839711,
+      0.025461301857021303
+     ]
+    }
+   },
+   "NEWS2": {
+    "auroc": {
+     "value": 0.6849052899897115,
+     "ci95": [
+      0.6545074065210894,
+      0.7142398141484784
+     ]
+    },
+    "auprc": {
+     "value": 0.013432028311560911,
+     "ci95": [
+      0.01094104533422201,
+      0.016494858949765837
+     ]
+    }
+   },
+   "heart rate and breathing": {
+    "auroc": {
+     "value": 0.6695071545208258,
+     "ci95": [
+      0.6409889544835797,
+      0.6957628696419675
+     ]
+    },
+    "auprc": {
+     "value": 0.012773359252051404,
+     "ci95": [
+      0.010407454820019776,
+      0.015839381389137017
+     ]
+    }
+   },
+   "heart rate, breathing and temperature": {
+    "auroc": {
+     "value": 0.7122317889774996,
+     "ci95": [
+      0.6836279910164713,
+      0.7400857126934015
+     ]
+    },
+    "auprc": {
+     "value": 0.01842480910663251,
+     "ci95": [
+      0.014845289920168094,
+      0.02499500992353202
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen": {
+    "auroc": {
+     "value": 0.683723511337938,
+     "ci95": [
+      0.6559785078259834,
+      0.710229813848824
+     ]
+    },
+    "auprc": {
+     "value": 0.013817925484666399,
+     "ci95": [
+      0.011270115984816429,
+      0.017247596880148968
+     ]
+    }
+   },
+   "heart rate and breathing minus all readings": {
+    "auroc": {
+     "value": -0.0517797266741159,
+     "ci95": [
+      -0.07540558142060001,
+      -0.03167309256440766
+     ]
+    },
+    "auprc": {
+     "value": -0.006597683316698298,
+     "ci95": [
+      -0.010729164325749174,
+      -0.004064122839900957
+     ]
+    }
+   },
+   "heart rate and breathing minus NEWS2": {
+    "auroc": {
+     "value": -0.015398135468885688,
+     "ci95": [
+      -0.0460335003943917,
+      0.014391100844364851
+     ]
+    },
+    "auprc": {
+     "value": -0.0006586690595095073,
+     "ci95": [
+      -0.0025336120732542097,
+      0.0014134805831918194
+     ]
+    }
+   },
+   "heart rate, breathing and temperature minus all readings": {
+    "auroc": {
+     "value": -0.009055092217442051,
+     "ci95": [
+      -0.01567665804294365,
+      -0.0026720932493527
+     ]
+    },
+    "auprc": {
+     "value": -0.0009462334621171929,
+     "ci95": [
+      -0.0021981209603005045,
+      0.0013227897156702056
+     ]
+    }
+   },
+   "heart rate, breathing and temperature minus NEWS2": {
+    "auroc": {
+     "value": 0.02732649898778816,
+     "ci95": [
+      -0.0035227507841297076,
+      0.062367072680349814
+     ]
+    },
+    "auprc": {
+     "value": 0.004992780795071598,
+     "ci95": [
+      0.002072187582970714,
+      0.010029008429113664
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen minus all readings": {
+    "auroc": {
+     "value": -0.0375633698570037,
+     "ci95": [
+      -0.06011403685900219,
+      -0.01662990071241643
+     ]
+    },
+    "auprc": {
+     "value": -0.005553117084083303,
+     "ci95": [
+      -0.009533593123166328,
+      -0.002920573045701777
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen minus NEWS2": {
+    "auroc": {
+     "value": -0.0011817786517734907,
+     "ci95": [
+      -0.03206656256534571,
+      0.03022742714245411
+     ]
+    },
+    "auprc": {
+     "value": 0.0003858971731054879,
+     "ci95": [
+      -0.001411585732573112,
+      0.0025743249249569372
+     ]
+    }
+   }
+  },
+  "A": {
+   "all readings": {
+    "auroc": {
+     "value": 0.7013475121071797,
+     "ci95": [
+      0.6658049793646433,
+      0.7379003472625565
+     ]
+    },
+    "auprc": {
+     "value": 0.022979776063793093,
+     "ci95": [
+      0.017501665746197444,
+      0.032340013096020456
+     ]
+    }
+   },
+   "NEWS2": {
+    "auroc": {
+     "value": 0.6504110688237694,
+     "ci95": [
+      0.6121415950157871,
+      0.6880526419648095
+     ]
+    },
+    "auprc": {
+     "value": 0.014138544511522508,
+     "ci95": [
+      0.01112998904925124,
+      0.01810077084480012
+     ]
+    }
+   },
+   "heart rate and breathing": {
+    "auroc": {
+     "value": 0.6568691714818949,
+     "ci95": [
+      0.6240593573698097,
+      0.6925604581308268
+     ]
+    },
+    "auprc": {
+     "value": 0.014836525023444984,
+     "ci95": [
+      0.011649243344934826,
+      0.0193379374958712
+     ]
+    }
+   },
+   "heart rate, breathing and temperature": {
+    "auroc": {
+     "value": 0.6949697395219289,
+     "ci95": [
+      0.6596272216726262,
+      0.7306131270803944
+     ]
+    },
+    "auprc": {
+     "value": 0.0217879154261277,
+     "ci95": [
+      0.01656845957837418,
+      0.03247498165859199
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen": {
+    "auroc": {
+     "value": 0.6709358857404991,
+     "ci95": [
+      0.6354666002818414,
+      0.7058836022763011
+     ]
+    },
+    "auprc": {
+     "value": 0.016099994921337544,
+     "ci95": [
+      0.012537658372568372,
+      0.021462162512166143
+     ]
+    }
+   },
+   "heart rate and breathing minus all readings": {
+    "auroc": {
+     "value": -0.044478340625284774,
+     "ci95": [
+      -0.07424752170965951,
+      -0.016453674810507486
+     ]
+    },
+    "auprc": {
+     "value": -0.00814325104034811,
+     "ci95": [
+      -0.014756152912113265,
+      -0.004533120252370918
+     ]
+    }
+   },
+   "heart rate and breathing minus NEWS2": {
+    "auroc": {
+     "value": 0.00645810265812552,
+     "ci95": [
+      -0.03154852649173921,
+      0.045837808838796096
+     ]
+    },
+    "auprc": {
+     "value": 0.0006979805119224757,
+     "ci95": [
+      -0.0017036291768070062,
+      0.0036974387575382257
+     ]
+    }
+   },
+   "heart rate, breathing and temperature minus all readings": {
+    "auroc": {
+     "value": -0.0063777725852508516,
+     "ci95": [
+      -0.013774479613813367,
+      0.0013996829511052711
+     ]
+    },
+    "auprc": {
+     "value": -0.0011918606376653922,
+     "ci95": [
+      -0.0033566834285194934,
+      0.0027005668966586906
+     ]
+    }
+   },
+   "heart rate, breathing and temperature minus NEWS2": {
+    "auroc": {
+     "value": 0.04455867069815944,
+     "ci95": [
+      0.00442091814101972,
+      0.08854583363638308
+     ]
+    },
+    "auprc": {
+     "value": 0.007649370914605193,
+     "ci95": [
+      0.0032500997730918997,
+      0.016854631404355138
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen minus all readings": {
+    "auroc": {
+     "value": -0.0304116263666806,
+     "ci95": [
+      -0.05735550938546162,
+      -0.005639173630674146
+     ]
+    },
+    "auprc": {
+     "value": -0.006879781142455549,
+     "ci95": [
+      -0.013228391403910337,
+      -0.0030400096208971425
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen minus NEWS2": {
+    "auroc": {
+     "value": 0.020524816916729693,
+     "ci95": [
+      -0.018901123091802,
+      0.061614709231136135
+     ]
+    },
+    "auprc": {
+     "value": 0.001961450409815036,
+     "ci95": [
+      -0.00035661256753598166,
+      0.005037421808621888
+     ]
+    }
+   }
+  },
+  "B": {
+   "all readings": {
+    "auroc": {
+     "value": 0.744170939534449,
+     "ci95": [
+      0.7003676796916097,
+      0.7891454328526553
+     ]
+    },
+    "auprc": {
+     "value": 0.0141073712197899,
+     "ci95": [
+      0.009915310415000942,
+      0.02044024043793088
+     ]
+    }
+   },
+   "NEWS2": {
+    "auroc": {
+     "value": 0.7149077464415567,
+     "ci95": [
+      0.6687353946094775,
+      0.7612348610495815
+     ]
+    },
+    "auprc": {
+     "value": 0.012326481536083254,
+     "ci95": [
+      0.00872410731395006,
+      0.01769432516889749
+     ]
+    }
+   },
+   "heart rate and breathing": {
+    "auroc": {
+     "value": 0.6883065099180602,
+     "ci95": [
+      0.6459138803878551,
+      0.7306603002090485
+     ]
+    },
+    "auprc": {
+     "value": 0.010091784932115468,
+     "ci95": [
+      0.007137916142054499,
+      0.014684542831804146
+     ]
+    }
+   },
+   "heart rate, breathing and temperature": {
+    "auroc": {
+     "value": 0.7273273637108016,
+     "ci95": [
+      0.6790020239000863,
+      0.7738476025814712
+     ]
+    },
+    "auprc": {
+     "value": 0.013609715699122858,
+     "ci95": [
+      0.009504113603907512,
+      0.019638003350416305
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen": {
+    "auroc": {
+     "value": 0.7032679738938816,
+     "ci95": [
+      0.6601106505884823,
+      0.7449269898186562
+     ]
+    },
+    "auprc": {
+     "value": 0.011131894893110212,
+     "ci95": [
+      0.00796262478141067,
+      0.016270551923289557
+     ]
+    }
+   },
+   "heart rate and breathing minus all readings": {
+    "auroc": {
+     "value": -0.05586442961638882,
+     "ci95": [
+      -0.09645694229416503,
+      -0.01979290329572601
+     ]
+    },
+    "auprc": {
+     "value": -0.004015586287674433,
+     "ci95": [
+      -0.0080542081117801,
+      -0.0010497615708147713
+     ]
+    }
+   },
+   "heart rate and breathing minus NEWS2": {
+    "auroc": {
+     "value": -0.026601236523496552,
+     "ci95": [
+      -0.07455316442939038,
+      0.018060735306269674
+     ]
+    },
+    "auprc": {
+     "value": -0.002234696603967787,
+     "ci95": [
+      -0.005837679018874817,
+      0.0008347301934782782
+     ]
+    }
+   },
+   "heart rate, breathing and temperature minus all readings": {
+    "auroc": {
+     "value": -0.016843575823647372,
+     "ci95": [
+      -0.030072441948452135,
+      -0.0045856051845888455
+     ]
+    },
+    "auprc": {
+     "value": -0.0004976555206670421,
+     "ci95": [
+      -0.001590534355539106,
+      0.0004289891300802059
+     ]
+    }
+   },
+   "heart rate, breathing and temperature minus NEWS2": {
+    "auroc": {
+     "value": 0.012419617269244898,
+     "ci95": [
+      -0.04309506148456904,
+      0.07148692976886348
+     ]
+    },
+    "auprc": {
+     "value": 0.0012832341630396038,
+     "ci95": [
+      -0.003303083512699743,
+      0.006015246364535648
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen minus all readings": {
+    "auroc": {
+     "value": -0.04090296564056739,
+     "ci95": [
+      -0.08350303728219186,
+      -0.004414996088771571
+     ]
+    },
+    "auprc": {
+     "value": -0.002975476326679688,
+     "ci95": [
+      -0.006851000605273834,
+      0.0004488744406932762
+     ]
+    }
+   },
+   "heart rate, breathing and oxygen minus NEWS2": {
+    "auroc": {
+     "value": -0.01163977254767512,
+     "ci95": [
+      -0.054733247833605274,
+      0.03125230951321157
+     ]
+    },
+    "auprc": {
+     "value": -0.001194586642973042,
+     "ci95": [
+      -0.004420841338947185,
+      0.002131316494565213
+     ]
+    }
+   }
+  }
+ },
+ "alerts": {
+  "A and B": {
+   "septic": 230,
+   "never": 5814,
+   "all readings at 0.5": {
+    "caught": {
+     "value": 0.5739130434782609,
+     "ci95": [
+      0.5149911087866109,
+      0.6383983822489391
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.6257965451055661,
+     "ci95": [
+      0.6008964638408029,
+      0.6504736262330897
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "all readings at 1.0": {
+    "caught": {
+     "value": 0.717391304347826,
+     "ci95": [
+      0.66015234375,
+      0.7753677374222457
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9880998080614203,
+     "ci95": [
+      0.9617804844248741,
+      1.0126554075780354
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "all readings at NEWS2": {
+    "caught": {
+     "value": 0.8217391304347826,
+     "ci95": [
+      0.7713004484304933,
+      0.8701382814077114
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7046449136276391,
+     "ci95": [
+      1.6824044645492444,
+      1.7251383574381545
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at 0.5": {
+    "caught": {
+     "value": 0.5,
+     "ci95": [
+      0.4394128363228699,
+      0.5668272587627426
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.4818426103646833,
+     "ci95": [
+      0.46147186802723533,
+      0.5021066146149566
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at 1.0": {
+    "caught": {
+     "value": 0.6739130434782609,
+     "ci95": [
+      0.6108721812863332,
+      0.7298896762943754
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9635700575815739,
+     "ci95": [
+      0.941387360990329,
+      0.9844124212479974
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at NEWS2": {
+    "caught": {
+     "value": 0.8521739130434782,
+     "ci95": [
+      0.8058213120553437,
+      0.8970682503770739
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7613051823416506,
+     "ci95": [
+      1.740694572380689,
+      1.781063814520088
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate and breathing at 0.5": {
+    "caught": {
+     "value": 0.4,
+     "ci95": [
+      0.33667542256738237,
+      0.46415955254636443
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.450978886756238,
+     "ci95": [
+      0.430560082130408,
+      0.4707951161329262
+     ]
+    },
+    "median_warning_h": 5.0
+   },
+   "heart rate and breathing at 1.0": {
+    "caught": {
+     "value": 0.591304347826087,
+     "ci95": [
+      0.531642718668035,
+      0.6525621468926553
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9810748560460651,
+     "ci95": [
+      0.9532653842793218,
+      1.007489857865465
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate and breathing at NEWS2": {
+    "caught": {
+     "value": 0.8347826086956521,
+     "ci95": [
+      0.7826036634460548,
+      0.8820754716981132
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.717197696737044,
+     "ci95": [
+      1.7007906007365545,
+      1.7333641164244484
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at 0.5": {
+    "caught": {
+     "value": 0.4782608695652174,
+     "ci95": [
+      0.41962896413752226,
+      0.5510380014074595
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.47666026871401146,
+     "ci95": [
+      0.4579451642962998,
+      0.4962814855438076
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at 1.0": {
+    "caught": {
+     "value": 0.6826086956521739,
+     "ci95": [
+      0.6280051150895141,
+      0.7455376723057644
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9143953934740883,
+     "ci95": [
+      0.890627023764413,
+      0.939690062246811
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate, breathing and temperature at NEWS2": {
+    "caught": {
+     "value": 0.8304347826086956,
+     "ci95": [
+      0.782964924775216,
+      0.8801818824133943
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.5851055662188098,
+     "ci95": [
+      1.5621642381763012,
+      1.6091220747867203
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate, breathing and oxygen at 0.5": {
+    "caught": {
+     "value": 0.4260869565217391,
+     "ci95": [
+      0.36363636363636365,
+      0.4878048780487805
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.4528214971209213,
+     "ci95": [
+      0.4327736410595041,
+      0.4720944495208996
+     ]
+    },
+    "median_warning_h": 5.0
+   },
+   "heart rate, breathing and oxygen at 1.0": {
+    "caught": {
+     "value": 0.6260869565217392,
+     "ci95": [
+      0.5660974253019707,
+      0.6839627746467369
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9695585412667945,
+     "ci95": [
+      0.9398084503632037,
+      0.9968371772237572
+     ]
+    },
+    "median_warning_h": 6.5
+   },
+   "heart rate, breathing and oxygen at NEWS2": {
+    "caught": {
+     "value": 0.8260869565217391,
+     "ci95": [
+      0.7792645104120515,
+      0.8734442031672051
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7518618042226486,
+     "ci95": [
+      1.735492594403092,
+      1.7679806900675246
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 at 5 or more": {
+    "caught": {
+     "value": 0.7434782608695653,
+     "ci95": [
+      0.6890709617180205,
+      0.7958120636998254
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7648752399232244,
+     "ci95": [
+      1.7175590159535206,
+      1.8102943242386182
+     ]
+    },
+    "median_warning_h": 9.0
+   },
+   "heart rate and breathing at 0.5 minus all readings at 0.5": {
+    "value": -0.17391304347826086,
+    "ci95": [
+     -0.25,
+     -0.10474025974025976
+    ]
+   },
+   "heart rate and breathing at 1.0 minus all readings at 1.0": {
+    "value": -0.12608695652173912,
+    "ci95": [
+     -0.19911504424778761,
+     -0.05658867924528303
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus all readings at NEWS2": {
+    "value": 0.013043478260869565,
+    "ci95": [
+     -0.046878338675213675,
+     0.06838037634408603
+    ]
+   },
+   "heart rate and breathing at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.1,
+    "ci95": [
+     -0.16458995740596316,
+     -0.02988782051282054
+    ]
+   },
+   "heart rate and breathing at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": -0.08260869565217391,
+    "ci95": [
+     -0.15126050420168066,
+     -0.011391394864677362
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.017391304347826087,
+    "ci95": [
+     -0.07916987885462555,
+     0.03885221996239301
+    ]
+   },
+   "heart rate, breathing and temperature at 0.5 minus all readings at 0.5": {
+    "value": -0.09565217391304348,
+    "ci95": [
+     -0.14546401515151514,
+     -0.04291184427313224
+    ]
+   },
+   "heart rate, breathing and temperature at 1.0 minus all readings at 1.0": {
+    "value": -0.034782608695652174,
+    "ci95": [
+     -0.0789578111946533,
+     0.01282051282051282
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus all readings at NEWS2": {
+    "value": 0.008695652173913044,
+    "ci95": [
+     -0.0402060809095985,
+     0.05743175410116198
+    ]
+   },
+   "heart rate, breathing and temperature at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.021739130434782608,
+    "ci95": [
+     -0.09829234972677596,
+     0.06279178999982274
+    ]
+   },
+   "heart rate, breathing and temperature at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": 0.008695652173913044,
+    "ci95": [
+     -0.06787647058823529,
+     0.08811238602602192
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.021739130434782608,
+    "ci95": [
+     -0.07943013270882122,
+     0.04330535318340195
+    ]
+   },
+   "heart rate, breathing and oxygen at 0.5 minus all readings at 0.5": {
+    "value": -0.14782608695652175,
+    "ci95": [
+     -0.22434550179649074,
+     -0.08069955156950674
+    ]
+   },
+   "heart rate, breathing and oxygen at 1.0 minus all readings at 1.0": {
+    "value": -0.09130434782608696,
+    "ci95": [
+     -0.15639810426540285,
+     -0.023025975904610377
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus all readings at NEWS2": {
+    "value": 0.004347826086956522,
+    "ci95": [
+     -0.048700565490397675,
+     0.057694444444444444
+    ]
+   },
+   "heart rate, breathing and oxygen at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.07391304347826087,
+    "ci95": [
+     -0.13991301995546954,
+     -0.008644810474078779
+    ]
+   },
+   "heart rate, breathing and oxygen at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": -0.04782608695652174,
+    "ci95": [
+     -0.13366088370832205,
+     0.03604976928147659
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.02608695652173913,
+    "ci95": [
+     -0.08371904062652961,
+     0.033916648323427966
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.09130434782608696,
+    "ci95": [
+     0.018512176560121767,
+     0.15789473684210525
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.08695652173913043,
+    "ci95": [
+     0.018770688648017137,
+     0.15766358463726884
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.08260869565217391,
+    "ci95": [
+     0.012656898202318903,
+     0.14733794442664958
+    ]
+   }
+  },
+  "A": {
+   "septic": 150,
+   "never": 2991,
+   "all readings at 0.5": {
+    "caught": {
+     "value": 0.5866666666666667,
+     "ci95": [
+      0.5060325345386321,
+      0.6641853651207053
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.7489538970820702,
+     "ci95": [
+      0.7130506382138669,
+      0.7860394371803853
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "all readings at 1.0": {
+    "caught": {
+     "value": 0.72,
+     "ci95": [
+      0.6474808614646744,
+      0.7890638286564626
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.1276710494504472,
+     "ci95": [
+      1.092645606137482,
+      1.164008439972653
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "all readings at NEWS2": {
+    "caught": {
+     "value": 0.8466666666666667,
+     "ci95": [
+      0.792433176100629,
+      0.9041095890410958
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.82909002994179,
+     "ci95": [
+      1.799311223940568,
+      1.8579781023887887
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at 0.5": {
+    "caught": {
+     "value": 0.5,
+     "ci95": [
+      0.4245966514459665,
+      0.579320339830085
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.6271038292016142,
+     "ci95": [
+      0.5973789809091948,
+      0.6588563661081743
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "NEWS2 tuned at 1.0": {
+    "caught": {
+     "value": 0.72,
+     "ci95": [
+      0.6459210471466088,
+      0.7882573029211685
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.1653865466515407,
+     "ci95": [
+      1.134691886798785,
+      1.1994849758009367
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at NEWS2": {
+    "caught": {
+     "value": 0.8733333333333333,
+     "ci95": [
+      0.8155894782862139,
+      0.921988118264714
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.924606200368228,
+     "ci95": [
+      1.8980447894962904,
+      1.95338800726177
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate and breathing at 0.5": {
+    "caught": {
+     "value": 0.37333333333333335,
+     "ci95": [
+      0.2972891072891073,
+      0.4545590636908002
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.4815978873370404,
+     "ci95": [
+      0.4530162397476117,
+      0.5083657755865874
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate and breathing at 1.0": {
+    "caught": {
+     "value": 0.56,
+     "ci95": [
+      0.4824972283813747,
+      0.6363804713804714
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.0029197894775994,
+     "ci95": [
+      0.9633048213833955,
+      1.0405774080865733
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate and breathing at NEWS2": {
+    "caught": {
+     "value": 0.8333333333333334,
+     "ci95": [
+      0.7678467607973423,
+      0.8936170212765957
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7366982202302355,
+     "ci95": [
+      1.7136169174214304,
+      1.761487037212914
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at 0.5": {
+    "caught": {
+     "value": 0.5,
+     "ci95": [
+      0.4267279638380933,
+      0.5857198660714286
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.5898346692455041,
+     "ci95": [
+      0.5608332589838086,
+      0.6196539807561787
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at 1.0": {
+    "caught": {
+     "value": 0.72,
+     "ci95": [
+      0.648234379051076,
+      0.7867806276053728
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.076565434899853,
+     "ci95": [
+      1.0430272205070468,
+      1.109689949432206
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at NEWS2": {
+    "caught": {
+     "value": 0.8533333333333334,
+     "ci95": [
+      0.7968633046407185,
+      0.9058084239130435
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.746740808242361,
+     "ci95": [
+      1.7138170677578781,
+      1.7797653632270354
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate, breathing and oxygen at 0.5": {
+    "caught": {
+     "value": 0.41333333333333333,
+     "ci95": [
+      0.3333333333333333,
+      0.4932615597525236
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.486730765654349,
+     "ci95": [
+      0.4590118787529035,
+      0.5123457345572536
+     ]
+    },
+    "median_warning_h": 6.5
+   },
+   "heart rate, breathing and oxygen at 1.0": {
+    "caught": {
+     "value": 0.6066666666666667,
+     "ci95": [
+      0.5323660302527209,
+      0.6838794567062818
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.0071599933049413,
+     "ci95": [
+      0.9651813180641239,
+      1.0468021003271943
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and oxygen at NEWS2": {
+    "caught": {
+     "value": 0.82,
+     "ci95": [
+      0.7555376344086021,
+      0.8797238123718387
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7596845883468784,
+     "ci95": [
+      1.7340841699152976,
+      1.7852644377301496
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 at 5 or more": {
+    "caught": {
+     "value": 0.7866666666666666,
+     "ci95": [
+      0.725482712168837,
+      0.8451719639468691
+     ]
+    },
+    "calls_per_day": {
+     "value": 2.2040133157278086,
+     "ci95": [
+      2.139332907057833,
+      2.272094667154293
+     ]
+    },
+    "median_warning_h": 10.0
+   },
+   "heart rate and breathing at 0.5 minus all readings at 0.5": {
+    "value": -0.21333333333333335,
+    "ci95": [
+     -0.2978789480639619,
+     -0.13041132311542072
+    ]
+   },
+   "heart rate and breathing at 1.0 minus all readings at 1.0": {
+    "value": -0.16,
+    "ci95": [
+     -0.2469487944320159,
+     -0.08201099764336221
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus all readings at NEWS2": {
+    "value": -0.013333333333333334,
+    "ci95": [
+     -0.0855464312760318,
+     0.055637254901960705
+    ]
+   },
+   "heart rate and breathing at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.12666666666666668,
+    "ci95": [
+     -0.2073170731707317,
+     -0.0454328314997105
+    ]
+   },
+   "heart rate and breathing at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": -0.16,
+    "ci95": [
+     -0.24489795918367346,
+     -0.07140567765567768
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.04,
+    "ci95": [
+     -0.11112745098039215,
+     0.036771514161220036
+    ]
+   },
+   "heart rate, breathing and temperature at 0.5 minus all readings at 0.5": {
+    "value": -0.08666666666666667,
+    "ci95": [
+     -0.14173627367525005,
+     -0.027201753184495282
+    ]
+   },
+   "heart rate, breathing and temperature at 1.0 minus all readings at 1.0": {
+    "value": 0.0,
+    "ci95": [
+     -0.04731349500185117,
+     0.048615345528455284
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus all readings at NEWS2": {
+    "value": 0.006666666666666667,
+    "ci95": [
+     -0.04477611940298507,
+     0.05635814889336015
+    ]
+   },
+   "heart rate, breathing and temperature at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": 0.0,
+    "ci95": [
+     -0.09558823529411764,
+     0.10792283370755623
+    ]
+   },
+   "heart rate, breathing and temperature at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": 0.0,
+    "ci95": [
+     -0.08547149122807017,
+     0.09157537819509648
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.02,
+    "ci95": [
+     -0.0903234649122807,
+     0.0545516811955168
+    ]
+   },
+   "heart rate, breathing and oxygen at 0.5 minus all readings at 0.5": {
+    "value": -0.17333333333333334,
+    "ci95": [
+     -0.2597467532467532,
+     -0.09223880597014932
+    ]
+   },
+   "heart rate, breathing and oxygen at 1.0 minus all readings at 1.0": {
+    "value": -0.11333333333333333,
+    "ci95": [
+     -0.1986765579894719,
+     -0.031054696904039676
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus all readings at NEWS2": {
+    "value": -0.02666666666666667,
+    "ci95": [
+     -0.09271523178807947,
+     0.03472829254079254
+    ]
+   },
+   "heart rate, breathing and oxygen at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.08666666666666667,
+    "ci95": [
+     -0.17213250461404841,
+     0.0
+    ]
+   },
+   "heart rate, breathing and oxygen at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": -0.11333333333333333,
+    "ci95": [
+     -0.2134959349593496,
+     -0.014595895482915478
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.05333333333333334,
+    "ci95": [
+     -0.13078125000000002,
+     0.02722505668934239
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.04666666666666667,
+    "ci95": [
+     -0.0405812438944969,
+     0.13461879432624113
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.06666666666666667,
+    "ci95": [
+     -0.013251745122606049,
+     0.15038366464105468
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.03333333333333333,
+    "ci95": [
+     -0.05883320433436532,
+     0.11853568800588667
+    ]
+   }
+  },
+  "B": {
+   "septic": 80,
+   "never": 2823,
+   "all readings at 0.5": {
+    "caught": {
+     "value": 0.55,
+     "ci95": [
+      0.4414783846290695,
+      0.6666666666666666
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.4944773840448949,
+     "ci95": [
+      0.46340175166304143,
+      0.5256276278929269
+     ]
+    },
+    "median_warning_h": 6.5
+   },
+   "all readings at 1.0": {
+    "caught": {
+     "value": 0.7125,
+     "ci95": [
+      0.6162567084078712,
+      0.8125
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.839278986297567,
+     "ci95": [
+      0.8058502300740026,
+      0.8720411862721966
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "all readings at NEWS2": {
+    "caught": {
+     "value": 0.775,
+     "ci95": [
+      0.6853817146375251,
+      0.8604919499105546
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.5719526462947908,
+     "ci95": [
+      1.5415812354098755,
+      1.6016173629464845
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at 0.5": {
+    "caught": {
+     "value": 0.5,
+     "ci95": [
+      0.39391233766233763,
+      0.6111458333333334
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.32695472843007006,
+     "ci95": [
+      0.3029389529822552,
+      0.35111789299009916
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at 1.0": {
+    "caught": {
+     "value": 0.5875,
+     "ci95": [
+      0.4782446463335497,
+      0.6923076923076923
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.7483789089611137,
+     "ci95": [
+      0.7186914493099066,
+      0.7773273293792841
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 tuned at NEWS2": {
+    "caught": {
+     "value": 0.8125,
+     "ci95": [
+      0.7240491886409737,
+      0.9014426838810642
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.5871819786234114,
+     "ci95": [
+      1.555364602323179,
+      1.6173927811707876
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate and breathing at 0.5": {
+    "caught": {
+     "value": 0.45,
+     "ci95": [
+      0.34523809523809523,
+      0.5579258630447085
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.4183307224017927,
+     "ci95": [
+      0.3919007878673531,
+      0.44464524508585146
+     ]
+    },
+    "median_warning_h": 4.0
+   },
+   "heart rate and breathing at 1.0": {
+    "caught": {
+     "value": 0.65,
+     "ci95": [
+      0.5463395536995954,
+      0.7464877874844
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9577822284796448,
+     "ci95": [
+      0.9224179701470362,
+      0.9930031384823379
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate and breathing at NEWS2": {
+    "caught": {
+     "value": 0.8375,
+     "ci95": [
+      0.743811371555274,
+      0.9102564102564102
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.6964048464177361,
+     "ci95": [
+      1.6733882351810279,
+      1.7183667006119014
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at 0.5": {
+    "caught": {
+     "value": 0.4375,
+     "ci95": [
+      0.3280740489130435,
+      0.5591493855606758
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.3559856431815028,
+     "ci95": [
+      0.3305512179477095,
+      0.3817469618468788
+     ]
+    },
+    "median_warning_h": 6.0
+   },
+   "heart rate, breathing and temperature at 1.0": {
+    "caught": {
+     "value": 0.6125,
+     "ci95": [
+      0.5116213002114165,
+      0.7209449514277303
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.7414781177497076,
+     "ci95": [
+      0.7073619284378158,
+      0.7733090388278041
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate, breathing and temperature at NEWS2": {
+    "caught": {
+     "value": 0.7875,
+     "ci95": [
+      0.6976744186046512,
+      0.875
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.4127585317971805,
+     "ci95": [
+      1.3798507238128277,
+      1.4496814528791486
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate, breathing and oxygen at 0.5": {
+    "caught": {
+     "value": 0.45,
+     "ci95": [
+      0.34615384615384615,
+      0.5517468239564428
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.41666501417834984,
+     "ci95": [
+      0.39249460037125256,
+      0.4436227347639321
+     ]
+    },
+    "median_warning_h": 4.0
+   },
+   "heart rate, breathing and oxygen at 1.0": {
+    "caught": {
+     "value": 0.6625,
+     "ci95": [
+      0.5542127971344839,
+      0.7586310760282509
+     ]
+    },
+    "calls_per_day": {
+     "value": 0.9294651886811162,
+     "ci95": [
+      0.8915365149725692,
+      0.9682435410325666
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "heart rate, breathing and oxygen at NEWS2": {
+    "caught": {
+     "value": 0.8375,
+     "ci95": [
+      0.7590361445783133,
+      0.914294425087108
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.7435205933094056,
+     "ci95": [
+      1.7204160889529323,
+      1.7685603760889461
+     ]
+    },
+    "median_warning_h": 7.0
+   },
+   "NEWS2 at 5 or more": {
+    "caught": {
+     "value": 0.6625,
+     "ci95": [
+      0.5617637979997531,
+      0.7595063291139241
+     ]
+    },
+    "calls_per_day": {
+     "value": 1.2966348727914496,
+     "ci95": [
+      1.2368841370106185,
+      1.3573607074742124
+     ]
+    },
+    "median_warning_h": 9.0
+   },
+   "heart rate and breathing at 0.5 minus all readings at 0.5": {
+    "value": -0.1,
+    "ci95": [
+     -0.24176691729323307,
+     0.035337690631808236
+    ]
+   },
+   "heart rate and breathing at 1.0 minus all readings at 1.0": {
+    "value": -0.0625,
+    "ci95": [
+     -0.18318779342723004,
+     0.056224556261195206
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus all readings at NEWS2": {
+    "value": 0.0625,
+    "ci95": [
+     -0.035315379163713675,
+     0.15873917748917749
+    ]
+   },
+   "heart rate and breathing at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.05,
+    "ci95": [
+     -0.16438789665337264,
+     0.05884103641456581
+    ]
+   },
+   "heart rate and breathing at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": 0.0625,
+    "ci95": [
+     -0.06351766513056835,
+     0.19198232323232317
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": 0.025,
+    "ci95": [
+     -0.0741209563994374,
+     0.11958813514929281
+    ]
+   },
+   "heart rate, breathing and temperature at 0.5 minus all readings at 0.5": {
+    "value": -0.1125,
+    "ci95": [
+     -0.2105448480355819,
+     -0.02666666666666667
+    ]
+   },
+   "heart rate, breathing and temperature at 1.0 minus all readings at 1.0": {
+    "value": -0.1,
+    "ci95": [
+     -0.2,
+     -0.0112068965517244
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus all readings at NEWS2": {
+    "value": 0.0125,
+    "ci95": [
+     -0.09234375,
+     0.11120689655172404
+    ]
+   },
+   "heart rate, breathing and temperature at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.0625,
+    "ci95": [
+     -0.1952439024390244,
+     0.07597370983446931
+    ]
+   },
+   "heart rate, breathing and temperature at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": 0.025,
+    "ci95": [
+     -0.1294373401534527,
+     0.19281291834002676
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": -0.025,
+    "ci95": [
+     -0.141218487394958,
+     0.09895666131621182
+    ]
+   },
+   "heart rate, breathing and oxygen at 0.5 minus all readings at 0.5": {
+    "value": -0.1,
+    "ci95": [
+     -0.2338044308632544,
+     0.027086645468998357
+    ]
+   },
+   "heart rate, breathing and oxygen at 1.0 minus all readings at 1.0": {
+    "value": -0.05,
+    "ci95": [
+     -0.16130218216318784,
+     0.05952825159914711
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus all readings at NEWS2": {
+    "value": 0.0625,
+    "ci95": [
+     -0.02702702702702703,
+     0.1605044699872286
+    ]
+   },
+   "heart rate, breathing and oxygen at 0.5 minus NEWS2 tuned at 0.5": {
+    "value": -0.05,
+    "ci95": [
+     -0.14711369622475856,
+     0.054072565716401316
+    ]
+   },
+   "heart rate, breathing and oxygen at 1.0 minus NEWS2 tuned at 1.0": {
+    "value": 0.075,
+    "ci95": [
+     -0.0789578111946533,
+     0.2105910267471958
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus NEWS2 tuned at NEWS2": {
+    "value": 0.025,
+    "ci95": [
+     -0.07042253521126761,
+     0.125044014084507
+    ]
+   },
+   "heart rate and breathing at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.175,
+    "ci95": [
+     0.06756377163680535,
+     0.2857142857142857
+    ]
+   },
+   "heart rate, breathing and temperature at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.125,
+    "ci95": [
+     0.0,
+     0.2530200803212851
+    ]
+   },
+   "heart rate, breathing and oxygen at NEWS2 minus NEWS2 at 5 or more": {
+    "value": 0.175,
+    "ci95": [
+     0.0731530576175327,
+     0.28005128205128205
+    ]
+   }
+  }
+ },
+ "calibration": {
+  "all readings": {
+   "A and B": {
+    "slope": 1.1656869799009513,
+    "intercept": 0.7560913023477734,
+    "observed_over_expected": 0.9701922812401476,
+    "ece": 0.0009360320198914442
+   },
+   "A": {
+    "slope": 1.0625094037896565,
+    "intercept": 0.4117314350619633,
+    "observed_over_expected": 1.123378820122909,
+    "ece": 0.0010451933527102694
+   },
+   "B": {
+    "slope": 1.2756666186504821,
+    "intercept": 1.0755164258274674,
+    "observed_over_expected": 0.772965199525149,
+    "ece": 0.0013436185835731741
+   }
+  },
+  "heart rate and breathing": {
+   "A and B": {
+    "slope": 0.9706084204499827,
+    "intercept": -0.1859344269925969,
+    "observed_over_expected": 0.9614499947590882,
+    "ece": 0.00047843098224570097
+   },
+   "A": {
+    "slope": 0.9319042915388956,
+    "intercept": -0.17903424143124078,
+    "observed_over_expected": 1.1611891964429744,
+    "ece": 0.001076952618830004
+   },
+   "B": {
+    "slope": 1.0272514221684437,
+    "intercept": -0.19605292407078356,
+    "observed_over_expected": 0.7273440473363287,
+    "ece": 0.0017143384734656386
+   }
+  },
+  "heart rate, breathing and temperature": {
+   "A and B": {
+    "slope": 1.136919240049968,
+    "intercept": 0.6094710788460643,
+    "observed_over_expected": 0.9593233619318595,
+    "ece": 0.0010743695044648641
+   },
+   "A": {
+    "slope": 0.9430261656834368,
+    "intercept": -0.17962321491179686,
+    "observed_over_expected": 1.1044528867021945,
+    "ece": 0.0010276226892695353
+   },
+   "B": {
+    "slope": 1.0194359666033346,
+    "intercept": -0.18980314541342258,
+    "observed_over_expected": 0.7699974349559429,
+    "ece": 0.001544864790226547
+   }
+  },
+  "heart rate, breathing and oxygen": {
+   "A and B": {
+    "slope": 0.9716577003672378,
+    "intercept": -0.18592226135062345,
+    "observed_over_expected": 0.9607411700922329,
+    "ece": 0.0006750252498197738
+   },
+   "A": {
+    "slope": 0.9323300167911073,
+    "intercept": -0.1785652097078953,
+    "observed_over_expected": 1.1649582055952596,
+    "ece": 0.0011290349699847302
+   },
+   "B": {
+    "slope": 1.0292289418186633,
+    "intercept": -0.19621708458239548,
+    "observed_over_expected": 0.7234414417530367,
+    "ece": 0.0017482566788984731
+   }
+  }
+ },
+ "settings": {
+  "heart rate and breathing": {
+   "0.5": {
+    "threshold": -4.769579743959016,
+    "hours_in_a_row": 3,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "1.0": {
+    "threshold": -4.85140240030693,
+    "hours_in_a_row": 2,
+    "rising": true,
+    "quiet_h": 8
+   },
+   "NEWS2": {
+    "threshold": -5.040262441677891,
+    "hours_in_a_row": 1,
+    "rising": true,
+    "quiet_h": 12
+   }
+  },
+  "heart rate, breathing and temperature": {
+   "0.5": {
+    "threshold": -4.554589782407786,
+    "hours_in_a_row": 2,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "1.0": {
+    "threshold": -4.671263825341594,
+    "hours_in_a_row": 1,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "NEWS2": {
+    "threshold": -5.026313683545414,
+    "hours_in_a_row": 1,
+    "rising": false,
+    "quiet_h": 12
+   }
+  },
+  "heart rate, breathing and oxygen": {
+   "0.5": {
+    "threshold": -4.776145794960405,
+    "hours_in_a_row": 3,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "1.0": {
+    "threshold": -4.949178033204667,
+    "hours_in_a_row": 3,
+    "rising": false,
+    "quiet_h": 8
+   },
+   "NEWS2": {
+    "threshold": -5.054133086284494,
+    "hours_in_a_row": 1,
+    "rising": true,
+    "quiet_h": 12
+   }
+  }
+ },
+ "explanations": {
+  "heart rate and breathing": {
+   "alert_hours": 4000,
+   "named_beat_unnamed": 0.9075,
+   "median_fall_named": 0.629639673130602,
+   "median_fall_unnamed": 0.0,
+   "how_many_named": {
+    "0": 342,
+    "1": 1584,
+    "2": 2074,
+    "3": 0
+   },
+   "first_named": {
+    "hr": 2800,
+    "rr": 858,
+    "spo2": 0,
+    "temp": 0
+   },
+   "shown": true
+  },
+  "heart rate, breathing and temperature": {
+   "alert_hours": 4000,
+   "named_beat_unnamed": 0.99,
+   "median_fall_named": 1.3924407997598882,
+   "median_fall_unnamed": -0.0648743296817913,
+   "how_many_named": {
+    "0": 2,
+    "1": 468,
+    "2": 3240,
+    "3": 290
+   },
+   "first_named": {
+    "hr": 803,
+    "rr": 561,
+    "spo2": 0,
+    "temp": 2634
+   },
+   "shown": true
+  },
+  "heart rate, breathing and oxygen": {
+   "alert_hours": 4000,
+   "named_beat_unnamed": 0.93575,
+   "median_fall_named": 0.8923882577736582,
+   "median_fall_unnamed": 0.0,
+   "how_many_named": {
+    "0": 142,
+    "1": 508,
+    "2": 3119,
+    "3": 231
+   },
+   "first_named": {
+    "hr": 2731,
+    "rr": 698,
+    "spo2": 429,
+    "temp": 0
+   },
+   "shown": true
+  }
+ },
+ "share_shown_as_no_recent_reading": {
+  "all readings": 0.06501205162185479,
+  "heart rate and breathing": 0.04593847002214652,
+  "heart rate, breathing and temperature": 0.049749628667739895,
+  "heart rate, breathing and oxygen": 0.05993791858262254
+ }
+}
