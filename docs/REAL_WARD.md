@@ -13,8 +13,8 @@ Written on 24 December 2026, before anyone looked at which patients the rule pic
 Nobody is swapped out, whatever the result. Missed patients, false alarms and gaps in the readings stay.
 
 The replay starts paused at hour 12. When a record ends, that patient stays on screen, marked with the hour they left. With
-fewer than 3 patients left, a button skips 6 hours ahead. The replay doesn't stop early, because one patient's sepsis begins after that point
-and must stay visible.
+fewer than 3 patients left, a button skips 6 hours ahead. The replay doesn't stop early, because sepsis can begin after that point
+and a miss must stay visible.
 
 ## What the Ward shows
 
