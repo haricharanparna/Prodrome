@@ -6,7 +6,7 @@ Early warning for sepsis from low-cost bedside sensors. Prodrome learns each pat
 and says **"please review"** instead of raising an alarm when it isn't sure.
 
 > **Research prototype with simulated patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
-> on real sensors, and there is no valid accuracy figure for real patients yet ([why](docs/DETAILS.md#real-data-results-and-credit)).
+> on real sensors, and its network has no valid real-patient result. A simpler model was checked on past ICU records: [validation results, not final](results_real_validation/report.md).
 
 ## Run it
 
@@ -53,7 +53,7 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 - [Hardware plan](docs/HARDWARE_PLAN.md) and [Jetson setup](docs/JETSON_SETUP.md)
 - [Volunteer experiment](docs/EXPERIMENT.md)
 - [Technical details](docs/DETAILS.md): commands, model, code map and data credits
-- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test, planned but not run
+- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. Validation is done, the final test is still locked
 - [How AI tools were used](AI_USAGE.md)
 
 ## For developers

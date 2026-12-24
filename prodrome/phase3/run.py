@@ -154,27 +154,25 @@ def columns(store, arm):
 
 
 def table(store, arm, cols, use=None):
-    out = []
+    use = np.ones(store.start[-1], bool) if use is None else use
+    out, n = np.empty((int(use.sum()), len(cols)), np.float32), 0
     for k in range(store.n_pieces):
-        X = store.features(arm, k)[:, cols]
-        out.append(X if use is None else X[use[store.start[k]:store.start[k + 1]]])
-    return np.concatenate(out)
+        X = store.features(arm, k)[:, cols][use[store.start[k]:store.start[k + 1]]]
+        out[n:n + len(X)], n = X, n + len(X)
+    return out
 
 
-def train_simple(kind, tr, va, arm, seed, folder):
+def train_simple(kind, tr, va, arm, seed, folder, sites="AB"):
     """Logistic regression or gradient boosting; its one setting is chosen by validation AUROC."""
     import joblib
-    from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.linear_model import LogisticRegression
     cols = columns(tr, arm)
-    X, y = table(tr, arm, cols), tr.rows["y"]
+    use = tr.people(sites)[tr.rows["pid"]]
+    X, y = table(tr, arm, cols, use), tr.rows["y"][use]
     V = table(va, arm, cols)
     best = None
     for setting in (LR_C if kind == "lr" else GBM_LEAVES):
-        m = LogisticRegression(C=setting, max_iter=500) if kind == "lr" else HistGradientBoostingClassifier(
-            learning_rate=0.05, max_iter=GBM_TREES, max_leaf_nodes=setting, min_samples_leaf=200, max_features=0.5,
-            early_stopping=False, random_state=seed)
-        m.fit(X, y)
+        m = (LogisticRegression(C=setting, max_iter=500) if kind == "lr" else boosting(setting, seed)).fit(X, y)
         s = m.decision_function(V)
         auc = M.Ranking(va.rows["y"], s, va.rows["pid"])()[0]
         if best is None or auc > best[0]:
@@ -183,6 +181,12 @@ def train_simple(kind, tr, va, arm, seed, folder):
     folder.mkdir(parents=True, exist_ok=True)
     _save(folder / "model.joblib", lambda f: joblib.dump({"model": best[2], "cols": cols, "setting": best[1]}, f))
     return best[3]
+
+
+def boosting(leaves, seed):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    return HistGradientBoostingClassifier(learning_rate=0.05, max_iter=GBM_TREES, max_leaf_nodes=leaves, min_samples_leaf=200,
+                                          max_features=0.5, early_stopping=False, random_state=seed)
 
 
 def predict_simple(folder, store, arm):
@@ -209,7 +213,7 @@ def do_run(out, tr, va, kind, arm, sites, seed, log=print):
             net = train_net(tr, arm, sites, seed, folder, log=log)
         s = predict_net(net, va, arm)
     else:
-        s = train_simple(kind, tr, va, arm, seed, folder)
+        s = train_simple(kind, tr, va, arm, seed, folder, sites)
     _save(folder / "val.npy", lambda f: np.save(f, s))
 
 
@@ -236,15 +240,16 @@ def run_all(out, log=print):
 
 
 # ------------------------------------------------------------------ decision rules (PHASE3_PLAN.md, 5)
-def compare(va, s1, s2, n_boot=1000):
+def compare(va, s1, s2, n_boot=1000, sites="AB"):
     """Two stacks of scores (seeds, rows): AUROC per seed, and the difference between the averaged scores with its
     patient-level 95% interval."""
     y, pid = va.rows["y"], va.rows["pid"]
+    site = np.isin(va.patients["hosp"], list(sites)).astype(float)
     auc = lambda s: M.Ranking(y, s, pid)
     r1, r2 = auc(s1.mean(0)), auc(s2.mean(0))
-    boot = [r1(w)[0] - r2(w)[0] for w in M.resamples(va.patients["hosp"], n_boot)]
-    return {"seeds_1": [float(auc(s)()[0]) for s in s1], "seeds_2": [float(auc(s)()[0]) for s in s2],
-            "difference": float(r1()[0] - r2()[0]), "ci95": M.interval(boot)}
+    boot = [r1(w * site)[0] - r2(w * site)[0] for w in M.resamples(va.patients["hosp"], n_boot)]
+    return {"seeds_1": [float(auc(s)(site)[0]) for s in s1], "seeds_2": [float(auc(s)(site)[0]) for s in s2],
+            "difference": float(r1(site)[0] - r2(site)[0]), "ci95": M.interval(boot)}
 
 
 def seeds_better(c):
@@ -256,10 +261,10 @@ def clearly_better(c):
     return bool(gain >= MARGIN and seeds_better(c) >= 4 and c["ci95"][0] > 0)
 
 
-def choose_baseline(out, va, n_boot=1000):
+def choose_baseline(out, va, n_boot=1000, kind="net"):
     """Rule 1. Keep the current limit unless an alternative is clearly better, then keep a baseline at all only if it
     is clearly better than none."""
-    s = {a: load_scores(out, "net", a, "AB") for a in ARMS}
+    s = {a: load_scores(out, kind, a, "AB") for a in ARMS}
     arm, tests = "current", {}
     for alt in ("wide", "open6"):
         tests[alt + " vs current"] = compare(va, s[alt], s["current"], n_boot)
@@ -319,10 +324,9 @@ def settings(rows, pts, logit, use):
 
 
 # ------------------------------------------------------------------ the final test
-def evaluate(store, choices, scores, n_boot=1000):
-    """Every method on one set of patients, with the settings already fixed. scores: {method: logits}."""
-    rows, pts = store.rows, store.patients
-    y, pid, no = rows["y"], rows["pid"], np.zeros(len(rows["y"]), bool)
+def decide(rows, choices, scores):
+    """Each method's calibrated risk and calls, with the settings in `choices`. scores: {method: logits}."""
+    pid, no = rows["pid"], np.zeros(len(rows["y"]), bool)
     prob, call = {}, {"NEWS2": M.calls(pid, rows["NEWS2"], no, NEWS2_LIMIT), "qSOFA": M.calls(pid, rows["qSOFA"], no, 2),
                       "SIRS": M.calls(pid, rows["SIRS"], no, 2)}
     for name, logit in scores.items():
@@ -330,11 +334,19 @@ def evaluate(store, choices, scores, n_boot=1000):
         p = prob[name] = 1 / (1 + np.exp(-(c["platt"][0] * logit + c["platt"][1])))
         unsure = M.is_unsure(p, c["unsure_limits"], rows["quality"]) if c["policy"]["use_unsure"] else no
         call[name] = M.calls(pid, p, unsure, c["policy"]["threshold"], c["policy"]["sustain"])
+    return prob, call
+
+
+def evaluate(store, choices, scores, n_boot=1000, decided=None, rematch=True):
+    """Every method on one set of patients. decided: risks and calls worked out before (cross-checked validation)."""
+    rows, pts = store.rows, store.patients
+    y, pid = rows["y"], rows["pid"]
+    prob, call = decided or decide(rows, choices, scores)
     out = {}
     for where, sites in (("A and B", "AB"), ("A", "A"), ("B", "B")):
         site = np.isin(pts["hosp"], list(sites)).astype(float)
         pp = {n: M.per_patient(rows, pts, c) for n, c in call.items()}
-        rank = {n: M.Ranking(y, prob.get(n, rows.get(n)), pid) for n in call}
+        rank = {n: M.Ranking(y, scores.get(n, rows.get(n)), pid) for n in call}
         point = {n: dict(M.summary(pp[n], site), **dict(zip(("auroc", "auprc"), rank[n](site)))) for n in call}
         draws = {n: {k: [] for k in point[n]} for n in call}
         for w in M.resamples(pts["hosp"], n_boot):
@@ -359,6 +371,8 @@ def evaluate(store, choices, scores, n_boot=1000):
                             for k in ("detected", "workload_per_day", "auroc", "auprc")}
         out[where] = res
     out["answer"] = answer(out, choices["primary"])
+    if not rematch:
+        return out
     # secondary only: the threshold is chosen again on these patients, to match NEWS2's workload exactly
     p = prob[choices["primary"]]
     unsure = M.is_unsure(p, choices["methods"][choices["primary"]]["unsure_limits"], rows["quality"])

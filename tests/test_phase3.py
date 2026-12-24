@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("torch")
 import torch                                                                          # noqa: E402
-from prodrome.phase3 import metrics as M, run as R, split as S, store as St             # noqa: E402
+from prodrome.phase3 import metrics as M, run as R, simple as Q, split as S, store as St  # noqa: E402
 
 HEAD = "HR|O2Sat|Temp|SBP|Resp|FiO2|WBC|Age|Gender|ICULOS|SepsisLabel\n"
 
@@ -263,3 +263,128 @@ def test_the_cloud_copy_has_no_final_test_patients(world, tmp_path):
     locked = set(S.read_ids(world[0], "final_test"))
     assert len(names) == 90 + 2 and not any(n.split("/")[-1][:-4] in locked for n in names)
     assert not any("final_test" in n for n in names)
+
+
+# ------------------------------------------------------------------ simple models only (plan change of 24 December 2026)
+def test_no_input_or_score_uses_a_later_hour(world, tmp_path):
+    ids = S.read_ids(world[0], "train")[:6]
+    assert Q.cut_short(str(world[0]), ids, tmp_path) >= 6 * 15
+
+
+def test_the_check_for_later_hours_notices_a_leak(world, tmp_path, monkeypatch):
+    real = Q.make_piece
+
+    def leaky(paths, arms):
+        index, X = real(paths, arms)
+        return dict(index, sbp=index["sbp"] + len(open(paths[0]).readlines())), X          # knows how long the record is
+    monkeypatch.setattr(Q, "make_piece", leaky)
+    with pytest.raises(SystemExit):
+        Q.cut_short(str(world[0]), S.read_ids(world[0], "train")[:2], tmp_path)
+
+
+def test_a_repeated_reading_is_not_new_and_blood_pressure_is_never_carried_forward(tmp_path):
+    """Heart rate, temperature and blood pressure measured once, then empty rows: only the first hour has a reading."""
+    d = tmp_path / "training_setA"
+    d.mkdir()
+    rows = ["%s|97|%s|%s|16|NaN|NaN|60|1|%d|0" % (("110", "38.5", "90", h) if h == 3 else ("NaN", "NaN", "NaN", h)) for h in range(1, 25)]
+    (d / "p000001.psv").write_text(HEAD + "\n".join(rows) + "\n")
+    index, X = St.make_piece([str(d / "p000001.psv")], {"current": {}})
+    at = {h: k for k, h in enumerate(index["hour"])}
+    assert index["sbp"][at[3]] == 90 and np.isnan(np.delete(index["sbp"], at[3])).all()
+    now = St.expand(torch.from_numpy(X["current"]))
+    seen = now["pulse"][:, -1, 2 * len(St.GROUPS["pulse"])].numpy()                       # is there a heart rate right now?
+    assert seen[at[3]] == 1 and seen[at[5]:].sum() == 0
+    from prodrome.baseline import PersonalBaseline
+    from prodrome.datasets.build import assemble
+    from prodrome.datasets.challenge2019 import read_stay
+    c = assemble([read_stay(str(d / "p000001.psv"))])
+    pb = PersonalBaseline(1)
+    pb.run(c.X, c.fresh)
+    assert c.fresh[0, :, 0].sum() == 1 and pb.n[0, 0] <= 1                                 # one reading, shown for an hour
+
+
+def test_sepsis_after_the_record_ends_is_neither_caught_nor_missed(tmp_path):
+    d = tmp_path / "training_setA"
+    d.mkdir()
+    rng = np.random.default_rng(0)
+    write_stay(d / "p000001.psv", 20, 24, rng)                                            # labelled from hour 18, record ends at 20
+    write_stay(d / "p000002.psv", 24, 20, rng)
+    index, _ = St.make_piece([str(d / n) for n in ("p000001.psv", "p000002.psv")], {"off": St.ARMS["off"]})
+    assert list(index["onset"]) == [-2, 19]
+    pts = {"onset": index["onset"], "hosp": index["hosp"]}
+    pp = M.per_patient(index, pts, np.ones(len(index["y"]), np.int8))
+    m = M.summary(pp)
+    assert m["detected"] == 1 and m["workload_per_day"] == 0 and pp["late"].sum() == 1
+    rows = dict(index, sbp=np.full(len(index["y"]), 90.0))
+    got = Q.pressure(rows, pts, np.ones(len(rows["y"])), np.full(len(rows["y"]), 2))
+    assert got["A"]["reviews"] == (index["pid"] == 1).sum()
+
+
+def test_validation_groups_never_share_a_patient_and_keep_the_mix(world):
+    va = St.Store(world[1], "val")
+    g = Q.folds(va.patients)
+    assert len(g) == len(va.patients["onset"]) and set(g) == set(range(5))
+    assert np.bincount(g[va.patients["onset"] >= 0], minlength=5).min() >= 2
+    assert np.array_equal(g, Q.folds(va.patients))
+
+
+def test_blood_pressure_question_cannot_be_won_by_always_saying_no():
+    n = 400
+    pts = {"onset": np.where(np.arange(n) < 40, 12, -1), "hosp": np.where(np.arange(n) % 2, "A", "B")}
+    rows = {"pid": np.arange(n), "hour": np.full(n, 6), "quality": np.ones(n)}
+    call, p = np.full(n, 2), np.random.default_rng(0).random(n)
+    useless = Q.pressure(dict(rows, sbp=np.full(n, 130.0)), pts, p, call, 50)["A and B"]
+    assert useless["plain_accuracy"]["value"] == 0.9 and useless["with"]["value"] == 0.5 and not useless["helps"]
+    perfect = Q.pressure(dict(rows, sbp=np.where(np.arange(n) < 40, 90.0, 130.0)), pts, p, call, 50)["A and B"]
+    assert perfect["with"]["value"] == 1 and perfect["helps"] and perfect["adds_to_own_risk"]
+    some = Q.pressure(dict(rows, sbp=np.where(np.arange(n) < 390, np.nan, 90.0)), pts, p, call, 50)["A and B"]
+    assert some["reviews"] == 400 and some["with_blood_pressure"] == 10 and some["answer"] == "too few to say"
+
+
+def test_simple_models_can_train_on_one_hospital(world, tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "GBM_TREES", 3)
+    tr, va = St.Store(world[1], "train"), St.Store(world[1], "val")
+    seen = []
+    monkeypatch.setattr(R, "table", lambda st, arm, cols, use=None, real=R.table: (seen.append(use), real(st, arm, cols, use))[1])
+    R.train_simple("gbm", tr, va, "off", 0, tmp_path, "A")
+    used = seen[0]
+    assert used.any() and set(tr.patients["hosp"][tr.rows["pid"][used]]) == {"A"}
+
+
+def test_the_laptop_run_reports_groups_only_and_stops_before_the_final_test(world, tmp_path, monkeypatch):
+    root, out = world
+    monkeypatch.setattr(R, "SEEDS", range(2))
+    monkeypatch.setattr(R, "GBM_TREES", 5)
+    monkeypatch.setattr(R, "NEWS2_LIMIT", 1)
+    monkeypatch.setattr(Q, "SHUFFLES", 1)
+    monkeypatch.setattr(Q, "FEW", 1)
+    monkeypatch.setattr(M, "resamples", lambda hosp, n, seed=0, real=M.resamples: real(hosp, 10, seed))
+    monkeypatch.setattr(St, "PIECE", 14)
+    for part in ("train", "val"):
+        St.build(str(root), tmp_path, part, log=lambda m: None)
+    opened = root / "phase3_split" / "final_test_opened.log"
+    before = opened.read_text() if opened.exists() else None
+    r = Q.everything(str(root), tmp_path, log=lambda m: None)
+    assert (opened.read_text() if opened.exists() else None) == before and not (tmp_path / "final_test").exists()
+    text = json.dumps(r, default=float)
+    assert not any(i in text for p in S.PARTS for i in S.read_ids(root, p))
+    assert r["chosen_for_the_final_test"]["primary"] in r["held_out"]["A"]["methods"] and "not final" in r["status"]
+    assert "net" not in {m.split("_")[0] for m in r["held_out"]["A and B"]["methods"]}
+    again = Q.everything(str(root), tmp_path, log=lambda m: None)
+    assert again["chosen_for_the_final_test"] == r["chosen_for_the_final_test"]            # carries on, chooses nothing twice
+
+
+def test_luck_counts_the_same_hours_in_patients_without_sepsis():
+    from prodrome.phase3.luck import windows
+    # patient 0: sepsis at hour 20. 1: ALERT in the same hours. 2: ALERT too early. 3: record ends first. 4: other hospital.
+    hours = [30, 30, 30, 10, 30]
+    rows = {"pid": np.repeat(np.arange(5), hours), "hour": np.concatenate([np.arange(h) for h in hours])}
+    pts = {"onset": np.array([20, -1, -1, -1, -1]), "hosp": np.array(["A", "A", "A", "A", "B"])}
+    call = np.zeros(len(rows["pid"]), np.int8)
+    for p, h in ((0, 19), (1, 8), (2, 7), (3, 9), (4, 12)):
+        call[(rows["pid"] == p) & (rows["hour"] == h)] = 1
+    got, same = windows(rows, pts, call)
+    assert got.tolist() == [1] and same.tolist() == [.5]
+    call[(rows["pid"] == 0)] = 0
+    call[(rows["pid"] == 0) & (rows["hour"] == 20)] = 1                                     # at onset is too late
+    assert windows(rows, pts, call)[0].tolist() == [0]

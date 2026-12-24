@@ -117,12 +117,12 @@ def is_unsure(p, limits, quality, min_quality=0.5):
     return (((1 - p) <= limits[1]) == (p <= limits[0])) | (quality < min_quality)
 
 
-def tune(rows, patients, p, unsure, max_workload, sustains=(1, 2, 3)):
+def tune(rows, patients, p, unsure, max_workload, sustains=(1, 2, 3), use=(True, False)):
     """Alert settings with the most septic patients detected (then the earliest warning) whose workload on these
     patients is at most max_workload. 'I don't know' may be switched off if it costs more than it gives."""
     best = None
     grid = np.unique(np.quantile(p, 1 - np.geomspace(0.4, 0.0005, 30)))
-    for use_unsure in (True, False):
+    for use_unsure in use:
         u = unsure if use_unsure else np.zeros(len(p), bool)
         for sustain in sustains:
             for thr in grid:
