@@ -203,3 +203,4 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
 #setMore{margin-top:26px}
 /* on a phone, Research sits beside Help on the first line */
 @media (max-width:880px){header>#labLink{grid-row:1;grid-column:2;margin:0;align-self:center}header>#helpBtn{grid-column:3}header .brand{grid-row:1;grid-column:1}header nav{grid-row:2}.lab header>#labLink{grid-column:3;border-top:0;padding-bottom:2px}}
+@media (max-width:880px){#carry{justify-self:end;gap:6px}#carry canvas{width:36px}header:has(>#carry:not([hidden]))>#labLink{justify-self:end;margin-right:102px}}
