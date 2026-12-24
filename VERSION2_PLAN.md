@@ -130,6 +130,22 @@ and NEWS2. This is reported and changes no choice. It is part of the one validat
 - An AUROC above 0.80, or 20 points more sepsis patients caught than NEWS2, is investigated before it is reported.
 - The luck check (alerts in the same hours of patients without sepsis) is reported beside detection.
 
+## 9b. Report only: which sensors does the live bed need?
+
+Run on the validation patients after the choice between version 1 and version 2 is fixed. **It changes no choice**, and it is not a second chance for
+any version. The chosen version is scored three more times, each time as if a sensor had never been there:
+1. no temperature;
+2. no oxygen;
+3. neither.
+
+- **How:** those readings are erased from every record before the inputs are built, with the same input code. The model isn't trained again. The
+  calibration and alert settings stay as chosen.
+- **Reported beside the full version:** AUROC, and at each of the three workload settings, sepsis patients caught and calls per patient per day, with
+  the differences and 95% intervals from the same resampled patients, for both hospitals together and each alone. Calls can change because the settings
+  don't, so a change in sepsis patients caught is always read together with the change in calls.
+- **"No recent reading"** is counted with the erased sensor treated as not fitted, not as broken.
+- **What it can't show:** a model trained without that sensor might do better than this, and hourly ICU readings are not our sensors' readings.
+
 ## 10. The final test
 
 Opened once, for the chosen version only, after the team says so. Every setting is fixed before it opens.
@@ -143,4 +159,6 @@ Nothing else is compared on the final test. Everything else is only described. W
 missed, so **"no clear difference" is a likely answer** to the main question.
 
 ## Changes
-None yet.
+- **24 December 2026, 11:35, while the first models were training:** section 9b added (score the chosen version without temperature, without oxygen, and
+  without both). Asked for by the team. It is report-only. No comparison of version 1, version 2 or NEWS2 had been calculated. The only thing seen was
+  that the first of the five inner checks kept the "change" group.
