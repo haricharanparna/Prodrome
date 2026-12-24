@@ -213,3 +213,7 @@ missed, so **"no clear difference" is a likely answer** to the main question.
   3. **Added checks,** which change no choice between versions: the luck check at all three workloads for version 1, NEWS2 tuned and NEWS2 at 5 or more, on the
      training folds and validation patients, with the share of patients who get any alarm; and the explanation check of section 6 for version 1, with the
      same 90% limit. If version 1 fails it, the app doesn't show the AI's reasons for it.
+- **24 December 2026, 16:00: the sensor check of section 9b is run on version 2, not version 1.** The run on version 1 stopped itself before giving any result: its
+  own input code starts a record at the first reading, so erasing a sensor also removes patient-hours. The check is there to show which sensors a live bed
+  needs, and live beds now use version 2.
+- **The explanation check for version 1** puts the usual value in place of a vital sign's readings at the same times, as section 6 says, for the same reason.

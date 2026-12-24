@@ -1,4 +1,6 @@
-"""Report only (VERSION2_PLAN.md, 9c): models for a live bed with fewer sensors, by the chosen version's recipe.
+"""Report only (VERSION2_PLAN.md, 9c): models for a live bed with fewer sensors, by version 2's recipe.
+
+Version 1 is used for past patients, but its inputs include whether a reading was just taken, which our sensors can't match.
 
 Run after the sensor check of 9b. It changes no choice, and its models never enter the final test. The readings a bed doesn't
 have are erased from every training patient, so no model learns from a stand-in value for them.
@@ -13,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import inputs as I
-from . import metrics as M, run as R, simple as S, v2 as V, v2_sensors as V9
+from . import metrics as M, simple as S, v2 as V, v2_sensors as V9
 from .store import Store, _save
 
 LIVE = {"heart rate and breathing": ("temp", "spo2"), "heart rate, breathing and temperature": ("spo2",),
@@ -21,16 +23,18 @@ LIVE = {"heart rate and breathing": ("temp", "spo2"), "heart rate, breathing and
 LABEL = "Trained on ICU records. Not tested with our sensors."
 
 
-def table(which, root, st, d, gone, cols):
-    """The chosen version's inputs with some readings never there."""
-    if which == 1:
-        return V9.old_inputs(root, st, gone, cols)
+def table(d, gone):
+    """Version 2's inputs with some readings never there."""
     W = np.array(d.W)
     W[:, [I.VITALS.index(v) for v in gone]] = np.nan
     X = I.from_window(W)
     person = I.columns(["person"])
     X[:, person] = d.X[:, person]
-    return X[:, cols]
+    return X
+
+
+def _file(name):
+    return name.replace(",", "").replace(" ", "_")
 
 
 def varying(X):
@@ -45,13 +49,14 @@ class LiveFits(V.Fits):
 
 
 def train(name, X, d, recipe, folder, log):
-    """Out-of-fold scores for the calibration and alert settings, then the model on every training patient."""
+    """X: every input, with this bed's missing readings erased."""
+    # out-of-fold scores for the calibration and alert settings, then the model on every training patient
     import joblib
-    path = Path(folder, name.replace(",", "").replace(" ", "_") + ".joblib")
+    path = Path(folder, _file(name) + ".joblib")
     if not path.exists():
         everyone = np.ones(len(d.pts["onset"]), bool)
         F = LiveFits(d, S.folds(d.pts)[d.pid], path.with_suffix(""), log=log)
-        keep = varying(X)
+        keep = np.array([c for c in I.columns(recipe["groups"]) if c in set(varying(X))])
         F.X = X[:, keep]
         kinds = ("lr", "gbm") if recipe["kind"] == "average" else (recipe["kind"],)
         z = {k: F.oof(["live"], k, range(V.K), seeds=V.seeds_of(k)) for k in kinds}
@@ -72,23 +77,16 @@ def run(root, built, out, log=print):
     import joblib
     out = Path(out)
     val, cv = (json.loads((out / f).read_text()) for f in ("validation.json", "cv.json"))
-    which, tr, va = val["confirm"]["version"], Store(built, "train"), Store(built, "val")
-    d, v = V.Part(tr, out / "train"), V.Part(va, out / "val")
-    if which == 2:
-        full = joblib.load(out / "model_AB" / "model.joblib")
-        recipe, cols = full["recipe"], I.columns(full["recipe"]["groups"])
-        whole = V.score_with(full, v.X)
-    else:
-        recipe, cols = {"groups": ["version 1"], "kind": "gbm"}, R.columns(tr, "off")
-        ms = joblib.load(out / "model_AB" / "old.joblib")
-        whole = np.mean([m.decision_function(R.table(va, "off", cols)) for m in ms], 0)
+    d, v = V.Part(Store(built, "train"), out / "train"), V.Part(Store(built, "val"), out / "val")
+    full = joblib.load(out / "model_AB" / "model.joblib")
+    recipe, whole = full["recipe"], V.score_with(full, v.X)
     # every model and its settings is finished before a validation patient is scored
-    ready = {n: train(n, table(which, root, tr, d, gone, cols), d, recipe, out / "live", log) for n, gone in LIVE.items()}
+    ready = {n: train(n, table(d, gone), d, recipe, out / "live", log) for n, gone in LIVE.items()}
     n2, people = v.rows["NEWS2"].astype(float), np.ones(len(v.pts["onset"]), bool)
-    scores = {V9.FULL: whole, "NEWS2": n2} | {n: score(ready[n], table(which, root, va, v, gone, cols)) for n, gone in LIVE.items()}
+    scores = {V9.FULL: whole, "NEWS2": n2} | {n: score(ready[n], table(v, gone)) for n, gone in LIVE.items()}
     log("scored the validation patients, once")
-    fin = {V9.FULL: cv["final_settings"]["v%d" % which], "NEWS2": cv["final_settings"]["news2"]} | {n: ready[n]["final"] for n in LIVE}
-    names, got, bad, quiet, prob = {"NEWS2": "NEWS2 tuned"}, {}, V9.trouble(root, va), {}, {}
+    fin = {V9.FULL: cv["final_settings"]["v2"], "NEWS2": cv["final_settings"]["news2"]} | {n: ready[n]["final"] for n in LIVE}
+    names, got, bad, quiet, prob = {"NEWS2": "NEWS2 tuned"}, {}, V9.trouble(root, v.st), {}, {}
     for n, s in scores.items():
         z, worse = fin[n]["platt"][0] * s + fin[n]["platt"][1], 2 if n == "NEWS2" else V.WORSE
         got[names.get(n, n)] = {r: dict(zip(("calls", "lead"), V.apply(v, z, fin[n]["settings"][r], worse)[1:])) for r in V.RATES}
@@ -99,15 +97,22 @@ def run(root, built, out, log=print):
             quiet[n] = float((bad[:, fitted].any(1) & (z < level)).mean())
     against = [(n, o) for n in LIVE for o in (V9.FULL, "NEWS2")]
     rank = V.ranking(v, scores, people, pairs=against)
-    before = val["ranking"]["A and B"]["Version %d" % which]["auroc"]["value"]
+    before = val["ranking"]["A and B"]["Version 2"]["auroc"]["value"]
     if abs(rank["A and B"][V9.FULL]["auroc"]["value"] - before) > 1e-4:
         raise SystemExit("the full version doesn't give the validation result again")
     _, calls, lead = V.news2_rate(v, people)
+    why = {}
+    for n, gone in LIVE.items():                                # section 6 for each model, on its own ALERT hours in training
+        F = LiveFits(d, S.folds(d.pts)[d.pid], Path(out, "live", _file(n)))
+        F.X = None                                              # every fit is already there
+        s = V.blend(ready[n]["recipe"], lambda k: F.oof(["live"], k, range(V.K), seeds=V.seeds_of(k)))
+        z = fin[n]["platt"][0] * s + fin[n]["platt"][1]
+        why[n] = V.check_explanations(d, lambda X, n=n, gone=gone: score(ready[n], X), V.apply(d, z, fin[n]["settings"]["0.5"], V.WORSE)[0], gone)
     pairs = [("%s at %s" % (a, r), "%s at %s" % (names.get(b, b), r)) for a, b in against for r in V.RATES] + [("%s at NEWS2" % n, "NEWS2 at 5 or more") for n in LIVE]
     alerts = V.outcome(v, V.table_of(got, {"NEWS2 at 5 or more": {"calls": calls, "lead": lead}}), people, pairs=pairs)
     return {"status": "report only: it changed no choice, and these models never enter the final test. Validation patients.", "label": LABEL,
-            "date": time.strftime("%Y-%m-%d"), "recipe_from_version": which, "recipe": {k: recipe[k] for k in ("groups", "kind")}, "ranking": rank, "alerts": alerts,
-            "calibration": {n: V.calibrated(v, p, people) for n, p in prob.items()}, "settings": {n: fin[n]["settings"] for n in LIVE},
+            "date": time.strftime("%Y-%m-%d"), "recipe_from_version": 2, "recipe": {k: recipe[k] for k in ("groups", "kind")}, "ranking": rank, "alerts": alerts,
+            "calibration": {n: V.calibrated(v, p, people) for n, p in prob.items()}, "settings": {n: fin[n]["settings"] for n in LIVE}, "explanations": why,
             "share_shown_as_no_recent_reading": quiet}
 
 

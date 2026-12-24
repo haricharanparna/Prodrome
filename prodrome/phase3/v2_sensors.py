@@ -83,13 +83,14 @@ def differences(v, got, people):
     return out
 
 
-def run(root, built, out, log=print):
+def run(root, built, out, log=print, version=None):
+    """version: 2 for the live bed's model. Left out: the version chosen for past patients."""
     import joblib
     out = Path(out)
     if not (out / "validation.json").exists():
         raise SystemExit("the choice between versions isn't fixed yet: this check comes after it")
     val, cv = (json.loads((out / f).read_text()) for f in ("validation.json", "cv.json"))
-    which, st = val["confirm"]["version"], Store(built, "val")
+    which, st = version or val["confirm"]["version"], Store(built, "val")
     v = V.Part(st, out / "val")
     fin, people = cv["final_settings"]["v%d" % which], np.ones(len(st.patients["onset"]), bool)
     if which == 2:
@@ -123,11 +124,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("root", "built", "out", "results"):
         ap.add_argument("--" + name, required=True)
+    ap.add_argument("--version", type=int, choices=(1, 2), help="default: the chosen version")
     a = ap.parse_args(argv)
     path = Path(a.results, "sensors.json")
     if path.exists():
         raise SystemExit("%s is already there" % path)
-    res = run(a.root, a.built, a.out, lambda m: print("%s  %s" % (time.strftime("%H:%M:%S"), m), flush=True))
+    res = run(a.root, a.built, a.out, lambda m: print("%s  %s" % (time.strftime("%H:%M:%S"), m), flush=True), a.version)
     path.parent.mkdir(parents=True, exist_ok=True)
     V.jsave(path, res)
 

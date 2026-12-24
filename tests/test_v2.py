@@ -1,4 +1,5 @@
 """Version 2: the shared inputs, "no recent reading", the alert settings, REVIEW, and a run that stops before the final test."""
+import itertools
 import json
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 pytest.importorskip("torch")
 from prodrome import inputs as I                                                      # noqa: E402
 from prodrome.datasets.challenge2019 import read_stay                                 # noqa: E402
-from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V, v2_live as VL, v2_sensors as V9    # noqa: E402
+from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V, v2_checks as VC, v2_live as VL, v2_sensors as V9    # noqa: E402
 from test_phase3 import world                                                         # noqa: E402,F401
 
 HOURS = np.arange(1.0, 31)
@@ -179,6 +180,7 @@ def test_the_run_uses_validation_once_and_never_the_final_test(world, tmp_path, 
     assert again["validation"] == r["validation"] and said.count("opening the validation patients, once") == 1
     sensor_check(root, built, tmp_path, r)
     live_models(root, built, tmp_path)
+    later_checks(root, built, tmp_path)
 
 
 def sensor_check(root, built, out, r):
@@ -204,22 +206,39 @@ def sensor_check(root, built, out, r):
 
 def live_models(root, built, out):
     """Section 9c: the erased readings can't reach the smaller models, and nothing about the chosen version changes."""
-    saved, ids = json.loads((out / "validation.json").read_text()), {i for p in S.PARTS for i in S.read_ids(root, p)}
+    ids = {i for p in S.PARTS for i in S.read_ids(root, p)}
     kept = {f: f.read_bytes() for f in list((out / "model_AB").iterdir()) + [out / "cv.json"]}
-    for version in (1, 2):
-        V.jsave(out / "validation.json", dict(saved, confirm=dict(saved["confirm"], version=version)))
-        got = VL.run(str(root), built, out, log=lambda m: None)
-        assert got["recipe_from_version"] == version and got["label"] == VL.LABEL and set(got["settings"]) == set(VL.LIVE)
-        assert set(VL.LIVE) | {V9.FULL, "NEWS2"} <= set(got["ranking"]["A and B"]) and not any(i in json.dumps(got) for i in ids)
-        for f in (out / "live").glob("*.joblib"):                                       # the next version trains its own
-            f.unlink()
-        for f in (out / "live").glob("*/*.npy"):
-            f.unlink()
+    got = VL.run(str(root), built, out, log=lambda m: None)
+    assert got["recipe_from_version"] == 2 and got["label"] == VL.LABEL and set(got["settings"]) == set(VL.LIVE) == set(got["explanations"])
+    assert set(VL.LIVE) | {V9.FULL, "NEWS2"} <= set(got["ranking"]["A and B"]) and not any(i in json.dumps(got) for i in ids)
     assert kept == {f: f.read_bytes() for f in kept}
     st = St.Store(built, "val")
-    v, cols = V.Part(st, out / "val"), list(range(len(I.COLUMNS)))
+    v = V.Part(st, out / "val")
     for gone in VL.LIVE.values():
-        X = VL.table(2, str(root), st, v, gone, cols)
+        X = VL.table(v, gone)
         assert np.array_equal(X, V9.new_inputs(str(root), st, gone))                    # the same inputs as from the records themselves
         left = {I.COLUMNS[k] for k in VL.varying(X)}
         assert not left & {c for g in gone for c in I.COLUMNS if c.startswith(g)} and {"hr", "rr"} <= left
+
+
+def later_checks(root, built, out):
+    """The luck check gives the same detections as the results, and version 1's rebuilt inputs are the ones it was trained on."""
+    got = VC.luck(str(root), built, out, log=lambda m: None)                            # stops if a detection differs from the results
+    for part in got.values():
+        for r in part.values():
+            for x in (r["Version 1"], r["NEWS2 tuned"], r["NEWS2 at 5 or more"]):
+                assert np.isclose(x["beyond_luck"]["value"], x["caught"]["value"] - x["same_hours_without_sepsis"]["value"])
+                assert 0 <= x["patients_with_any_alarm"] <= x["patients"]
+    why = VC.explain(str(root), built, out, log=lambda m: None)                         # stops if the inputs differ
+    assert why["shown"] == (why["named_beat_unnamed"] >= .9) and sum(why["how_many_named"].values()) == why["alert_hours"] > 0
+
+
+def test_a_named_reading_must_carry_more_risk_than_the_rest():
+    full, none = np.array([2.0, 2.0]), np.zeros(2)
+    risk = {c: none for n in range(5) for c in itertools.combinations(I.VITALS, n)}
+    risk[()] = full
+    risk[("hr",)], risk[("rr",)] = np.array([1.0, 1.9]), np.array([1.5, 1.8])
+    risk[("spo2",)] = risk[("temp",)] = np.array([2.1, 2.1])                            # these two only lower it
+    risk[("spo2", "temp")] = np.array([2.2, -1.0])                                      # second hour: the unnamed pair carries more
+    got = VC.judge(full, risk)
+    assert got["named_beat_unnamed"] == .5 and not got["shown"] and got["how_many_named"]["2"] == 2

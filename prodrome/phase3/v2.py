@@ -532,19 +532,20 @@ def reviews(d, s, pfold, people, chosen, log=print):
 
 
 # ------------------------------------------------------------------ explanations
-def check_explanations(d, score, at):
-    """In ALERT hours: do the named readings really carry the risk?"""
+def check_explanations(d, score, at, gone=()):
+    """In ALERT hours: do the named readings really carry the risk? gone: vital signs this bed doesn't have."""
     at = at[np.random.default_rng(0).permutation(len(at))[:4000]]
     X, out = d.X[at], {"alert_hours": int(len(at))}
-    W, age, sex = np.array(d.W[at]), X[:, I.COLUMNS.index("age")], X[:, I.COLUMNS.index("sex")]
+    left = [v for v in I.VITALS if v not in gone]
+    W, age, sex = I.without(np.array(d.W[at]), list(gone)), X[:, I.COLUMNS.index("age")], X[:, I.COLUMNS.index("sex")]
 
     def risk(W):
         Y = I.from_window(W)
         Y[:, I.COLUMNS.index("age")], Y[:, I.COLUMNS.index("sex")] = age, sex
         return score(Y)
     full = risk(W)
-    fall = np.stack([full - risk(I.without(W, [v])) for v in I.VITALS], 1)
-    names = [I.named(dict(zip(I.VITALS, f))) for f in fall]
+    fall = np.stack([full - risk(I.without(W, [v])) for v in left], 1)
+    names = [I.named(dict(zip(left, f))) for f in fall]
     A, B = W.copy(), W.copy()
     for i, n in enumerate(names):
         k = [I.VITALS.index(v) for v in n]
