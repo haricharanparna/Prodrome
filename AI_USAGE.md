@@ -219,4 +219,6 @@ and its later additions (sections 9b and 9c) before any comparison was calculate
 - The results are in [results_v2_validation/report.md](results_v2_validation/report.md). They are not final results.
 - **What didn't work:** version 2 wasn't clearly better, so version 1 stays. REVIEW caught far fewer sepsis patients, so it stays off.
 - **A planned check failed:** one of three shuffled-label runs was outside its limits. Claude looked for the cause after seeing the results and found a harmless one. The report explains it.
-- No person has checked these results yet.
+- The team approved these results on 24 December 2026: version 1 is used for past patients and the final test.
+- **Added afterwards** ([after.md](results_v2_validation/after.md)): a luck check at three workloads, version 1's explanation check, the sensor check, and three models for the live bed. None changed a choice.
+- **What they showed:** at NEWS2's workload, better alarm timing mostly spreads alarms over more patients. No small live bed model is clearly better than NEWS2.
