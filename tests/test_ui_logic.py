@@ -412,3 +412,23 @@ def test_the_server_only_shows_an_approved_result(tmp_path):
     for text, shown in [("not json", False), ('{"caught": {"n": 1}}', False), ('{"approved": "yes"}', False), ('{"approved": true}', True)]:
         f.write_text(text, encoding="utf-8")
         assert (evidence(f) is not None) == shown, text
+
+
+def test_the_bed_in_the_centre_always_has_the_biggest_name():
+    css, replay = (UI / "app.css").read_text(encoding="utf-8"), (UI / "replay.js").read_text(encoding="utf-8")
+    centre = [int(m) for m in re.findall(r"\.centre \.open\{font-size:clamp\((\d+)px", css)]
+    edge = [float(m) for m in re.findall(r"(?<!centre )\.open\{[^}]*font-size:clamp\([^,]+,[^,]+,(\d+)px\)", css)]
+    assert centre and edge and min(centre) > max(edge)
+    layout = replay[replay.index("function layout()"):replay.index("function unfit(")]
+    assert "unfit(rowOf(b))" in layout                                      # it drops the small size it was given at the edge
+
+
+@needs_node
+@pytest.mark.parametrize("saved, theme", [(None, "dark"), ({"v": 2, "theme": "light"}, "dark"), ({"theme": "auto"}, "dark"),
+                                          ({"v": 3, "theme": "light"}, "light"), ({"v": 3, "theme": "auto"}, "auto")])
+def test_every_page_starts_black_and_light_stays_a_choice(saved, theme):
+    app = (UI / "app.js").read_text(encoding="utf-8")
+    part = app[app.index("const SET_DEF = "):]
+    part = part[:part.index("\n", part.index("try{ const old=JSON.parse(localStorage"))]
+    store = "const localStorage={getItem:()=>%s};\n" % json.dumps(None if saved is None else json.dumps(saved))
+    assert js("SET.theme", store + part) == theme

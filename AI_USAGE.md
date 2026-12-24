@@ -226,3 +226,6 @@ Chosen by the AI, for the team to check:
 - The simulated results moved into a section that opens on click, still labelled simulated.
 
 No clinician has reviewed these pages.
+
+Later the same day, on the team's instructions, Evidence and Settings also start black, with Light as a choice. Everyone is moved to black once,
+because the earlier light setting was saved without being chosen. The bed in the centre of the Ward now always has the biggest name.

@@ -955,9 +955,10 @@ addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.data) paintScrub(); renderAll(); });
 
 /* ---------------- settings + accessibility */
-const SET_DEF = {v:2, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false};
+const SET_DEF = {v:3, theme:"dark", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false};
 let SET = {...SET_DEF};
-try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old}; if(!old.v&&old.theme==="auto") SET.theme="light"; }catch{}      // "auto" was the old starting value, saved without being chosen
+// Before version 3 the starting theme was saved without being chosen, so everyone starts on black once. Light stays a choice.
+try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old, v:3}; if((old.v||0)<3) SET.theme="dark"; }catch{}
 function applySettings(){
   const r = document.documentElement;
   r.dataset.theme = SET.theme==="auto" ? "" : SET.theme;

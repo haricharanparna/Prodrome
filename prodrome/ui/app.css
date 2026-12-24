@@ -1,5 +1,5 @@
-/* Prodrome dashboard styles. Ward and Patient are black monitor screens in every theme (html.screen). Care, Evidence and Settings
-   have the home page's morning colours: near-black on a cool white, or white on black if chosen. Colour is only for the traces (app.js, M), ALERT (red) and REVIEW (amber).
+/* Prodrome dashboard styles. Every page starts black. Ward, Patient and Care are always black, like a monitor (html.screen). Evidence and
+   Settings can be light if chosen: near-black on a cool white. Colour is only for the traces (app.js, M), ALERT (red) and REVIEW (amber).
    Bold is only for the bed, its status and the one next step. */
 
 /* ---------- type: bundled, so it works offline (licence in fonts/OFL.txt) */
@@ -119,7 +119,7 @@ details.more{margin-top:10px}details.more>summary{cursor:pointer;text-decoration
 .sresult{position:sticky;top:var(--hh,44px);z-index:2;background:var(--bg);border-bottom:1px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:10px 0}.sr1 .n{color:var(--mute)}.sr1 .v{font-size:28px;line-height:1.2}.sr1 .v small{font-size:16px}.sr1 .m{font-size:15px;line-height:1.3}.sr1 .todo{font-size:15px;color:var(--mute)}
 #scoreCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 48px}.sitem{margin:12px 0}.sitem .lab{display:flex;justify-content:space-between;margin-bottom:4px;font-size:15px}.sseg{display:flex;flex-wrap:wrap}.sseg button{flex:1 1 auto;min-height:40px;min-width:54px;background:none;border:1px solid var(--line);margin:0 -1px -1px 0;padding:6px 9px;font-size:15px}.sseg button:hover{background:var(--soft)}.sseg button[aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
 
-#carry{margin-left:auto;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font-size:16px;color:var(--ink)}#carry[hidden]{display:none}#carry canvas{width:130px;height:30px;background:#000}#carry:hover span{text-decoration:underline;text-underline-offset:4px}#carry:not([hidden])+#helpBtn{margin-left:0}
+#carry{margin-left:auto;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font-size:16px;color:var(--ink)}#carry[hidden]{display:none}#carry canvas{width:130px;height:30px}#carry:hover span{text-decoration:underline;text-underline-offset:4px}#carry:not([hidden])+#helpBtn{margin-left:0}
 
 /* ---------- evidence */
 .lead{font-size:18px;max-width:760px;margin-bottom:22px}.vs{max-width:900px;border-top:1px solid var(--ink)}.vsr{display:grid;grid-template-columns:220px minmax(0,1fr) 130px;gap:4px 24px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.vsr .hint{display:block}

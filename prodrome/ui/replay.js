@@ -107,7 +107,7 @@ function layout(){                                             // where everyone
   const top=st.getBoundingClientRect().top/z+scrollY/z, room=innerHeight/z-top-72, cols=c.length?(p?(n>4?3:2):n):p?2:n>6?4:3, lines=Math.ceil(n/(cols||1)), th=c.length?(p?116:176):0;
   const H=Math.max(room,p?(c.length?lines*th+(c.length>1?404:330):lines*150):c.length?500:400), head=!c.length&&!$("#skip").hidden?36:0, eh=c.length?th*lines:H-head, ch=H-eh; st.style.height=H+"px"; st.classList.toggle("two",c.length>1);
   const put=(b,role,x,y,w,h)=>{ const li=rowOf(b); li.classList.remove("centre","edge","calmly"); li.classList.add(role); Object.assign(li.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"}); li.style.zIndex=role==="centre"?2:1; return {role,x,y,w,h}; };
-  const to={}; c.forEach((b,i)=>{ const k=c.length; to[b]=p?put(b,"centre",0,ch/k*i,W,ch/k):put(b,"centre",W/k*i,0,W/k,ch); });
+  const to={}; c.forEach((b,i)=>{ const k=c.length; unfit(rowOf(b)); to[b]=p?put(b,"centre",0,ch/k*i,W,ch/k):put(b,"centre",W/k*i,0,W/k,ch); });
   edge.forEach((b,i)=>{ const q=i%cols, r=Math.floor(i/cols), last=r===lines-1&&n%cols&&p?n%cols:cols, w=(W-2*m-(last-1)*gap)/last, h=eh/lines; to[b.bed]=put(b.bed,c.length?"edge":"calmly",m+q*(w+gap),ch+r*h,w,h); });
   for(const b of edge) fit(rowOf(b.bed),b,to[b.bed].w);
   const now=performance.now();
@@ -117,6 +117,10 @@ function layout(){                                             // where everyone
   settle();
 }
 // The small labels at the edge must fit whatever the width: first shorter words, then the reading's name on its own line, and only then without it.
+function unfit(li){                                            // the big bed never keeps the small sizes it had at the edge
+  const st=li.querySelector(".pst span"), say=li.querySelector(".psay"), name=li.querySelector(".pn"); li.querySelector(".open").style.fontSize=""; name.hidden=li.querySelector(".pa").hidden=false; name.classList.remove("low");
+  if(st?.dataset.long) st.textContent=st.dataset.long; if(say.dataset.full!=null) say.textContent=say.dataset.full;
+}
 function fit(li, b, w){
   const one=s=>li.querySelector(s), open=one(".open"), n=one(".pnum b"), st=one(".pst span"), say=one(".psay"), name=one(".pn"), age=one(".pa"), wide=e=>e.textContent?e.offsetWidth:0, stw=()=>st.parentElement.offsetWidth;
   st.textContent=st.dataset.long; say.textContent=say.dataset.full;
@@ -179,8 +183,8 @@ const longer = bed => { const a=R.cur.beds.find(b=>b.bed===bed), o=R.old?.beds.f
 function scaleOf(k, b, t0, t1){ let {lo,hi}=PV[k]; b.t.forEach((t,i)=>{ const v=b.f[k][i]; if(v!=null&&t>=t0-1&&t<=t1+1){ lo=Math.min(lo,v); hi=Math.max(hi,v); } }); return [lo,hi]; }
 // Up close the scale follows this patient's own line and always includes the usual range, so a change is easy to see.
 function closeScale(k, b, t0, t1){ const r=rangeOf(b,k)||[PV[k].lo,PV[k].hi]; let lo=r[0], hi=Math.min(r[1],PV[k].hi); b.t.forEach((t,i)=>{ const v=b.f[k][i]; if(v!=null&&t>=t0-1&&t<=t1+1){ lo=Math.min(lo,v); hi=Math.max(hi,v); } }); const m=(hi-lo)*.12||1; return [lo-m,hi+m]; }
-function line(g, b, k, X, Y, T, {lw=2, r=2.5, big=5, alpha=1, hollow=false}={}){
-  const parts=pieces(b.t,b.f[k]), c=PV[k].c, end=tip(parts,T); g.save(); g.globalAlpha=alpha; g.strokeStyle=g.fillStyle=c; g.lineJoin=g.lineCap="round"; g.beginPath();
+function line(g, b, k, X, Y, T, {lw=2, r=2.5, big=5, alpha=1, hollow=false, c=PV[k].c}={}){
+  const parts=pieces(b.t,b.f[k]), end=tip(parts,T); g.save(); g.globalAlpha=alpha; g.strokeStyle=g.fillStyle=c; g.lineJoin=g.lineCap="round"; g.beginPath();
   for(const p of parts){ let on=false; for(let i=0;i<p.length;i++){ const [t,v]=p[i]; if(t>T){ if(on&&end&&end[0]===T) g.lineTo(X(T),Y(end[1])); break; } g[on?"lineTo":"moveTo"](X(t),Y(v)); on=true; } }
   if(hollow){ g.lineWidth=lw+14; g.globalAlpha=alpha*.1; g.stroke(); g.globalAlpha=alpha; } g.lineWidth=lw; g.stroke();
   g.beginPath(); if(r) for(const p of parts) for(const [t,v] of p) if(t<=T){ g.moveTo(X(t)+r,Y(v)); g.arc(X(t),Y(v),r,0,7); } if(hollow){ g.fillStyle="#000"; g.fill(); g.lineWidth=Math.max(1.5,lw*.4); g.stroke(); g.fillStyle=c; } else g.fill();
@@ -281,10 +285,11 @@ function chartSpot(k){ const m=pastMap(); if(!m.w) return null; const r=place(m.
 function strip(cv, b, mini){
   const w=cv.clientWidth, h=cv.clientHeight, dpr=Math.min(2,devicePixelRatio||1); if(!w||!b?.t.length) return cv._map=null; const g=cv.getContext("2d"), W=Math.round(w*dpr), H=Math.round(h*dpr); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const k=b.main, T=Math.min(R.T,b.t.at(-1)), span=Math.max(4,Math.min(SPAN,T-b.t[0])), t0=T-span, side=mini?0:phoneW()?0:300, pad=mini?6:phoneW()?16:24, X=t=>(mini?pad:0)+(t-t0)/span*(w-side-pad*(mini?2:1)), [lo,hi]=closeScale(k,b,t0,T), top=mini?5:phoneW()?34:16, Y=v=>h-(mini?5:14)-(v-lo)/(hi-lo)*(h-top-(mini?5:14)), lw=mini?2:phoneW()?4:5;
-  g.fillStyle="#1f1f1f"; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini}); cv._map={k,t0,X,Y,lw,cv};
+  g.fillStyle="#1f1f1f"; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini,c:mini&&!darkNow()?DAY[k]:PV[k].c}); cv._map={k,t0,X,Y,lw,cv};
   if(!mini){ const v=b.now[k], txt=v==null?"no reading":shown(k,v); g.fillStyle=PV[k].c; if(phoneW()){ g.font=FONT(16); g.fillText(`${PV[k].name} ${txt}`,16,18); } else { const x=w-side+18; g.save(); g.font=v==null?FONT(20):wideFont(60); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g&&v!=null) g.letterSpacing="-2px"; g.fillText(txt,x,h/2+16); g.restore(); g.fillStyle=PV[k].c; g.font=FONT(16); g.fillText(PV[k].name,x+2,h/2+42); } }
   return cv._map;
 }
+const DAY = {hr:"#0f7a35", rr:"#7a6500", spo2:"#0b6f86", temp:"#b02a68", sbp:"#111412"}, darkNow = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");      // readable on the light pages
 const boardBed = () => R.cur?.beds.find(b=>b.bed===(isSim()?S.name:R.bed));                 // the open patient, if they are on the board
 function chosen(){ const a=R.cur.beds.map(b=>b.bed); return R.pick||(a.includes(R.bed)&&R.centre.includes(R.bed)?R.bed:null)||R.centre[0]||(a.includes(R.bed)?R.bed:a[0]); }
 function drawCare(){ const b=S.wardView==="real"?null:boardBed(), cv=$("#careCv"); cv.hidden=!b; if(b) strip(cv,b); }

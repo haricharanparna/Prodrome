@@ -246,7 +246,7 @@ sensors can be less accurate on darker skin, so this matters.
 
 | Setting | What it does |
 |---|---|
-| Theme | Light, dark, or the same as your computer. It starts light. Ward, Patient and Care are always black, like a monitor |
+| Theme | For Evidence and Settings: black, light, or the same as your computer. It starts black. Ward, Patient and Care are always black, like a monitor |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
