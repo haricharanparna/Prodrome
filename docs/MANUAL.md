@@ -28,13 +28,18 @@ This guide explains what Prodrome shows and what to do with it. You don't need a
 **Sepsis** is when the body's reaction to an infection starts to damage its own organs. It can be deadly, and it is easier to treat
 when it is found early.
 
-Prodrome looks for early signs in four steps:
+Prodrome looks for early signs in three steps:
 
-1. **Measure.** Sensors read pulse, oxygen, temperature and breathing. Poor signals are thrown away.
-2. **Learn.** It learns what is normal for this one patient. A heart rate of 90 may be normal for one person and high for another.
-   Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.
-3. **Compare.** Every 5 minutes, several AI models look for changes that fit sepsis.
-4. **Say so.** It raises an ALERT. The simulated practice patients can also say REVIEW, a request for a second look. On past ICU records, REVIEW caught 23% of sepsis patients, against 47% without it at the same limit on calls, so it is off for real patients.
+1. **Listen.** It reads heart rate, oxygen, breathing and temperature. Poor signals are thrown away.
+2. **Score.** A small model turns the last few hours into one number: the risk of sepsis.
+3. **Warn.** When the risk is high, it shows ALERT. A clinician decides what to do.
+
+**Two ideas we tested that didn't help on real records:**
+
+- **Learning each patient's own normal** didn't improve detection on hourly records. It is untested on 5-minute readings.
+- **REVIEW**, a request for a second look, caught 23% of sepsis patients, against 47% without it at the same limit on calls.
+
+Only the simulated practice patients still use them, with the neural networks. The networks have no valid result on real patients.
 
 ## 2. Your first five minutes
 
@@ -282,7 +287,7 @@ On the Ward page, choose **All past records** to see how sepsis looked in real i
 research datasets, with names and dates removed. Filter by who got sepsis, then open a patient to see vital signs, blood tests, when sepsis
 began, and the NEWS2 score hour by hour.
 
-- **No Prodrome risk is shown.** Prodrome has only learned from simulated patients, so its score for a real person would mean nothing yet.
+- **No Prodrome risk is shown here.** This list shows the records and NEWS2 only. Prodrome's real-record model runs on the six patients under **Real patients, replayed**.
 - **Some patients are locked.** They are kept for the final test, and nobody should look at them before then.
 - **The data isn't included with the app.** Without it this page says so, and the rest of the app still works.
 
@@ -365,7 +370,7 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 
 | Word | Meaning |
 |---|---|
-| Baseline, or "this patient's normal" | What Prodrome learned from this patient's own earlier readings |
+| Baseline, or "this patient's normal" | The range worked out from this patient's own earlier readings. Practice patients only |
 | Blood cultures | A blood test that looks for bacteria |
 | Clinician | A doctor, nurse or other trained health worker |
 | Drift | Several vital signs slowly moving the way sepsis pushes them |
@@ -385,6 +390,7 @@ Press **Research** at the top of the app. These pages test Prodrome instead of w
 
 | To do this | Open |
 |---|---|
+| See how it did on real past patients | Real-patient results |
 | See the whole ward and what stands out | Command Center |
 | Follow a reading from sensor to answer | SI Intelligence Engine |
 | Compare Prodrome with other methods on new simulated patients | Research Laboratory |
@@ -395,7 +401,8 @@ Press **Research** at the top of the app. These pages test Prodrome instead of w
 | Check your own table of vital signs, or test simple models on it | Dataset Explorer |
 | Compare a live bed with the patients the model learned from | Model Monitoring |
 | See who did what, save a model version, or delete old files | Safety and Governance |
-| Show the project to someone | Publication Center, then **Start the demonstration** |
+| Show the project to someone | Publication Center, then **Start the demonstration**, or the guided tour in **Help** |
+| See what isn't built yet | Roadmap |
 
 Longer runs work in the background and show how much time is left. Results are saved on your computer. **Reproduce** runs an experiment
 again and tells you whether the result is the same. [What is built and what isn't](FEATURES.md) lists the gaps.

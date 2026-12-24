@@ -152,7 +152,7 @@
   },
   {
    "name": "Personal baseline",
-   "does": "Learns what is normal for this patient.",
+   "does": "Works out this patient's own normal range. Tested on real hourly records, and it didn't improve detection.",
    "why": "A heart rate of 90 is normal for some people and high for others.",
    "how": "A slow running average and spread for each vital sign. It pauses while readings are far from normal.",
    "uses": "Every usable reading.",
@@ -234,7 +234,7 @@
     "new": "Partly"
    },
    {
-    "what": "Learns the patient's own normal",
+    "what": "Works out the patient's own normal",
     "others": "Common in monitoring research.",
     "refs": [],
     "prodrome": "Built in. It did not help on real hourly records.",

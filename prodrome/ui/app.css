@@ -201,3 +201,5 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
 #tour .b{background:#fff;color:#000;border-color:#000}#tour .b.primary{background:#000;color:#fff}#tour .lk{color:#000}#tour .b:disabled{opacity:.4}.spot{outline:3px solid #fff!important;outline-offset:-3px}html[data-theme=light] .spot{outline-color:#000!important}@keyframes tourin{from{transform:translateY(14px);opacity:0}}html[data-motion=reduce] #tour{animation:none}
 @media (max-width:880px){#tour{right:12px;bottom:118px}}@media print{#tour{display:none}}
 #setMore{margin-top:26px}
+/* on a phone, Research sits beside Help on the first line */
+@media (max-width:880px){header>#labLink{grid-row:1;grid-column:2;margin:0;align-self:center}header>#helpBtn{grid-column:3}header .brand{grid-row:1;grid-column:1}header nav{grid-row:2}.lab header>#labLink{grid-column:3;border-top:0;padding-bottom:2px}}

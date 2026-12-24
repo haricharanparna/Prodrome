@@ -188,10 +188,10 @@ function paintRows(first){
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}${mid?" Open the full chart.":" Bring to the centre."}`); const mb=li.querySelector(".moreBtn"); mb.textContent=R.open?"Hide the other readings":"Other readings and why"; mb.setAttribute("aria-expanded",!!R.open);
     li.querySelectorAll(".pmore dl>div").forEach(e=>{ const k=e.dataset.k, x=b.now[k], s=e.querySelector("b"); num(s,x,PV[k].d,PV[k].u,first); s.classList.toggle("out",isOut(b,k)); e.hidden=k===b.main; e.querySelector(".ag").textContent=isSim()?"":x==null?(b.age_h[k]==null?"none yet":"last "+ago(b.age_h[k])):ago(b.age_h[k]); });
     li.querySelector(".pwhy").textContent=[b.age==null?"":`${personOf(b)}.`,b.onset!=null&&b.status!=="SEPSIS"?`Sepsis began at hour ${b.onset}.`:"",b.why].filter(Boolean).join(" "); }
-  tell(fresh,c,first); layout();
+  tellWard(fresh,c,first); layout();
 }
 // A newly urgent patient is always announced: read out for screen readers, and as a red line across the top while they are not in the centre.
-function tell(fresh, centre, first){
+function tellWard(fresh, centre, first){
   const away=R.cur.beds.filter(b=>b.status==="URGENT"&&!centre.includes(b.bed)), bar=$("#wtell"); bar.hidden=!away.length;
   if(away.length){ const b=away[0], i=b.say.indexOf(": "); $("#wtell span").textContent=away.length>1?`${away.map(x=>x.bed).join(" and ")} need help now.`:`${b.bed} needs help now${i>0?": "+b.say.slice(i+2):"."}`; $("#wshow").textContent=`Show ${b.bed}`; $("#wshow").dataset.bed=b.bed; if(fresh.some(x=>x.bed===b.bed)) flash(bar); }
   if(!fresh.length||first) return; const text=fresh.map(b=>b.status==="SEPSIS"?`${b.bed}: ${b.say}`:`${b.bed} needs help now.`).join(" "); $("#announce").textContent=text; if(!fresh.some(b=>b.status==="URGENT")) return; if(SET.sound) beep("ALERT"); if(SET.speak) say(text);

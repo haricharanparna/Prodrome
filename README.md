@@ -58,6 +58,7 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 - [Hardware plan](docs/HARDWARE_PLAN.md) and [Jetson setup](docs/JETSON_SETUP.md)
 - [Volunteer experiment](docs/EXPERIMENT.md)
 - [What is built and what isn't](docs/FEATURES.md)
+- [Every feature, and how it was tested](docs/FEATURE_CHECKLIST.md)
 - [Technical details](docs/DETAILS.md): commands, model, code map and data credits
 - [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. Validation is done, the final test is still locked
 - [How AI tools were used](AI_USAGE.md)

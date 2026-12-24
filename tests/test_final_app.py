@@ -130,3 +130,16 @@ def test_tour_points_at_things_that_exist():
     t, h = (UI / "tour.js").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
     for page, where in re.findall(r'\["(\w+)","#([\w-]+)', t):
         assert 'id="%s"' % page in h and 'id="%s"' % where in h
+
+
+def test_no_name_is_defined_twice_across_the_page_scripts():
+    """The scripts share one page, so a second definition silently replaces the first. That once stopped a bed's ALERT from being announced."""
+    page = (ROOT / "prodrome" / "ui" / "index.html").read_text(encoding="utf-8")
+    where = {}
+    for f in re.findall(r'<script src="([^"]+)"', page):
+        for line in (ROOT / "prodrome" / "ui" / f).read_text(encoding="utf-8").splitlines():
+            m = re.match(r"(?:async\s+)?(?:function\*?|const|let|var|class)\s+([\w$]+)", line)
+            if m:
+                where.setdefault(m.group(1), []).append(f)
+    assert len(where) > 200
+    assert {k: v for k, v in where.items() if len(v) > 1} == {}

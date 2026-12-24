@@ -34,3 +34,4 @@ body.show header,body.show #crumb a,body.show footer,body.show #jobbar{display:n
 @media (max-width:900px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.flow .trio{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 60px}.parts a{grid-template-columns:1fr}.lab .lead{font-size:18px}#demobar{flex-wrap:wrap}#demobar p{font-size:17px}}
 @media print{.lab header,.lab footer,#crumb a,#jobbar,#demobar,.noprint{display:none!important}.lab main{padding:0;animation:none}}
 #access{scroll-margin-top:100px}
+#sOut{scroll-margin-top:96px}

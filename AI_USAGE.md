@@ -293,3 +293,25 @@ or on a person. No clinician has reviewed it.
 - The sign-in and encryption were written and tested by Claude. **Nobody with security training has reviewed them.**
 - The papers were found and their details checked by Claude against Crossref or PubMed. The comparison with other work is a short search. **The team should read the papers before using any claim.**
 - Choices Claude made, for the team to check: the group sizes needed before a fairness gap is flagged, the drift cutoffs (0.1 and 0.25), and the simulated courses (fast, slow, recovery, not sepsis).
+
+## One final app (24 December 2026)
+
+Claude Code did this on the branch `final-app`, to the team's written instructions. The AI model, its settings and the final test weren't touched.
+
+- **Ward:** a patient with no Prodrome ALERT but a NEWS2 of 5 or more, or one reading that scores 3, now says CHECK PATIENT. It never counts as a
+  Prodrome catch. After sepsis begins, the bed says when, and whether an ALERT came first. Search, filters, comparing two patients, events and
+  totals are behind one Tools button.
+- **Hari's research pages** were merged by hand and restyled to match the app. [The checklist](docs/FEATURE_CHECKLIST.md) lists every feature.
+- **Real-patient results:** ROC, precision-recall and calibration charts and fairness by age and sex, from the saved validation scores.
+- **Added:** guided tour, research backup, roadmap, a model card for version 1, and tests that the research pages can't open the final test or
+  change the chosen model.
+- **Home page:** shorter, with Listen, Score and Warn, real validation results beside their luck numbers, "3.3 hours" for one simulated patient, no
+  red backgrounds, and sound off until someone turns it on.
+- **Bug found and fixed:** two scripts used the same function name, so a live bed's change to ALERT wasn't announced by sound, voice or screen
+  reader. A test now stops any name from being used twice.
+
+Chosen by the AI, for the team to check:
+
+- An ALERT counts as "before sepsis" in the Ward only if it came in the 12 hours before, the same rule as the results.
+- Fairness age groups are under 50, 50 to 64, 65 to 79, and 80 or older.
+- The home page shows results at two settings: about 0.5 calls a day, and NEWS2's usual workload.

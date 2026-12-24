@@ -48,7 +48,7 @@ export class FiveCells implements Show {
 }
 const P = new Vector3(), S = new Vector3(), Q = new Quaternion(), E = new Euler(), M = new Matrix4();
 
-/** Thousands of points that become five shapes, one for each thing Prodrome does. */
+/** Thousands of points that become three shapes, one for each thing Prodrome does. */
 export class Morph implements Show {
   loud = 1;
   private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(32, 1, 0.1, 100); private pts: Points; private w = 1; private h = 1; private u = { uS: { value: 0 }, uT: { value: 0 }, uDpr: { value: 1 }, uBeat: { value: 0 }, uFar: { value: 1 } };
@@ -56,27 +56,23 @@ export class Morph implements Show {
     this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: true }); const n = phone ? 7000 : 15000, g = new BufferGeometry(), R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), ball = () => { const z = R() * 2 - 1, a = R() * 6.2832, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), z, q * Math.sin(a)]; };
     const put = (name: string, f: (i: number) => number[]) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(f(i), i * 3); g.setAttribute(name, new BufferAttribute(a, 3)); };
     put("position", () => { const ring = Math.floor(R() * 26), r = 0.18 + ring * 0.115, a = R() * 6.2832; return [r * Math.cos(a), 0, r * Math.sin(a) ]; });   // listen: rings of sound spreading out
-    put("aB", () => { const x = (R() * 2 - 1) * 3.4, tight = 1 / (1 + Math.exp((x + 0.6) * 2.2)); return [x, 0.35 * Math.sin(x * 2.1) + (R() + R() - 1) * (0.2 + 1.5 * tight), (R() * 2 - 1) * (0.55 + tight * 0.9)]; });   // learn: scatter settling into one steady band
-    put("aC", (i) => { const [x, y, z] = ball(), c = i % 3, a = (c / 3) * 6.2832 + 0.52, r = 1.12; return [x * r + Math.cos(a) * 1.02, y * r + Math.sin(a) * 1.02, z * r]; });                              // compare: three round clouds that overlap
-    put("aD", () => { const x = R() * 2 - 1, u = ((x * 1.5 + 1.5) % 1), sharp = R() < 0.55 ? 0.365 + (R() - 0.5) * 0.09 : u, one = Math.floor(R() * 3), v = sharp === u ? u : sharp; return [((one + v) / 3) * 6.6 - 3.3, beat(v) * 2.1 - 0.5, Math.floor(R() * 9) * 0.21 - 0.85]; });   // warn: a ridge of heartbeats
-    const mark = question(); put("aE", () => { const [x, y] = mark[Math.floor(R() * mark.length)]; return [x + R() * 0.03, y + R() * 0.03, (R() * 2 - 1) * 0.38]; });                                       // ask: a question
+    put("aB", () => { const x = (R() * 2 - 1) * 3.4, tight = 1 / (1 + Math.exp((x + 0.6) * 2.2)); return [x, 0.35 * Math.sin(x * 2.1) + (R() + R() - 1) * (0.2 + 1.5 * tight), (R() * 2 - 1) * (0.55 + tight * 0.9)]; });   // score: scattered readings settle into one line
+    put("aC", () => { const x = R() * 2 - 1, u = ((x * 1.5 + 1.5) % 1), sharp = R() < 0.55 ? 0.365 + (R() - 0.5) * 0.09 : u, one = Math.floor(R() * 3), v = sharp === u ? u : sharp; return [((one + v) / 3) * 6.6 - 3.3, beat(v) * 2.1 - 0.5, Math.floor(R() * 9) * 0.21 - 0.85]; });   // warn: a ridge of heartbeats
     const r = new Float32Array(n); for (let i = 0; i < n; i++) r[i] = R(); g.setAttribute("aR", new BufferAttribute(r, 1));
     this.pts = new Points(g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.u, vertexShader: MORPH_V, fragmentShader: MORPH_F, transparent: true, depthWrite: false })); this.pts.frustumCulled = false; this.scene.add(this.pts);
   }
   fit(w: number, h: number) { const d = Math.min(devicePixelRatio || 1, 1.75); this.w = w; this.h = h; this.gl.setPixelRatio(d); this.gl.setSize(w, h, false); this.u.uDpr.value = d * Math.min(1.25, Math.max(0.8, h / 800)); this.cam.aspect = w / h; }
   frame(k: number, dt: number, p: { x: number; y: number }) {
-    const x = clamp(k) * 5 - 0.5, i = Math.floor(x), f = x - i; this.u.uS.value = Math.min(4, Math.max(0, i + ease(clamp((f - 0.34) / 0.34)))); const was = (this.u.uT.value * 1.15) % 1; this.u.uT.value += dt; const b = (this.u.uT.value * 1.15) % 1; if (dt) sound.beat(was, b, 0.15, 0.42, this.loud * Math.max(0, 1 - 2 * Math.abs(this.u.uS.value - 3)) * 0.9); this.u.uBeat.value = Math.exp(-(((b - 0.15) / 0.08) ** 2));
-    const wide = this.w > this.h * 1.1, far = wide ? 10.9 : 8.4 / Math.min(1, this.cam.aspect * 1.12); this.u.uFar.value = far / 10.9; this.cam.position.set(0, 0, far); this.cam.updateProjectionMatrix(); this.cam.projectionMatrix.elements[8] -= wide ? 0.3 : 0; this.cam.projectionMatrix.elements[9] -= wide ? 0.16 : 0.3; const s = this.u.uS.value, tilt = 0.62 * Math.max(0, 1 - s) + 0.16 * Math.max(0, 1 - Math.abs(s - 1)) + 0.28 * Math.max(0, 1 - Math.abs(s - 3));
+    const x = clamp(k) * 3 - 0.5, i = Math.floor(x), f = x - i; this.u.uS.value = Math.min(2, Math.max(0, i + ease(clamp((f - 0.34) / 0.34)))); const was = (this.u.uT.value * 1.15) % 1; this.u.uT.value += dt; const b = (this.u.uT.value * 1.15) % 1; if (dt) sound.beat(was, b, 0.15, 0.42, this.loud * Math.max(0, 1 - 2 * Math.abs(this.u.uS.value - 2)) * 0.9); this.u.uBeat.value = Math.exp(-(((b - 0.15) / 0.08) ** 2));
+    const wide = this.w > this.h * 1.1, far = wide ? 10.9 : 8.4 / Math.min(1, this.cam.aspect * 1.12); this.u.uFar.value = far / 10.9; this.cam.position.set(0, 0, far); this.cam.updateProjectionMatrix(); this.cam.projectionMatrix.elements[8] -= wide ? 0.3 : 0; this.cam.projectionMatrix.elements[9] -= wide ? 0.16 : 0.3; const s = this.u.uS.value, tilt = 0.62 * Math.max(0, 1 - s) + 0.16 * Math.max(0, 1 - Math.abs(s - 1)) + 0.28 * Math.max(0, 1 - Math.abs(s - 2));
     this.pts.rotation.set(tilt + p.y * 0.12, Math.sin(this.u.uT.value * 0.35) * 0.3 + p.x * 0.25 - 0.1, 0); this.gl.render(this.scene, this.cam);
   }
   dispose() { this.pts.geometry.dispose(); this.gl.dispose(); this.gl.forceContextLoss(); }
 }
-/** Points inside a question mark, in the page's own headline font. */
-function question() { const c = document.createElement("canvas"); c.width = c.height = 220; const g = c.getContext("2d", { willReadFrequently: true })!; g.font = '800 210px "Archivo", Arial'; g.textAlign = "center"; g.fillText("?", 110, 185); const d = g.getImageData(0, 0, 220, 220).data, out: [number, number][] = []; for (let y = 0; y < 220; y += 2) for (let x = 0; x < 220; x += 2) if (d[(y * 220 + x) * 4 + 3] > 128) out.push([(x - 110) / 42, (112 - y) / 42]); return out.length ? out : [[0, 0] as [number, number]]; }
-const MORPH_V = `precision highp float; in vec3 position, aB, aC, aD, aE; in float aR; uniform mat4 modelViewMatrix, projectionMatrix; uniform float uS, uT, uDpr, uBeat, uFar; out float vA;
-void main(){ float i = floor(min(uS, 3.999)), f = uS - i, k = smoothstep(aR * .35, .65 + aR * .35, f); vec3 a = position; float r = length(a.xz); a.y += .16 * sin(r * 5. - uT * 3.6) * (1. - r * .22);
-  vec3 b = aB; b.y += .05 * sin(b.x * 2. + uT * 1.4 + aR * 6.); vec3 c = aC * (1. + .02 * sin(uT * 1.6 + aR * 6.)), d = aD; d.y *= 1. + .16 * uBeat; vec3 e = aE;
-  vec3 from = i < .5 ? a : i < 1.5 ? b : i < 2.5 ? c : d, to = i < .5 ? b : i < 1.5 ? c : i < 2.5 ? d : e; vec3 p = mix(from, to, k); float go = sin(k * 3.14159); p += go * .55 * vec3(sin(aR * 40. + p.y * 2.), cos(aR * 57. + p.x * 2.), sin(aR * 91.)); p += .012 * vec3(sin(uT + aR * 90.), cos(uT * 1.2 + aR * 70.), 0.);
+const MORPH_V = `precision highp float; in vec3 position, aB, aC; in float aR; uniform mat4 modelViewMatrix, projectionMatrix; uniform float uS, uT, uDpr, uBeat, uFar; out float vA;
+void main(){ float i = floor(min(uS, 1.999)), f = uS - i, k = smoothstep(aR * .35, .65 + aR * .35, f); vec3 a = position; float r = length(a.xz); a.y += .16 * sin(r * 5. - uT * 3.6) * (1. - r * .22);
+  vec3 b = aB; b.y += .05 * sin(b.x * 2. + uT * 1.4 + aR * 6.); vec3 c = aC; c.y *= 1. + .16 * uBeat;
+  vec3 from = i < .5 ? a : b, to = i < .5 ? b : c; vec3 p = mix(from, to, k); float go = sin(k * 3.14159); p += go * .55 * vec3(sin(aR * 40. + p.y * 2.), cos(aR * 57. + p.x * 2.), sin(aR * 91.)); p += .012 * vec3(sin(uT + aR * 90.), cos(uT * 1.2 + aR * 70.), 0.);
   vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; float near = clamp((-v.z / uFar - 6.) / 8., 0., 1.); vA = mix(1., .28, near) * (.45 + .55 * aR); gl_PointSize = uDpr * (1.1 + 1.6 * aR * aR) * 11. * uFar / -v.z + .4; }`;
 const MORPH_F = "precision highp float; in float vA; out vec4 o; void main(){ float d = length(gl_PointCoord - .5), a = 1. - smoothstep(.36, .5, d); o = vec4(1., .95, .93, vA * a); }";
 

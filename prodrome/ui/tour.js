@@ -9,15 +9,15 @@ const TOUR = [
   ["settings","#settings h1","Make it yours","Change the text size, colours, sounds and what you're told about."],
   ["settings","#labLink","Go deeper","Research holds the real-patient results so far, the experiments, the limits and what isn't built yet."]];
 let AT = -1, PUT = null;
-function spot(){ const e=$(TOUR[AT]?.[1]||"#none"); $$(".spot").forEach(x=>x.classList.remove("spot")); e?.classList.add("spot"); }
+function light(){ const e=$(TOUR[AT]?.[1]||"#none"); $$(".spot").forEach(x=>x.classList.remove("spot")); e?.classList.add("spot"); }
 async function tour(i){
   if(i<0) return; if(i>=TOUR.length) return endTour(); if(AT<0){ $("#help").close(); $("#tools").close(); runPlay(false); PUT=document.activeElement; if(S.wardView!=="now") $("#wardView [data-v=now]")?.click(); }
   AT=i; const [page,,title,text]=TOUR[i]; if(tabNow()!==page) go(page); $("#tour").hidden=false; $("#tourN").textContent=`${i+1} of ${TOUR.length}`; $("#tourT").textContent=title; $("#tourP").textContent=text;
-  $("#tourB").disabled=!i; $("#tourGo").textContent=i===TOUR.length-1?"Finish":"Next"; $("#tourT").focus({preventScroll:true}); spot();
+  $("#tourB").disabled=!i; $("#tourGo").textContent=i===TOUR.length-1?"Finish":"Next"; $("#tourT").focus({preventScroll:true}); light();
 }
-function endTour(){ AT=-1; spot(); $("#tour").hidden=true; PUT?.focus?.({preventScroll:true}); }
+function endTour(){ AT=-1; light(); $("#tour").hidden=true; PUT?.focus?.({preventScroll:true}); }
 $("#tourGo").onclick=()=>tour(AT+1); $("#tourB").onclick=()=>tour(AT-1); $("#tourX").onclick=endTour; $("#helpTour").onclick=$("#setTour").onclick=()=>tour(0);
 addEventListener("keydown",e=>{ if(AT>=0&&e.key==="Escape"){ e.stopImmediatePropagation(); endTour(); } },true);
 $("#setBackup").onclick=async()=>{ const m=$("#bakMsg"); m.textContent=""; try{ const j=await getJSON("/api/lab/backup"), a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:"application/json"})); a.download="prodrome-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   m.textContent=`Saved ${j.experiments.length} experiment${j.experiments.length===1?"":"s"} and ${j.notes.length} note${j.notes.length===1?"":"s"}. Putting a backup back isn't built yet.`; }catch(e){ m.textContent="The backup couldn't be made. Try again."; } };
-if(location.search==="?tour") tour(0);
+if(location.search==="?tour"){ const w=setInterval(()=>{ if(RR.now?.cur||$("#ward").textContent.includes("isn't on this computer")){ clearInterval(w); tour(0); } },200); }

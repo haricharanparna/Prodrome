@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { MotionValue } from "motion/react";
 
 const KEY = "prodrome-sound";
-let wanted = (() => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } })(), allowed = true;
+let wanted = false, allowed = true;   // always off when the page opens
 let ctx: AudioContext | null = null, out: GainNode, room: GainNode, hiss: AudioBuffer, blood: GainNode, dread: GainNode;
 const heard = new Set<() => void>(), tell = () => heard.forEach((f) => f());
 const live = () => (ctx && wanted && allowed && ctx.state === "running" ? ctx : null);

@@ -1,8 +1,8 @@
 """Save what the home page draws, exactly as the app gives it.
 
-  python web/save_beds.py          # writes bed4.json, bed6.json and evidence.json in web/src/saved/
+  python web/save_beds.py          # writes bed4.json and real.json in web/src/saved/
 
-Beds 4 and 6 of the demo ward (seed 11), and the numbers on the Evidence page. No training, no real patients.
+Bed 4 of the demo ward (seed 11), and the totals of the real-patient validation. No training, and nothing about a single real patient.
 """
 import json
 import sys
@@ -14,7 +14,6 @@ OUT = ROOT / "web" / "src" / "saved"
 VITALS = ("hr", "spo2", "resp_rate", "t_core")
 UNTIL_H = 18.5                                      # Bed 4's part of the page stops just after sepsis starts
 WARD_H = 25.84                                      # the hour the demo ward opens at
-REVIEW_H = (23.5, 26.76)                            # Bed 6: the models agree, disagree (REVIEW), and agree again
 
 
 def _params(name):
@@ -37,40 +36,19 @@ def saved_bed(name="Bed 4", until=UNTIL_H):
             "ward": [None if r["f"].get("hr") is None else round(float(r["f"]["hr"]), 1) for r in last]}
 
 
-def saved_review(name="Bed 6", span=REVIEW_H):
-    """What each model inside Prodrome said, before averaging. Their spread is what turns an ALERT into a REVIEW."""
-    import numpy as np
-    from prodrome import server
-    from prodrome.model import predict_logits
-    params, ens, seen = _params(name), server._load()["ens"], []
-    whole = ens.raw_all
-
-    def listen(xs, drop=None):
-        seen.append(np.stack([predict_logits(m, xs, drop) for m in ens.members]))
-        return whole(xs, drop)
-    server._cache.clear()
-    ens.raw_all = listen
-    try:
-        recs = server.simulate(params)["records"]
-    finally:
-        del ens.raw_all
-    said = 1 / (1 + np.exp(-seen[0]))
-    first = len(recs) - said.shape[1]
-    keep = [i for i, r in enumerate(recs) if span[0] <= r["t"] <= span[1]]
-    for i in keep:                                  # these really are the numbers behind the saved spread
-        assert abs(said[:, i - first].std() - recs[i]["spread"]) < 1e-4
-    return {"bed": name, "simulated": True, "t": [round(recs[i]["t"], 4) for i in keep], "status": [recs[i]["status"].split(" ")[0] for i in keep],
-            "models": [[round(float(x), 4) for x in m[[i - first for i in keep]]] for m in said],
-            "ask": next(recs[i]["check"]["ask"] for i in keep if recs[i]["check"])}
-
-
-def evidence():
-    r = json.loads((ROOT / "results" / "results.json").read_text(encoding="utf-8"))["test_siteA"]
-    keys = ("patients_detected", "median_hours_warning", "false_alarms_per_patient_day", "reviews_per_patient_day")
-    return {"patients": 120, "septic": 40, "prodrome": {k: round(r["Prodrome"][k], 4) for k in keys}, "news2": {k: round(r["NEWS2"][k], 4) for k in keys}}
+def saved_real():
+    """The validation results in results_v2_validation/luck_all.json: totals only, no patient. Every caught share keeps its luck number."""
+    d = json.loads((ROOT / "results_v2_validation" / "luck_all.json").read_text(encoding="utf-8"))["validation"]
+    c = json.loads((ROOT / "results_v2_validation" / "curves.json").read_text(encoding="utf-8"))
+    cut = lambda v: {"value": round(v["value"], 4), "ci95": [round(x, 4) for x in v["ci95"]]}
+    one = lambda where, key, name: {"name": name, "caught": cut(d[where][key]["caught"]), "luck": cut(d[where][key]["same_hours_without_sepsis"]),
+                                    "beyond": cut(d[where][key]["beyond_luck"]), "calls": round(d[where][key]["calls_per_day"], 3)}
+    return {"patients": c["patients"], "septic": c["septic"], "quiet": [one("0.5", "Version 1", "Prodrome"), one("0.5", "NEWS2 tuned", "NEWS2, tuned the same way")],
+            "busy": [one("NEWS2", "Version 1", "Prodrome"), one("NEWS2", "NEWS2 at 5 or more", "NEWS2 at 5 or more")],
+            "alarmed_without_sepsis": round(d["0.5"]["Version 1"]["any_alarm"]["without sepsis"]["value"], 4)}
 
 
 if __name__ == "__main__":
-    for file, data in (("bed4.json", saved_bed()), ("bed6.json", saved_review()), ("evidence.json", evidence())):
+    for file, data in (("bed4.json", saved_bed()), ("real.json", saved_real())):
         (OUT / file).write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
         print("wrote", file)
