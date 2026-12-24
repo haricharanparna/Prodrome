@@ -1,46 +1,70 @@
 # Version 2 plan
 
-**DRAFT, not in force.** The model and inputs (section 2) wait for the team's "AI version 2" message. Nothing here has been trained or scored.
-The plan is pushed, with that gap filled, before any training.
+**In force from 24 December 2026.** Pushed before any version 2 training. If something has to change later, it is written under "Changes" with the
+reason, before the affected result is looked at.
 
-**Written after seeing version 1's validation results** (24 December 2026). The final test is still locked. The patient split, the data rules
-and the lock in [PHASE3_PLAN.md](PHASE3_PLAN.md) stay the same.
+**What we already knew:** version 1's validation results and the three extra results in `results_real_validation/`. The final test is still locked.
+The patient split, the data rules and the lock in [PHASE3_PLAN.md](PHASE3_PLAN.md) and [DATA_RULES.md](DATA_RULES.md) stay the same.
 
 ## 1. Goal: fewer false alarms
 
-**At most 0.5 calls per patient per day**, counting ALERTs and REVIEWs, on patients who never got sepsis. Version 1 made 1.64 calls and caught
-80% of sepsis patients. At 0.5 calls it caught 48% (41 to 54) and NEWS2 44% (38 to 50), so **fewer calls will mean fewer sepsis patients caught**.
+**At most 0.5 calls per patient per day**, counting ALERTs and REVIEWs, on patients who never got sepsis. We also report 1.0 calls and NEWS2's
+workload (NEWS2 at 5 or more). Version 1 at 0.5 calls caught 48% of sepsis patients (41 to 54) and NEWS2 44% (38 to 50), so **fewer calls will mean
+fewer sepsis patients caught**.
 
-## 2. Model and inputs
+## 2. Inputs and models
 
-**To be filled in from the team's message.** Already fixed:
-- No personal baseline. It didn't help on hourly records, and no more versions are tried. It is untested on 5-minute readings.
-- Same training patients, validation patients and data rules as version 1.
+**Readings used:** heart rate, breathing, oxygen and temperature. These are what our sensors measure and the dataset records. Blood pressure is not an
+input: it is what a REVIEW asks for.
 
-## 3. How everything is chosen
+**One input code** (`prodrome/inputs.py`) for training, past patients and live beds. It is given readings with their times and the time now, and looks
+back 12 hours in one-hour steps, so hourly and 5-minute readings go through the same lines. A test proves all three give the same numbers. The live app
+keeps its current model for now.
 
-- **5-fold cross-validation on the 16,890 training patients only**, split by person (seed 0), separately per hospital and septic, late or never.
-  Every setting is chosen on risks from models that didn't see that patient. Risks are calibrated on the same out-of-fold risks.
-- The final version 2 is then trained on all training patients with those settings.
-- **Validation patients are scored once**, for section 6. They were already used for version 1, so they can't give a fresh answer. Only the final
-  test can.
+**Missing readings.** A reading counts for 2 hours (temperature 8). After that the model gets the usual value, with no flag, so it can't learn from
+*whether* something was measured. Version 1 does get such flags, and can also tell roughly how long a patient has been in the ICU (up to 12 hours).
+That may give version 1 an advantage our sensors can't provide.
 
-### Alert settings tried (all combinations)
+| Group | What it adds |
+|---|---|
+| Base | the latest value of each of the four |
+| Change | latest value minus the value 3, 6 and 12 hours earlier |
+| Variation | standard deviation and range over the last 12 hours, with 3 or more readings |
+| Combinations | heart rate and breathing rising together (3 and 6 hours), heart rate and breathing both high, breathing against oxygen, heart rate against temperature, NEWS2 points of the four added up and the largest of them |
+| Person | age and sex |
+| Time since the last reading | hours since each was last recorded |
+
+- **One group at a time** is added to the base. A group is kept if its AUROC is higher in at least 4 of the 5 folds (3 of 4 inside the nested check)
+  and the patient-level 95% interval for the gain is above 0. All kept groups are then used together, unless the best single group scores higher alone.
+- **Time since the last reading is tested and reported, but never used.** In these records it shows when a nurse wrote something down. Our sensors
+  read all the time, so they can't provide it in the same way.
+- **Models:** gradient boosting (version 1's settings: 15 leaves, 300 trees), logistic regression (C = 0.1), and the average of their two calibrated
+  scores. The one with the highest AUROC is used. A simpler one wins a tie within 0.002: logistic regression, then gradient boosting, then the average.
+- Groups are tested with gradient boosting and 1 seed. The final models use 5 seeds.
+- No personal baseline. It didn't help on hourly records and is untested on 5-minute readings. No more versions of it are tried.
+
+## 3. Cross-validation
+
+- **5 folds of the 16,890 training patients**, split by person (seed 0), separately per hospital and septic, late or never. Version 1 is trained again
+  in the same folds with 5 seeds.
+- **Version 2's own choices are checked fairly.** For each fold, groups and model are chosen again on the other four folds only, and the result scores
+  the fifth. So version 2 is judged as a whole recipe, including its choices. The version used in the end is chosen on all five folds.
+- Calibration and alert settings for a fold come from the other four folds. The same goes for version 1 and NEWS2.
+
+### Alert settings tried (all combinations, for version 1, version 2 and NEWS2)
 
 | Setting | Values |
 |---|---|
-| ALERT threshold | 30 values, from the top 40% to the top 0.05% of patient-hours |
+| ALERT threshold | 30 values, from the top 40% to the top 0.05% of patient-hours (NEWS2: every whole number) |
 | Hours in a row above it | 1, 2, 3 |
-| Risk must be rising | no; yes: at least 1.25 times the risk 3 hours earlier |
+| Risk must be rising | no; yes: higher than 3 hours earlier |
 | Quiet time after a call | 4, 8 or 12 hours |
-| Quiet time ends early if the patient gets worse | risk at least 1.5 times what it was at the last call |
+| Quiet time ends early | if the patient gets worse: odds of sepsis at least 1.5 times those at the last call (NEWS2: 2 points higher), and at least 1 hour later |
 
-**Chosen:** the most sepsis patients caught with at most 0.5 calls. Ties go to the earlier warning, then to fewer calls. NEWS2 and version 1 get the
-same choices, on the same patients, so neither is held back by worse alert rules.
+**Chosen:** the most sepsis patients caught within the allowed calls. Ties go to the earlier warning, then to fewer calls. "Caught" is still an ALERT
+in the 12 hours before onset.
 
 ## 4. REVIEW: a middle zone
-
-Version 1's "unsure" limit (0.0083) sat just under its alert threshold (0.0084), so the model could almost never say REVIEW because it was unsure.
 
 | Zone | Status |
 |---|---|
@@ -48,60 +72,75 @@ Version 1's "unsure" limit (0.0083) sat just under its alert threshold (0.0084),
 | Risk from L up to H | REVIEW: take one blood pressure |
 | Risk H or above | ALERT |
 
-- H is the ALERT threshold. L is one of 1/4, 1/3, 1/2 or 2/3 of H. Both are chosen together as in section 3, inside the same 0.5 calls. The other
-  alert settings apply to both zones.
-- **The blood pressure rule, fixed now:** systolic 100 or below moves the patient to ALERT. Above 100 moves them back to OK, and the quiet time starts.
-  This is the published qSOFA cutoff, and it isn't tuned.
-- **Which reading:** systolic recorded in the hour of the REVIEW or the next hour. An ALERT counts from the hour of the reading, not of the REVIEW.
-- **No reading:** the patient stays on REVIEW. It counts as work, and not as sepsis caught.
+- H is the ALERT threshold. L is 1/4, 1/3, 1/2 or 2/3 of H. H and L are chosen together inside 0.5 calls. Hours in a row, rising risk and quiet time
+  are the ones chosen without REVIEW, and apply to both zones.
+- **Blood pressure rule, fixed:** systolic 100 or below moves the patient to ALERT. Above 100 moves them back to OK, and the quiet time starts. This is
+  the published qSOFA cutoff. It isn't tuned.
+- **Which reading:** systolic recorded in the hour of the REVIEW, or else the next hour. The ALERT counts from the hour of that reading.
+- **No blood pressure:** it stays a REVIEW. That is work, and not sepsis caught.
 - **Every REVIEW is one call.** If it becomes an ALERT, that is a second call.
-- Missing vital signs no longer cause a REVIEW. They give "No recent reading", reported separately.
 
-### Compared, each at 0.5 calls or fewer
-1. No REVIEW.
-2. REVIEW without a blood pressure: it stays REVIEW, and only ALERTs count as caught.
-3. REVIEW with a blood pressure.
-4. The same number of blood pressures asked at random: patient-hours from the same hospital and the same 12-hour part of the stay, outside quiet
-   time, 200 draws, seed 0, same rule.
+**Compared, each within 0.5 calls:** (1) no REVIEW; (2) REVIEW without a blood pressure; (3) REVIEW with one; (4) the same ALERTs, plus as many blood
+pressures as in (3) asked at random patient-hours of the same hospital (200 draws).
 
-REVIEW is kept only if 3 catches more sepsis patients than 1, with a 95% interval above 0, in cross-validation. **If not, it is switched off** and
-we say that saying "not sure" didn't help. Reported: how often a blood pressure existed, for patients with and without sepsis.
+**REVIEW is on only if (3) catches more sepsis patients than (1), with a 95% interval above 0. Otherwise it is off**, and we say that saying "not sure"
+didn't help. This is decided on the training folds.
 
-### How far low blood pressure could help unfairly
-Low blood pressure is part of the sepsis definition (SOFA), so the rule partly checks the answer against itself. We report:
-- how much the blood pressure rule catches when asked at random (4). That part comes from blood pressure, not from Prodrome;
-- the result again, counting only blood pressures taken more than 6 hours before onset;
-- the share of sepsis patients with a systolic of 100 or below in the 6 hours before onset.
+**How low blood pressure helps unfairly.** It is part of the sepsis definition, so the rule partly checks the answer against itself. We report what (4)
+catches, the result with only blood pressures taken more than 6 hours before onset, the share of sepsis patients with a systolic of 100 or below in the
+6 hours before onset, and how often a blood pressure existed.
 
-## 5. Checks
-The same as version 1: shuffled labels must give an AUROC of 0.45 to 0.55, cut-short records must change nothing, and results that look too good are
-investigated first. The luck check (alerts in the same hours without sepsis) is reported beside every detection figure.
+## 5. No calm OK without good readings
 
-## 6. Version 1 or version 2
+**"No recent reading" replaces OK**, for Prodrome and NEWS2 alike, when heart rate, breathing or oxygen is:
+- **missing or late:** nothing from the last 2 hours;
+- **impossible:** the newest value is outside heart rate 20 to 300, breathing 3 to 80, oxygen 50 to 100 (temperature 25 to 45). Such values are never used;
+- **frozen:** the same heart rate 6 or more times in a row over at least an hour. Oxygen and breathing can really stay the same (100%, or a ventilator).
 
-Both are tuned to at most 0.5 calls with section 3's choices, on training patients only, then scored once on the validation patients.
+It never replaces an ALERT or a REVIEW, isn't counted as a call, and must not look calm. We report how many patient-hours it covers.
 
-**Version 2 is chosen only if both are true:**
-1. it catches more sepsis patients than version 1, and the 95% interval for the difference is above 0 (1,000 resamples of patients);
-2. its calls on validation patients are no more than 10% above version 1's.
+## 6. Explanations
 
-**Otherwise version 1 stays**, with its new alert settings. Nothing else, such as AUROC or how one hospital looks, can change this.
+Each ALERT names the 2 or 3 readings that raised the risk most. For each vital sign, all its readings are replaced by the usual value, and the drop in
+risk is its share. Only drops are named. **Check:** in the ALERT hours of the training folds, replacing the named readings together must lower the risk
+more than replacing the unnamed ones, in at least 90% of hours. If not, the explanations aren't shown. Age is never named as a reading.
 
-## 7. The final test
+## 7. Choosing version 1 or version 2
 
-Opened once, for the chosen version only, after the team says so. Every cutoff is fixed before it opens.
+On the out-of-fold results of section 3. **Version 2 is chosen only if all four are true:**
+1. its AUROC, averaged over the 5 folds, is at least 0.01 higher than version 1's;
+2. it is higher in at least 4 of the 5 folds, and the patient-level 95% interval for the difference is above 0 (1,000 resamples);
+3. sepsis patients caught, averaged over the three workloads (0.5 calls, 1.0 calls and NEWS2's), is higher than version 1's;
+4. at none of the three is it more than 2 percentage points lower.
 
-- **Main comparison:** the share of sepsis patients caught, Prodrome minus NEWS2, both tuned to at most 0.5 calls, hospitals A and B together.
-  This replaces the main question in PHASE3_PLAN.md, because the goal changed after the validation results.
-- **Extra 1:** false calls per patient per day when both catch the same share of sepsis patients.
-- **Extra 2:** REVIEW with a blood pressure compared with no REVIEW. If REVIEW was switched off, this is not run and nothing replaces it.
+**Otherwise version 1 stays**, with alert settings from its own training folds.
 
-| Main result | What we say |
-|---|---|
-| Prodrome's calls more than 10% above NEWS2's | not answered: the workload wasn't the same |
-| 95% interval above 0 | Prodrome catches more sepsis patients |
-| Interval includes 0 | no clear difference |
-| Interval below 0 | NEWS2 catches more |
+**Then validation, once, only to confirm.** Both versions are scored with the settings chosen in training. If version 2 was chosen, it is dropped for
+version 1 if on validation patients its AUROC is more than 0.01 lower, its average share caught is more than 3 points lower, or the 95% interval of
+either difference is entirely below 0. Validation can't make version 2 win.
 
-With 530 sepsis patients, a true difference under about 7 points may be missed. On validation patients version 1's lead at 0.5 calls was 3.9 points
-(-3.8 to +11.9), so **"no clear difference" is a likely answer**. Each hospital alone, and all other numbers, are only described.
+## 8. A hospital it has never seen
+Train and make every choice on one hospital's training patients, then score the other hospital's validation patients. Both ways, for version 1, version 2
+and NEWS2. This is reported and changes no choice. It is part of the one validation run.
+
+## 9. Checks for mistakes
+- Labels shuffled between rows must give an AUROC of 0.45 to 0.55.
+- Cutting records short must not change any earlier input.
+- No patient is in two folds, or in both training and validation.
+- An AUROC above 0.80, or 20 points more sepsis patients caught than NEWS2, is investigated before it is reported.
+- The luck check (alerts in the same hours of patients without sepsis) is reported beside detection.
+
+## 10. The final test
+
+Opened once, for the chosen version only, after the team says so. Every setting is fixed before it opens.
+
+- **Main question, unchanged from the original plan:** does Prodrome catch more sepsis patients than NEWS2 at 5 or more, at NEWS2's workload? Hospitals A
+  and B together, with the wording rules of PHASE3_PLAN.md (rule 3).
+- **Extra 1:** the difference in AUROC.
+- **Extra 2:** sepsis patients caught at 0.5 calls or fewer, both tuned with the same options.
+
+Nothing else is compared on the final test. Everything else is only described. With 530 sepsis patients, a true difference under about 7 points may be
+missed, so **"no clear difference" is a likely answer** to the main question.
+
+## Changes
+None yet.
