@@ -192,6 +192,16 @@ Opened once, for the chosen version only, after the team says so. Every setting 
   workload. On validation patients most of the gain over the usual NEWS2 came from tuning when alarms are raised, so the main result alone would credit
   the model with too much.
 
+**The luck check is always reported beside every "sepsis patients caught" number,** the main result included: in the same table row and the same sentence.
+For each method and setting it gives four things, each with a 95% interval: the share caught, the share of patients without sepsis who had an alert in the same
+hours of their stay, the difference between the two ("beyond luck"), and the share of patients who got any alarm at all. A caught number never appears without
+them. This is a description, not another comparison, and it changes no choice.
+
+**What we will say with the main result, whichever way it comes out:** at NEWS2's workload, most of the gain comes from alarming on more patients, not from
+better predictions. On validation patients, version 1 caught 92% (88 to 95) and NEWS2 at 5 or more caught 74% (69 to 80). But 92% of all patients got an alarm from
+version 1, against 70% from NEWS2. Beyond luck, version 1 was not better: 15% (11 to 18) against 19% (14 to 25). If the final test shows something else, we
+will give its numbers and say that it differs.
+
 Nothing else is compared on the final test. Everything else is only described. With 530 sepsis patients, a true difference under about 7 points may be
 missed, so **"no clear difference" is a likely answer** to the main question.
 
@@ -217,3 +227,6 @@ missed, so **"no clear difference" is a likely answer** to the main question.
   own input code starts a record at the first reading, so erasing a sensor also removes patient-hours. The check is there to show which sensors a live bed
   needs, and live beds now use version 2.
 - **The explanation check for version 1** puts the usual value in place of a vital sign's readings at the same times, as section 6 says, for the same reason.
+- **24 December 2026, before the final test was opened: the luck check is reported beside every caught number,** the main result included, with a plain sentence that at
+  NEWS2's workload most of the gain comes from alarming on more patients (section 10). Asked for by the team after the validation luck check was seen. No comparison,
+  setting or model changed.
