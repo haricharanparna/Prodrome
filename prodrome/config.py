@@ -59,6 +59,21 @@ POP_PRIOR = {
 SQI_REJECT = 0.5         # group features below this quality are discarded
 
 
+# Readings outside these limits can't be real, so they are treated as missing.
+PLAUSIBLE = {"hr": (20, 300), "resp_rate": (3, 80), "spo2": (50, 100), "t_core": (25, 45), "t_periph": (10, 45)}
+
+
+def plausible(x):
+    """Measured features (..., n_base) with impossible values replaced by NaN."""
+    import numpy as np
+    x = np.array(x, dtype=float)
+    for f, (lo, hi) in PLAUSIBLE.items():
+        v = x[..., BASE_FEATURES.index(f)]
+        with np.errstate(invalid="ignore"):
+            x[..., BASE_FEATURES.index(f)] = np.where((v < lo) | (v > hi), np.nan, v)
+    return x
+
+
 def group_quality(sqi):
     """Map per-sensor quality (ppg, ecg, temp, camera, imu, ...) to model-group quality.
     A dict that already uses group names is returned unchanged. Best available source wins."""

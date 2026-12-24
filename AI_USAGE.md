@@ -209,3 +209,14 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - The number of leaves in gradient boosting, the model type and the baseline version were chosen on the same validation patients, so the scores may still be slightly flattering.
 - The team accepted these validation results on 24 December 2026 and dropped the personal baseline.
 - **Also added after seeing the results:** three more looks with the saved predictions ([extra.md](results_real_validation/extra.md), `prodrome/phase3/extra.py`). Nothing was trained.
+
+## Research pages (24 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written feature specification. Claude wrote the code, pages, tests and guides.
+
+- Built the pages under **Research** and the `prodrome-lab` command. [docs/FEATURES.md](docs/FEATURES.md) lists what is built and what isn't.
+- No network was trained, no alert setting was changed, and the final test wasn't opened. Everything uses simulated patients.
+- **Safety gap found and fixed:** the live gateway accepted impossible readings, such as a heart rate of 900. It now drops them.
+- **What the pages show against us:** on simulated patients, simpler models score about as well as the transformers, and the networks lean heavily on the slow drift score.
+- The papers were found and their details checked by Claude against Crossref or PubMed. The comparison with other work is a short search. **The team should read the papers before using any claim.**
+- Choices Claude made, for the team to check: the group sizes needed before a fairness gap is flagged, the drift cutoffs (0.1 and 0.25), and the simulated courses (fast, slow, recovery, not sepsis).

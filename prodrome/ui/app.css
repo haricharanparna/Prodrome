@@ -45,7 +45,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 header{position:sticky;top:0;z-index:9;background:var(--bg);display:flex;align-items:stretch;gap:36px;padding:0 var(--pad);height:44px;border-bottom:1px solid var(--line)}
 .brand{align-self:center}nav{display:flex;gap:26px;flex:1}
 nav button{background:none;border:0;border-bottom:2px solid transparent;border-top:2px solid transparent;padding:0;color:var(--mute)}nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
-#helpBtn{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+#labLink{align-self:center;margin-left:auto}#labLink+#helpBtn{margin-left:0}#helpBtn{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
 footer{padding:12px var(--pad) 16px;font-size:15px;color:var(--mute)}
 .phead h1{line-height:1.2}#care .phead h1{font-weight:600}.phead{display:flex;align-items:center;gap:14px;padding:18px var(--pad) 14px}.pad{padding:8px var(--pad) 0}.none{padding:32px var(--pad);display:grid;gap:14px;justify-items:start}.none.wait>:not(h1){display:none}
 

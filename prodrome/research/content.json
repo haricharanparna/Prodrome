@@ -1,0 +1,503 @@
+{
+ "references": [
+  {
+   "id": "wong",
+   "short": "Wong 2021",
+   "title": "External Validation of a Widely Implemented Proprietary Sepsis Prediction Model in Hospitalized Patients. JAMA Intern Med.",
+   "doi": "10.1001/jamainternmed.2021.2626",
+   "finding": "A sepsis model used in hundreds of US hospitals had an AUROC of 0.63 and missed 67% of sepsis patients when checked independently."
+  },
+  {
+   "id": "adams",
+   "short": "Adams 2022",
+   "title": "Prospective, multi-site study of patient outcomes after implementation of the TREWS machine learning-based early warning system for sepsis. Nat Med.",
+   "doi": "10.1038/s41591-022-01894-0",
+   "finding": "TREWS watched 590,736 patients in five hospitals. When staff confirmed an alert within 3 hours, fewer patients died."
+  },
+  {
+   "id": "shashi",
+   "short": "Shashikumar 2021",
+   "title": "Artificial intelligence sepsis prediction algorithm learns to say \"I don't know\". NPJ Digit Med.",
+   "doi": "10.1038/s41746-021-00504-6",
+   "finding": "COMPOSER uses conformal prediction and marks unfamiliar cases as indeterminate, tested on 515,720 patients. The closest work to ours."
+  },
+  {
+   "id": "boussina",
+   "short": "Boussina 2024",
+   "title": "Impact of a deep learning sepsis prediction model on quality of care and survival. NPJ Digit Med.",
+   "doi": "10.1038/s41746-023-00986-6",
+   "finding": "COMPOSER was put into use in two emergency departments and studied in 6,217 septic patients."
+  },
+  {
+   "id": "garbern",
+   "short": "Garbern 2024",
+   "title": "A novel digital health approach to improving global pediatric sepsis care in Bangladesh using wearable technology and machine learning. PLOS Digit Health.",
+   "doi": "10.1371/journal.pdig.0000634",
+   "finding": "A wearable patch and machine learning used for children with sepsis."
+  },
+  {
+   "id": "jindal",
+   "short": "Jindal 2025",
+   "title": "Predicting Pediatric Sepsis and Mortality Using Wearable Device Data and Machine Learning in Bangladesh. Am J Trop Med Hyg.",
+   "doi": "10.4269/ajtmh.25-0237",
+   "finding": "In 96 children in intensive care, wearable data alone gave an AUROC of 0.78 for diagnosing sepsis."
+  },
+  {
+   "id": "sjoding",
+   "short": "Sjoding 2020",
+   "title": "Racial Bias in Pulse Oximetry Measurement. N Engl J Med.",
+   "doi": "10.1056/NEJMc2029240",
+   "finding": "Pulse oximeters missed low oxygen more often in Black patients than in White patients."
+  },
+  {
+   "id": "reyna",
+   "short": "Reyna 2020",
+   "title": "Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. Crit Care Med.",
+   "doi": "10.1097/CCM.0000000000004145",
+   "finding": "The open data and labels used for our real-patient check."
+  },
+  {
+   "id": "singer",
+   "short": "Singer 2016",
+   "title": "The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). JAMA.",
+   "doi": "10.1001/jama.2016.0287",
+   "finding": "The definition of sepsis we follow."
+  },
+  {
+   "id": "evans",
+   "short": "Evans 2021",
+   "title": "Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med.",
+   "doi": "10.1097/CCM.0000000000005337",
+   "finding": "The source of the first-hour checklist."
+  },
+  {
+   "id": "rhee",
+   "short": "Rhee 2017",
+   "title": "Incidence and Trends of Sepsis in US Hospitals Using Clinical vs Claims Data, 2009-2014. JAMA.",
+   "doi": "10.1001/jama.2017.13836",
+   "finding": "In 409 US hospitals, 6% of adult hospital stays in 2014 involved sepsis. 15% of those patients died in the hospital."
+  },
+  {
+   "id": "wang",
+   "short": "Wang 2017",
+   "title": "Algorithmic Principles of Remote PPG. IEEE Trans Biomed Eng.",
+   "doi": "10.1109/TBME.2016.2609282",
+   "finding": "The method behind our heart rate from a camera."
+  }
+ ],
+ "methods": [
+  {
+   "name": "Transformer networks",
+   "does": "Estimate the chance that sepsis starts within 6 hours.",
+   "why": "They can weigh any sensor at any moment, and still answer when a sensor is missing.",
+   "how": "Each 5-minute reading of each sensor group becomes a token. Attention compares all tokens from the last hour, plus 12 hourly summaries.",
+   "uses": "Pulse, oxygen, temperature, breathing, movement and trends.",
+   "gives": "A risk from 0 to 100%.",
+   "need": "Sepsis shows as a mix of small changes over time. Fixed cutoffs look at one number at a time.",
+   "alternatives": "Logistic regression, random forest, gradient boosting, NEWS2, qSOFA and SIRS, all available in the Research Lab.",
+   "checked": "Experiments on new simulated patients, with intervals from redrawing whole patients.",
+   "limits": "Trained only on simulated patients. Simpler models can score about as well there, so the transformer isn't shown to be better."
+  },
+  {
+   "name": "Ensemble of three",
+   "does": "Three networks answer and the average is used.",
+   "why": "Their disagreement shows when the answer is shaky.",
+   "how": "The same design is trained three times from different random starts.",
+   "uses": "The same inputs as above.",
+   "gives": "An average risk and a disagreement score.",
+   "need": "One network can be confidently wrong.",
+   "alternatives": "One network; dropout sampling; more members.",
+   "checked": "Each network is scored alone in the Research Lab.",
+   "limits": "All three learned from the same simulated patients, so they can share a mistake."
+  },
+  {
+   "name": "Conformal \"I don't know\"",
+   "does": "Turns a shaky ALERT into a REVIEW.",
+   "why": "A wrong alarm wastes time. A quiet \"not sure\" is honest and asks for a check.",
+   "how": "Limits set on separate patients decide when both answers, sepsis and no sepsis, are still possible.",
+   "uses": "The risk, skin-tone group where there was enough data, and signal quality.",
+   "gives": "Sure or not sure, with a reason.",
+   "need": "A single risk number hides how reliable it is.",
+   "alternatives": "A fixed grey zone; the ensemble's disagreement alone.",
+   "checked": "Coverage and errors with and without REVIEW, in the Research Lab.",
+   "limits": "The guarantee holds only for patients like those used to set the limits."
+  },
+  {
+   "name": "Personal baseline",
+   "does": "Learns what is normal for this patient.",
+   "why": "A heart rate of 90 is normal for some people and high for others.",
+   "how": "A slow running average and spread for each vital sign. It pauses while readings are far from normal.",
+   "uses": "Every usable reading.",
+   "gives": "Distance from the patient's own normal, and a slow-drift score.",
+   "need": "It lets the networks compare a person with themselves.",
+   "alternatives": "Population ranges only.",
+   "checked": "Removing it in the Research Lab, and on real hourly records.",
+   "limits": "It did not improve detection on real hourly records. It is untested on real 5-minute readings."
+  },
+  {
+   "name": "Signal quality checks",
+   "does": "Throw away readings that can't be trusted.",
+   "why": "A loose sensor can look like a sick patient.",
+   "how": "Each sensor gets a score from 0 to 1. Below 0.5, or outside what is physically possible, the reading isn't used.",
+   "uses": "Raw sensor and camera signals.",
+   "gives": "Usable readings and gaps.",
+   "need": "This part is mostly signal processing, not SI.",
+   "alternatives": "Using everything; a trained quality network.",
+   "checked": "Sensor stress tests, and 53 real recordings for pulse and breathing.",
+   "limits": "Not yet tested on our own hardware."
+  },
+  {
+   "name": "Camera heart rate and breathing",
+   "does": "Measures without touching the patient.",
+   "why": "Fewer parts, less cost, and nothing to fall off.",
+   "how": "Tiny skin colour changes give the pulse. Chest movement gives breathing. No pictures are kept.",
+   "uses": "Webcam video, used and dropped at once.",
+   "gives": "Heart rate, breathing rate and movement.",
+   "need": "Signal processing, not a trained model.",
+   "alternatives": "A pulse board or an ECG.",
+   "checked": "Planned comparison with an oximeter and breaths counted by hand.",
+   "limits": "Light, movement and skin tone can affect it. Not yet tested on people."
+  }
+ ],
+ "novelty": {
+  "need": "In a study of 409 US hospitals, about 6 in 100 adult hospital stays involved sepsis, and 15% of those patients died in the hospital (Rhee 2017). Between checks by a nurse, early changes can go unseen.",
+  "question": "Can a low-cost bedside monitor warn of sepsis early, and say so when its own evidence isn't good enough?",
+  "hypothesis": "Passing uncertain warnings to a person as REVIEW cuts false alarms without missing more sepsis patients.",
+  "gap": "Tested sepsis systems with uncertainty read hospital records. Low-cost sensor work has mostly not reported when it can't be trusted. We found no published system that joins the two, but our search was short.",
+  "summary": "Saying \"I don't know\" about sepsis is not new: COMPOSER did it first, on far more patients. What may be new is the combination: a low-cost bedside device that brings its own sensors, keeps everything on the device, and carries sensor trouble through to the final answer.",
+  "matrix": [
+   {
+    "what": "Early warning for sepsis",
+    "others": "Used in hospitals and studied in patients.",
+    "refs": [
+     "adams",
+     "boussina",
+     "wong"
+    ],
+    "prodrome": "Works on simulated patients.",
+    "new": "No"
+   },
+   {
+    "what": "Says when it isn't sure",
+    "others": "COMPOSER marks unfamiliar cases as indeterminate.",
+    "refs": [
+     "shashi"
+    ],
+    "prodrome": "REVIEW, with a reason and one thing to check.",
+    "new": "The idea isn't. The one-check follow-up may be"
+   },
+   {
+    "what": "Low-cost sensors for sepsis",
+    "others": "Wearable patches studied in children.",
+    "refs": [
+     "garbern",
+     "jindal"
+    ],
+    "prodrome": "Camera, temperature and motion sensors, with parts bought in a shop.",
+    "new": "The camera-based mix may be"
+   },
+   {
+    "what": "Sensor trouble changes the answer",
+    "others": "COMPOSER handles missing and wrong data in records.",
+    "refs": [
+     "shashi"
+    ],
+    "prodrome": "Each sensor's quality is scored and can turn an ALERT into a REVIEW.",
+    "new": "Partly"
+   },
+   {
+    "what": "Learns the patient's own normal",
+    "others": "Common in monitoring research.",
+    "refs": [],
+    "prodrome": "Built in. It did not help on real hourly records.",
+    "new": "No"
+   },
+   {
+    "what": "Checked by skin tone",
+    "others": "Bias in oximeters is well documented.",
+    "refs": [
+     "sjoding"
+    ],
+    "prodrome": "Checked on simulated patients, with ways to close gaps tried.",
+    "new": "No, but often left out"
+   },
+   {
+    "what": "Runs without the internet",
+    "others": "Not compared yet.",
+    "refs": [],
+    "prodrome": "Runs on one small computer.",
+    "new": "Not known"
+   }
+  ],
+  "limits": "This is a first look at a few key papers, not a full review. Search more widely before claiming to be first."
+ },
+ "safety": [
+  {
+   "title": "The model",
+   "items": [
+    {
+     "what": "Research prototype shown on every page",
+     "state": "Built",
+     "how": "A label at the foot of each page"
+    },
+    {
+     "what": "No diagnosis, treatment or medicine choices",
+     "state": "Built",
+     "how": "The app has no such feature. The only amount it works out is the published 30 mL per kg fluid guide"
+    },
+    {
+     "what": "Says when it isn't sure",
+     "state": "Built",
+     "how": "REVIEW, with a reason"
+    },
+    {
+     "what": "Warns about unfamiliar inputs",
+     "state": "Built",
+     "how": "Shown on the research pages. It doesn't change an alert"
+    },
+    {
+     "what": "Simulated and real are kept apart",
+     "state": "Built",
+     "how": "Labels on every bed, and no risk on real records"
+    },
+    {
+     "what": "Impossible readings are thrown away",
+     "state": "Built",
+     "how": "Fixed limits before the model sees them"
+    }
+   ]
+  },
+  {
+   "title": "Keeping track of changes",
+   "items": [
+    {
+     "what": "Each result names its model and code version",
+     "state": "Built",
+     "how": "A fingerprint of the model file and the Git commit"
+    },
+    {
+     "what": "Results can't be edited",
+     "state": "Built",
+     "how": "Only names and notes can be changed, and changes are listed. The files themselves aren't locked"
+    },
+    {
+     "what": "Results can be repeated",
+     "state": "Built",
+     "how": "The Reproduce button runs them again and compares"
+    },
+    {
+     "what": "Going back to an older model",
+     "state": "By hand",
+     "how": "Every model is in Git"
+    },
+    {
+     "what": "Log of live predictions",
+     "state": "Partly",
+     "how": "A live bed keeps its records in a file. There is no protected audit log"
+    }
+   ]
+  },
+  {
+   "title": "Privacy and security",
+   "items": [
+    {
+     "what": "Everything stays on the device",
+     "state": "Built",
+     "how": "No outside requests"
+    },
+    {
+     "what": "No camera pictures kept",
+     "state": "Built",
+     "how": "Only pulse and breathing signals"
+    },
+    {
+     "what": "Access key for other devices",
+     "state": "Built",
+     "how": "Needed when the app is opened to the network"
+    },
+    {
+     "what": "Delete everything saved here",
+     "state": "Built",
+     "how": "The button at the foot of the Safety page. It doesn't overwrite the disk"
+    },
+    {
+     "what": "Encrypted connection",
+     "state": "Not built",
+     "how": "Use only on a network you trust"
+    },
+    {
+     "what": "Encrypted storage",
+     "state": "Not built",
+     "how": "Turn on disk encryption, such as BitLocker"
+    },
+    {
+     "what": "Accounts and roles",
+     "state": "Not built",
+     "how": "One shared key. Needed before any clinical use"
+    },
+    {
+     "what": "Record of who looked",
+     "state": "Not built",
+     "how": "Needs accounts first"
+    }
+   ]
+  },
+  {
+   "title": "When something breaks",
+   "items": [
+    {
+     "what": "Lost sensor or old reading",
+     "state": "Built",
+     "how": "CHECK SENSOR or NO SIGNAL instead of OK"
+    },
+    {
+     "what": "Server stops",
+     "state": "Built",
+     "how": "The page says it can't reach the server"
+    },
+    {
+     "what": "Model or data fails to load",
+     "state": "Built",
+     "how": "An error is shown and logged. No made-up result"
+    },
+    {
+     "what": "Network drops",
+     "state": "Not needed for a bed",
+     "how": "The bed works on its own. Other screens lose the view until it returns"
+    }
+   ]
+  },
+  {
+   "title": "People",
+   "items": [
+    {
+     "what": "A person decides",
+     "state": "Built",
+     "how": "Prodrome only suggests a check"
+    },
+    {
+     "what": "Approval before testing on volunteers",
+     "state": "Before testing",
+     "how": "School or review board, with an adult in charge"
+    },
+    {
+     "what": "Battery power while sensors touch someone",
+     "state": "Before testing",
+     "how": "No mains-powered cable at the same time"
+    }
+   ]
+  }
+ ],
+ "datasets": [
+  {
+   "name": "Simulated patients",
+   "holds": "Vital signs every 5 minutes, sepsis timing, sensor faults",
+   "patients": "As many as needed",
+   "licence": "Ours",
+   "used": "Training the app's networks, and every experiment here",
+   "limits": "Effect sizes are rough guesses, so results are too clean",
+   "url": "https://github.com/haricharanparna/Prodrome",
+   "key": null
+  },
+  {
+   "name": "PhysioNet Challenge 2019",
+   "holds": "Hourly vital signs and blood tests from two US hospital systems",
+   "patients": "About 40,000",
+   "licence": "ODbL",
+   "used": "Real-patient check of a simpler model",
+   "limits": "Hourly, not from our sensors. Final test patients are locked",
+   "url": "https://physionet.org/content/challenge-2019/",
+   "key": "c2019"
+  },
+  {
+   "name": "eICU demo",
+   "holds": "Vital signs every 5 minutes from US intensive care units",
+   "patients": "About 2,500 stays",
+   "licence": "See PhysioNet",
+   "used": "Browsing past patients",
+   "limits": "Some sepsis labels rest on antibiotics alone",
+   "url": "https://physionet.org/content/eicu-crd-demo/",
+   "key": "eicu"
+  },
+  {
+   "name": "MIMIC-IV demo",
+   "holds": "Hospital records",
+   "patients": "100",
+   "licence": "ODbL",
+   "used": "Early tests, now marked invalid",
+   "limits": "Too small, and from the same hospital as Challenge hospital A",
+   "url": "https://physionet.org/content/mimic-iv-demo/",
+   "key": null
+  },
+  {
+   "name": "BIDMC PPG and Respiration",
+   "holds": "Pulse and breathing waveforms, 8 minutes each",
+   "patients": "53",
+   "licence": "ODC-BY",
+   "used": "Checking pulse and breathing extraction",
+   "limits": "No sepsis labels",
+   "url": "https://physionet.org/content/bidmc/",
+   "key": null
+  }
+ ],
+ "limits": [
+  "Trained and tested here only on simulated patients.",
+  "The networks have no valid result on real patients.",
+  "A simpler model checked on real hospital records was not clearly better than NEWS2.",
+  "Not yet tested with our own sensors on people.",
+  "The personal baseline did not improve detection on real hourly records."
+ ],
+ "failures": [
+  "The networks lean heavily on the slow drift score. On real hourly records that score did not help, so this may not carry over to real patients.",
+  "Very fast sepsis: the alert can come late or after onset.",
+  "Many missing readings: more REVIEWs, then few useful answers.",
+  "Patients unlike the simulated ones: the risk can be wrong while looking sure.",
+  "Medicines that hide fever or a fast pulse.",
+  "Weak pulse signal on darker skin: more missing readings.",
+  "Several networks sharing the same mistake."
+ ],
+ "to_validate": [
+  "Each sensor against a reference device.",
+  "Camera heart rate and breathing across skin tones and lighting.",
+  "The networks on real 5-minute readings.",
+  "The final locked test on real records, once.",
+  "Whether REVIEW helps nurses, or only adds work."
+ ],
+ "rubric": [
+  [
+   "Research Supporting Novelty",
+   15,
+   "innovation"
+  ],
+  [
+   "Challenge Definition and National Relevance",
+   10,
+   "innovation"
+  ],
+  [
+   "SI Solution",
+   20,
+   "engine"
+  ],
+  [
+   "Process and Learning",
+   15,
+   "publish"
+  ],
+  [
+   "Use and Validation of SI Concepts",
+   20,
+   "lab"
+  ],
+  [
+   "Safety",
+   10,
+   "safety"
+  ],
+  [
+   "Video Quality",
+   10,
+   "publish"
+  ]
+ ]
+}

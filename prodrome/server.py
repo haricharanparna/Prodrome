@@ -42,6 +42,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/home/hand.bin": ("home/hand.bin", "application/octet-stream"), "/home/hand-phone.bin": ("home/hand-phone.bin", "application/octet-stream"),
          "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+         "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
@@ -53,6 +54,7 @@ _state = {}
 _cache = OrderedDict()                      # recent simulations, so opening a ward bed is instant
 CACHE_SIZE = 16
 MAX_BODY = 10000
+MAX_TABLE = 5000000                         # a vital-signs table checked on the research pages
 LINGER_S = 5.0                              # how long to keep reading a refused request, so its answer arrives
 
 
@@ -348,6 +350,15 @@ def record_one(q):
         raise BadRequest("no such record, or it isn't one this app may open")
 
 
+def _lab(name, body=None):
+    """The research pages (research/lab.py), loaded when first used so the app itself starts as before."""
+    from .research import lab
+    try:
+        return lab.handle(name, body or {})
+    except lab.Problem as e:
+        raise BadRequest(str(e))
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/live": live, "/api/health": health, "/api/status": status}
@@ -423,16 +434,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._answer(self.GET[url.path])
         if url.path in self.QUERY:
             return self._answer(self.QUERY[url.path], {k: v[0] for k, v in parse_qs(url.query).items()})
+        if url.path.startswith("/api/lab/"):
+            return self._answer(_lab, "get " + url.path[9:], {k: v[0] for k, v in parse_qs(url.query).items()})
         self._send(404, {"error": "not found"})
 
     do_HEAD = do_GET
 
-    def _body(self):
+    def _body(self, limit=MAX_BODY):
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = -1
-        if not 0 <= n <= MAX_BODY:
+        if not 0 <= n <= limit:
             raise BadRequest("the request is too large or has a bad length")
         try:
             raw = self.rfile.read(n)
@@ -475,6 +488,8 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if not self._allowed(url):
             return
+        if url.path.startswith("/api/lab/"):
+            return self._answer(lambda: _lab("post " + url.path[9:], self._body(MAX_TABLE if url.path == "/api/lab/check" else MAX_BODY)))
         if url.path not in self.POST:
             return self._send(404, {"error": "not found"})
         self._answer(lambda: self.POST[url.path](self._body()))

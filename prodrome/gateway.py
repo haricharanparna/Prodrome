@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from .config import (FEATURES, BASE_FEATURES, DERIVED, GROUPS, GROUP_NAMES, SEQ_LEN, SQI_REJECT,
-                     EPOCH_MIN, group_quality)
+                     EPOCH_MIN, group_quality, plausible)
 from .baseline import PersonalBaseline
 from .model import (ProdromeTransformer, ProdromeEnsemble, GIDX, PRIOR_MU, PRIOR_SD, H_LONG,
                     progression_summary, skin_band)
@@ -124,6 +124,10 @@ class Gateway:
         for g in ("pulse", "temp", "breath"):
             if q.get(g, 0) < SQI_REJECT:
                 xb[[BASE_FEATURES.index(f) for f in GROUPS[g]]] = np.nan
+        real = plausible(xb)
+        for i in np.where(np.isfinite(xb) & np.isnan(real))[0]:   # impossible: not used, and not shown as a reading either
+            feats = dict(feats, **{BASE_FEATURES[i]: None})
+        xb = real
         z, drift, cusum, xfull = self.base.step_measured(xb[None])
         x = xfull[0]
         obs = ~np.isnan(x)

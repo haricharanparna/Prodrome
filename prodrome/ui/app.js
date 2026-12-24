@@ -975,6 +975,10 @@ $("#setTheme").onchange=e=>{SET.theme=e.target.value; applySettings();};
 $("#setZoom").onchange=e=>{SET.zoom=e.target.value; applySettings();};
 for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]])
   $("#"+id).onchange=e=>{SET[k]=e.target.checked; applySettings();};
+$("#setSave").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(SET,null,1)],{type:"application/json"})); a.download="prodrome-settings.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+$("#setLoadBox").onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("#setLoad").click(); } };
+$("#setLoad").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const o=JSON.parse(await f.text()), ok={}; for(const k in SET_DEF) if(typeof o[k]===typeof SET_DEF[k]) ok[k]=o[k];
+  if(!Object.keys(ok).length) throw 0; if(!["light","dark","auto"].includes(ok.theme)) delete ok.theme; if(ok.zoom!=null&&!(ok.zoom>=.8&&ok.zoom<=2)) delete ok.zoom; SET={...SET_DEF,...ok}; applySettings(); $("#resetMsg").textContent="Settings loaded."; }catch{ $("#resetMsg").textContent="That isn't a Prodrome settings file."; } e.target.value=""; };
 $("#setReset").onclick=()=>{SET={...SET_DEF}; applySettings();
   $("#resetMsg").textContent="Settings reset."; setTimeout(()=>$("#resetMsg").textContent="",2500);};
 $$("#themeChoices button").forEach(b=>b.onclick=()=>{ SET.theme=b.dataset.v; applySettings(); });

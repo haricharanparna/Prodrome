@@ -31,13 +31,15 @@ prodrome-study = "prodrome.study:main"
 prodrome-replay = "prodrome.replay:main"
 prodrome-export = "prodrome.edge:main"
 prodrome-mimic = "prodrome.datasets.cli:main"
+prodrome-lab = "prodrome.research.cli:main"
 
 [tool.setuptools]
-packages = ["prodrome", "prodrome.datasets", "prodrome.phase3"]
+packages = ["prodrome", "prodrome.datasets", "prodrome.phase3", "prodrome.research"]
 
 [tool.setuptools.package-data]
 prodrome = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/fonts/*", "ui/home/*"]
 "prodrome.phase3" = ["split.json"]
+"prodrome.research" = ["content.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

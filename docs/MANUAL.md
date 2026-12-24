@@ -21,6 +21,7 @@ This guide explains what Prodrome shows and what to do with it. You don't need a
 12. [Privacy](#12-privacy)
 13. [If something goes wrong](#13-if-something-goes-wrong)
 14. [Word list](#14-word-list)
+15. [Research pages](#15-research-pages)
 
 ## 1. What Prodrome does
 
@@ -225,7 +226,8 @@ be less accurate on darker skin, so this matters. **What it can't do yet** lists
 | Spoken alerts | Reads status changes out loud |
 | Test alert | Plays the tone and the voice once |
 
-**System** shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back.
+**System** shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back. You can also save your
+settings to a file and load them on another computer.
 
 Status changes are announced to screen readers, and every page works without a mouse.
 
@@ -323,3 +325,22 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 | Systolic | The top number of a blood pressure |
 | Vasopressors | Medicines that raise blood pressure |
 | Vital signs | Heart rate, breathing rate, oxygen, temperature and blood pressure |
+
+## 15. Research pages
+
+Press **Research** at the top of the app. These pages test Prodrome instead of watching a patient.
+
+| To do this | Open |
+|---|---|
+| See the whole ward and what stands out | Command Center |
+| Follow a reading from sensor to answer | SI Intelligence Engine |
+| Compare Prodrome with other methods on new simulated patients | Research Laboratory |
+| Check whether it works equally well for different people | Fairness and Equity |
+| Make a patient, or break a sensor | Simulation Studio |
+| See why it gave one answer | Explainability |
+| Check whether new patients differ from the old ones | Model Monitoring |
+| Check your own table of vital signs | Dataset Explorer |
+| Show the project to someone | Publication Center, then **Start the demonstration** |
+
+Longer runs work in the background and show how much time is left. Results are saved on your computer. **Reproduce** runs an experiment
+again and tells you whether the result is the same. [What is built and what isn't](FEATURES.md) lists the gaps.

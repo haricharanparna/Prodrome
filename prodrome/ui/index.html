@@ -30,6 +30,7 @@
     <button role="tab" data-tab="evidence">Evidence</button>
     <button role="tab" data-tab="settings">Settings</button>
   </nav>
+  <a id="labLink" href="/lab">Research</a>
   <button id="helpBtn" title="How to use Prodrome (?)">Help</button>
 </header>
 
@@ -281,7 +282,7 @@
     <div class="card scard">
       <h2 class="sh">Privacy</h2>
       <p class="hint" style="margin-top:0">Settings stay in this browser. Patient details, ticks and medicines stay in this tab and on this computer.</p>
-      <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><span class="hint" id="resetMsg"></span></div>
+      <div class="row" style="align-items:center"><button class="b" id="setReset">Reset all settings</button><button class="b" id="setSave">Save settings to a file</button><label class="b" tabindex="0" id="setLoadBox">Load settings<input type="file" id="setLoad" accept=".json" class="sr"></label><span class="hint" id="resetMsg"></span></div>
     </div>
     <div class="card scard" id="sysCard"><h2 class="sh">System</h2><dl class="sys" id="sysRows"></dl></div>
   </div>
