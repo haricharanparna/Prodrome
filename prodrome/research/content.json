@@ -8,6 +8,34 @@
    "finding": "A sepsis model used in hundreds of US hospitals had an AUROC of 0.63 and missed 67% of sepsis patients when checked independently."
   },
   {
+   "id": "moor",
+   "short": "Moor 2021",
+   "title": "Early Prediction of Sepsis in the ICU Using Machine Learning: A Systematic Review. Front Med.",
+   "doi": "10.3389/fmed.2021.607952",
+   "finding": "Reviewed 22 studies. Only two shared both their code and their data, and they were hard to compare."
+  },
+  {
+   "id": "fleuren",
+   "short": "Fleuren 2020",
+   "title": "Machine learning for the prediction of sepsis: a systematic review and meta-analysis of diagnostic test accuracy. Intensive Care Med.",
+   "doi": "10.1007/s00134-019-05872-y",
+   "finding": "Pooled 28 papers. Many models looked good on old records, but only three papers put a model into use, with mixed results."
+  },
+  {
+   "id": "nemati",
+   "short": "Nemati 2018",
+   "title": "An Interpretable Machine Learning Model for Accurate Prediction of Sepsis in the ICU. Crit Care Med.",
+   "doi": "10.1097/CCM.0000000000002936",
+   "finding": "Used vital signs and records to predict sepsis 4 to 12 hours ahead, with an AUROC of 0.83 to 0.85, and listed what drove each answer."
+  },
+  {
+   "id": "henry",
+   "short": "Henry 2015",
+   "title": "A targeted real-time early warning score (TREWScore) for septic shock. Sci Transl Med.",
+   "doi": "10.1126/scitranslmed.aab3719",
+   "finding": "An early learned score for septic shock: AUROC 0.83, a median of 28 hours before onset."
+  },
+  {
    "id": "adams",
    "short": "Adams 2022",
    "title": "Prospective, multi-site study of patient outcomes after implementation of the TREWS machine learning-based early warning system for sepsis. Nat Med.",
@@ -287,13 +315,13 @@
     },
     {
      "what": "Going back to an older model",
-     "state": "By hand",
-     "how": "Every model is in Git"
+     "state": "Built",
+     "how": "Save a version on this page and switch back to it. A changed version is refused"
     },
     {
      "what": "Log of live predictions",
-     "state": "Partly",
-     "how": "A live bed keeps its records in a file. There is no protected audit log"
+     "state": "Built",
+     "how": "Each saved line carries a hash of the one before, so a change in the middle shows. Cutting lines off the end, or rewriting the whole file, does not show"
     }
    ]
   },
@@ -322,23 +350,28 @@
     },
     {
      "what": "Encrypted connection",
-     "state": "Not built",
-     "how": "Use only on a network you trust"
+     "state": "Optional",
+     "how": "Off until started with --https. Browsers warn, because the certificate is home-made"
     },
     {
      "what": "Encrypted storage",
-     "state": "Not built",
-     "how": "Turn on disk encryption, such as BitLocker"
+     "state": "Optional",
+     "how": "Off until started with --encrypt. The model and other settings are not encrypted, so also turn on disk encryption, such as BitLocker"
     },
     {
      "what": "Accounts and roles",
-     "state": "Not built",
-     "how": "One shared key. Needed before any clinical use"
+     "state": "Optional",
+     "how": "Off until the first account is made. Four roles. No outside security review"
     },
     {
      "what": "Record of who looked",
-     "state": "Not built",
-     "how": "Needs accounts first"
+     "state": "Optional",
+     "how": "Signing in, opening past patients and live beds, runs and changes. Needs accounts to know who"
+    },
+    {
+     "what": "Old files deleted by themselves",
+     "state": "Optional",
+     "how": "Off until a time is chosen"
     }
    ]
   },
@@ -445,7 +478,8 @@
   "The networks have no valid result on real patients.",
   "A simpler model checked on real hospital records was not clearly better than NEWS2.",
   "Not yet tested with our own sensors on people.",
-  "The personal baseline did not improve detection on real hourly records."
+  "The personal baseline did not improve detection on real hourly records.",
+  "Trained again without the personal baseline, small networks did about as well on simulated patients (AUROC 0.873 against 0.895, no clear difference)."
  ],
  "failures": [
   "The networks lean heavily on the slow drift score. On real hourly records that score did not help, so this may not carry over to real patients.",

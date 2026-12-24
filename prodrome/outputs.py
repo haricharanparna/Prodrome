@@ -8,14 +8,17 @@
 The model output also writes gateway.jsonl to the recordings folder (config.recordings_dir), which the dashboard's live mode reads.
 Python 3.6 compatible.
 """
+import hashlib
+import io
 import json
 import os
+import re
 import sys
 import time
 
 import numpy as np
 
-from . import protocol as P
+from . import protocol as P, vault
 from .config import BASE_FEATURES, EPOCH_MIN, GROUPS, SQI_REJECT, group_quality, recordings_dir
 
 RAW_KEYS = ("ecg", "ppg_ir", "ppg_red", "acc", "t_core", "t_periph", "chest", "face_rgb")
@@ -59,13 +62,20 @@ class RecordSink:
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(win["received_at"]))
         name = "win-%s-%04d.npz" % (stamp, self.n)
         arrays = {k: np.asarray(win[k]) for k in RAW_KEYS if win.get(k) is not None}
-        np.savez_compressed(os.path.join(self.outdir, name), **arrays)
+        if vault.on():
+            mem = io.BytesIO()
+            np.savez_compressed(mem, **arrays)
+            name += ".sealed"
+            with open(os.path.join(self.outdir, name), "wb") as f:
+                f.write(vault.seal_bytes(mem.getvalue()))
+        else:
+            np.savez_compressed(os.path.join(self.outdir, name), **arrays)
         meta = {"file": name, "received_at": win["received_at"], "lost_packets": win.get("lost_packets", 0),
                 "missing": win.get("missing", []), "channel_loss": win.get("channel_loss", {}),
                 "closed_by": win.get("closed_by"), "status": plain(win.get("status")),
                 "chest_fs": win.get("chest_fs"), "face_fs": win.get("face_fs"),
                 "cam_activity": plain(win.get("cam_activity")), "face_seen": plain(win.get("face_seen"))}
-        self.index.write(json.dumps(meta) + "\n")
+        self.index.write(vault.seal(json.dumps(meta)) + "\n")
         self.index.flush()
         self.n += 1
 
@@ -89,8 +99,8 @@ class FeatureSink:
             fmt(feats.get("spo2"), 0), fmt(feats.get("t_core"), 1), fmt(feats.get("t_periph"), 1), sqi,
             win.get("lost_packets", 0), "" if bat is None else "  battery %d%%" % bat))
         if self.out:
-            self.out.write(json.dumps({"t": win["received_at"], "features": plain(feats), "sqi": sqi,
-                                       "lost_packets": win.get("lost_packets", 0)}) + "\n")
+            self.out.write(vault.seal(json.dumps({"t": win["received_at"], "features": plain(feats), "sqi": sqi,
+                                                  "lost_packets": win.get("lost_packets", 0)})) + "\n")
             self.out.flush()
 
 
@@ -143,6 +153,33 @@ class EpochAggregator:
         return feats, q
 
 
+def chain(prev, rec):
+    """Hash of a record together with the hash of the one before it, so a later change to the file can be found."""
+    return hashlib.sha256((prev + json.dumps(rec, sort_keys=True)).encode("utf-8")).hexdigest()
+
+
+def verify_chain(path):
+    """-> {"ok", "lines", "bad_line", "older"}; older = lines from before records were linked."""
+    prev, n, older = "", 0, 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not line.endswith("\n"):
+                break                                       # still being written
+            n += 1
+            try:
+                r = json.loads(vault.unseal(line))
+                h = r.pop("chain", None)
+            except (ValueError, AttributeError):
+                return {"ok": False, "lines": n, "bad_line": n, "older": older}
+            if h is None and not prev:
+                older += 1
+                continue
+            if h != chain(prev, r):
+                return {"ok": False, "lines": n, "bad_line": n, "older": older}
+            prev = h
+    return {"ok": True, "lines": n, "bad_line": None, "older": older}
+
+
 LOST_WINDOWS = 2      # windows in a row without any usable reading (30 s each) before the bed shows NO SIGNAL
 
 
@@ -164,12 +201,41 @@ class ModelSink:
         self.last = None
         self.sensors = sorted(sensors) if sensors else None      # what was connected at the start (bedside.not_fitted)
         self.simulated = simulated                       # simulated patch: the dashboard must say so
+        self.request = out + ".reset" if out else None          # written by the dashboard (server.reset_baseline)
+        if self.request and os.path.exists(self.request):
+            os.remove(self.request)                             # meant for an earlier recording
+        self.was_reset, self.prev = False, ""
+        if out:
+            from .access import last_line
+            last = last_line(out)
+            if last:
+                try:
+                    self.prev = json.loads(vault.unseal(last)).get("chain") or ""
+                except vault.Locked:
+                    raise
+                except (ValueError, AttributeError):
+                    pass                                        # a half-written last line: the check will point at it
         self.out = open(out, "a") if out else None
 
+    def _check_reset(self):
+        """A baseline restart asked for on the dashboard. Never while the bed is on ALERT or REVIEW."""
+        if not self.request or not os.path.exists(self.request):
+            return
+        os.remove(self.request)
+        now = (self.last or {}).get("status", "")
+        if now.startswith(("ALERT", "REVIEW")):
+            log("baseline restart refused: the bed is on %s" % now.split(" ")[0])
+            return
+        self.gw.reset_baseline()
+        self.last, self.was_reset = None, True
+        log("baseline restarted")
+
     def __call__(self, win):
+        self._check_reset()
         t = win.get("received_at", time.time())
         if self.agg is None:
-            return self._emit(self.gw.ingest_window(win), t)
+            self.last = self.gw.ingest_window(win)
+            return self._emit(self.last, t)
         from .signals import extract_features
         feats, sqi = extract_features(win)
         pen = P.quality_penalty(win) if "channel_loss" in win else {}
@@ -206,7 +272,11 @@ class ModelSink:
             rec["sensors"], rec["policy"] = self.sensors, self.policy      # the dashboard shows the settings in use
         if self.simulated:
             rec["simulated"] = True
-        self.out.write(json.dumps(plain(rec)) + "\n")
+        if self.was_reset:
+            rec["baseline_reset"], self.was_reset = True, False
+        rec = plain(rec)
+        rec["chain"] = self.prev = chain(self.prev, rec)
+        self.out.write(vault.seal(json.dumps(rec)) + "\n")
         self.out.flush()
 
     def _emit(self, rec, t):
@@ -219,9 +289,15 @@ class ModelSink:
             self._write(rec)
 
 
+def bed_file(bed=None):
+    if bed and not re.match(r"^[A-Za-z0-9_-]{1,30}$", bed):
+        raise ValueError("a bed name can have only letters, digits, - and _ (30 at most)")
+    return "gateway-%s.jsonl" % bed if bed else "gateway.jsonl"
+
+
 def build_outputs(chosen, outdir=None, results="results", patient=None, period_s=None,
-                  simulated=False, sensors=None):
-    """sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
+                  simulated=False, sensors=None, bed=None):
+    """bed: name of an extra live bed; its records go to gateway-NAME.jsonl. sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
     chosen, outdir = chosen or ["features"], outdir or recordings_dir()
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)
@@ -233,7 +309,7 @@ def build_outputs(chosen, outdir=None, results="results", patient=None, period_s
         elif s == "features":
             sinks.append(FeatureSink(os.path.join(outdir, "features.jsonl") if "record" in chosen else None))
         elif s == "model":
-            sinks.append(ModelSink(results, os.path.join(outdir, "gateway.jsonl"), patient=patient,
+            sinks.append(ModelSink(results, os.path.join(outdir, bed_file(bed)), patient=patient,
                                    period_s=period_s, simulated=simulated, sensors=sensors))
         else:
             raise ValueError("unknown output %r" % s)

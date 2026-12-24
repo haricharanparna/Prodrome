@@ -151,3 +151,5 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
   #zoomChoices button{flex-direction:column;align-items:center;justify-content:end;gap:0}.rec{grid-template-columns:minmax(0,1fr)}dialog{padding:16px 14px}.checks{grid-template-columns:1fr}.key div{grid-template-columns:106px 1fr}.sys{grid-template-columns:110px 1fr}
 }
 @media print{header,.player,button,.skip,.noprint,dialog{display:none!important}body.print-sbar #scores,body.print-sbar :is(.todo1,#careMore,#medlog){display:none}}
+/* a live bed's name can be long: let it wrap instead of running into the risk */
+.bed:has(.livedot) .id{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.bed:has(.livedot) .open{font-size:16px;text-align:left}

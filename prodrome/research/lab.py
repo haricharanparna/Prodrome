@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import server as app
+from .. import access, server as app, vault
 from ..config import EPOCHS_PER_HOUR
 from ..model import n_params
 from . import datacheck, engine as E, experiments as X
@@ -43,14 +43,35 @@ def folder():
 
 def _write(path, data):
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(app._clean(data), indent=1), encoding="utf-8")
+    tmp.write_text(vault.seal(json.dumps(app._clean(data), indent=1)), encoding="utf-8")
     os.replace(str(tmp), str(path))
+
+
+def _read(path):
+    return json.loads(vault.unseal(path.read_text(encoding="utf-8")))
+
+
+def seal_old():
+    """Encrypt files that were saved before encryption was turned on."""
+    with _lock:
+        d = folder()
+        for p in list((d / "experiments").glob("*.json")) + [d / "notebook.json", d / "retention.json"]:
+            if p.exists() and not vault.sealed(p.read_text(encoding="utf-8")):
+                _write(p, _read(p))
+        with access._lock:
+            for p in (d / "log.jsonl", d / "access.jsonl"):
+                if p.exists():
+                    lines = p.read_text(encoding="utf-8").splitlines()
+                    if any(x.strip() and not vault.sealed(x) for x in lines):
+                        tmp = p.with_suffix(".tmp")
+                        tmp.write_text("".join((x if vault.sealed(x) else vault.seal(x)) + "\n" for x in lines if x.strip()), encoding="utf-8")
+                        os.replace(str(tmp), str(p))
 
 
 def log(what, detail="", level="info"):
     with _lock:
         with open(str(folder() / "log.jsonl"), "a", encoding="utf-8") as f:
-            f.write(json.dumps({"at": time.time(), "what": what, "detail": str(detail)[:300], "level": level}) + "\n")
+            f.write(vault.seal(json.dumps({"at": time.time(), "what": what, "detail": str(detail)[:300], "level": level})) + "\n")
 
 
 def read_log(n=100):
@@ -60,7 +81,9 @@ def read_log(n=100):
     out = []
     for line in p.read_text(encoding="utf-8").splitlines()[-n:]:
         try:
-            out.append(json.loads(line))
+            out.append(json.loads(vault.unseal(line)))
+        except vault.Locked:
+            raise
         except ValueError:
             continue
     return out[::-1]
@@ -97,7 +120,7 @@ def clean_config(b, kind="compare"):
     seed = int(n("seed", 0, 1e6, 7100))
     if seed in E.USED_SEEDS:
         raise Problem("Patient group %d was used for %s, so it can't be used as a test. Choose another number." % (seed, E.USED_SEEDS[seed]))
-    return {"patients": int(n("patients", 20, 200, {"fairness": 120, "stress": 40}.get(kind, 60))), "hours": int(n("hours", 24, 72, 48)), "seed": seed,
+    return {"patients": int(n("patients", 20, 200, {"fairness": 120, "stress": 40, "retrain": 80}.get(kind, 60))), "hours": int(n("hours", 24, 72, 48)), "seed": seed,
             "interval": _pick(interval, (5, 15, 30), 15), "horizon": _pick(horizon, (2, 4, 6, 8, 12), 6), "kit": app._flag(b, "kit") if "kit" in b else True,
             "faults": {k: app._num(f, k, 0, 1, 0) for k in E.FAULTS if app._num(f, k, 0, 1, 0) > 0}, "dark_skin": n("dark_skin", 0, 1, .25),
             "variability": n("variability", .3, 3, 1), "age_mean": n("age_mean", 25, 85, 62), "sepsis_rate": n("sepsis_rate", .1, .9, .4), "boot": int(n("boot", 50, 1000, 300)),
@@ -130,11 +153,12 @@ def scenario(b):
 # ------------------------------------------------------------------ one simulated patient
 def _patient(b):
     hours, seed, ov, faults = scenario(b)
-    key = json.dumps([hours, seed, ov, faults], sort_keys=True)
+    again = app._num(b, "reset_hour", 1, hours - 2, 0) if b.get("reset_hour") not in (None, "", 0) else None
+    key = json.dumps([hours, seed, ov, faults, again], sort_keys=True)
     with _lock:
         if key not in _kept:
             st = app._load()
-            _kept[key] = E.run_patient(st["ens"], st["policy"], hours, seed, ov, faults)
+            _kept[key] = E.run_patient(st["ens"], st["policy"], hours, seed, ov, faults, again)
             while len(_kept) > 6:
                 _kept.popitem(last=False)
         _kept.move_to_end(key)
@@ -144,10 +168,10 @@ def _patient(b):
 def simulate(b):
     recs, info, kept = _patient(b)
     st = app._load()
-    mem = E.member_risks(st["ens"], kept["xs"])
-    pad = [None] * (len(recs) - mem.shape[1])
-    return {"records": app.slim_records(recs), "info": app.clinical(dict(info)), "policy": st["results"]["policy"], "members": [pad + m.tolist() for m in mem],
-            "familiarity": pad + E.familiarity(kept["xs"]).tolist()}
+    mem, at = E.member_risks(st["ens"], kept["xs"]), {round(float(t), 4): i for i, t in enumerate(kept["t"])}
+    line = lambda v: [float(v[at[round(r["t_hours"], 4)]]) if round(r["t_hours"], 4) in at else None for r in recs]      # nothing while the baseline is being learned
+    return {"records": app.slim_records(recs), "info": app.clinical(dict(info)), "policy": st["results"]["policy"], "members": [line(m) for m in mem],
+            "familiarity": line(E.familiarity(kept["xs"]))}
 
 
 def investigate(b):
@@ -163,11 +187,14 @@ def command(b):
     beds = []
     for w in app.ward({"seed": seed, "at": at})["beds"]:
         beds.append(_bed(w["bed"], app.simulate(w["params"]), at, dict(params=w["params"], age=w["age"], conditions=w["conditions"], live=False)))
-    live = app.live()
-    if live["info"]:
-        j = _bed("Live bed", live, live["records"][-1]["t"], dict(params=None, age=None, conditions=[], live=True))
-        j["stale"], j["updated_at"] = live["info"]["stale"], live["info"]["updated_at"]
-        beds.append(j)
+    for name in app.live_beds():
+        live = app.live({"bed": name})
+        if live["info"]:
+            j = _bed("Live bed " + name if name else "Live bed", live, live["records"][-1]["t"], dict(params=None, age=None, conditions=[], live=True, key=name))
+            j["stale"], j["updated_at"], j["simulated"] = live["info"]["stale"], live["info"]["updated_at"], live["info"]["simulated"]
+            beds.append(j)
+            d = _drift(name)
+            j["drift"] = [r["name"] for r in d["rows"] if r["flag"]] if d else []
     return {"beds": beds, "at": at, "threshold": app._load()["policy"].threshold}
 
 
@@ -187,13 +214,13 @@ def _bed(name, run, at, more):
     return dict(more, bed=name, t=cur["t"], status=status, risk=cur["risk"], spread=cur["spread"], short=cur["short"], rising=(cur["risk"] or 0) - (ago["risk"] or 0),
                 vitals={f: cur["f"].get(f) for f in app.VITALS}, normal=cur["normal"], outside=out, sqi=cur["sqi"], alerts=sum(e["what"] == "ALERT" for e in ev),
                 reviews=sum(e["what"] == "REVIEW" for e in ev), missing=missing,
-                available={f: float(np.mean([r["f"].get(f) is not None for r in window])) for f in app.VITALS}, events=ev[-12:], hours=cur["t"],
+                available={f: float(np.mean([r["f"].get(f) is not None for r in window])) for f in app.VITALS}, events=ev, hours=cur["t"],
                 risk_line=[[r["t"], r["risk"]] for r in recs if r["t"] >= at - 12 and r["risk"] is not None][::3],
                 vital_line={f: [[r["t"], r["f"].get(f)] for r in recs if r["t"] >= at - 12][::6] for f in app.VITALS})
 
 
 # ------------------------------------------------------------------ background runs
-KINDS = {"compare": "Experiment", "fairness": "Fairness check", "stress": "Sensor stress test", "montecarlo": "Repeated runs", "drift": "Drift check", "benchmark": "Speed test",
+KINDS = {"compare": "Experiment", "fairness": "Fairness check", "stress": "Sensor stress test", "montecarlo": "Repeated runs", "drift": "Drift check", "benchmark": "Speed test", "retrain": "Trained again without it", "train": "New model",
          "reproduce": "Reproduction"}
 
 
@@ -204,9 +231,11 @@ def run(b):
     cfg, old = None, None
     if kind == "reproduce":
         old = load(b.get("id"))
-        if old["kind"] not in ("compare", "fairness", "stress", "drift", "montecarlo"):
+        if old["kind"] not in ("compare", "fairness", "stress", "drift", "montecarlo", "retrain"):
             raise Problem("This run can't be reproduced.")
         cfg = old["config"]
+    elif kind == "train":
+        cfg = {"size": "full" if (b.get("config") or {}).get("size") == "full" else "quick"}
     elif kind != "benchmark":
         cfg = clean_config(b.get("config") or {}, kind)
         if kind == "montecarlo":
@@ -227,7 +256,49 @@ SCENARIO_KEYS = ("age", "sex", "skin_tone", "trajectory", "scenario", "severity"
                  "recent_surgery", "beta_blocker", "antipyretic", "steroids")
 
 
+def _train(cfg, tick):
+    """Train a whole new model with prodrome-train in its own process, and save it as a version. The app keeps its present model."""
+    from ..gateway import model_id
+    out = _models() / ("new-" + secrets.token_hex(4))
+    out.mkdir()
+    cmd = [sys.executable, "-u", "-m", "prodrome.train", "--out", str(out)] + ([] if cfg["size"] == "full" else ["--quick"])
+    p = subprocess.Popen(cmd, cwd=str(app.ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING="utf8"))
+    lines = []
+    threading.Thread(target=lambda: lines.extend(x.decode("utf-8", "replace").strip() for x in p.stdout), daemon=True).start()
+    steps = (("cohort A", .02, "Preparing patients"), ("train windows", .05, "Training the networks"), ("trained + calibrated", .5, "Tuning the alert rules"), ("evaluated site A", .6, "Training each version with one part removed"),
+             ("ablations done", .9, "Training the small network"), ("distilled", .97, "Writing the results"))
+    try:
+        while p.poll() is None:
+            part, text = .01, "Starting"
+            for word, at, message in steps:
+                if any(word in x for x in lines):
+                    part, text = at, message
+            epochs = sum(": loss" in x for x in lines)
+            tick(min(part + .025 * epochs, .49) if part == .05 else part, text)
+            time.sleep(.5)
+        if p.returncode or not all((out / f).exists() for f in NEEDED):
+            log("Training failed", " / ".join(lines[-3:]), "error")
+            raise ValueError("Training stopped with an error: " + (lines[-1] if lines else "no message"))
+        i, r = model_id(str(out)), json.loads((out / "results.json").read_text())
+        _write(out / "about.json", {"note": "Trained in the Lab, " + cfg["size"], "saved": time.time()})
+        if (_models() / i).exists():
+            shutil.rmtree(str(out))
+        else:
+            os.replace(str(out), str(_models() / i))
+        return {"model": i, "size": cfg["size"], "log": lines[-40:], "in_use": model_id(str(app.RESULTS)), "policy": r["policy"],
+                "rows": [{"label": n, "test": r["test_siteA"][k], "other": r["external_siteB"][k]} for k, n in (("Prodrome", "New model"), ("NEWS2", "NEWS2"))],
+                "current": app._load()["results"]["test_siteA"]["Prodrome"]["AUROC"], "ablations": r["ablations_AUROC"]}
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+        if out.exists():                                    # stopped or failed: only this run's own unfinished folder
+            shutil.rmtree(str(out), ignore_errors=True)
+
+
 def _compute(kind, cfg, tick):
+    if kind == "train":
+        return _train(cfg, tick)
     st = app._load()
     ens, pol = st["ens"], st["policy"]
     if kind == "benchmark":
@@ -235,7 +306,7 @@ def _compute(kind, cfg, tick):
     if kind == "montecarlo":
         hours, _, ov, _ = scenario(cfg["scenario"])
         return X.monte_carlo(ens, pol, dict(cfg, hours=hours), ov, tick)
-    return {"compare": X.compare, "fairness": X.fairness, "stress": X.stress, "drift": X.drift}[kind](ens, pol, cfg, tick)
+    return {"compare": X.compare, "fairness": X.fairness, "stress": X.stress, "drift": X.drift, "retrain": X.retrain}[kind](ens, pol, cfg, tick)
 
 
 def _do(j, cfg, words, old):
@@ -320,14 +391,16 @@ def load(i):
     p = _path(i)
     if not p.exists():
         raise Problem("No such experiment.")
-    return json.loads(p.read_text(encoding="utf-8"))
+    return _read(p)
 
 
 def listing(_b=None):
     out = []
     for p in (folder() / "experiments").glob("*.json"):
         try:
-            e = json.loads(p.read_text(encoding="utf-8"))
+            e = _read(p)
+        except vault.Locked:
+            raise
         except ValueError:
             continue
         m = e["results"].get("models") if e["kind"] == "compare" else None
@@ -374,7 +447,7 @@ NOTE = ("title", "question", "hypothesis", "experiment", "observations", "unexpe
 
 def notes(_b=None):
     p = folder() / "notebook.json"
-    return {"entries": json.loads(p.read_text(encoding="utf-8")) if p.exists() else []}
+    return {"entries": _read(p) if p.exists() else []}
 
 
 def note(b):
@@ -404,22 +477,38 @@ SENSORS = [{"key": "t_core", "name": "TMP117", "part": "SparkFun SEN-15805", "re
            {"key": "ppg", "name": "MAX30101", "part": "SparkFun SEN-15219", "reads": "Pulse and oxygen", "address": "0x55"}]
 
 
+def power(root="/sys"):
+    """Milliwatts the computer is using, from a Jetson's or Linux board's own power chip; None if it has none.
+    The Nano 2GB is thought to have none, so use a USB power meter there."""
+    for pattern, scale in (("bus/i2c/drivers/ina3221x/*/iio*/in_power0_input", 1.0), ("bus/i2c/drivers/ina3221x/*/iio:device*/in_power0_input", 1.0),
+                           ("class/hwmon/hwmon*/power1_input", 1e-3)):
+        for p in sorted(Path(root).glob(pattern)) if Path(root).exists() else []:
+            try:
+                return int(p.read_text()) * scale
+            except (OSError, ValueError):
+                continue
+    return None
+
+
 def system(_b=None):
     st = app.status()
     d = shutil.disk_usage(str(folder()))
-    out = {"machine": platform.machine(), "system": platform.system() + " " + platform.release(), "cores": os.cpu_count(), "is_jetson": Path("/etc/nv_tegra_release").exists(),
+    out = {"machine": platform.machine(), "battery": None, "system": platform.system() + " " + platform.release(), "cores": os.cpu_count(), "is_jetson": Path("/etc/nv_tegra_release").exists(),
            "cpu": None, "memory_used": None, "memory_total": None, "process_mb": None, "temperature": None, "power_mw": None, "disk_free_gb": d.free / 1e9, "disk_total_gb": d.total / 1e9,
            "app": st, "versions": versions(), "lab_folder": str(folder()), "events": read_log(40), "jobs": jobs()["jobs"][:5]}
     try:
         import psutil
         m = psutil.virtual_memory()
         out.update(cpu=psutil.cpu_percent(.2), memory_used=(m.total - m.available) / 1e9, memory_total=m.total / 1e9, process_mb=psutil.Process().memory_info().rss / 1e6)
+        bat = psutil.sensors_battery()
+        out["battery"] = bat and {"percent": bat.percent, "plugged": bat.power_plugged}
     except ImportError:
         try:                                                # the Jetson, without extra packages
             m = dict((k.strip(), float(v.split()[0]) / 1e6) for k, v in (r.split(":") for r in open("/proc/meminfo")))
             out.update(memory_total=m["MemTotal"], memory_used=m["MemTotal"] - m["MemAvailable"], cpu=min(100.0, 100 * os.getloadavg()[0] / os.cpu_count()))
         except (OSError, KeyError, ValueError):
             pass
+    out["power_mw"] = power()
     zones = []
     for z in Path("/sys/class/thermal").glob("thermal_zone*/temp") if sys.platform.startswith("linux") else []:
         try:
@@ -446,7 +535,7 @@ def overview(_b=None):
 
 def check(b):
     try:
-        cols, rows = datacheck.read_table(str(b.get("text") or ""), "json" if b.get("format") == "json" else "csv")
+        cols, rows = _table(b)
         return datacheck.check(cols, rows, b.get("mapping") if isinstance(b.get("mapping"), dict) else None, b.get("time_unit") or "hours")
     except ValueError as e:
         raise Problem(str(e))
@@ -494,6 +583,11 @@ def experiment_report(e):
             [[g["kind"] + ": " + g["group"], g["patients"], g["septic"]] + [_ci(g["metrics"][k]) if g.get("metrics") else "" for k in ("auroc", "sensitivity", "specificity", "coverage")] for g in r["rows"]])
         L += ["## Gaps flagged", ""] + (["- %s, %s, %s: %s against everyone else, %d patients" % (f["kind"], f["group"], METRIC.get(f["metric"], f["metric"]), _ci(f["gap"]), f["patients"]) for f in r["flags"]] or ["None were clear. That doesn't show the system is fair."]) + [
             "", "## Trying to close gaps", ""] + _rows(["Method", "Sensitivity gap", "Specificity gap", "Sensitivity", "Specificity"], [[i["label"]] + ["%.2f" % i[k] for k in ("gap_sensitivity", "gap_specificity", "sensitivity", "specificity")] for i in r["interventions"]])
+        if r.get("sensor_sets"):
+            L += ["", "## With different sensors", ""] + _rows(["Sensors", "Skin tone", "Patients", "AUROC", "Sensitivity"], [[s["label"], g["group"], g["patients"], _ci(g["auroc"]), _ci(g["sensitivity"])] for s in r["sensor_sets"] for g in s["groups"]])
+    elif e["kind"] == "retrain":
+        L += ["Each row is %d small network(s) trained from the start on %d simulated patients and tested on %d others." % (r["networks"], r["trained_on"], r["patients"]), ""] + _rows(
+            ["Trained", "AUROC", "Sensitivity", "Full version's AUROC minus this"], [[m["label"], _ci(m["auroc"]), _ci(m["sensitivity"]), _ci(m["full_minus_this"]) if m["full_minus_this"] else ""] for m in r["rows"]])
     elif e["kind"] == "stress":
         for f, rows in r["faults"].items():
             L += ["## " + r["names"][f], ""] + _rows(["Level", "AUROC", "Caught", "False alarms per day", "REVIEWs per day", "Not sure"],
@@ -585,13 +679,243 @@ def report(b):
     return {"title": name, "markdown": f()}
 
 
+# ------------------------------------------------------------------ live beds: baseline restart, drift, linked records
+def baseline_reset(b):
+    return app.reset_baseline(str(b.get("bed") or ""))
+
+
+def live_beds(_b=None):
+    out = []
+    for name in app.live_beds():
+        j = app.live({"bed": name})
+        i = j["info"]
+        out.append({"key": name, "name": "Live bed " + name if name else "Live bed", "on": bool(i and not i["stale"]), "simulated": bool(i and i["simulated"]),
+                    "hours": j["records"][-1]["t"] if i else 0})
+    return {"beds": out}
+
+
+_drifts = {}                                                # live bed -> (when checked, result or None)
+
+
+def _drift(name):
+    """The last drift check of a live bed, repeated at most every 10 minutes. None = not enough readings yet."""
+    at, d = _drifts.get(name, (0, None))
+    if time.time() - at > 600:
+        try:
+            d = live_drift({"bed": name})
+        except Problem:
+            d = None
+        _drifts[name] = (time.time(), d)
+    return d
+
+
+def watch_live():
+    """Runs by itself every 10 minutes. It only writes to the log and shows a note; the model never changes."""
+    for name in app.live_beds():
+        before = [r["name"] for r in (_drifts.get(name, (0, None))[1] or {"rows": []})["rows"] if r["flag"]]
+        d = _drift(name)
+        now = [r["name"] for r in d["rows"] if r["flag"]] if d else []
+        if now and now != before:
+            log("Live bed %s looks unusual" % (name or "1"), ", ".join(now))
+
+
+def live_drift(b):
+    """One live bed against the simulated patients the networks learned from. One person always differs from a group."""
+    j = app.live({"bed": str(b.get("bed") or "")})
+    recs = [r for r in j["records"] if r["risk"] is not None or r["status"] != "warming up"]
+    if len(recs) < 72:
+        raise Problem("This needs at least 6 hours of readings from the bed. It has %.1f." % (len(j["records"]) / 12.0))
+    return dict(X.live_drift([r["f"] for r in recs], j["info"]["sensors"]), hours=len(recs) / 12.0, simulated=j["info"]["simulated"])
+
+
+def live_check(b):
+    """Has the saved record of a live bed been changed since it was written?"""
+    from ..outputs import verify_chain
+    path = app._bed(str(b.get("bed") or ""))[1]
+    if not path.exists():
+        raise Problem("This bed has no saved records.")
+    return verify_chain(str(path))
+
+
+# ------------------------------------------------------------------ model versions
+def _models():
+    d = folder() / "models"
+    d.mkdir(exist_ok=True)
+    return d
+
+
+NEEDED = ("results.json", "prodrome_ensemble.pt")
+_home_results = [None]                                      # the model Prodrome started with
+
+
+def models(_b=None):
+    from ..gateway import model_id
+    now, out = model_id(str(app.RESULTS)), []
+    for p in sorted(_models().iterdir()):
+        if all((p / f).exists() for f in NEEDED):
+            i = _read(p / "about.json") if (p / "about.json").exists() else {}
+            out.append({"id": p.name, "note": i.get("note", ""), "saved": i.get("saved"), "in_use": p.name == now, "auroc": json.loads((p / "results.json").read_text())["test_siteA"]["Prodrome"]["AUROC"]})
+    return {"in_use": now, "saved": any(m["in_use"] for m in out), "models": out, "started_with": _home_results[0] in (None, app.RESULTS)}
+
+
+def model_save(b):
+    from ..gateway import model_id
+    i = model_id(str(app.RESULTS))
+    d = _models() / i
+    d.mkdir(exist_ok=True)
+    for f in NEEDED + ("prodrome_student.pt", "kit_policy.json", "fairness.json"):
+        if (Path(app.RESULTS) / f).exists() and Path(app.RESULTS) != d:
+            shutil.copy2(str(Path(app.RESULTS) / f), str(d / f))
+    _write(d / "about.json", {"note": str(b.get("note") or "")[:200], "saved": time.time()})
+    log("Model version saved", i)
+    return models()
+
+
+def model_use(b):
+    """Switch the app to a saved version until Prodrome restarts. A live recorder keeps the model it started with."""
+    from ..gateway import load_ensemble, model_id
+    i = str(b.get("id") or "")
+    if i == "start":
+        d = _home_results[0] or app.RESULTS
+    elif re.match(r"^[0-9a-f]{16}$", i) and (_models() / i / NEEDED[1]).exists():
+        d = _models() / i
+        if model_id(str(d)) != i:
+            raise Problem("This saved version was changed after it was saved, so it won't be used.")
+    else:
+        raise Problem("There is no such version.")
+    if not _work.acquire(False):
+        raise Problem("A run is using the model. Wait for it to finish.")
+    try:
+        ens = load_ensemble(str(Path(d) / NEEDED[1]))       # opens before anything is switched
+        res = json.loads((Path(d) / NEEDED[0]).read_text())
+        pol = app.AlertPolicy(**{k: (np.inf if v is None else v) for k, v in res["policy"].items()})
+        with _lock, app._lock:
+            _home_results[0] = _home_results[0] or app.RESULTS
+            app.RESULTS = Path(d)
+            app._state.update(ens=ens, results=res, policy=pol)
+            app._cache.clear()
+            _kept.clear()
+    finally:
+        _work.release()
+    log("Model version changed", model_id(str(d)))
+    return models()
+
+
+# ------------------------------------------------------------------ keeping and deleting
+KEEP = (0, 7, 30, 90, 365)
+
+
+def _old(cfg):
+    now, out = time.time(), []
+    past = lambda p, days: days and now - p.stat().st_mtime > days * 86400
+    out += [p for p in (folder() / "experiments").glob("*.json") if past(p, cfg["experiments"])]
+    live = [app._bed(n)[1] for n in app.live_beds()]
+    return out + [p for p in live if past(p, cfg["live"])]
+
+
+def retention(_b=None):
+    p = folder() / "retention.json"
+    c = _read(p) if p.exists() else {}
+    c = {k: c.get(k) if c.get(k) in KEEP else 0 for k in ("experiments", "live")}
+    return dict(c, choices=KEEP)
+
+
+def set_retention(b):
+    c = {k: int(app._num(b, k, 0, 365, 0)) for k in ("experiments", "live")}
+    if not all(v in KEEP for v in c.values()):
+        raise Problem("Choose one of the listed times.")
+    n = len(_old(c))
+    if b.get("confirm") is not True:
+        return {"would_delete": n}
+    _write(folder() / "retention.json", c)
+    return {"deleted": expire()}
+
+
+def expire():
+    """Delete what is older than the chosen time. Does nothing unless someone chose a time."""
+    with _lock:
+        gone = _old(retention())
+        for p in gone:
+            try:
+                p.unlink()
+            except OSError as e:                            # still open in another program: tried again later
+                log("Couldn't delete an old file", e, "error")
+    if gone:
+        log("Old files deleted", "%d files" % len(gone))
+    return len(gone)
+
+
+def security(user=None):
+    a = access.accounts()
+    out = {"accounts": len(a), "me": user, "roles": access.ROLE_TEXT, "encrypted": vault.on(), "https": bool(app._state.get("https")), "network": bool(app._state.get("network")),
+           "record": access.verify(), "retention": retention(), "models": models(), "live": live_beds()["beds"]}
+    if access.may(user, "admin"):
+        out["can_add_first"] = not app._state.get("network")
+        out["people"] = [{"name": n, "role": d["role"]} for n, d in sorted(a.items())]
+        out["entries"] = access.entries()[-200:][::-1]
+    return out
+
+
+def account(b, user=None):
+    """Add, change or remove an account from the page. The very first one only on this computer, so a stranger can't claim it."""
+    if not access.on() and app._state.get("network"):
+        raise Problem("Make the first account on the computer itself: prodrome-access add NAME --role admin")
+    by, name = user["name"] if user else "this computer", str(b.get("name") or "")
+    try:
+        if b.get("remove"):
+            if user and name == user["name"]:
+                raise ValueError("You can't remove your own account.")
+            access.remove(name, by)
+        else:
+            access.add(name, str(b.get("password") or ""), b.get("role"), by)
+    except ValueError as e:
+        raise Problem(str(e))
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ your own table
+def _table(b):
+    if b.get("format") == "parquet":
+        return datacheck.read_parquet(str(b.get("text") or ""))
+    return datacheck.read_table(str(b.get("text") or ""), "json" if b.get("format") == "json" else "csv")
+
+
+def evaluate(b):
+    try:
+        cols, rows = _table(b)
+        return datacheck.evaluate(cols, rows, b.get("mapping") if isinstance(b.get("mapping"), dict) else None, b.get("time_unit") or "hours")
+    except ValueError as e:
+        raise Problem(str(e))
+
+
+# what each request needs; everything else only looks
+NEEDS = dict({"post " + k: "research" for k in ("run", "stop", "edit", "delete", "note", "note_delete", "evaluate")}, **{"post baseline_reset": "care"})
+NEEDS.update({"post " + k: "admin" for k in ("delete_all", "retention", "model_save", "model_use", "account")})
+SAID = {"post run": "started a run", "post stop": "stopped a run", "post edit": "edited an experiment", "post delete": "deleted an experiment", "post note": "wrote in the notebook",
+        "post note_delete": "deleted a notebook entry", "post evaluate": "tested models on a table", "post baseline_reset": "asked for a baseline restart", "post delete_all": "deleted all saved research",
+        "post retention": "changed how long files are kept", "post model_save": "saved a model version", "post model_use": "changed the model in use"}
+
 ROUTES = {"get overview": overview, "get jobs": jobs, "get experiments": listing, "get experiment": lambda b: load(b.get("id")), "get system": system, "get notes": notes, "get log": lambda b: {"events": read_log(300)},
           "get report": report, "get reports": lambda b: {"reports": [{"kind": k, "name": n} for k, (n, _) in REPORTS.items()]},
           "post run": run, "post stop": stop, "post edit": edit, "post delete": delete, "post delete_all": delete_all, "post note": note, "post note_delete": note_delete,
-          "post simulate": simulate, "post investigate": investigate, "post command": command, "post check": check}
+          "post simulate": simulate, "post investigate": investigate, "post command": command, "post check": check,
+          "get live_beds": live_beds, "get live_drift": live_drift, "get live_check": live_check, "post baseline_reset": baseline_reset, "post evaluate": evaluate,
+          "post model_save": model_save, "post model_use": model_use, "post retention": set_retention, "post account": account}
 
 
-def handle(name, body):
+def handle(name, body, user=None):
+    """user: the signed-in person, or None when no accounts are set up."""
+    if name == "get security":
+        return security(user)
     if name not in ROUTES:
         raise Problem("There is no such request.")
-    return ROUTES[name](body)
+    who = user["name"] if user else "this computer"
+    if not access.may(user, NEEDS.get(name)):
+        access.record(who, "refused", name[5:])
+        raise PermissionError("Sign in again first: this screen was unused for a while." if user.get("idle") else "Your role (%s) can't do this." % user["role"])
+    if name == "post run" and body.get("kind") == "train" and not access.may(user, "admin"):
+        raise PermissionError("Only an admin can train a new model.")
+    out = account(body, user) if name == "post account" else ROUTES[name](body)
+    if name in SAID and not (isinstance(out, dict) and "would_delete" in out):
+        access.record(who, SAID[name], body.get("id") or body.get("bed") or body.get("name") or body.get("title") or "")
+    return out

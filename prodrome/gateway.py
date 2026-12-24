@@ -101,6 +101,16 @@ class Gateway:
         self.last_pop = PRIOR_MU.copy()
         self.buf = deque(maxlen=SEQ_LEN)
         self.epoch = 0
+        self.since = 0                                      # epoch the personal baseline started from
+
+    def reset_baseline(self):
+        """Forget this patient's normal and learn it again, e.g. after a sensor was moved. There is no risk for the next hour.
+        The alert rules keep their state, so a reset can't cause a second alert or cut a quiet time short."""
+        self.base = PersonalBaseline(1)
+        self.last_pop = PRIOR_MU.copy()
+        for q in (self.buf, self.hourly, self.r1h, self.risks):
+            q.clear()
+        self.since = self.epoch
 
     def ingest_packets(self, packets):
         return self.ingest_window(packets_to_window(packets))
@@ -161,7 +171,7 @@ class Gateway:
         hist = np.zeros((H_LONG, len(self.r1h[-1]) + 1))
         for k in range(1, H_LONG + 1):
             i = t - EPOCHS_PER_HOUR * k
-            if i >= 0:
+            if i >= self.since:
                 hist[k - 1, :-1], hist[k - 1, -1] = self.r1h[-1 - EPOCHS_PER_HOUR * k], 1.0
         xs["hist"] = torch.tensor(hist[None], dtype=torch.float32)
         q = float(np.mean([r[g][-len(GROUPS[g]):].mean() for r in self.buf for g in GROUP_NAMES]))

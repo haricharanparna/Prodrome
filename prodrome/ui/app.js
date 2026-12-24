@@ -94,7 +94,7 @@ function renderBundleBar(tab){
   try{ B=BUNDLE; fa=S.data?firstAlertT():null; }catch{ bar.hidden=true; return; }
   if(fa==null || !PATIENT_TABS.includes(tab)){ bar.hidden=true; return; }
   const since=bundleSince(fa), done=B.filter(b=>S.care.done[b.id]!=null).length, late=done<B.length&&since>1;
-  const key=S.runId+"-late"; if(late&&!S[key]){ S[key]=1; if(SET.sound) beep("ALERT"); if(SET.speak) say("The sepsis checklist is not finished after one hour."); }
+  const key=S.runId+"-late"; if(late&&!S[key]){ S[key]=1; if(SET.nLate) notify("ALERT","The sepsis checklist is not finished after one hour."); }
   const alert=nowKind(S.data.records[S.now].status,stale())==="ALERT"; bar.hidden=tab!=="patient"||(alert&&!done);      // on ALERT the button above opens it
   const html=`Checklist: ${done} of ${B.length} done.${alert?"":` <button class="lk" data-key="openlist" onclick="go('care')">Open the checklist</button>`}`;
   if(bar.dataset.h!==html){ bar.dataset.h=html; bar.innerHTML=html; }
@@ -422,7 +422,7 @@ function paintDataLabel(tab){
   const st={patientTab:PATIENT_TABS.includes(tab), isLive:!!S.isLive, wardTab:tab==="ward", realRecords:S.wardView==="real",
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
-  const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated";      // said in the small print; beside the bed only for live sensors
+  const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated"; $("#baseReset").hidden=!S.isLive;      // said in the small print; beside the bed only for live sensors
   $("#wardTitle").textContent=past?"Real past patients":"Demo ward"; $("#ptName").textContent=S.name||"Your patient";
   $("#care .phead h1").textContent=S.data?(S.name||"Your patient"):"Care"; $("#carePill").hidden=!S.data;
 }
@@ -687,9 +687,9 @@ async function loadWard(seed, latest){
   renderWard(); if(ARRIVE&&!ARRIVE.done) $("#splash")?.remove(); arrive(); hideSplash(); if(["patient","care"].includes(tabNow())&&!S.data) renderAll();
 }
 function wardBeds(){                                          // simulated beds plus the live one, in one shape
-  const beds=(S.ward?.beds||[]).slice(), j=S.liveData;
-  if(j&&j.records.length){ const c=j.records.at(-1);
-    beds.push({bed:j.info.simulated?"Simulated live bed":"Live bed", live:true, stale:!!j.info.stale, status:c.status, risk:c.risk, changed:c.changed, short:c.short, check:c.check,
+  const beds=(S.ward?.beds||[]).slice();
+  for(const [key,j] of Object.entries(S.lives||{})) if(j.records.length){ const c=j.records.at(-1);
+    beds.push({bed:liveName(key,j), live:true, key, stale:!!j.info.stale, status:c.status, risk:c.risk, changed:c.changed, short:c.short, check:c.check,
       last_good:j.info.last_good, status_hours:j.info.status_hours, since:j.info.seconds_since_update, first_alert:j.records.find(r=>r.status==="ALERT")?.t??null,
       vitals:c.f, normal:c.normal, conditions:[], trace:j.records.filter(r=>r.t>=c.t-12)}); }
   return wardOrder(beds);
@@ -757,7 +757,7 @@ function growBack(){
 }
 async function openBed(id, o={}){
   const b=wardBeds().find(x=>x.bed===id), el=document.querySelector(`#beds [data-bed="${CSS.escape(id)}"]`), move=f=>o.auto?f():(o.tab||"patient")==="patient"&&!b?.live?growOpen(id,f):swap(f); if(!b) return;
-  if(b.live){ move(()=>openLive(o.tab)); return; }
+  if(b.live){ move(()=>openLive(o.tab,b.key)); return; }
   el?.classList.add("busy");
   try{ const r=await fetch("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b.params)});
     const j=await r.json(); if(!r.ok) throw new Error(j.error); if(o.auto&&(S.data||tabNow()!==o.tab)) return; move(()=>openRun(j,b.bed,b.params.scenario,b.t,o.tab)); }
@@ -836,9 +836,10 @@ $$("#wardView button").forEach(b=>b.onclick=()=>swap(()=>{ S.wardView=b.dataset.
 const SNAME = {camera:"camera", t_core:"chest temperature", t_periph:"finger temperature", imu:"motion", ppg:"pulse and oxygen", ecg:"ECG"};
 async function renderSystem(){
   const el=$("#sysRows"); let j; try{ j=await getJSON("/api/status"); }catch(e){ el.innerHTML="<dt>Server</dt><dd>Not answering. Start it with prodrome-app.</dd>"; return; }
+  getJSON("/api/lab/security").then(s=>{ $("#signOut").hidden=!s.me; if(s.me) $("#signOut").textContent=`Sign out ${s.me.name} (${s.me.role})`; }).catch(()=>{});
   const m=j.uptime_s/60, rec=k=>j.records[k]?"On this computer":"Not found";
   el.innerHTML=[["Server",`Running for ${m<1?"less than a minute":m<90?Math.round(m)+" min":(m/60).toFixed(1)+" h"}${j.network?", open to other devices with the key":", this computer only"}`],["AI model",`${j.members} networks, trained on ${j.trained_on}`],
-    ...(j.sensors?[["Connected",list(j.sensors.map(s=>SNAME[s]||s))]]:[]),["Live sensors",j.live==="none"?"Not connected":j.live==="on"?"Receiving readings":"No new readings"],["Challenge 2019",rec("c2019")],["eICU demo",rec("eicu")]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
+    ...(j.sensors?[["Connected",list(j.sensors.map(s=>SNAME[s]||s))]]:[]),["Live sensors",j.live==="locked"?"Encrypted: start with the passphrase":j.live==="none"?"Not connected":j.live==="on"?"Receiving readings":"No new readings"],["Challenge 2019",rec("c2019")],["eICU demo",rec("eicu")]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
 }
 
 /* ---------------- form helpers */
@@ -938,10 +939,17 @@ function renderProg(){
 }
 
 /* ---------------- live bed (Jetson recordings) */
+const liveName=(key,j)=>(j.info.simulated?"Simulated live bed":"Live bed")+(key?" "+key:"");
 async function checkLive(){
-  try{ const r=await fetch("/api/live"); const j=await r.json(); S.liveData=j; if(tabNow()==="ward") renderAll(); if(S.isLive&&j.records.length) refreshLive(j); }catch{}
+  try{ const get=async k=>{ const r=await fetch("/api/live"+(k?"?bed="+encodeURIComponent(k):"")); if(r.status===401){ location.href="/login"; throw 0; } if(!r.ok) throw 0; return r.json(); };
+    const first=await get(""), L={"":first}, more=(first.beds||[]).filter(Boolean), got=await Promise.allSettled(more.map(get)); more.forEach((k,i)=>{ const v=got[i].value||S.lives?.[k]; if(v) L[k]=v; });
+    S.lives=L; S.liveData=first.records.length?first:Object.values(L).find(j=>j.records.length)||first;
+    for(const [k,j] of Object.entries(L)) if(j.records.length){ const now=nowKind(j.records.at(-1).status,!!j.info.stale), was=(S.liveKind=S.liveKind||{})[k]; S.liveKind[k]=now; if(was!=null&&was!==now&&!(S.isLive&&S.liveKey===k)) tell(liveName(k,j),now); }      // a live bed that isn't open still speaks up
+    if(tabNow()==="ward") renderAll(); const j=L[S.liveKey||""]; if(S.isLive&&j&&j.records.length) refreshLive(j); }catch{}
 }
-function openLive(tab){ const j=S.liveData; S.isLive=true; openRun(j,j.info.simulated?"Simulated live bed":"Live bed","live",null,tab); }
+function openLive(tab,key=""){ const j=S.lives[key]; S.isLive=true; S.liveKey=key; openRun(j,liveName(key,j),"live",null,tab); }
+$("#baseReset").onclick=async()=>{ if(!confirm("Prodrome will forget what is normal for this patient and learn it again. There is no risk for the next hour. Restart?")) return;
+  try{ const r=await fetch("/api/lab/baseline_reset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bed:S.liveKey||""})}), j=await r.json(); if(!r.ok) throw new Error(j.error); alert("The baseline restarts with the next reading."); }catch(e){ alert(e.message); } };
 function refreshLive(j){
   const atEnd=S.now>=S.data.records.length-1;
   S.data=j; $("#scrub").max=j.records.length-1;
@@ -952,7 +960,8 @@ addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.data) paintScrub(); renderAll(); });
 
 /* ---------------- settings + accessibility */
-const SET_DEF = {v:2, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false};
+const SET_DEF = {v:2, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
+const SWITCHES = [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"],["setNAlert","nAlert"],["setNReview","nReview"],["setNLost","nLost"],["setNLate","nLate"],["setNDesk","nDesk"]];
 let SET = {...SET_DEF};
 try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old}; if(!old.v&&old.theme==="auto") SET.theme="light"; }catch{}      // "auto" was the old starting value, saved without being chosen
 function applySettings(){
@@ -967,14 +976,14 @@ function applySettings(){
   $("#setTheme").value=SET.theme; $("#setZoom").value=SET.zoom;
   $$("#themeChoices button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===SET.theme));
   $$("#zoomChoices button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===String(SET.zoom)));
-  for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]]) $("#"+id).checked=!!SET[k];
+  for(const [id,k] of SWITCHES) $("#"+id).checked=!!SET[k];
   try{ localStorage.setItem("prodrome-settings", JSON.stringify(SET)); }catch{}
   setHH(); setTimeout(()=>{ if(S.data) paintScrub(); renderAll(); });
 }
 $("#setTheme").onchange=e=>{SET.theme=e.target.value; applySettings();};
 $("#setZoom").onchange=e=>{SET.zoom=e.target.value; applySettings();};
-for(const [id,k] of [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"]])
-  $("#"+id).onchange=e=>{SET[k]=e.target.checked; applySettings();};
+for(const [id,k] of SWITCHES)
+  $("#"+id).onchange=async e=>{ let on=e.target.checked; if(k==="nDesk"&&on&&(!("Notification" in window)||await Notification.requestPermission()!=="granted")){ on=false; $("#resetMsg").textContent="Your browser is blocking notifications."; } SET[k]=on; applySettings(); };
 $("#setSave").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(SET,null,1)],{type:"application/json"})); a.download="prodrome-settings.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
 $("#setLoadBox").onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("#setLoad").click(); } };
 $("#setLoad").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const o=JSON.parse(await f.text()), ok={}; for(const k in SET_DEF) if(typeof o[k]===typeof SET_DEF[k]) ok[k]=o[k];
@@ -999,15 +1008,17 @@ function say(text){ try{ if(!("speechSynthesis" in window)) return; speechSynthe
 function announce(){
   if(!S.data) return;
   const k = nowKind(S.data.records[S.now].status,stale());
-  if(S.lastKind!=null && k!==S.lastKind && (k==="ALERT"||kcls(k)==="REVIEW")){
-    const who = S.name || "This patient";
+  if(S.lastKind!=null && k!==S.lastKind) tell(S.name||"This patient",k);
+  S.lastKind = k;
+}
+function notify(k,msg){ if(SET.sound) beep(k); if(SET.speak) say(msg); if(SET.nDesk&&"Notification" in window&&Notification.permission==="granted") try{ new Notification("Prodrome",{body:msg}); }catch{} }
+function tell(who,k){
+  if(k==="ALERT"||kcls(k)==="REVIEW"){
     const msg = k==="ALERT" ? `${who} is now on alert. Sepsis risk is high.` : k==="REVIEW" ? `${who} needs review. The system is not sure.`
       : k==="LOST" ? `${who}: no signal from the sensors. Check the sensors and the patient.` : `${who}: status not recognised. Check the patient.`;
     $("#announce").textContent = msg;
-    if(SET.sound) beep(k);
-    if(SET.speak) say(msg);
+    if(SET[k==="ALERT"?"nAlert":k==="REVIEW"?"nReview":"nLost"]) notify(k,msg);
   }
-  S.lastKind = k;
 }
 
 /* ---------------- help + keyboard */
@@ -1104,6 +1115,10 @@ $("#medForm").onsubmit=e=>{ e.preventDefault(); if(!S.data) return;
   if(/bolus|crystalloid|chloride|hartmann|plasma-?lyte/i.test($("#medName").value) && S.care.done.fluids==null) S.care.done.fluids=careNow();
   if(/noradrenaline|norepinephrine|vasopressin/i.test($("#medName").value) && S.care.done.pressors==null) S.care.done.pressors=careNow();
   e.target.reset(); renderCare(); $("#medName").focus(); };
+const csvSave=(name,rows)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>{ let s=v==null?"":String(v); if(typeof v==="string"&&/^[=+\-@]/.test(s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`; }).join(",")).join("\n")],{type:"text/csv"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+$("#evCsv").onclick=()=>{ if(!S.data) return; csvSave("prodrome_alert_history.csv",[["bed","status","from_h","to_h","still_going","highest_risk"],...pastEvents(S.data.records,S.now).map(e=>[S.name,e.k,+e.t0.toFixed(2),+e.t1.toFixed(2),e.going?"yes":"no",Math.max(...S.data.records.slice(e.i0,e.i1+1).map(r=>r.risk??0)).toFixed(3)])]); };
+$("#rdCsv").onclick=()=>{ if(!S.data) return; csvSave("prodrome_readings.csv",[["bed","hour","status","risk","heart_rate","breathing","oxygen","temperature"],...S.data.records.slice(0,S.now+1).map(r=>[S.name,+r.t.toFixed(3),r.status,r.risk,r.f.hr,r.f.resp_rate,r.f.spo2,r.f.t_core])]); };
+$("#signOut").onclick=async()=>{ await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); location.href="/login"; };
 $("#medCsv").onclick=()=>{ if(!S.data) return;
   const rows=[["time_h","medicine","dose","route"],...S.care.meds.map(m=>[m.t.toFixed(2),m.name,m.dose,m.route])];
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"}));

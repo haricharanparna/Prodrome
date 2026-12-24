@@ -159,7 +159,7 @@ def familiarity(xs, kit=True):
 
 
 # ------------------------------------------------------------------ one patient, kept whole for inspection
-def run_patient(ens, policy, hours, seed, overrides=None, faults=None):
+def run_patient(ens, policy, hours, seed, overrides=None, faults=None, reset_hour=None):
     """One simulated patient through the bedside gateway. Returns (records, info, kept) with kept = the exact model inputs."""
     from ..config import EPOCH_MIN
     from ..simulate import CONDITIONS, MEDS, SOURCES
@@ -167,8 +167,12 @@ def run_patient(ens, policy, hours, seed, overrides=None, faults=None):
     X, sqi = apply_faults(c.X, c.sqi, faults, seed)
     tone = int(c.demo["skin_tone"][0])
     gw = Gateway(ens, policy, defer=True, patient={"skin_tone": tone})
-    recs = [gw.ingest_features({f: float(X[0, t, i]) for i, f in enumerate(BASE_FEATURES) if f not in NOT_IN_KIT and np.isfinite(X[0, t, i])},
-                               dict(zip(("pulse", "temp", "breath"), sqi[0, t].astype(float)))) for t in range(X.shape[1])]
+    recs = []
+    for t in range(X.shape[1]):
+        if reset_hour is not None and t == int(reset_hour * EPOCHS_PER_HOUR):
+            gw.reset_baseline()
+        recs.append(gw.ingest_features({f: float(X[0, t, i]) for i, f in enumerate(BASE_FEATURES) if f not in NOT_IN_KIT and np.isfinite(X[0, t, i])},
+                                       dict(zip(("pulse", "temp", "breath"), sqi[0, t].astype(float)))))
     kept = {"t": np.array([r[0]["t_hours"] for r in gw.pending]), "xs": {k: torch.cat([r[1][k] for r in gw.pending]) for k in gw.pending[0][1]},
             "band": gw.band}
     gw.finalize()
@@ -228,7 +232,7 @@ def investigate(ens, policy, kept, recs, t, seed=0):
     i = int(np.argmin(np.abs(kept["t"] - t)))
     x = {k: v[i:i + 1] for k, v in kept["xs"].items()}
     out = ens.predict(x, quality=observed_fraction(x), groups=[kept["band"]])
-    base, rec = float(out["risk"][0]), recs[len(recs) - len(kept["t"]) + i]
+    base, rec = float(out["risk"][0]), next(r for r in recs if abs(r["t_hours"] - kept["t"][i]) < 1e-6)
     members = member_risks(ens, x)[:, 0]
     risk_of, logit_of = _coalitions(ens, x)
     full = frozenset(PLAYERS)

@@ -215,8 +215,11 @@ direction: build every page around the black monitor. Claude wrote the code, the
 **Tool:** Claude Code (Claude Opus 5.6), from the team's written feature specification. Claude wrote the code, pages, tests and guides.
 
 - Built the pages under **Research** and the `prodrome-lab` command. [docs/FEATURES.md](docs/FEATURES.md) lists what is built and what isn't.
-- No network was trained, no alert setting was changed, and the final test wasn't opened. Everything uses simulated patients.
+- The app's networks weren't trained again, no alert setting was changed, and the final test wasn't opened. Everything uses simulated patients.
 - **Safety gap found and fixed:** the live gateway accepted impossible readings, such as a heart rate of 900. It now drops them.
 - **What the pages show against us:** on simulated patients, simpler models score about as well as the transformers, and the networks lean heavily on the slow drift score.
+- **Added later the same day:** accounts, roles, access record, encryption, automatic deletion, several live beds, baseline restart, live drift check, model versions, linked live records, spreadsheets, notification choices, a test of simple models on your own table, encrypted raw recordings, accounts managed in the app, and training a new model from the Research Laboratory.
+- **Ingredients removed and trained again:** without the personal baseline, small networks scored AUROC 0.873 against 0.895 with it on 80 simulated patients. The difference (0.022, 95% interval -0.020 to 0.066) is not clear. These networks are only for the comparison. The app's model is unchanged.
+- The sign-in and encryption were written and tested by Claude. **Nobody with security training has reviewed them.**
 - The papers were found and their details checked by Claude against Crossref or PubMed. The comparison with other work is a short search. **The team should read the papers before using any claim.**
 - Choices Claude made, for the team to check: the group sizes needed before a fairness gap is flagged, the drift cutoffs (0.1 and 0.25), and the simulated courses (fast, slow, recovery, not sepsis).

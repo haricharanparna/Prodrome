@@ -319,7 +319,8 @@ def fairness(ens, policy, cfg, tick=lambda f, m: None):
                     tested += 1
                     if g[1] is not None and (g[1] > 0 or g[2] < 0) and abs(g[0]) >= .02:
                         flags.append({"kind": kind, "group": name, "metric": k, "gap": g, "patients": n})
-    out = {"rows": rows, "flags": flags, "comparisons": tested, "threshold": float(thr), "counts": {"patients": c.n_patients, "septic": int((d["onset"] >= 0).sum())}}
+    sets = sensor_sets(ens, cfg, tick)
+    out = {"rows": rows, "flags": flags, "comparisons": tested, "sensor_sets": sets, "threshold": float(thr), "counts": {"patients": c.n_patients, "septic": int((d["onset"] >= 0).sum())}}
     tick(.85, "Trying ways to close gaps")
     band, bandv = (np.array([skin_band(t) for t in q.demo["skin_tone"][i[:, 0]]]) for q, i in ((c, idx), (v, dv["idx"])))
     boost, fair = fit("boosting", 6, cfg["kit"]), fit("boosting", 6, cfg["kit"], "skin")
@@ -337,6 +338,89 @@ def fairness(ens, policy, cfg, tick=lambda f, m: None):
         out["interventions"].append({"label": label, "groups": g, "gap_sensitivity": gap("sensitivity"), "gap_specificity": gap("specificity"),
                                      "sensitivity": float(on[y == 1].mean()), "specificity": float((~on[y == 0]).mean())})
     return out
+
+
+SENSOR_SETS = {"full": ("Pulse board, camera, chest and finger temperature", ()), "kit": ("Pulse board, camera, chest temperature", ("t_periph",)),
+               "camera": ("Camera and chest temperature", ("t_periph", "rmssd", "sdnn", "spo2", "perf_index", "pulse_amp_var")),
+               "pulse": ("Pulse board and chest temperature, no camera", ("t_periph", "resp_rate", "activity"))}
+
+
+def sensor_sets(ens, cfg, tick):
+    """The same people measured with different sensors, by skin tone. Each set gets its own threshold from other patients."""
+    import copy
+    from ..config import BASE_FEATURES
+    out, stride = [], max(3, cfg["interval"] // 5)
+    # made again with every sensor, because the kit's patients have no finger temperature
+    c = E.cohort(cfg["seed"], cfg["patients"], cfg["hours"], faults=cfg["faults"], dark_skin_frac=.45, sepsis_rate=.5)
+    v = E.cohort(E.VAL_SEED, 60, dark_skin_frac=.45, sepsis_rate=.5)
+    for i, (key, (label, off)) in enumerate(SENSOR_SETS.items()):
+        tick(.8 + .05 * i / len(SENSOR_SETS), "Sensors: " + label.lower())
+        a, b = copy.copy(c), copy.copy(v)
+        for q in (a, b):
+            q.X = q.X.copy()
+            for f in off:
+                q.X[..., BASE_FEATURES.index(f)] = np.nan
+        d, dv = E.score(ens, a, stride), E.score(ens, b, 6)
+        thr = threshold_at_spec(dv["y"], dv["risk"])
+        W, inv = boot_weights(d["idx"][:, 0], cfg["boot"], cfg["seed"])
+        tone, rows = c.demo["skin_tone"][d["idx"][:, 0]], []
+        for name, m in (("Everyone", tone > 0), ("I-II", tone <= 2), ("III-IV", (tone >= 3) & (tone <= 4)), ("V-VI", tone >= 5)):
+            if len(np.unique(d["y"][m])) < 2:
+                continue
+            k = curve_metrics(d["y"][m], d["risk"][m], thr, W, inv[m], True)
+            rows.append({"group": name, "patients": int(len(np.unique(d["idx"][m, 0]))), "auroc": ci(k["auroc"]), "sensitivity": ci(k["sensitivity"])})
+        out.append({"key": key, "label": label, "unsure": float(d["unsure"].mean()), "groups": rows})
+    return out
+
+
+# ------------------------------------------------------------------ ingredients removed, then trained again
+RETRAIN = ("no_personal", "no_pulse", "no_temp", "no_breath", "no_history", "latest_only")
+
+
+def _without(xs, name):
+    """Inputs for training and testing with one ingredient gone: a removed sensor group is all zeros, "never measured"."""
+    xs = E.variant(xs, name)[0] if name in ("no_history", "latest_only") else dict(xs)
+    if name in ("no_pulse", "no_temp", "no_breath"):
+        xs[name[3:]] = xs[name[3:]] * 0
+    return xs
+
+
+def retrain(ens, policy, cfg, tick=lambda f, m: None):
+    """Does an ingredient help? Every version is trained from the start on the same patients, length and seeds; only the ingredient differs."""
+    from ..model import predict_logits, train_model
+    names = ["full"] + [a for a in cfg["ablations"] if a in RETRAIN]
+    if len(names) == 1:
+        names += ["no_personal"]
+    groups = (("train", E.TRAIN_SEED, 160, 12), ("val", E.VAL_SEED, 60, 6), ("test", cfg["seed"], cfg["patients"], 6))
+    data, plain = {}, {}
+    for k, (part, seed, n, stride) in enumerate(groups):
+        tick(.02 + .03 * k, "Simulating patients")
+        kw = {} if part != "test" else dict(faults=cfg["faults"], dark_skin_frac=cfg["dark_skin"], noise_scale=cfg["variability"], age_mean=cfg["age_mean"], sepsis_rate=cfg["sepsis_rate"])
+        c = E.cohort(seed, n, 48, kit=cfg["kit"], **kw)
+        data[part] = E.windows(c, stride, cfg["horizon"])
+        if "no_personal" in names:
+            plain[part] = E.windows(c, stride, cfg["horizon"], False)
+    y, idx = data["test"][1], data["test"][2]
+    if len(np.unique(y)) < 2:
+        raise ValueError("This group has no patient with sepsis in the scored hours. Use more patients or a higher sepsis rate.")
+    import torch
+    W, inv = boot_weights(idx[:, 0], cfg["boot"], cfg["seed"])
+    rows, first, seeds = [], None, 2
+    for i, name in enumerate(names):
+        src = plain if name == "no_personal" else data
+        xt, xv, xs = (_without(src[p][0], name) for p in ("train", "val", "test"))
+        lv, ls, each = 0, 0, []
+        for s in range(seeds):
+            tick(.1 + .88 * (i * seeds + s) / (len(names) * seeds), "Training: " + ("everything" if name == "full" else ABLATIONS[name].lower()) + ", network %d" % (s + 1))
+            m = train_model(xt, torch.tensor(src["train"][1], dtype=torch.float32), epochs=4, seed=s)
+            a = predict_logits(m, xs)
+            lv, ls = lv + predict_logits(m, xv) / seeds, ls + a / seeds
+            each.append(float(curve_metrics(y, a, 0, W[:1], inv, False)["auroc"][0]))
+        k = curve_metrics(y, ls, threshold_at_spec(src["val"][1], lv), W, inv, False)
+        first = k["auroc"] if first is None else first
+        rows.append({"name": name, "label": "Everything" if name == "full" else ABLATIONS[name], "auroc": ci(k["auroc"]), "sensitivity": ci(k["sensitivity"]), "each": each,
+                     "full_minus_this": None if name == "full" else ci(first - k["auroc"])})
+    return {"rows": rows, "networks": seeds, "trained_on": 160, "patients": cfg["patients"], "septic": int(len(np.unique(idx[y == 1, 0])))}
 
 
 # ------------------------------------------------------------------ stress and repeated runs
@@ -441,6 +525,32 @@ def drift(ens, policy, cfg, tick=lambda f, m: None):
             "advice": ("Performance is clearly lower on the new group. Investigate the inputs listed, then consider retraining." if worse else
                        "Inputs have moved, but performance is not clearly lower. Investigate; retraining isn't justified by this alone." if moved else
                        "No large change in the inputs. Retraining isn't justified."), "changed_model": False}
+
+
+_usual = {}
+PULSE_BOARD = ("rmssd", "sdnn", "spo2", "perf_index", "pulse_amp_var")
+
+
+def live_drift(readings, sensors=None):
+    """One live bed: how many readings fall outside what 98% of the reference readings cover, and how many are missing."""
+    from ..config import BASE_FEATURES
+    from ..gateway import LABEL, NOT_IN_KIT
+    if "x" not in _usual:
+        _usual["x"] = E.cohort(E.REF_SEED, 80, kit=True).X
+    ref, rows = _usual["x"], []
+    fitted = [f for f in BASE_FEATURES if f not in NOT_IN_KIT and not all(f in (r.get("none") or []) for r in readings)
+              and (f not in PULSE_BOARD or sensors is None or "ppg" in sensors or any(r.get(f) is not None for r in readings))]
+    for f in fitted:
+        a = ref[..., BASE_FEATURES.index(f)].ravel()
+        v = np.array([r.get(f) if r.get(f) is not None else np.nan for r in readings], float)
+        gone, before = float(np.isnan(v).mean()), float(np.isnan(a).mean())
+        a, v = a[np.isfinite(a)], v[np.isfinite(v)]
+        lo, hi = np.quantile(a, [.01, .99])
+        out = float(((v < lo) | (v > hi)).mean()) if len(v) else None
+        rows.append({"feature": f, "name": LABEL[f], "range": [float(lo), float(hi)], "median": float(np.median(v)) if len(v) else None, "outside": out, "missing": gone,
+                     "missing_before": before, "flag": bool((out or 0) > .1 or gone > before + .15)})
+    n = sum(r["flag"] for r in rows)
+    return {"rows": rows, "flagged": n, "advice": "Nothing stands out." if not n else "%d input%s unlike the patients the networks learned from. Check the sensors first, and trust the risk less. This never changes the model." % (n, " is" if n == 1 else "s are")}
 
 
 # ------------------------------------------------------------------ speed and size

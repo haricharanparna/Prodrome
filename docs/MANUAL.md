@@ -339,8 +339,36 @@ Press **Research** at the top of the app. These pages test Prodrome instead of w
 | Make a patient, or break a sensor | Simulation Studio |
 | See why it gave one answer | Explainability |
 | Check whether new patients differ from the old ones | Model Monitoring |
-| Check your own table of vital signs | Dataset Explorer |
+| Check your own table of vital signs, or test simple models on it | Dataset Explorer |
+| Compare a live bed with the patients the model learned from | Model Monitoring |
+| See who did what, save a model version, or delete old files | Safety and Governance |
 | Show the project to someone | Publication Center, then **Start the demonstration** |
 
 Longer runs work in the background and show how much time is left. Results are saved on your computer. **Reproduce** runs an experiment
 again and tells you whether the result is the same. [What is built and what isn't](FEATURES.md) lists the gaps.
+
+### Protect it
+
+Everything here is off until you turn it on. It is a prototype and no security expert has checked it, so don't put real patient data in it.
+
+| To do this | Type this |
+|---|---|
+| Make people sign in | `prodrome-access add NAME --role admin`, or use the form in Safety and Governance |
+| Encrypt the connection | `prodrome-app --host 0.0.0.0 --https`. Browsers warn once, because the certificate is home-made |
+| Encrypt saved files | `prodrome-app --encrypt`. **A forgotten passphrase can't be recovered** |
+| Encrypt a live bed's records too | Set `PRODROME_PASSPHRASE` to the same passphrase before starting the recorder. This covers raw recordings too |
+| Open an encrypted recording | `prodrome-access unlock FILE`. It makes a readable copy, so delete that when you are done |
+
+After 30 minutes without use a screen still shows its bed but can't change anything. After 8 hours it asks you to sign in again.
+
+| Role | Can |
+|---|---|
+| `viewer` | See everything, change nothing |
+| `care` | Also restart a patient's baseline |
+| `researcher` | Also run and edit experiments |
+| `admin` | Everything, including accounts, model versions and training |
+
+### Several live beds
+
+Start each extra recorder with its own name, such as `prodrome-record --sink model --bed 2`. The bed appears on the Ward by itself.
+**Restart baseline**, beside the patient's name, makes Prodrome learn that patient's normal again. There is no risk for the next hour.

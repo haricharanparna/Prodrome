@@ -148,3 +148,113 @@ def read_file(path):
         return [str(c) for c in d.columns], d.head(MAX_ROWS).astype(object).where(d.notna(), None).to_dict("records")
     with open(str(path), encoding="utf-8-sig") as f:
         return read_table(f.read(), "json" if str(path).endswith(".json") else "csv")
+
+
+def read_parquet(text):
+    """A Parquet file sent by the page as base64."""
+    import base64
+    import io as _io
+    try:
+        import pandas as pd
+        d = pd.read_parquet(_io.BytesIO(base64.b64decode(text, validate=True)))
+    except ImportError:
+        raise ValueError("Parquet needs more packages. Run: python -m pip install pandas pyarrow")
+    except Exception:
+        raise ValueError("This isn't a Parquet file that can be read.")
+    d.columns = [str(c) for c in d.columns]
+    if d.columns.duplicated().any():
+        raise ValueError("Two columns have the same name.")
+    return list(d.columns), d.head(MAX_ROWS).astype(object).where(d.head(MAX_ROWS).notna(), None).to_dict("records")
+
+
+CARRY_H = 8                                                 # a value older than this counts as unknown
+USUAL = {"hr": 80.0, "resp_rate": 16.0, "spo2": 97.0, "temp": 36.9, "sbp": 122.0}
+
+
+def _locked(cols):
+    """The Phase 3 final test uses Challenge 2019, so its files must not be scored here (DATA_RULES.md, 5)."""
+    low = {c.strip().lower() for c in cols}
+    return "iculos" in low or {"sepsislabel", "hospadmtime"} & low
+
+
+def _cutoff(y, p):
+    """Lowest score that flags at most 5% of rows without sepsis. Trees give many equal scores, so a plain percentile could flag them all."""
+    neg = p[y == 0]
+    good = [v for v in np.unique(p) if (neg >= v).mean() <= .05]
+    return float(good[0]) if good else float(np.nextafter(p.max(), np.inf))
+
+
+def evaluate(cols, rows, mapping=None, time_unit="hours"):
+    """Simple models and a partial NEWS2 on a labelled table, trained on some patients and tested on others. Never Prodrome's networks."""
+    if _locked(cols):
+        raise ValueError("This looks like Challenge 2019 data. Its final test patients are locked, so it can't be scored here.")
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from ..scores import news2
+    from .experiments import boot_weights, ci, curve_metrics
+    q = check(cols, rows, mapping, time_unit)
+    m, notes = q["mapping"], []
+    if not (m["patient"] and m["time"] and m["label"]):
+        raise ValueError("Match the patient, time and sepsis label columns first.")
+    vit = [k for k in USUAL if m[k]]
+    if len(vit) < 2:
+        raise ValueError("At least two vital signs are needed.")
+    if any(v["note"] for v in q["variables"] if v["name"] in vit):
+        raise ValueError("Fix the units first: " + "; ".join(v["note"] for v in q["variables"] if v["name"] in vit and v["note"]))
+    who = np.array([str(r.get(m["patient"]) or "").strip() for r in rows])
+    t = np.array([_time(r.get(m["time"])) for r in rows])
+    if np.isfinite([_number(r.get(m["time"])) for r in rows[:50]]).any():
+        t = t / {"minutes": 60.0, "seconds": 3600.0}.get(time_unit, 1.0)
+    y = np.array([_number(r.get(m["label"])) for r in rows])
+    X = np.array([[_number(r.get(m[k])) for k in vit] for r in rows], float)
+    for j, k in enumerate(vit):
+        X[(X[:, j] < LIMITS[k][0]) | (X[:, j] > LIMITS[k][1]), j] = np.nan
+    ok = (who != "") & np.isfinite(t) & np.isin(y, (0, 1))
+    if (~ok).any():
+        notes.append("%d rows without a patient, time or 0/1 label were left out." % (~ok).sum())
+    who, t, y, X = who[ok], t[ok], y[ok].astype(int), X[ok]
+    o = np.lexsort((t, who))
+    who, t, y, X = who[o], t[o], y[o], X[o]
+    people, pid = np.unique(who, return_inverse=True)
+    sick = np.array([y[pid == p].any() for p in range(len(people))]) if len(people) <= 20000 else None
+    if sick is None or len(people) < 40 or sick.sum() < 10 or (~sick).sum() < 10:
+        raise ValueError("This needs 40 to 20,000 patients, with at least 10 with sepsis and 10 without.")
+    last, seen, base, F = np.full(len(vit), np.nan), np.full(len(vit), -np.inf), np.zeros((2, len(vit))), []
+    for i in range(len(y)):                                 # only what was known by then
+        if i == 0 or pid[i] != pid[i - 1]:
+            last[:], seen[:], base[:] = np.nan, -np.inf, 0
+        new = np.isfinite(X[i])
+        mean = np.where(base[1] > 0, base[0] / np.maximum(base[1], 1), np.nan)
+        last[new], seen[new] = X[i][new], t[i]
+        v = np.where(t[i] - seen <= CARRY_H, last, np.nan)
+        F.append(np.concatenate([v, v - mean]))
+        base[0][new] += X[i][new]
+        base[1][new] += 1
+    F, n = np.array(F), len(vit)
+    usual = np.array([USUAL[k] for k in vit])
+    A = np.concatenate([np.where(np.isnan(F[:, :n]), usual, F[:, :n]), np.nan_to_num(F[:, n:]), np.isnan(F[:, :n]).astype(float)], 1)
+    rng, part = np.random.default_rng(0), np.zeros(len(people), int)          # 0 train, 1 thresholds, 2 test; the same share with sepsis in each
+    for g in (np.where(sick)[0], np.where(~sick)[0]):
+        g = rng.permutation(g)
+        part[g[int(.5 * len(g)):]] = 1
+        part[g[int(.7 * len(g)):]] = 2
+    tr, va, te = (part[pid] == k for k in range(3))
+    if any(len(np.unique(y[z])) < 2 for z in (tr, va, te)):
+        raise ValueError("One of the three parts has no sepsis rows. More patients are needed.")
+    W, inv = boot_weights(pid[te], 300)
+    w = {"rr": "resp_rate", "hr": "hr", "spo2": "spo2", "temp": "temp", "sbp": "sbp"}
+    ward = {a: A[:, vit.index(b)] if b in vit else np.full(len(y), USUAL[b]) for a, b in w.items()}
+    s = np.asarray(news2(dict(ward, gcs=np.full(len(y), 15), o2=np.zeros(len(y), bool))), float)
+    out = [{"label": "NEWS2, from these vital signs only", "metrics": {k: ci(v) for k, v in curve_metrics(y[te], s[te], 5, W, inv, False).items()}}]
+    for label, mod in (("Logistic regression", make_pipeline(StandardScaler(), LogisticRegression(C=.1, max_iter=500))),
+                       ("Gradient boosting", HistGradientBoostingClassifier(max_iter=100, max_leaf_nodes=15, learning_rate=.06, random_state=0))):
+        mod.fit(A[tr], y[tr])
+        p = mod.predict_proba(A)[:, 1]
+        out.append({"label": label, "metrics": {k: ci(v) for k, v in curve_metrics(y[te], p[te], _cutoff(y[va], p[va]), W, inv, True).items()}})
+    missing = [k for k in USUAL if k not in vit]
+    if missing:
+        notes.append("NEWS2 counts these as normal because the table doesn't have them: " + ", ".join(missing) + ".")
+    return {"models": out, "patients": {"train": int((part == 0).sum()), "thresholds": int((part == 1).sum()), "test": int((part == 2).sum())}, "septic_test": int(sick[part == 2].sum()),
+            "notes": notes + ["Consciousness and oxygen therapy also count as normal in NEWS2.", "The label is used as it is in the table. If it only marks sepsis that has already begun, this is detection, not early warning."]}
