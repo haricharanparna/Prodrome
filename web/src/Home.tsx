@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { ALERT, AT, BREATH_AT_ALERT, LANES, LEAD, LIMIT_AT_ALERT, LIT, ONSET, RESULT, REVIEW, SCREENS, WARD_HR, at, away, edgeAt, heartbeat, hourAt, inPatient, later, paint, part, readingAt, rows, rulerAt, sixth, step, view } from "./night";
 import { Hand } from "./hand";
+import { labels } from "./letters";
 
 const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf";
 type P = MotionValue<number>;
@@ -106,7 +107,7 @@ function Stage({ p, intro, still = false, toWard }: { p: P; intro: P; still?: bo
     const c = cv.current, { w, h } = size.current; if (!c || !w) return; const v = p.get(), s = step(v), f = figure.current, gone = away(w, h, v), on = !!f && s > 0 && gone < 1.05;
     if (lit.current) lit.current.style.visibility = on ? "visible" : "hidden";
     if (on) { const b = heartbeat(w, h, v); f.draw({ s, away: gone, seconds: still ? null : clock.current, line: [b.mid, b.amp, b.pace, 0], phase: b.phase, lit: [ramp(s, LIT.finger), ramp(s, LIT.chest), ramp(s, LIT.motion), ramp(s, LIT.camera)], alpha: 1 - part(gone, [0.75, 1.05]) }); }
-    const d = c.width / w, g = c.getContext("2d")!; g.setTransform(d, 0, 0, d, 0, 0); paint(g, w, h, v, intro.get(), on ? f.seen : undefined);
+    const d = c.width / w, g = c.getContext("2d")!; g.setTransform(d, 0, 0, d, 0, 0); paint(g, w, h, v, intro.get(), on ? f.seen : undefined); labels(g, w, h, v);
   }, [p, intro, still]);
   useLayoutEffect(() => {
     const fit = () => { const c = cv.current!, w = box.current!.clientWidth, h = box.current!.clientHeight, d = Math.min(devicePixelRatio || 1, 2); size.current = { w, h }; c.width = Math.round(w * d); c.height = Math.round(h * d); figure.current?.fit(w, h); setDims({ w, h }); draw(); };
@@ -136,7 +137,7 @@ function Stage({ p, intro, still = false, toWard }: { p: P; intro: P; still?: bo
         <motion.p style={{ opacity: hint }} className="mb-0 mt-5 md:text-[19px]">Scroll to follow one patient's night.</motion.p>
       </Say>
       {WORDS.map((x) => <Wipe key={x.title} p={p} {...x} />)}
-      {dims.w > 0 && <><Values p={p} dims={dims} /><Alert p={p} dims={dims} /><Lead p={p} dims={dims} /><Review p={p} dims={dims} /><Morning p={p} dims={dims} /><Results p={p} dims={dims} /></>}
+      {dims.w > 0 && <><Values p={p} dims={dims} /><Alert p={p} /><Lead p={p} dims={dims} /><Review p={p} dims={dims} /><Morning p={p} dims={dims} /><Results p={p} dims={dims} /></>}
       <Wipe p={p} show={[at(31.6), at(31.95), 1.2, 1.3]} title="Now open the ward." text="Six simulated beds, one screen. This line is Bed 4." day><a className="head mt-7 inline-block bg-[#111412] px-7 py-5 text-[clamp(22px,2.4vw,36px)] text-[#f2f5f4] no-underline hover:bg-black" href="/app" onClick={toWard}>Open the live ward</a></Wipe>
     </div>
   );
@@ -233,40 +234,19 @@ function Value({ i, p, w, h }: { i: number; p: P; w: number; h: number }) {
   );
 }
 
-function Alert({ p, dims: { w, h } }: Dims) {
-  const el = useRef<HTMLDivElement>(null), word = useRef<HTMLSpanElement>(null), time = useRef<HTMLSpanElement>(null);
-  const set = useCallback(() => {
-    const e = el.current; if (!e) return; const v = p.get(), c = view(w, h, v), slide = v > AT.join[0] ? sixth(w, h, v).slide : 0, on = v >= AT.alert[0] + at(0.066) && slide < w; e.style.visibility = on ? "visible" : "hidden"; if (!on) return;
-    const k = part(v, AT.out), q = k * k * (3 - 2 * k), big = c.phone ? 66 : Math.min(150, (w * 0.34 - 56) / 3.75), size = big + ((c.phone ? 24 : 34) - big) * q, pad = size * 0.24;
-    word.current!.style.fontSize = `${size}px`; time.current!.style.fontSize = `${Math.max(16, size * 0.3)}px`; e.style.padding = `${pad}px ${pad}px ${pad * 0.7}px`;
-    const y0 = c.phone ? 88 : 80, y1 = c.laneTop(0) - 30 - e.offsetHeight + 12;
-    e.style.transform = `translate3d(${Math.min(c.alertX - (c.phone ? 1.5 : 2), w - e.offsetWidth) - slide}px, ${y0 + (y1 - y0) * q}px, 0)`;
-  }, [p, w, h]);
-  useMotionValueEvent(p, "change", set); useLayoutEffect(() => { set(); document.fonts.ready.then(set); }, [set]);
-  return (
-    <div ref={el} className="absolute left-0 top-0 whitespace-nowrap bg-alert text-white" style={{ visibility: "hidden", willChange: "transform" }}>
-      <span ref={word} className="head block" style={{ lineHeight: 0.85 }}>ALERT</span><span ref={time} className="mt-[0.4em] block leading-tight">14.3 h</span>
-    </div>
-  );
+/** ALERT is drawn on the canvas (letters.ts). This is the same words for a screen reader. */
+function Alert({ p }: { p: P }) {
+  const visibility = useTransform(p, (v) => (v >= AT.alert[0] + at(0.066) && v < at(18.6) ? "visible" : "hidden"));
+  return <motion.p style={{ visibility }} className="sr-only">ALERT at {ALERT.toFixed(1)} h</motion.p>;
 }
 
-/** The warning time: the words are as wide as the hours between the two lines. */
+/** The warning time. The giant words are drawn on the canvas (letters.ts); these are the notes around them. */
 function Lead({ p, dims: { w, h } }: Dims) {
-  const el = useRef<HTMLParagraphElement>(null), wide = useRef({ a: 0, b: 0 });
-  const set = useCallback(() => {
-    const e = el.current; if (!e) return; const v = p.get(), c = view(w, h, v), slide = v > AT.join[0] ? sixth(w, h, v).slide : 0, hours = c.now >= ONSET - 1e-6 ? LEAD : Math.max(0, c.now - ALERT), span = c.headX - c.alertX - (c.phone ? 16 : 48), k = slide > w * 1.1 ? 0 : part(v, [AT.stretch[0] + at(0.33), AT.stretch[0] + at(0.83)]);
-    e.style.visibility = k > 0 ? "visible" : "hidden"; if (k <= 0) return; e.textContent = `${hours.toFixed(1)} hours`;
-    if (!wide.current.a) { const was = e.style.cssText; e.textContent = `${LEAD.toFixed(1)} hours`; e.style.fontSize = "100px"; e.style.fontStretch = "62%"; wide.current.a = e.offsetWidth; e.style.fontStretch = "125%"; wide.current.b = e.offsetWidth; e.style.cssText = was; e.textContent = `${hours.toFixed(1)} hours`; }
-    const { a, b } = wide.current, tall = h * (c.phone ? 0.095 : 0.32), need = (span / tall) * 100, fs = need < a ? (span / a) * 100 : need > b ? (span / b) * 100 : tall, st = 62 + 63 * Math.min(1, Math.max(0, (need - a) / (b - a)));
-    e.style.fontSize = `${Math.min(fs, h * 0.4)}px`; e.style.fontStretch = `${st}%`; e.style.opacity = String(k); e.style.transform = `translate3d(${c.alertX + (c.phone ? 8 : 24) - slide}px, ${c.laneTop(2) - (c.phone ? 22 : 10)}px, 0) translateY(-100%)`;
-  }, [p, w, h]);
-  useMotionValueEvent(p, "change", set);
-  useLayoutEffect(() => { wide.current.a = 0; document.fonts.load('780 100px "Archivo"').finally(() => { wide.current.a = 0; set(); }); set(); }, [set]);
   const opacity = useTransform(p, [later(0.8845), later(0.9258), at(18.3), at(18.6)], [0, 1, 1, 0]), x = useTransform(p, (v) => (v > AT.join[0] ? -sixth(w, h, v).slide : 0));
-  const c = view(w, h, 1);
+  const c = view(w, h, 1), spoken = useTransform(opacity, (o) => (o < 0.01 ? "hidden" : "visible"));
   return (
     <>
-      <p ref={el} className="head absolute left-0 top-0 m-0 whitespace-nowrap" style={{ letterSpacing: "-0.03em", lineHeight: 0.8, visibility: "hidden", willChange: "transform" }}>{LEAD.toFixed(1)} hours</p>
+      <motion.p style={{ visibility: spoken }} className="sr-only">{LEAD.toFixed(1)} hours</motion.p>
       <motion.p style={{ opacity, x, right: c.margin, top: c.laneTop(0) - (c.phone ? 62 : 70) }} className="absolute m-0 pr-3 text-right md:text-[19px]">Sepsis starts<br />17.6 h</motion.p>
       <motion.p style={{ opacity, x, left: c.margin + (c.phone ? 8 : 24), top: c.laneTop(3) }} className="absolute m-0 max-w-[46ch] pr-6 md:text-[19px]">From Prodrome's alert to the start of sepsis, for this one simulated patient.</motion.p>
     </>

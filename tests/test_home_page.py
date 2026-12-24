@@ -37,6 +37,15 @@ def test_bed_6_really_has_models_that_disagree_at_its_review():
     assert max(gap[i:i + 4]) > 0.5 and max(gap[:6]) < 0.1
 
 
+def test_every_giant_letter_the_page_can_show_is_saved_and_complete():
+    s = _load("letters.json")
+    assert set("0123456789. hoursALERT") <= set(s["letters"]) and s["widths"] == [62, 100, 125]    # the time counts up through every digit
+    need = {"M": 2, "L": 2, "Q": 4, "Z": 0}
+    for ch, l in s["letters"].items():
+        assert len(l["wide"]) == len(l["at"]) == 3, ch
+        assert {len(a) for a in l["at"]} == {sum(need[op] for op in l["path"])}, ch
+
+
 def test_home_page_works_offline_and_says_what_it_is():
     page, code = (HOME / "index.html").read_text(encoding="utf-8"), (HOME / "home.js").read_text(encoding="utf-8")
     assert not re.search(r'(src|<link[^>]*href)="https?:', page) and "fetch(\"http" not in code

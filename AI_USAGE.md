@@ -183,6 +183,7 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - Scenes 1 to 5 use Bed 4's saved output, and scene 6 uses Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both. The lines are tilted
   like a flat sheet seen at an angle, and no reading is changed. Bed 6 had already been on ALERT, and the page says so.
 - The results on the home page are the existing Evidence numbers from 120 simulated patients, with their notes. A test checks that they match `results/results.json`.
+- ALERT and "3.3 hours" are drawn on the page as shapes, because redrawing giant text dropped frames. `web/letters.py` saves the shapes from the Archivo font, and they look the same.
 - No model was trained, the alert threshold is unchanged, and the final test wasn't opened.
 - The team approved the opening, the hand, the "One breath above normal" zoom and "3.3 hours". Scenes 3, 6, 7 and 8 still need the team's review.
 
