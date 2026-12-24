@@ -37,11 +37,19 @@
 <!-- ============================== WARD: one strip per bed, most urgent first -->
 <section id="ward" hidden>
   <div class="wbar">
+    <p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p>
     <h1 id="wardTitle">Demo ward</h1><span class="sim" id="dataBadge">simulated</span>
     <p id="wardSum" role="status"></p>
     <span id="wardTime"></span><button class="lk" type="button" id="wardLatest" hidden></button>
-    <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="sim" aria-pressed="true">Demo ward</button><button class="lk" type="button" data-v="real" aria-pressed="false">Real past patients</button></div>
+    <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="now" aria-pressed="true">Real patients, replayed</button><button class="lk" type="button" data-v="sim" aria-pressed="false">Practice patients</button><button class="lk" type="button" data-v="real" aria-pressed="false">All past records</button></div>
   </div>
+  <div id="nowView">
+    <h1 id="nowHead" role="status">Loading the patients…</h1>
+    <p class="nownote">Prodrome's risk is not ready yet. For now, status comes from NEWS2, a hospital warning score. The grey band is its usual range.</p>
+    <div class="nowaxis" aria-hidden="true"><div><span>12 hours ago</span><span>Now</span></div></div>
+    <ol id="rows"></ol>
+  </div>
+  <p id="noReal" class="pad" hidden></p>
   <div id="simView">
     <div class="whead" aria-hidden="true"><span>Bed</span><span>Risk</span><span>Last 12 hours</span><span>Heart rate</span><span>Breathing</span><span>Oxygen %</span><span>Temp °C</span></div>
     <ol class="beds" id="beds"><li class="empty">Loading the ward…</li></ol>
@@ -76,6 +84,13 @@
 <!-- ============================== PATIENT: what to do on the left, the monitor on the right, details below -->
 <section id="patient" hidden>
   <div class="none" id="noPatient"><h1>No patient open</h1><p>Choose a bed in the ward, or make your own patient.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
+  <div id="pastBody" hidden>
+    <div class="pastside"><button class="lk" type="button" id="pastBack">Back to the ward</button>
+      <div class="who"><h1 id="pastName"></h1><span id="pastTag"></span></div><p id="pastWho"></p><p class="big" id="pastSay"></p><p id="pastOnset"></p><p id="pastWhy"></p>
+      <p>Prodrome's risk is not ready yet. Shaded bands are the usual range in NEWS2, and its dashed line is 7, the level for urgent help.</p>
+      <p class="rlabel">Real past ICU patient, replayed. Research prototype, not a medical device.</p></div>
+    <div class="pastmon"><canvas id="pastCv" role="img" tabindex="0"></canvas><span id="pastAt" role="status"></span></div>
+  </div>
   <div id="patientBody" hidden>
 <div class="bedside" id="monitor">
   <div class="now">
@@ -391,6 +406,10 @@
 </dialog>
 <div class="tip" id="tip"></div>
 
+<div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
+  <input type="range" id="hour" min="1" max="72" value="12" aria-label="Replay hour">
+  <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
+<script src="replay.js"></script>
 </body>
 </html>

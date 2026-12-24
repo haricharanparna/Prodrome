@@ -1,7 +1,7 @@
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const S = {data:null, meta:null, now:0, hover:null, playing:false, timer:null, vsel:["hr","resp_rate","spo2","t_core"], vmode:"raw", filter:"all"};
+const S = {wardView:"now", data:null, meta:null, now:0, hover:null, playing:false, timer:null, vsel:["hr","resp_rate","spo2","t_core"], vmode:"raw", filter:"all"};
 const KEY = ["hr","resp_rate","spo2","t_core"];                // the four vital signs most people know; the rest are in the charts
 const GROUP_OF = {hr:"pulse",rmssd:"pulse",sdnn:"pulse",spo2:"pulse",perf_index:"pulse",pulse_amp_var:"pulse",t_core:"temp",t_periph:"temp",t_gradient:"temp",resp_rate:"breath",activity:"breath",temp_trend:"derived",rr_var:"derived",rel_tachy:"derived"};
 // Every graph is a black monitor panel, the same in light and dark mode. Trace colours name the vital sign and never mean good or bad.
@@ -168,7 +168,7 @@ document.addEventListener("toggle",e=>{ if(e.target.tagName!=="DETAILS") return;
 function go(id){
   const to=(PART_OF[id]||[id])[0], from=tabNow();
   if(id==="details"||to===from) return showTab(id);
-  if(id==="ward"&&from==="patient"&&growBack()) return;
+  if(id==="ward"&&from==="patient"&&(pastTab(from)?backToWard():growBack())) return;
   swap(()=>showTab(id), TABS.indexOf(to)>=TABS.indexOf(from)?1:-1);
 }
 $$("nav button[data-tab]").forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -204,7 +204,7 @@ function openRun(j, name, scenario, at, tab){
     if(scenario!=="live") S.isLive=false;
     S.data = j; S.name = name||""; S.now = 0; S.runId = Date.now().toString(36); S.care = {done:{}, meds:[], bp:[], opened:null}; S.bpAnyway=false; $("#check1").dataset.key0=""; S.lastKind = null;
     $("#scrub").max = j.records.length-1;
-    const i = j.info;
+    const i = j.info; if((tab||"monitor")!=="care"){ S.wardView="sim"; markView(); }
     S.reveal=!S.grow; S.hover=null; $("#nowText").dataset.h="";
     // Open at the moment the ward shows, so the page says the same as the bed's strip. Without one, at the latest reading.
     play(false); setNow(at==null?j.records.length-1:j.records.filter(r=>r.t<=at+1e-6).length-1); showTab(tab||"monitor");
@@ -383,13 +383,15 @@ const flash = el => { const c=css("--alertline"); if(!calm()) el.animate([{boxSh
 // A number that changes counts to its new value. While playing or pointing it is set at once, so it is never behind the traces.
 function num(el, v, d, unit="", now){
   const to=v==null||!isFinite(v)?null:+v, from=el._v; if(from===to&&el.textContent&&!now) return;      // already there, or on its way: a redraw must not stop it halfway
-  el._v=to; cancelAnimationFrame(el._f);
+  el._v=to; cancelAnimationFrame(el._f); clearTimeout(el._g);
   if(to==null){ el.textContent="no reading"; el.classList.add("nil"); return; } el.classList.remove("nil");
   const put=x=>{ el.textContent=x.toFixed(d)+unit; }; if(now||calm()||from==null||from===to) return put(to); put(from);      // never empty, so rows keep their height
   const t0=performance.now(), step=t=>{ const p=Math.min(1,(t-t0)/320), e=1-(1-p)**3; put(from+(to-from)*e); if(p<1) el._f=requestAnimationFrame(step); }; el._f=requestAnimationFrame(step);
+  el._g=setTimeout(()=>{ cancelAnimationFrame(el._f); put(to); },380);      // the true number, even if the browser stops drawing frames
 }
 function renderAll(){
-  const tab=tabNow(); if(!tab) return;
+  const tab=tabNow(); if(!tab) return; const past=S.wardView==="now"&&(tab==="ward"||tab==="patient"); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur;
+  if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(R.cur) showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
   paintDataLabel(tab); renderBundleBar(tab); paintPill();
   const has=!!S.data; autoOpen(tab); $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
   DIRTY.clear(); for(const id of Object.keys(PARTS[tab]||{})) if(has||(tab!=="patient"&&id!=="careBody")) DIRTY.add(id);
@@ -397,7 +399,7 @@ function renderAll(){
 }
 // Patient and Care open the most urgent bed when none is open yet.
 function autoOpen(tab){
-  if(S.data||!["patient","care"].includes(tab)) return; const b=S.ward&&wardBeds()[0], wait=!!b||!S.wardFailed;
+  if(S.data||!["patient","care"].includes(tab)) return; if(!S.ward&&!S.wardAsked) loadWard(11); const b=S.ward&&wardBeds()[0], wait=!!b||!S.wardFailed;
   for(const e of [$("#noPatient"),$("#noCare")]){ e.classList.toggle("wait",wait); e.querySelector("h1").textContent=wait?"Opening the most urgent bed…":"No patient open"; }
   if(b&&!S.opening){ S.opening=true; openBed(b.bed,{tab,auto:true}).finally(()=>S.opening=false); }
 }
@@ -419,8 +421,8 @@ function paintDataLabel(tab){
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
   const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated";      // said in the small print; beside the bed only for live sensors
-  $("#wardTitle").textContent=past?"Real past patients":"Demo ward"; $("#ptName").textContent=S.name||"Your patient";
-  $("#care .phead h1").textContent=S.data?(S.name||"Your patient"):"Care"; $("#carePill").hidden=!S.data;
+  $("#wardTitle").textContent=past?"All past records":"Practice patients"; $("#ptName").textContent=S.name||"Your patient";
+  $("#care .phead h1").textContent=S.data?(S.isLive?"":"Practice patient: ")+(S.name||"Your patient"):"Care"; $("#carePill").hidden=!S.data;
 }
 // The left side: what to do, then why.
 const NOW = {
@@ -675,7 +677,7 @@ function arrive(){
 }
 if(ARRIVE&&!calm()){ const cv=document.createElement("canvas"); cv.id="arrive"; cv.setAttribute("aria-hidden","true"); document.body.append(cv); $("#splash")?.classList.add("quiet"); drawArrive(0); }
 async function loadWard(seed, latest){
-  const same=S.ward&&S.seed===seed; S.seed=seed; S.latest=!!latest; S.wardFailed=false;
+  S.wardAsked=true; const same=S.ward&&S.seed===seed; S.seed=seed; S.latest=!!latest; S.wardFailed=false;
   if(!same){ S.ward=null; S.wardFresh=true; S.flashed=new Set(); S.wardMsg='<span class="spin"></span> Loading six beds…'; renderWard(); }
   try{ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(latest?{seed}:{seed,at:DEMO_H})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error); S.ward=j; }
@@ -704,6 +706,7 @@ function drawStrip(cv, b){
   cv._map={X, Y, L, t0:end-12, t1:end};
 }
 function renderWard(){
+  const now=S.wardView==="now"; $("#ward").classList.toggle("nowmode",now); $("#nowView").hidden=!now; if(now){ $("#simView").hidden=$("#recView").hidden=true; if(R.cur){ layout(); drawAll(); } return; }
   const real=S.wardView==="real"; $("#simView").hidden=real; $("#recView").hidden=!real; if(real){ $("#wardSum").textContent=$("#wardTime").textContent=""; $("#wardLatest").hidden=true; return renderRecords(); }
   const beds=wardBeds(), was={}, nums={}, box=$("#beds"), focus=document.activeElement?.dataset?.key;
   $$("#beds .bed").forEach(e=>{ was[e.dataset.bed]=e.getBoundingClientRect(); e.querySelectorAll("[data-n]").forEach(x=>nums[e.dataset.bed+x.dataset.n]=x._v); });
@@ -826,7 +829,8 @@ const pick=(box,key)=>$$(`#${box} button`).forEach(b=>b.onclick=()=>{ REC[key]=b
 pick("recOutcome","outcome"); $("#recSource").onchange=e=>{ REC.source=e.target.value; REC.page=0; loadRecords(); };
 $("#recPrev").onclick=()=>{ REC.page--; loadRecords(); }; $("#recNext").onclick=()=>{ REC.page++; loadRecords(); };
 $("#recBack").onclick=()=>swap(()=>{ REC.one=null; $("#recOne").dataset.id=""; paintRecords(); loadRecords(); },-1);
-$$("#wardView button").forEach(b=>b.onclick=()=>swap(()=>{ S.wardView=b.dataset.v; $$("#wardView button").forEach(x=>{ x.classList.toggle("on",x===b); x.setAttribute("aria-pressed",x===b); }); renderAll(); }));
+const markView=()=>$$("#wardView button").forEach(x=>{ const on=x.dataset.v===S.wardView; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
+$$("#wardView button").forEach(b=>b.onclick=()=>swap(()=>{ S.wardView=b.dataset.v; markView(); if(S.wardView==="sim"&&!S.wardAsked) loadWard(11); renderAll(); }));
 
 /* ---------------- system status (Settings) */
 async function renderSystem(){
@@ -1152,5 +1156,6 @@ setTimeout(syncSliders,50);
 // Graphs are drawn with the page's font, so draw them again once it has loaded.
 document.fonts?.ready.then(()=>renderAll());
 Promise.all([document.fonts?.load(FONT(16))]).then(()=>renderAll()).catch(()=>{});
-fetch("/api/meta").then(r=>r.json()).then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]||h==="details"?h:"ward"); if(!tabNow()) showTab("ward"); loadWard(11);})
+const boot = () => fetch("/api/meta").then(r=>r.json())      // called at the end of replay.js, once both scripts are here
+  .then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]||h==="details"?h:"ward"); if(!tabNow()) showTab("ward"); startWard();})
   .catch(()=>{ hideSplash(); showTab("ward"); $("#beds").innerHTML='<li class="empty">Can\'t reach the Prodrome server. Start it with <code>prodrome-app</code>, then reload this page.</li>'; });

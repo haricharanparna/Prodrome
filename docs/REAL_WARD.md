@@ -34,6 +34,9 @@ worked out from the same readings. It is not a Prodrome ALERT, and the page says
 | CHECK SENSOR | No heart rate, breathing or oxygen for more than 2 hours, no blood pressure for more than 4, or no temperature for more than 8 |
 | No warning | None of these |
 
+Beds are listed in the order of this table. Two beds with the same red or amber status swap places only when the lower one scores at least
+2 points more, so nearly equal beds don't jump around every hour.
+
 A missing reading adds nothing to the score, and this dataset doesn't record whether patients were awake and alert, so the score can read low.
 A reading's "usual range" is the range that scores 0 in NEWS2. It is the same for the sentence, the box and the shaded band.
 

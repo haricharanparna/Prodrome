@@ -26,7 +26,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
-from . import records
+from . import records, replay
 from .bedside import GROUP, annotate, last_good, normal_ranges, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
@@ -42,7 +42,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/home/hand.bin": ("home/hand.bin", "application/octet-stream"), "/home/hand-phone.bin": ("home/hand-phone.bin", "application/octet-stream"),
          "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 TRACED = ("hr", "resp_rate")                # drawn on each bed's strip in the ward
@@ -344,10 +344,18 @@ def record_one(q):
         raise BadRequest("no such record, or it isn't one this app may open")
 
 
+def replay_at(q):
+    """Six real past patients at one hour: ?hour=. Nothing later than that hour is sent."""
+    try:
+        return replay.state(_num(q, "hour", 1, records.HOURS, replay.START_H))
+    except records.Unavailable as e:
+        return {"unavailable": str(e), "beds": []}
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/live": live, "/api/health": health, "/api/status": status}
-    QUERY = {"/api/records": record_list, "/api/record": record_one}     # these take ?name=value
+    QUERY = {"/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
     POST = {"/api/simulate": simulate, "/api/ward": ward}
 
     def _send(self, code, body, ctype="application/json", headers=()):

@@ -1,66 +1,116 @@
+"""The six real patients in the Ward: who is picked, and that nothing from the future is ever sent. Made-up records only."""
 import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from prodrome.config import BASE_FEATURES, EPOCHS_PER_HOUR
-from prodrome import replay as R
+from prodrome import records, replay
+
+JS = Path(replay.__file__).parent / "ui" / "replay.js"
 
 
-def _rec(path, n=10, t0=1767225600.0):
-    with open(path, "w") as f:
-        for i in range(n):
-            f.write(json.dumps({"t": t0 + 30 * i, "features": {"hr": 70 + i, "resp_rate": 14, "t_core": 36.8,
-                                "not_a_feature": 1, "spo2": None}, "sqi": {"pulse": .9, "temp": 1, "breath": .8}}) + "\n")
-        f.write(json.dumps({"t": t0 + 30 * n, "features": {"spo2": 97}, "sqi": {}}) + "\n")   # no vital sign: skipped
+def survey():
+    rows = [{"id": "x%04d" % i, "hospital": "AB"[i % 2], "status": s, "last_h": h} for i, (s, h) in enumerate(
+        [("septic", 5), ("septic", 30), ("never", 10), ("never", 40), ("late", 72), ("excluded", 0)] * 20)]
+    return rows, [r["id"] for r in rows if int(r["id"][1:]) % 5]
 
 
-def test_load_windows_filters_and_time_range(tmp_path):
-    p = tmp_path / "features.jsonl"
-    _rec(p)
-    w = R.load_windows(str(p))
-    assert len(w) == 10 and set(w[0][0]) == {"hr", "resp_rate", "t_core"}
-    assert len(R.load_windows(str(p), t_from=1767225600 + 30 * 5)) == 5
-    assert len(R.load_windows(str(p), t_from="2025-12-01 00:00:00", t_to=1767225600 + 30 * 2)) == 3
+def test_picking_is_fixed_and_only_uses_validation():
+    rows, val = survey()
+    six = replay.pick(rows, val)
+    assert six == replay.pick(rows[::-1], val[::-1])
+    assert sorted(r["status"] for r in six) == ["never"] * 3 + ["septic"] * 3 and len({r["id"] for r in six}) == 6
+    assert all(r["id"] in val and r["last_h"] >= (12 if r["status"] == "septic" else 24) for r in six)
 
 
-def test_bootstrap_uses_only_real_windows_in_blocks():
-    wins = [({"hr": float(i)}, {}) for i in range(10)]
-    stay = R.bootstrap_stay(wins, 100, np.random.default_rng(0), block=6)
-    hr = [f["hr"] for f, _ in stay]
-    assert len(stay) == 100 and set(hr) <= set(range(10))
-    assert sum((b - a) % 10 == 1 for a, b in zip(hr, hr[1:])) > 60      # mostly consecutive runs
+def test_locked_or_overlapping_lists_are_refused(tmp_path, monkeypatch):
+    (tmp_path / "challenge2019" / "training_setA").mkdir(parents=True)
+    monkeypatch.setattr(replay, "data_dir", lambda: tmp_path)
+    with pytest.raises(records.Unavailable):                 # no checked lists
+        replay.chosen()
+    monkeypatch.setattr("prodrome.phase3.split.check", lambda root, part: ["a", "b"] if part != "train" else ["c"])
+    with pytest.raises(records.Unavailable, match="overlap"):
+        replay.chosen()
 
 
-def test_inject_changes_only_measured_features():
-    delta = np.zeros((2, len(BASE_FEATURES)))
-    delta[:, BASE_FEATURES.index("hr")] = 10
-    delta[:, BASE_FEATURES.index("spo2")] = -3
-    out = R.inject([({"hr": 70.0}, {}), ({"hr": 71.0}, {})], delta)
-    assert [f["hr"] for f, _ in out] == [80.0, 81.0] and "spo2" not in out[0][0]
+def stay(hours=30, seed=0, onset=None):
+    rng = np.random.default_rng(seed)
+    t = np.arange(1, hours + 1, dtype=float)
+    s = {k: (t[keep], v[keep]) for k, v in {"hr": rng.normal(95, 15, hours), "rr": rng.normal(22, 5, hours), "spo2": rng.normal(94, 3, hours),
+         "temp": rng.normal(37.5, 1, hours), "sbp": rng.normal(110, 20, hours)}.items() for keep in [rng.random(hours) < .7]}
+    return {"id": "secret%d" % seed, "age": 60.0, "sex": 1, "hours": float(hours), "series": s, "onset_h": onset}
 
 
-def test_deterioration_starts_near_onset_and_raises_heart_rate():
-    d, onset_h = R.deterioration(hours=30, onset_h=20, severity=1.0, seed=3)
-    hr = d[:, BASE_FEATURES.index("hr")]
-    assert abs(onset_h - 20) < 3
-    assert np.all(hr[:int((onset_h - 12) * EPOCHS_PER_HOUR)] == 0)
-    assert hr[int(onset_h * EPOCHS_PER_HOUR):].max() > 5
+def test_an_hour_never_depends_on_later_readings():
+    for seed in range(20):
+        full = stay(seed=seed)
+        whole = replay.follow(full)
+        for cut in (3, 11, 20):
+            short = dict(full, hours=float(cut), series={k: (t[t <= cut], v[t <= cut]) for k, (t, v) in full["series"].items()})
+            assert replay.follow(short) == whole[:cut]
 
 
-def test_scoring_alerts_and_h8_summary():
-    st = ["ok"] * 10 + ["ALERT"] * 3 + ["ok"] * 5 + ["ALERT"] * 2 + ["REVIEW - x"] + ["ok"]
-    recs = [{"t_hours": i * 0.5, "status": s} for i, s in enumerate(st)]
-    assert R.alert_starts(recs) == [5.0, 9.0]
-    s = R.score_trial(recs, onset_h=8.0, window_h=3)
-    assert s["first_alert_h"] == 5.0 and s["warning_h"] == 3.0 and s["false_alarms_before"] == 0
-    out = {"trials": [dict(s, severity=1, hypothermic=False), dict(R.score_trial(recs, 30.0, 3), severity=1, hypothermic=False)],
-           "controls": [{"false_alarms": 0, "reviews": 2, "days": 1.0}]}
-    sm = R.summarise(out)
-    assert sm["warned_2h_share"] == 0.5 and sm["H8_pass"] is False and sm["false_alarms_per_day"] == 0
-    assert "NOT MET" in R.report(dict(out, summary=sm, hours=24), "x.jsonl", 10, "results")
+@pytest.fixture
+def ward(monkeypatch):
+    beds = [{"bed": "Bed %d" % (i + 1), "age": 60.0, "sex": 1, "onset": 20.0 if i == 0 else None, "hours": replay.follow(stay(20 + 5 * i, i))} for i in range(6)]
+    beds[0]["hours"] = replay.follow(stay(40, 9))
+    monkeypatch.setattr(replay, "_load", lambda: beds)
+    return beds
 
 
-def test_too_little_recording_is_refused():
-    with pytest.raises(ValueError):
-        R.replay([({"hr": 70.0}, {})] * 3, None, None)
+def test_answer_stops_at_the_hour_and_hides_a_later_onset(ward):
+    for hour in (1, 12, 19, 20, 50):
+        s = replay.state(hour)
+        assert s["risk"] is None and len(s["beds"]) == 6
+        for b in s["beds"]:
+            assert max(b["t"]) <= hour and all(len(v) == len(b["t"]) for v in b["f"].values())
+        first = next(b for b in s["beds"] if b["bed"] == "Bed 1")
+        assert first["onset"] == (20.0 if hour >= 20 else None)
+        assert "septic" not in json.dumps(s) and "secret" not in json.dumps(s) and "id" not in s["beds"][0]
+
+
+def test_near_equal_beds_keep_their_places():
+    beds = [{"hours": [{"status": "CHECK", "score": s} for s in scores]} for scores in ((5, 5, 5, 6), (5, 6, 7, 6), (6, 5, 5, 6))]
+    beds[2]["hours"][3] = {"status": "URGENT", "score": 7}
+    assert [replay.order(beds, h) for h in (1, 2, 3, 4)] == [[0, 1, 2], [0, 1, 2], [1, 0, 2], [2, 1, 0]]
+
+
+def test_missing_readings_never_look_calm():
+    s = stay(12)
+    s["series"] = {k: (np.arange(1., 13), np.full(12, v)) for k, v in (("hr", 70.), ("spo2", 98.), ("temp", 37.), ("sbp", 120.))}
+    s["series"]["rr"] = (np.array([1., 2.]), np.array([15., 15.]))
+    rows = replay.follow(s)
+    assert rows[3]["status"] == "OK" and rows[4]["status"] == "SENSOR"
+    assert replay.say(rows[4]) == "Check the sensor: no breathing reading for 3 hours."
+    del s["series"]["rr"]
+    assert replay.say(replay.follow(s)[0]) == "Check the sensor: no breathing reading yet."
+
+
+def test_status_follows_news2():
+    def at(**v):
+        base = dict({"hr": 70., "rr": 16., "spo2": 98., "temp": 37., "sbp": 120.}, **v)
+        return replay.follow({"hours": 1.0, "series": {k: (np.array([1.]), np.array([x])) for k, x in base.items()}})[0]
+    assert at()["status"] == "OK" and replay.say(at()) == "Keep watching."
+    assert at(rr=26.)["status"] == "CHECK" and replay.say(at(rr=26.)) == "Ask a clinician to check soon: fast breathing."
+    r = at(rr=26., hr=135., sbp=95.)
+    assert r["score"] == 8 and r["status"] == "URGENT" and replay.say(r).startswith("Get a clinician now: fast")
+    for k, (lo, hi) in replay.USUAL.items():                 # the band is exactly where NEWS2 gives no points
+        step = .1 if k == "temp" else 1
+        assert not replay.points(k, lo) and not replay.points(k, hi) and replay.points(k, round(lo - step, 1))
+        assert k == "spo2" or replay.points(k, round(hi + step, 1))
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_page_logic():
+    block = re.search(r"/\* pure:start.*?\*/(.*?)/\* pure:end \*/", JS.read_text(encoding="utf-8"), re.S).group(1)
+    out = subprocess.run(["node", "-e", block + """
+      const b=(...s)=>s.map(status=>({status}));
+      console.log(JSON.stringify([headline(b("URGENT","URGENT","CHECK")),headline(b("URGENT")),headline(b("CHECK","OK")),headline(b("SENSOR","OK")),headline(b("WAITING","WAITING")),headline(b("OK")),
+        pieces([1,2,3,4,5],[7,8,null,9,9]), tip(pieces([1,2],[10,20]),1.5), tip(pieces([1,2,3],[10,null,20]),2.5), heldAt([1,2,3],[5,null,null],3,2), heldAt([1,2,3],[5,null,null],3,1), heldAt([1],[null],1,2)]))"""],
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == ["2 patients need help now.", "1 patient needs help now.", "1 patient needs a check soon.", "1 sensor needs a check.", "Waiting for the first readings.",
+                               "No one needs help right now.", [[[1, 7], [2, 8]], [[4, 9], [5, 9]]], [1.5, 15], [1, 10], [5, 2], [None, 2], [None, None]]
