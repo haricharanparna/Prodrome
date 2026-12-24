@@ -156,3 +156,30 @@ def test_practice_beds_use_the_same_board():
     assert json.loads(out.stdout) == [
         ["URGENT", "ALERT", "rr", "Get a clinician now: breathing 5 above normal."], ["CHECK", "REVIEW", "hr", "Not sure. Take a blood pressure."],
         ["SENSOR", "CHECK SENSOR", "hr", "Check the pulse sensor: no reading."], ["OK", "OK", json.loads(out.stdout)[3][2], "Keep watching."]]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_the_top_line_counts_checks_and_names_sepsis():
+    block = re.search(r"/\* pure:start.*?\*/(.*?)/\* pure:end \*/", JS.read_text(encoding="utf-8"), re.S).group(1)
+    out = subprocess.run(["node", "-e", block + """
+      const o={status:"OK",bed:"Bed 1"}, n={status:"NEWS2",bed:"Bed 2"}, u={status:"URGENT",bed:"Bed 3"}, s={status:"SEPSIS",bed:"Bed 6",say:"Sepsis began at hour 23. Prodrome missed it."};
+      console.log(JSON.stringify([headline([o,n]),headline([u,n]),headline([s,n,o]),headline([s,o]),centreOf([o,n],2),centreOf([n,u],2),centreOf([u,s],2),worse("OK","NEWS2"),worse("NEWS2","URGENT"),worse("URGENT","SEPSIS")]))"""],
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == ["1 patient needs a check.", "1 patient needs help now. 1 more needs a check.", "Bed 6: sepsis began at hour 23, Prodrome missed it. 1 more needs a check.",
+                               "Bed 6: sepsis began at hour 23, Prodrome missed it.", ["Bed 2"], ["Bed 3"], ["Bed 3", "Bed 6"], True, True, True]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_slider_marks_stop_at_the_hour_on_screen():
+    own = JS.read_text(encoding="utf-8")
+    f = own[own.index("function eventsOf(j)"):own.index("function paintMarks()")]
+    out = subprocess.run(["node", "-e", f + """
+      const j={hour:20,beds:[{bed:"Bed 1",status:"SEPSIS",say:"x",alerts:[5,30],onset:20,checks:[3]},{bed:"Bed 2",status:"OK",alerts:[],onset:null,checks:[]}]}; console.log(JSON.stringify(eventsOf(j).map(e=>[e.t,e.kind])))"""],
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == [[3, "NEWS2"], [5, "ALERT"], [20, "SEPSIS"]]
+
+
+def test_tools_never_hide_a_bed_on_the_board():
+    tools = (JS.parent / "tools.js").read_text(encoding="utf-8")
+    assert "R.cur" in tools and "fetch(" not in tools and "getJSON" not in tools                    # only the hour on screen
+    assert "#stage" not in tools and "#rows" not in tools and "layout" not in tools

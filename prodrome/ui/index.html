@@ -45,9 +45,8 @@
   <p id="noReal" class="pad" hidden></p>
   <div id="board">
     <div id="wtell" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="var(--alert)"/></svg><span></span><button type="button" class="lk" id="wshow"></button></div>
-    <h1 id="nowHead" role="status">Loading the patients…</h1>
-    <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol>
-      <div id="stageBtns"><button class="lk" type="button" id="backTop" hidden>Back to most urgent</button><button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div></div>
+    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="stageBtns"><button class="lk" type="button" id="backTop" hidden>Back to most urgent</button><button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div><button class="lk" type="button" id="toolsBtn" aria-haspopup="dialog">Tools</button></div>
+    <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol></div>
     <p id="nowNote"></p>
     <div id="simTools" hidden><button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
   </div>
@@ -399,12 +398,26 @@
   <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p>
   <div style="text-align:right"><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
+<dialog id="tools" aria-labelledby="toolsH">
+  <div class="toph"><h2 id="toolsH">Tools</h2><button class="lk" type="button" id="toolsX">Close</button></div>
+  <p class="hint" id="toolsWhich"></p>
+  <dl id="totals"></dl>
+  <h3>Find a patient</h3>
+  <div class="row"><input id="toolQ" type="search" placeholder="Bed, status or reading" aria-label="Search patients"><select id="toolF" aria-label="Show"></select></div>
+  <ul id="toolList"></ul>
+  <h3>Compare two patients</h3>
+  <div class="row"><select id="cmpA" aria-label="First patient"></select><span>and</span><select id="cmpB" aria-label="Second patient"></select></div>
+  <div id="cmp"></div>
+  <h3>What has happened so far</h3>
+  <ol id="events"></ol>
+</dialog>
 <div class="tip" id="tip"></div>
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
-  <input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour">
-  <span id="barNote"></span><select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
+  <div id="hourBox"><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
+  <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
 <script src="replay.js"></script>
+<script src="tools.js"></script>
 </body>
 </html>

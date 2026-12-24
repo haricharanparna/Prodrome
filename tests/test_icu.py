@@ -69,3 +69,34 @@ def test_model_files_never_go_in_git():
     files = subprocess.run(["git", "ls-files"], cwd=str(root), stdout=subprocess.PIPE).stdout.decode().split()
     assert not [f for f in files if f.endswith((".joblib", ".pem")) or "live_bed.jsonl" in f or "link-secret" in f]
     assert set(VITALS) == {"hr", "rr", "spo2", "temp"}
+
+
+def sick(z, onset=None, **v):
+    s = stay(len(z))
+    s["series"].update({k: (np.arange(1., len(z) + 1), np.full(len(z), x)) for k, x in v.items()})
+    s["onset_h"] = onset
+    return past_ward.judge(past_ward.follow(s), s, {h + 1: x for h, x in enumerate(z) if x is not None}, {}, SET, True)
+
+
+def test_an_unwell_patient_without_an_alert_never_looks_calm():
+    r = sick([-1] * 3, rr=34.0, hr=135.0)[1]
+    assert r["status"] == "NEWS2" and not r["call"] and past_ward.say(r) == "Prodrome: no sepsis alert. NEWS2 is %d: check this patient." % r["score"]
+    r = sick([-1] * 3, rr=26.0)[1]                                                                 # 3 points in all, but from one reading
+    assert r["score"] == 3 and past_ward.say(r) == "Prodrome: no sepsis alert. Breathing alone scores 3 in NEWS2: check this patient."
+    r = sick([1, -1, -1], rr=34.0, hr=135.0)
+    assert [x["status"] for x in r] == ["URGENT", "NEWS2", "NEWS2"] and "no sepsis alert now" in past_ward.say(r[2]) and "The last ALERT was at hour 1" in past_ward.why(r[2])
+    assert sick([-1] * 3)[1]["status"] == "OK"
+
+
+def test_after_sepsis_begins_the_page_says_so_and_if_it_was_caught():
+    r = sick([-1, 1, -1, -1, None, None], onset=5.0)
+    assert [x["status"] for x in r][3:] == ["OK", "SEPSIS", "SEPSIS"] and past_ward.say(r[5]) == "Sepsis began at hour 5. Prodrome alerted 3 hours earlier."
+    assert all("epsis began" not in past_ward.say(x) for x in r[:4])                               # nothing before the hour it began
+    assert past_ward.say(sick([-1] * 4 + [None], onset=5.0)[4]) == "Sepsis began at hour 5. Prodrome missed it."
+    early = past_ward.say(sick([1] + [-1] * 13 + [None], onset=15.0)[14])                          # more than 12 hours before is not a catch in the results either
+    assert early == "Sepsis began at hour 15. Prodrome missed it: its last ALERT was 14 hours earlier, too early to count."
+
+
+def test_the_last_hour_of_a_record_is_not_the_first():
+    r = sick([-1, -1, None])
+    assert r[2]["status"] == "OK" and "no risk for this hour" in past_ward.why(r[2]) and sick([None, -1])[0]["status"] == "WAITING"

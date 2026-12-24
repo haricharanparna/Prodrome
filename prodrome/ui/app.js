@@ -289,6 +289,10 @@ const outside = (v, r, d=0) => { if(v==null||!Number.isFinite(+v)||!r) return 0;
 const lowOxygen = (k, v, n, copd) => { if(k!=="ok"||v==null||!Number.isFinite(+v)) return null; const x=+(+v).toFixed(0), below=outside(v,n)<0;
   if(!below&&x>(copd?83:91)) return null; const by=below?n[0]-x:0;
   return `Check the oxygen reading. ${x}% is ${below?`${by} point${by===1?"":"s"} below this patient's normal`:"low"}.`; };
+// Prodrome has no ALERT, but NEWS2 (5 or more, or one reading that scores 3) says to look at the patient. With COPD, low oxygen has its own rule above.
+const newsFlag = (f, news2, copd) => { const three={hr:v=>v<=40||v>=131, resp_rate:v=>v<=8||v>=25, spo2:v=>!copd&&v<=91, t_core:v=>v<=35}, key={hr:"hr",resp_rate:"rr",spo2:"spo2",t_core:"temp"}, name={hr:"Heart rate",resp_rate:"Breathing",spo2:"Oxygen",t_core:"Temperature"};
+  const k=Object.keys(three).find(k=>f[k]!=null&&three[k](+(+f[k]).toFixed(k==="t_core"?1:0))); if(!(news2>=5)&&!k) return null;
+  return {key:k&&key[k], say:`Prodrome: no sepsis alert. ${news2>=5?`NEWS2 is ${news2}`:`${name[k]} alone scores 3 in NEWS2`}: check this patient.`}; };
 // Places event labels beside their lines, on up to three levels, so that no label covers another label or a line.
 // items: [{x, w}]; returns [{level, side}] with side 1 = right of the line, -1 = left.
 const placeLabels = (items, width, gap=7) => { let best=null; const n=items.length, opts=[]; for(let l=0;l<3;l++) for(const s of [1,-1]) opts.push([l,s]);
@@ -403,7 +407,7 @@ function num(el, v, d, unit="", now, none="no reading"){
   el._g=setTimeout(()=>{ cancelAnimationFrame(el._f); put(to); },380);      // the true number, even if the browser stops drawing frames
 }
 function renderAll(){
-  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||PATIENT_TABS.includes(tab)&&S.wardView==="now"; if(past) useBoard(); paintCarry(tab); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur; $("#barNote").hidden=tab!=="ward";
+  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||PATIENT_TABS.includes(tab)&&S.wardView==="now"; if(past) useBoard(); paintCarry(tab); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur;
   if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(!R.cur) return; else if(tab==="care") showCare(); else showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
   paintDataLabel(tab); renderBundleBar(tab); paintPill();
   const has=!!S.data; autoOpen(tab); $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
@@ -445,14 +449,16 @@ const NOW = {
   UNKNOWN:["Check the patient","Status not recognised. Don't treat this as OK."],
   ok:["Carry on with routine checks","No warning right now."]};
 const list = a => a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a.at(-1), low1 = x => /^[A-Z]{2}/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1);
+const flagNow = () => { const c=S.data?.records[S.now]; return c&&nowKind(c.status,stale())==="ok"?newsFlag(c.f,latestObs()?.news2,(S.data.info.conditions||[]).includes("copd")||S.data.info.copd):null; };
 function renderNow(cur,k,thr,recs){
-  const i=S.data.info, old=stale()&&S.now>=recs.length-1, fa=recs.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1), o2=lowOxygen(k,cur.f.spo2,cur.normal?.spo2,i.copd);
+  const i=S.data.info, old=stale()&&S.now>=recs.length-1, fa=recs.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1), o2=lowOxygen(k,cur.f.spo2,cur.normal?.spo2,i.copd), flag=flagNow();
   let [head,why]=NOW[k]; const usual=i.usual, within=usual?"in the usual range":"within this patient's normal";
   if(usual&&k==="LOST") [head,why]=["No recent reading: check the sensors and the patient","Without a recent heart rate and breathing rate there is no risk estimate."];
   if(usual&&k==="warm") why="Prodrome needs an hour of readings before it can estimate a risk.";
   const c=k==="REVIEW"?cur.check:null;
   const sil=silent(k,cur.f);
   if(sil){ head=sil[0]; why=`${cur.stuck||`No ${sil[1]} reading right now.`}${outside4(cur)?" "+cur.changed:` The rest are ${within}.`}`+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:""); }
+  else if(flag){ head="Check this patient"; why=flag.say.replace(": check this patient","")+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:"")+(outside4(cur)?" "+cur.changed:""); }
   else if(o2){ [head,why]=o2.split(". "); }
   else if(c){ head=(c.kind==="bp"||S.bpAnyway?"Take a blood pressure":c.ask.split(":")[0]).replace(/\.$/,""); why=c.why; }
   else if(k==="ALERT") why=old?"There has been no signal since the alert. Check the sensors too.":outside4(cur)?cur.changed:`The risk is high, though each reading is ${within}.`+(usual?" "+cur.changed.split(". ").slice(1).join(". "):"");
@@ -1094,14 +1100,15 @@ const nextStep = (list, st, need) => list.find(b=>st.done[b.id]==null&&!st.skip[
 function renderCare(){
   const past=pastCare(), st=CARE(), t=careNow(), fa=firstAlertT(), o=latestObs(), k=past?null:nowKind(S.data.records[S.now].status,stale()), pb=past?pastBed():null, info=past?{}:S.data.info;
   const hypot=o.sbp!=null&&o.sbp<90, lac4=o.lactate!=null&&o.lactate>=4, need={fluids:hypot||lac4, pressors:hypot&&st.done.fluids!=null};
-  const urgent=past?pb.status==="URGENT":k==="ALERT", on=urgent||fa!=null||st.go||Object.keys(st.done).length>0, name=past?R.bed:S.name||"Your patient"; if(on&&!st.opened) st.opened=Date.now();
+  const urgent=past?pb.status==="URGENT"||pb.status==="SEPSIS":k==="ALERT", on=urgent||fa!=null||st.go||Object.keys(st.done).length>0, name=past?R.bed:S.name||"Your patient"; if(on&&!st.opened) st.opened=Date.now();
   $("#careName").textContent=name; $("#careLabel").textContent=past?"For practice only. This is a past patient, so nothing you do here changes their care.":S.isLive&&!info.simulated?"Live bed. Research prototype, not a medical device.":"For practice only. This patient is simulated. Research prototype, not a medical device.";
   if(past){ const h=`<span class="${pb.status}"><span class="pst">${markOf(pb)}</span></span>`, p=$("#carePill"); if(p.dataset.h!==h){ p.dataset.h=h; p.innerHTML=h; } } else paintPill();
   const warn=k==="LOST"||k==="UNKNOWN"; $("#careBanner").hidden=!warn; $("#careBanner").textContent=warn?`${KTEXT[k]}: check the sensors and the patient.`:"";
   const next=nextStep(BUNDLE,st,need), done=BUNDLE.filter(b=>st.done[b.id]!=null).length, left=BUNDLE.filter(b=>st.done[b.id]==null&&!st.skip[b.id]&&(!b.cond||need[b.cond])).length;
   paintClock(); $("#bundlePct").textContent=!on?"First-hour sepsis checklist":next?`Step ${done+1} of ${done+left}`:`${done} of ${BUNDLE.length} steps done`; $("#bundleClock").hidden=!on||!next;
-  const what=!on?"No checklist needed now.":next?next.what+".":"Checklist finished.", h2=$("#stepWhat"); if(h2.textContent!==what){ h2.textContent=what; if(st.moved&&!calm()) h2.animate([{transform:"translateX(28px)",opacity:.2},{transform:"none",opacity:1}],{duration:220,easing:"cubic-bezier(.215,.61,.355,1)"}); } st.moved=false;
-  $("#stepWhy").textContent=!on?`${name} has no urgent warning. You can still practise the steps.`:next?next.why:Object.keys(st.skip).length?"Some steps were skipped. They are listed below.":"Keep watching, and check the vital signs again.";
+  const flag=past?pb.status==="NEWS2"&&pb.say:flagNow()?.say;
+  const what=!on?flag?"Check this patient.":"No checklist needed now.":next?next.what+".":"Checklist finished.", h2=$("#stepWhat"); if(h2.textContent!==what){ h2.textContent=what; if(st.moved&&!calm()) h2.animate([{transform:"translateX(28px)",opacity:.2},{transform:"none",opacity:1}],{duration:220,easing:"cubic-bezier(.215,.61,.355,1)"}); } st.moved=false;
+  $("#stepWhy").textContent=!on?flag?`${flag.replace(": check this patient","")} The sepsis checklist is only for an ALERT, but you can practise it.`:`${name} has no urgent warning. You can still practise the steps.`:next?next.why:Object.keys(st.skip).length?"Some steps were skipped. They are listed below.":"Keep watching, and check the vital signs again.";
   const btns=!on?'<button class="b primary" data-key="st-go">Practise the checklist</button>':next?`<button class="b primary" data-key="st-done">Done</button><button class="lk" data-key="st-skip">Skip</button>`:"", bx=$("#stepBtns"), wasIn=bx.contains(document.activeElement);
   if(bx.dataset.h!==btns){ bx.dataset.h=btns; bx.innerHTML=btns; }
   const act=(key,f)=>{ const e=bx.querySelector(`[data-key=${key}]`); if(e) e.onclick=()=>{ f(); st.moved=true; renderCare(); (bx.querySelector("button")||h2).focus({preventScroll:true}); }; };
@@ -1148,7 +1155,7 @@ function sbar(){
   const st=CARE(), doneL=BUNDLE.filter(b=>st.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${hourAt(st.done[b.id])})`), log=`   Checklist: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${st.meds.length?st.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${hourAt(m.t)})`).join("; "):"none"}.`;
   if(pastCare()){ const b=pastBed(), rd=PKEYS.map(k=>`${PV[k].name.toLowerCase()} ${shown(k,b.now[k])}${b.now[k]!=null&&b.age_h?.[k]?` (${ago(b.age_h[k])})`:""}`).join(", ");
     return [`S  ${b.bed}: ${wordOf(b).toLowerCase()} at hour ${Math.floor(R.hour)}. ${sayOf(b)}`,`B  ${personOf(b)}. A past ICU patient. This dataset doesn't list conditions or medicines.${b.onset!=null?` Sepsis began at hour ${b.onset}.`:""}`,
-      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="CHECK"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":`Continue routine monitoring. ${byAI()?"Prodrome":"NEWS2"} can miss sepsis, so check again if you are worried.`}`,``,
+      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="SEPSIS"?"Sepsis has begun. Urgent review by a clinician now.":b.status==="CHECK"||b.status==="NEWS2"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":`Continue routine monitoring. ${byAI()?"Prodrome":"NEWS2"} can miss sepsis, so check again if you are worried.`}`,``,
       `Practice only: a real past patient, replayed. ${byAI()?"Status from Prodrome, trained on past ICU records.":"Status from NEWS2, not from Prodrome."} Made with Prodrome, a research prototype. Not for clinical decisions.`].join("\n"); }
   const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f, bp=st.bp.filter(b=>b.t<=cur.t+1e-9).sort((a,b)=>a.t-b.t).at(-1);
   const ctx=[...(i.conditions||[]),...(i.medications||[])].map(c=>CONDN[c]||c).join(", ")||"none recorded";

@@ -56,7 +56,9 @@ LOW_HIGH = {"hr": ("slow heart rate", "fast heart rate"), "rr": ("slow breathing
             "temp": ("low temperature", "high temperature"), "sbp": ("low blood pressure", "high blood pressure")}
 URGENT, SOON = 7, 5                                         # NEWS2: emergency response, urgent review
 GAP = 2
-RANK = {"URGENT": 0, "CHECK": 1, "SENSOR": 2, "OK": 3, "WAITING": 4, "ENDED": 5}
+# SEPSIS: it has begun, so there is nothing left to predict. NEWS2: Prodrome has no ALERT, but the hospital score says to look at this patient.
+RANK = {"URGENT": 0, "SEPSIS": 1, "NEWS2": 2, "CHECK": 2, "SENSOR": 3, "OK": 4, "WAITING": 5, "ENDED": 6}
+CATCH_H = 12                                                # an ALERT counts as a catch if it came 1 to 12 hours before sepsis, as in the results
 _NORMAL = {"hr": 75.0, "rr": 16.0, "spo2": 98.0, "temp": 37.0, "sbp": 120.0, "gcs": 15.0}
 _lock = threading.Lock()
 _beds = {}                                                  # {data folder: six patients}, each hour worked out from the past only
@@ -94,17 +96,28 @@ def follow(stay):
     return out
 
 
+def unwell(r, trouble=()):
+    """NEWS2's own rule for a check: 5 points or more, or one reading that scores 3. A reading that can't be right doesn't count."""
+    pts = {k: p for k, p in r["points"].items() if trouble == () or trouble.get(k) != "impossible"}
+    return sum(pts.values()) + r["o2"] >= SOON or max(pts.values()) == 3
+
+
 def judge(rows, stay, z, why, setting, reasons=False):
     """Prodrome's status in place of NEWS2's, hour by hour. z: {hour: risk on the log-odds scale}, why: {hour: named readings}.
     ALERT while the risk is at the alert level. `call` marks the hours a new ALERT is raised, as counted in the results."""
     policy, at, alerted, main = icu.Policy(setting), {k: stay["series"].get(k, ((), ())) for k in inputs.VITALS}, None, "hr"
+    onset, calls = stay.get("onset_h"), []
     for r in rows:
         s, trouble, most = z.get(r["t"]), inputs.problems(at, r["t"]), max(r["points"], key=r["points"].get)
         over, call = policy.step(r["t"], s) if s is not None else (False, False)
         alerted = r["t"] if call else alerted
+        calls += [r["t"]] if call else []
         named = [k for k in why.get(r["t"], ()) if r["held"][k] is not None] if over and reasons else []
         old = [k for k in why.get(r["t"], ()) if r["held"][k] is None and r["age"].get(k)] if over and reasons else []      # still behind the risk, but too old to show as current
-        status = "URGENT" if over else "WAITING" if s is None else "SENSOR" if trouble else "OK"
+        status = ("SEPSIS" if onset is not None and r["t"] >= onset else "URGENT" if over else "NEWS2" if unwell(r, trouble) else
+                  "WAITING" if s is None and not z.keys() & set(range(r["t"])) else "SENSOR" if trouble else "OK")
+        if status == "SEPSIS":
+            r["onset"], r["before"] = onset, [h for h in calls if h < onset]
         if status == "SENSOR":
             main = next(iter(trouble))
         elif named or old:
@@ -116,12 +129,25 @@ def judge(rows, stay, z, why, setting, reasons=False):
     return rows
 
 
+def odd(r):
+    k, v = r["main"], r["held"][r["main"]]
+    return None if v is None or not r["points"][k] else LOW_HIGH[k][v > USUAL[k][1]]
+
+
 def say(r):
     """One plain sentence: what to do, and the reading that matters most."""
-    k, v = r["main"], r["held"][r["main"]]
-    odd = None if v is None or not r["points"][k] else LOW_HIGH[k][v > USUAL[k][1]]
+    k, off = r["main"], odd(r)
     if r["status"] == "WAITING":
         return "Waiting for the first readings."
+    if r["status"] == "SEPSIS":
+        caught = [h for h in r["before"] if r["onset"] - h <= CATCH_H]
+        n = int(r["onset"] - (caught or r["before"] or [0])[0])
+        return "Sepsis began at hour %d. " % r["onset"] + ("Prodrome alerted %d hour%s earlier." % (n, "" if n == 1 else "s") if caught else
+                "Prodrome missed it: its last ALERT was %d hours earlier, too early to count." % (r["onset"] - r["before"][-1]) if r["before"] else "Prodrome missed it.")
+    if r["status"] == "NEWS2":
+        top = max(r["points"], key=r["points"].get)
+        return "Prodrome: no sepsis alert%s. %s: check this patient." % (" now" if r.get("alerted") else "", "NEWS2 is %d" % r["score"] if r["score"] >= SOON else
+                "%s alone scores 3 in NEWS2" % NAME[top].capitalize())
     if r["status"] == "SENSOR":
         a, wrong = r["age"][k], r.get("trouble", {}).get(k)
         if wrong == "impossible":
@@ -135,11 +161,11 @@ def say(r):
         return "%s: the risk is high, but the last %s reading is %d hour%s old." % (do, NAME[k], a, "" if a == 1 else "s")
     if "risk" in r and r["status"] == "URGENT" and not r["named"]:
         return do + ": the risk is high."
-    if "risk" in r and r["status"] == "URGENT" and not odd:
+    if "risk" in r and r["status"] == "URGENT" and not off:
         return "%s: the risk comes mostly from %s." % (do, NAME[k])
     if r["status"] == "OK" and r.get("alerted"):
         return "Keep watching: there was an ALERT at hour %d." % r["alerted"]
-    return "%s: %s." % (do, odd) if odd else do + "."
+    return "%s: %s." % (do, off) if off else do + "."
 
 
 def why(r):
@@ -152,6 +178,13 @@ def why(r):
                 " It rests on old readings: %s." % " and ".join(NAME[k] for k in r["old"]) if r["old"] else \
                 "" if r["reasons"] else " It gives no reasons, because they didn't pass our check."
         text = "Prodrome's risk is %.1f%%. It alerts from %.1f%%.%s %s" % (100 * r["risk"], 100 * r["level"], more, text)
+    if r["status"] == "SEPSIS":
+        text += " Prodrome predicts sepsis before it begins, so it gives no risk after that." + (" ALERTs before it: hour%s %s." % (
+            "" if len(r["before"]) == 1 else "s", ", ".join("%d" % h for h in r["before"])) if r["before"] else "")
+    elif r["status"] == "NEWS2" and r.get("alerted"):
+        text += " The last ALERT was at hour %d." % r["alerted"]
+    elif "risk" in r and r["risk"] is None and r["status"] in ("OK", "NEWS2", "SENSOR"):
+        text += " Prodrome has no risk for this hour, the last in the record."
     return text + (" Not counted, no recent reading: %s." % ", ".join(NAME[k] for k in r["missing"]) if r["missing"] else "")
 
 
@@ -185,13 +218,15 @@ def order(beds, hour):
         last = [b["hours"][min(h, len(b["hours"])) - 1] for b in beds]
         ours = any("risk" in r for r in last)
         score, gap = [r["z"] if r.get("z") is not None else -99 for r in last] if ours else [r["score"] for r in last], icu.WORSE if ours else GAP
-        now.sort(key=lambda i: (rank[i], i if rank[i] > 1 else 0))      # a stable sort: the rest keep their places
+        news = [r["score"] for r in last]
+        now.sort(key=lambda i: (rank[i], i if rank[i] > 2 else 0))      # a stable sort: the rest keep their places
         moved = True
         while moved:
             moved = False
             for k in range(len(now) - 1):
                 a, b = now[k], now[k + 1]
-                if rank[a] == rank[b] < 2 and score[b] >= score[a] + gap:
+                of, least = (score, gap) if rank[a] == 0 else (news, GAP)
+                if rank[a] == rank[b] < 3 and of[b] >= of[a] + least:
                     now[k], now[k + 1], moved = b, a, True
     return now
 
@@ -204,10 +239,10 @@ def state(hour):
         rows = b["hours"][:hour]
         r, ended = rows[-1], hour > len(b["hours"])
         beds.append({"bed": b["bed"], "age": b["age"], "sex": b["sex"], "status": "ENDED" if ended else r["status"], "score": r["score"], "main": r["main"],
-                     "say": "This patient's record ended at hour %d." % r["t"] if ended else say(r), "why": why(r), "now": r["held"], "age_h": r["age"],
+                     "odd": odd(r), "say": "This patient's record ended at hour %d." % r["t"] if ended else say(r), "why": why(r), "now": r["held"], "age_h": r["age"],
                      "points": r["points"], "missing": r["missing"], "onset": b["onset"] if b["onset"] is not None and b["onset"] <= hour else None,
                      "t": [x["t"] for x in rows], "f": {k: [x["f"][k] for x in rows] for k in VITALS}, "scores": [x["score"] for x in rows]})
         if "risk" in r:
-            beds[-1].update(word={"URGENT": "ALERT"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], named=r["named"],
-                            alerts=[x["t"] for x in rows if x["call"]])
+            beds[-1].update(word={"URGENT": "ALERT", "NEWS2": "CHECK PATIENT", "SEPSIS": "SEPSIS BEGAN"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], named=r["named"],
+                            alerts=[x["t"] for x in rows if x["call"]], checks=[x["t"] for x, y in zip(rows, [None] + rows) if x["status"] == "NEWS2" and (y is None or y["status"] != "NEWS2")])
     return {"hour": hour, "source": "Prodrome" if beds and "risk" in beds[0] else "NEWS2", "start": START_H, "end": HOURS, "usual": USUAL, "hold": HOLD_H, "beds": beds}
