@@ -1,0 +1,23 @@
+"use strict";
+/* The guided tour: seven short steps on the real pages. It moves between pages and points at one thing; it changes no data. */
+const TOUR = [
+  ["ward","#stage","Start with the Ward","Whoever needs help most fills the screen. The others wait along the bottom. These are real past ICU patients, replayed."],
+  ["ward","#replay","Move through time","Press play or drag the bar. Marks show each ALERT, and when sepsis began. Nothing from later is ever shown."],
+  ["patient","#patient","Look closer at one patient","All the vital signs share one clock. Prodrome's risk and NEWS2 sit side by side, so you can see who warned first."],
+  ["care","#care","Do one step at a time","Care shows the next step, a medicine log, scores and a handover note. For a past patient it is only practice."],
+  ["evidence","#evHead","See what is proved","The final test on real patients is still closed, so there is no final result yet."],
+  ["settings","#settings h1","Make it yours","Change the text size, colours, sounds and what you're told about."],
+  ["settings","#labLink","Go deeper","Research holds the real-patient results so far, the experiments, the limits and what isn't built yet."]];
+let AT = -1, PUT = null;
+function spot(){ const e=$(TOUR[AT]?.[1]||"#none"); $$(".spot").forEach(x=>x.classList.remove("spot")); e?.classList.add("spot"); }
+async function tour(i){
+  if(i<0) return; if(i>=TOUR.length) return endTour(); if(AT<0){ $("#help").close(); $("#tools").close(); runPlay(false); PUT=document.activeElement; if(S.wardView!=="now") $("#wardView [data-v=now]")?.click(); }
+  AT=i; const [page,,title,text]=TOUR[i]; if(tabNow()!==page) go(page); $("#tour").hidden=false; $("#tourN").textContent=`${i+1} of ${TOUR.length}`; $("#tourT").textContent=title; $("#tourP").textContent=text;
+  $("#tourB").disabled=!i; $("#tourGo").textContent=i===TOUR.length-1?"Finish":"Next"; $("#tourT").focus({preventScroll:true}); spot();
+}
+function endTour(){ AT=-1; spot(); $("#tour").hidden=true; PUT?.focus?.({preventScroll:true}); }
+$("#tourGo").onclick=()=>tour(AT+1); $("#tourB").onclick=()=>tour(AT-1); $("#tourX").onclick=endTour; $("#helpTour").onclick=$("#setTour").onclick=()=>tour(0);
+addEventListener("keydown",e=>{ if(AT>=0&&e.key==="Escape"){ e.stopImmediatePropagation(); endTour(); } },true);
+$("#setBackup").onclick=async()=>{ const m=$("#bakMsg"); m.textContent=""; try{ const j=await getJSON("/api/lab/backup"), a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:"application/json"})); a.download="prodrome-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  m.textContent=`Saved ${j.experiments.length} experiment${j.experiments.length===1?"":"s"} and ${j.notes.length} note${j.notes.length===1?"":"s"}. Putting a backup back isn't built yet.`; }catch(e){ m.textContent="The backup couldn't be made. Try again."; } };
+if(location.search==="?tour") tour(0);

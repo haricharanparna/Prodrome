@@ -44,7 +44,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/login": ("login.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript")}
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()

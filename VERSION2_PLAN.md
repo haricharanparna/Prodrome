@@ -230,3 +230,6 @@ missed, so **"no clear difference" is a likely answer** to the main question.
 - **24 December 2026, before the final test was opened: the luck check is reported beside every caught number,** the main result included, with a plain sentence that at
   NEWS2's workload most of the gain comes from alarming on more patients (section 10). Asked for by the team after the validation luck check was seen. No comparison,
   setting or model changed.
+- **24 December 2026, after the validation results were seen: curves and fairness by age and sex, report only.** `prodrome/phase3/v2_curves.py` draws ROC, precision-recall and
+  calibration for version 1 and NEWS2 on the same validation patients, and splits the results by age and sex. It trains nothing, changes no choice and adds no final-test comparison.
+  Version 1 caught fewer older patients (39% at 80 or over, 63% under 50, with wide ranges).

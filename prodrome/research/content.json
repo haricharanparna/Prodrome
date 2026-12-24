@@ -189,8 +189,8 @@
  ],
  "novelty": {
   "need": "In a study of 409 US hospitals, about 6 in 100 adult hospital stays involved sepsis, and 15% of those patients died in the hospital (Rhee 2017). Between checks by a nurse, early changes can go unseen.",
-  "question": "Can a low-cost bedside monitor warn of sepsis early, and say so when its own evidence isn't good enough?",
-  "hypothesis": "Passing uncertain warnings to a person as REVIEW cuts false alarms without missing more sepsis patients.",
+  "question": "Can a low-cost bedside monitor warn of sepsis early, between a nurse's checks?",
+  "hypothesis": "A small model on a few vital signs can catch more sepsis patients than NEWS2 for the same number of calls. Our earlier idea, that a REVIEW would cut false alarms, didn't hold on real records.",
   "gap": "Tested sepsis systems with uncertainty read hospital records. Low-cost sensor work has mostly not reported when it can't be trusted. We found no published system that joins the two, but our search was short.",
   "summary": "Saying \"I don't know\" about sepsis is not new: COMPOSER did it first, on far more patients. What may be new is the combination: a low-cost bedside device that brings its own sensors, keeps everything on the device, and carries sensor trouble through to the final answer.",
   "matrix": [
@@ -202,7 +202,7 @@
      "boussina",
      "wong"
     ],
-    "prodrome": "Works on simulated patients.",
+    "prodrome": "Version 1 checked on past ICU records. The networks only on simulated patients.",
     "new": "No"
    },
    {
@@ -211,8 +211,8 @@
     "refs": [
      "shashi"
     ],
-    "prodrome": "REVIEW, with a reason and one thing to check.",
-    "new": "The idea isn't. The one-check follow-up may be"
+    "prodrome": "REVIEW, for simulated patients. It didn't help on real records.",
+    "new": "No"
    },
    {
     "what": "Low-cost sensors for sepsis",
@@ -230,7 +230,7 @@
     "refs": [
      "shashi"
     ],
-    "prodrome": "Each sensor's quality is scored and can turn an ALERT into a REVIEW.",
+    "prodrome": "A missing sensor is shown, and a live bed uses a model made for the sensors it has.",
     "new": "Partly"
    },
    {
@@ -275,8 +275,8 @@
     },
     {
      "what": "Says when it isn't sure",
-     "state": "Built",
-     "how": "REVIEW, with a reason"
+     "state": "Simulated only",
+     "how": "REVIEW, with a reason. On real records it didn't help, so real patients don't get it"
     },
     {
      "what": "Warns about unfamiliar inputs",
@@ -286,7 +286,7 @@
     {
      "what": "Simulated and real are kept apart",
      "state": "Built",
-     "how": "Labels on every bed, and no risk on real records"
+     "how": "A label on every page and chart. Real past patients use their own model"
     },
     {
      "what": "Impossible readings are thrown away",
@@ -474,9 +474,9 @@
   }
  ],
  "limits": [
-  "Trained and tested here only on simulated patients.",
+  "The networks were trained and tested only on simulated patients.",
   "The networks have no valid result on real patients.",
-  "A simpler model checked on real hospital records was not clearly better than NEWS2.",
+  "On real records, a simpler model ranked patients better than NEWS2 (AUROC 0.73 against 0.68). At the same workload most of the extra patients it caught came from alarming on more people.",
   "Not yet tested with our own sensors on people.",
   "The personal baseline did not improve detection on real hourly records.",
   "Trained again without the personal baseline, small networks did about as well on simulated patients (AUROC 0.873 against 0.895, no clear difference)."
@@ -521,7 +521,7 @@
   [
    "Use and Validation of SI Concepts",
    20,
-   "lab"
+   "real"
   ],
   [
    "Safety",
@@ -533,5 +533,101 @@
    10,
    "publish"
   ]
+ ],
+ "tried": [
+  {
+   "what": "Personal baseline",
+   "found": "Learning each patient's own normal didn't help on real hourly records. It is untested on 5-minute readings."
+  },
+  {
+   "what": "REVIEW",
+   "found": "On past ICU records, asking for a second look with a blood pressure caught 23% of sepsis patients within 0.5 calls a day, against 47% without it."
+  },
+  {
+   "what": "The neural networks",
+   "found": "They have no valid result on real patients. They learned only from simulated ones."
+  }
+ ],
+ "roadmap": [
+  {
+   "title": "Real patients",
+   "items": [
+    {
+     "what": "The final test",
+     "missing": "14,933 past patients are locked. The test is run once, when the team says so."
+    },
+    {
+     "what": "Networks on real patients",
+     "missing": "Training them on hospital records takes days on a laptop, so it hasn't been done."
+    },
+    {
+     "what": "Fairness by skin tone or race on real patients",
+     "missing": "The hospital records we have don't include them."
+    },
+    {
+     "what": "A new hospital in real time",
+     "missing": "Every result so far looks back at old records."
+    }
+   ]
+  },
+  {
+   "title": "Bedside hardware",
+   "items": [
+    {
+     "what": "Running on the Jetson",
+     "missing": "The code is written, but it has only run on a laptop."
+    },
+    {
+     "what": "Real sensor readings",
+     "missing": "Tested with a pretend Jetson. No real sensor has been compared with a reference device."
+    },
+    {
+     "what": "Power use on the Jetson Nano 2GB",
+     "missing": "It is thought to have no power chip. A USB power meter is needed."
+    },
+    {
+     "what": "Tests on people",
+     "missing": "These need approval first."
+    }
+   ]
+  },
+  {
+   "title": "Software",
+   "items": [
+    {
+     "what": "Restore a backup from the app",
+     "missing": "You can save one. Putting it back means copying files by hand."
+    },
+    {
+     "what": "Connection to a hospital's records system",
+     "missing": "Staff type in oxygen, temperature and blood pressure instead."
+    },
+    {
+     "what": "Alerts on a phone when the page is closed",
+     "missing": "The page has to be open."
+    },
+    {
+     "what": "Languages other than English",
+     "missing": "No translations."
+    }
+   ]
+  },
+  {
+   "title": "People",
+   "items": [
+    {
+     "what": "Security review",
+     "missing": "Accounts, HTTPS and encryption work, but no security expert has reviewed them."
+    },
+    {
+     "what": "Clinician review",
+     "missing": "No nurse or doctor has tried Prodrome."
+    },
+    {
+     "what": "Literature review",
+     "missing": "We compared a few key papers, not all of them."
+    }
+   ]
+  }
  ]
 }

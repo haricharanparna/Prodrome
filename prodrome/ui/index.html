@@ -301,6 +301,12 @@
       <div class="setrow"><div><b>Start again</b><span class="hint">Settings stay in this browser. Ticks and medicines stay in this tab.</span><span class="hint" id="resetMsg"></span></div><button class="b" id="setReset">Reset all settings</button></div>
       <div class="setrow"><div><b>Move your settings</b><span class="hint">To another computer or browser</span></div><span class="row"><button class="b" id="setSave">Save to a file</button><label class="b" tabindex="0" id="setLoadBox">Load a file<input type="file" id="setLoad" accept=".json" class="sr"></label></span></div>
   </div>
+  <div class="setgrid" id="setMore">
+      <div class="setrow"><div><b>Safety</b><span class="hint">What protects people and data, and what isn't proved</span></div><a class="b" href="/lab#safety">Open</a></div>
+      <div class="setrow"><div><b>Access</b><span class="hint">Accounts, an encrypted connection and encrypted files are off by default. Not reviewed by a security expert.</span></div><a class="b" href="/lab#safety/access">Open</a></div>
+      <div class="setrow"><div><b>Backup</b><span class="hint">Saved experiments and the notebook, in one file. No patient records.</span><span class="hint" id="bakMsg" role="status"></span></div><button class="b" id="setBackup" type="button">Save a backup</button></div>
+      <div class="setrow"><div><b>Help</b><span class="hint">A two-minute walk through every page</span></div><button class="b" id="setTour" type="button">Start the tour</button></div>
+  </div>
   <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>
 </section>
 </main>
@@ -405,7 +411,7 @@
     <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
   </tbody></table></details>
   <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p>
-  <div style="text-align:right"><button class="b primary" id="helpClose">Close</button></div>
+  <div class="row" style="justify-content:flex-end"><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
 <dialog id="tools" aria-labelledby="toolsH">
   <div class="toph"><h2 id="toolsH">Tools</h2><button class="lk" type="button" id="toolsX">Close</button></div>
@@ -421,6 +427,7 @@
   <ol id="events"></ol>
 </dialog>
 <div class="tip" id="tip"></div>
+<div id="tour" role="dialog" aria-labelledby="tourT" aria-describedby="tourP" hidden><p id="tourN"></p><h2 id="tourT" tabindex="-1"></h2><p id="tourP"></p><div class="row"><button class="b" id="tourB" type="button">Back</button><button class="b primary" id="tourGo" type="button">Next</button><button class="lk" id="tourX" type="button">Close</button></div></div>
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
   <div id="hourBox"><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
@@ -428,5 +435,6 @@
 <script src="app.js"></script>
 <script src="replay.js"></script>
 <script src="tools.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>

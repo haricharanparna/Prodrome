@@ -11,16 +11,17 @@
 <body class="lab">
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="polite" id="say"></div>
-<aside id="side">
-  <div class="sidetop"><a class="brand" href="/app">Prodrome</a><button class="lk" type="button" id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button></div>
-  <nav id="menu" aria-label="Research pages"></nav>
-  <div class="health" id="health" role="status">Checking the system…</div>
-</aside>
+<header>
+  <a class="brand" href="/app#ward">Prodrome</a>
+  <nav aria-label="Pages"><a href="/app#ward">Ward</a><a href="/app#patient">Patient</a><a href="/app#care">Care</a><a href="/app#evidence">Evidence</a><a href="/app#settings">Settings</a></nav>
+  <a id="labLink" href="#home" aria-current="page">Research</a>
+</header>
+<div id="crumb"><a href="#home">All research pages</a><span id="kind"></span></div>
 <main id="main" tabindex="-1"><p class="hint">Loading…</p></main>
 <div id="jobbar" role="status" hidden></div>
 <div id="demobar" hidden></div>
 <div id="tip2" hidden></div>
-<footer>Research prototype. Simulated patients unless a page says otherwise. Not a medical device.</footer>
+<footer>Research prototype. Not a medical device. <span id="health" role="status"></span></footer>
 <script src="lab.js"></script>
 </body>
 </html>
