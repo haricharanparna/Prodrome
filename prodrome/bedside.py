@@ -17,7 +17,10 @@ MISSING_H = 0.25         # a sensor silent this long is asked about; a shorter g
 
 SENSOR = {"pulse": ("pulse sensor", "Check the pulse sensor: snug on a clean finger, with the hand still."),
           "temp": ("temperature sensors", "Check the temperature sensors: flat against the skin and plugged in."),
-          "breath": ("camera", "Check the camera: face and chest in view, lights on, nothing in the way.")}
+          "breath": ("camera", "Check the camera: face and chest in view, lights on, nothing in the way."),
+          "motion": ("motion sensor", "Check the motion sensor: flat on the chest and plugged in.")}
+# Which connected sensors can give each vital sign. A live recording lists what was connected when it started.
+SOURCES = {"hr": ("ppg", "ecg", "camera"), "spo2": ("ppg",), "resp_rate": ("camera", "imu", "ppg"), "t_core": ("t_core",)}
 UNSURE = {"poor signal quality": "The risk looks raised, but too much of the last hour's signal is poor or missing.",
           "model uncertain": "The risk looks raised, but the readings don't clearly match sepsis or this patient's normal.",
           "ensemble members disagree": "The risk looks raised, but the models inside Prodrome disagree with each other."}
@@ -29,6 +32,24 @@ def usable(rec, f):
     if v is None or v != v or (rec.get("sqi") or {}).get(GROUP[f], 0) < SQI_REJECT:
         return None
     return float(v)
+
+
+def not_fitted(rec):
+    """Vital signs this bed has no sensor for, so nobody is told to check one it doesn't have. A sensor that was connected and
+    then failed is not in here. Empty for simulated beds and older recordings, which don't list their sensors."""
+    s = rec.get("sensors")
+    return [f for f in SOURCES if not any(x in s for x in SOURCES[f])] if s else []
+
+
+def _asks(rec):
+    """{sensor group: which entry of SENSOR to ask about}, for the groups this bed has a sensor for."""
+    s, none = rec.get("sensors"), not_fitted(rec)
+    out = {g: g for g in SENSOR if any(f not in none for f in SOURCES if GROUP[f] == g)}
+    if s and "pulse" in out and "ppg" not in s and "ecg" not in s:
+        out["pulse"] = "breath"                             # heart rate comes from the camera here
+    if s and "breath" in out and "camera" not in s:
+        out["breath"] = "motion" if "imu" in s else "pulse"
+    return out
 
 
 def _mean(recs, i, f, end):
@@ -80,7 +101,10 @@ def normal_range(mean, sd, f):
 def normal_ranges(rec):
     """{vital: [low, high]} for a record. None if it stores no normal, as in older recordings."""
     mean, sd = rec.get("normal"), rec.get("sd")
-    return {p[0]: normal_range(mean.get(p[0]), sd.get(p[0]), p[0]) for p in PLAIN} if mean and sd else None
+    if not (mean and sd):
+        return None
+    none = not_fitted(rec)                                  # no sensor, so no normal was ever learned
+    return {p[0]: None if p[0] in none else normal_range(mean.get(p[0]), sd.get(p[0]), p[0]) for p in PLAIN}
 
 
 def points(f, x):
@@ -125,7 +149,8 @@ def what_changed(recs, i):
         return "There is no good reading right now.", "No good reading right now"
     out = outside(r)
     if not out:
-        gone = [p[1].lower() for p in PLAIN if usable(r, p[0]) is None]
+        none = not_fitted(r)
+        gone = [p[1].lower() for p in PLAIN if usable(r, p[0]) is None and p[0] not in none]
         if gone:
             names = " or ".join([", ".join(gone[:-1]), gone[-1]] if len(gone) > 1 else gone)
             return "There is no %s reading right now. The rest are within this patient's normal." % names, "No %s reading" % names
@@ -157,9 +182,11 @@ def check_one_thing(recs, i):
         return None
     reason = status[status.rfind("(") + 1:].rstrip(")") if "(" in status else ""
     why = UNSURE.get(reason, "The risk looks raised, but Prodrome isn't sure.")
-    hour = {g: _seen(recs, i, g, 1.0) for g in SENSOR}
-    worst = min(SENSOR, key=lambda g: (_seen(recs, i, g, MISSING_H), hour[g]))
+    asks = _asks(recs[i])
+    hour = {g: _seen(recs, i, g, 1.0) for g in asks}
+    worst = min(asks, key=lambda g: (_seen(recs, i, g, MISSING_H), hour[g]))
     if reason == "poor signal quality" or _seen(recs, i, worst, MISSING_H) == 0:
+        worst = asks[worst]
         if reason != "poor signal quality":
             why += " The %s isn't giving a good reading." % SENSOR[worst][0] if worst != "temp" \
                 else " The temperature sensors aren't giving a good reading."
@@ -177,8 +204,9 @@ def annotate(recs):
 
 
 def last_good(recs):
-    """Minutes from each sensor's last usable reading to the newest record; None if it never gave one."""
-    out = dict.fromkeys(SENSOR)
+    """Minutes from each sensor's last usable reading to the newest record; None if it never gave one.
+    Sensors this bed doesn't have are left out."""
+    out = dict.fromkeys(_asks(recs[-1]))
     for r in reversed(recs):
         for g in out:
             if out[g] is None and any(usable(r, f) is not None for f in GROUPS[g]):

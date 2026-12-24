@@ -153,14 +153,16 @@ class ModelSink:
     recording); None = every window is one epoch. In between epochs, "partial" lines keep the
     dashboard's vital signs fresh while risk and status stay those of the last full epoch."""
 
-    def __init__(self, results_dir="results", out=None, patient=None, period_s=None, simulated=False):
+    def __init__(self, results_dir="results", out=None, patient=None, period_s=None, simulated=False, sensors=None):
         from .gateway import Gateway, load_ensemble, load_policy, NO_SIGNAL      # imports torch
         self.no_signal, self.bad = NO_SIGNAL, 0
-        ens, policy = load_ensemble(os.path.join(results_dir, "prodrome_ensemble.pt")), load_policy(results_dir)
+        ens, policy = load_ensemble(os.path.join(results_dir, "prodrome_ensemble.pt")), load_policy(results_dir, sensors)
+        self.policy = policy.to_dict()
         self.new_gateway = lambda: Gateway(ens, policy, patient=patient)
         self.gw = self.new_gateway()
         self.agg = EpochAggregator(period_s) if period_s and period_s < EPOCH_MIN * 60 else None
         self.last = None
+        self.sensors = sorted(sensors) if sensors else None      # what was connected at the start (bedside.not_fitted)
         self.simulated = simulated                       # simulated patch: the dashboard must say so
         self.out = open(out, "a") if out else None
 
@@ -200,6 +202,8 @@ class ModelSink:
         # Don't wait for the 5-minute epoch to end: a lost bed must not look fine. ALERT and REVIEW stay.
         if self.bad >= LOST_WINDOWS and rec["status"] in ("ok", "warming up"):
             rec["status"] = self.no_signal
+        if self.sensors:
+            rec["sensors"], rec["policy"] = self.sensors, self.policy      # the dashboard shows the settings in use
         if self.simulated:
             rec["simulated"] = True
         self.out.write(json.dumps(plain(rec)) + "\n")
@@ -216,7 +220,8 @@ class ModelSink:
 
 
 def build_outputs(chosen, outdir=None, results="results", patient=None, period_s=None,
-                  simulated=False):
+                  simulated=False, sensors=None):
+    """sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
     chosen, outdir = chosen or ["features"], outdir or recordings_dir()
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)
@@ -229,7 +234,7 @@ def build_outputs(chosen, outdir=None, results="results", patient=None, period_s
             sinks.append(FeatureSink(os.path.join(outdir, "features.jsonl") if "record" in chosen else None))
         elif s == "model":
             sinks.append(ModelSink(results, os.path.join(outdir, "gateway.jsonl"), patient=patient,
-                                   period_s=period_s, simulated=simulated))
+                                   period_s=period_s, simulated=simulated, sensors=sensors))
         else:
             raise ValueError("unknown output %r" % s)
     return sinks

@@ -66,9 +66,9 @@ The name comes from *prodrome*: the early signs that come before an illness.
 | User | Needs | Where they use Prodrome |
 |---|---|---|
 | **Ward nurse** | One glance: who is getting worse, how sure the system is, what to do next | Ward, Monitor, Alerts, Care |
-| **Doctor or rapid-response team** | Why the risk rose, how it compares with the usual scores, when onset is likely | Why, Clinical, Scores |
-| **Student researcher (the team)** | Train, evaluate, audit, record and analyse experiments | Command-line tools, Model tab, reports |
-| **Judge or reviewer** | Understand the idea, its evidence and its limits quickly | About tab, reports, demo video |
+| **Doctor or rapid-response team** | Why the risk rose, how it compares with the usual scores, when onset is likely | Patient, Care |
+| **Student researcher (the team)** | Train, evaluate, audit, record and analyse experiments | Command-line tools, Evidence tab, reports |
+| **Judge or reviewer** | Understand the idea, its evidence and its limits quickly | Home page, Evidence tab, reports |
 
 ## 5. System overview
 
@@ -76,9 +76,9 @@ The name comes from *prodrome*: the early signs that come before an illness.
  Sensors (3.3 V, I2C)           Jetson Nano 2GB (edge)                        Laptop / browser
  ───────────────────            ─────────────────────────────────────        ────────────────
  SEN-15219 pulse board ─┐       drivers → 30 s windows → signal quality       Dashboard (Wi-Fi)
- TMP117 temperature ────┼──►    → features → personal baseline + CUSUM   ──►  Ward, Monitor, Vitals,
- LIS3DH motion ─────────┤       → ensemble model → calibration → conformal    Why, Clinical, Alerts,
- Pi HQ camera (CSI) ────┘       "I don't know" → alert policy                 Care, Scores, Model
+ TMP117 temperature ────┼──►    → features → personal baseline + CUSUM   ──►  Ward, Patient, Care,
+ LIS3DH motion ─────────┤       → ensemble model → calibration → conformal    Evidence, Settings
+ Pi HQ camera (CSI) ────┘       "I don't know" → alert policy
                                 → recordings/*.jsonl
 ```
 
@@ -89,7 +89,7 @@ The name comes from *prodrome*: the early signs that come before an illness.
 | Personalisation | `baseline.py` (EWMA personal baseline, CUSUM drift detector) |
 | Model | `model.py` (transformer ensemble with modality dropout, survival-based progression head) |
 | Decision | `gateway.py`, `alerting.py` (calibration, Mondrian conformal abstention, alert policy) |
-| Interface | `server.py`, `ui/index.html` (single-file dashboard, works offline) |
+| Interface | `server.py`, `ui/` (home page and dashboard, works offline) |
 | Research tools | `train.py`, `audit.py`, `study.py`, `replay.py`, `validate_bidmc.py`, `datasets/` |
 
 ## 6. Hardware
@@ -205,17 +205,10 @@ Full MIMIC-IV and eICU need credentialed access, which the team does not have.
 
 ### Key results (real data)
 
-**Sepsis prediction, Challenge 2019** (3,000 training patients, quick training run):
-
-| | Prodrome | NEWS2 | qSOFA | SIRS |
-|---|---|---|---|---|
-| AUROC, hospital A (held-out patients) | **0.749** | 0.630 | 0.487 | 0.577 |
-| AUROC, hospital B (never seen) | **0.644** | 0.638 | 0.540 | 0.587 |
-| False alarms per patient-day, hospital A | **0.06** | 0.43 | 0.51 | 0.08 |
-
-- Calibration error is 0.002–0.003, where 0 is perfect.
-- Weakness: only about 8% of septic patients get a full ALERT, and about 20% get an ALERT or a REVIEW.
-- Ablations: temperature adds the most; the ensemble beats a single model (0.749 vs 0.607).
+**Sepsis prediction: no valid real-patient accuracy yet.** The early Challenge 2019 and eICU runs had data-handling
+mistakes (readings used up to an hour early, each one counted about 12 times), so their scores must not be quoted.
+[docs/DETAILS.md](docs/DETAILS.md) explains what went wrong, [DATA_RULES.md](DATA_RULES.md) has the corrected rules, and
+[PHASE3_PLAN.md](PHASE3_PLAN.md) describes the new test.
 
 **Signal extraction, BIDMC** (424 one-minute windows):
 
@@ -225,22 +218,18 @@ Full MIMIC-IV and eICU need credentialed access, which the team does not have.
 | Breathing rate from a chest trace | 1.2 breaths/min |
 | Breathing rate from the pulse signal only (new method, fair test) | 4.5 breaths/min (old method 6.7) |
 
-**Transfer to a third hospital, eICU demo:** Prodrome reaches AUROC 0.48 (0.47 with hourly averaging)
-against NEWS2's 0.61. The model is over-fitted to its training hospital. The MIMIC-IV demo has only 6
-septic stays, too few to judge.
-
 ## 10. Validation plan
 
 ### Done
-- 108 automated tests: drivers on simulated buses, loaders, model, gateway, replay, and Python 3.6 compatibility.
-- Simulated evaluation, real-data evaluation and the fairness audit, as above.
+- Automated tests: drivers on simulated buses, loaders, model, gateway, replay, and Python 3.6 compatibility.
+- Simulated evaluation and the fairness audit. The early real-data runs are no longer valid (section 9).
 
 ### Next: hardware day
 1. Wire the sensors, run `i2cdetect` (expect 18, 48, 55), then `prodrome-record --check`.
 2. Check the camera framing with `prodrome-camera --preview`.
 3. Record the live bed and confirm the dashboard updates every 15 s.
 
-### Next: healthy-volunteer study (EXPERIMENT.md)
+### Next: healthy-volunteer study ([docs/EXPERIMENT.md](docs/EXPERIMENT.md))
 - 12–20 adults across skin types, in a 45-minute session: rest, dim light, movement, step test, recovery.
 - Hypotheses:
   - **H1–H4:** agreement with reference devices for heart rate, breathing, temperature and SpO₂.
@@ -253,14 +242,14 @@ septic stays, too few to judge.
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| The model does not transfer to new hospitals (eICU AUROC 0.48) | Overstated performance | Reported openly; multi-hospital training started |
+| The model may not transfer to new hospitals | Overstated performance | No real-data score is quoted until the Phase 3 test |
 | Few septic patients get a full ALERT | Missed cases | REVIEW catches more; tune the policy on more data |
 | New drivers are untested on real boards | Problems on hardware day | Simulated-bus tests, automatic fallbacks, `--check` diagnostics |
 | Optical sensors are less accurate on darker skin | Unfair care | Quality gating, per-skin-tone uncertainty, H5–H6 testing |
 | Labels are proxies (Sepsis-3 from records; antibiotic-only in eICU) | Noisy evaluation | Each label rule documented in the reports |
 | The Jetson's 2 GB of memory | Crashes when training on the device | Train on the laptop and run only inference on the Jetson; swap file |
 | Electrical safety with people | Injury | Battery-only rule, 3.3 V sensors, supervision |
-| Volunteer study ≠ patients | Cannot prove sepsis detection | Stated in every report; real-data results come from Challenge 2019 |
+| Volunteer study ≠ patients | Cannot prove sepsis detection | Stated in every report; there is no valid real-data result yet |
 
 ## 12. Milestones
 
@@ -268,17 +257,17 @@ septic stays, too few to judge.
 |---|---|
 | Simulated pipeline, model, alert policy, fairness audit | Done |
 | Dashboard (all tabs, accessibility, care tools, calculator, branding) | Done |
-| Real-data evaluation (Challenge 2019, BIDMC, eICU and MIMIC demos) | Done |
+| Signal check on real recordings (BIDMC) | Done |
+| Real-data sepsis evaluation under the corrected rules (Phase 3) | To do |
 | Drivers for the purchased boards, Python 3.6 compatibility | Done |
-| Experiment plan, replay tool, demo video plan | Done |
+| Experiment plan, replay tool | Done |
 | Hardware day: wiring, `--check`, live dashboard | Next |
 | Volunteer study (after approval) | Planned |
-| Multi-hospital model: final test | Optional, model already trained |
 | New breathing method in the live model (needs retraining) | Optional |
 | Wireless wearable patch | Future |
 
 ## 13. Open questions
-1. Does multi-hospital training fix the transfer to eICU?
+1. How well does the retrained model predict sepsis in real patients (Phase 3)?
 2. How often does the camera heart rate pass its quality checks on real faces, across skin tones and lighting?
 3. Can the SEN-15219's raw values match the simulated pulse signal closely enough, or does the model need
    fine-tuning on real recordings?
@@ -291,7 +280,7 @@ septic stays, too few to judge.
 - **Project code:** Apache-2.0. The data is not redistributed.
 
 ## Related documents
-[README](README.md) · [User manual](MANUAL.md) · [Hardware plan](HARDWARE_PLAN.md) ·
-[Jetson setup](JETSON_SETUP.md) · [Experiment](EXPERIMENT.md) · [Demo video](DEMO_VIDEO.md) ·
-Results: [Challenge 2019](results_c2019/report.md), [BIDMC](results_bidmc/report.md),
+[README](README.md) · [User manual](docs/MANUAL.md) · [Hardware plan](docs/HARDWARE_PLAN.md) ·
+[Jetson setup](docs/JETSON_SETUP.md) · [Experiment](docs/EXPERIMENT.md) ·
+Early runs, no longer valid except BIDMC: [Challenge 2019](results_c2019/report.md), [BIDMC](results_bidmc/report.md),
 [eICU](results_eicudemo/report.md), [eICU hourly](results_eicu_hourly/report.md), [MIMIC-IV demo](results_mimicdemo/report.md)

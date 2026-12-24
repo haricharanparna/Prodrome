@@ -268,7 +268,18 @@ hold `challenge2019/` and `eicu_demo/`. Challenge 2019 also needs the team's pri
 
 A **Live bed** joins the ward and updates every 15 seconds. It spends the first hour learning. After that, `--continuous` refreshes vital signs
 every 30 seconds and the risk every 5 minutes. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without
-`--continuous`. A bed fed by `prodrome-receive --simulate` is labelled *Simulated patch*.
+`--continuous`. A bed fed by `prodrome-receive --simulate` is labelled *Simulated live bed*.
+
+**Missing a sensor?** That's fine. A vital sign with no sensor shows **not fitted**, and Prodrome never asks you to check a board you don't
+have. The list is made when recording starts, so read its "can measure" line and restart if a board is missing from it. A sensor that fails
+later still shows **CHECK SENSOR**. With fewer sensors, Prodrome also misses more.
+
+A bed with a camera and one chest temperature sensor, but no pulse board, ECG or finger sensor, uses its own alert settings. In simulated
+patients they catch more sepsis than the normal settings, with more false alarms ([results](../results/kit_policy.json)). They haven't been
+tested on real patients. After retraining the model, run `python -m prodrome.kit_policy` again; until then the normal settings are used.
+
+**No sensors at all?** `python -m prodrome.jetson_sensors --simulate --sink model` plays a simulated patient as a live bed, as if only the
+camera, chest temperature and motion boards were connected. Add `--pulse-board` to include the pulse board.
 
 ## 12. Privacy
 

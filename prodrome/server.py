@@ -27,7 +27,7 @@ import numpy as np
 import torch
 
 from . import records
-from .bedside import GROUP, annotate, last_good, normal_ranges, status_hours, usable
+from .bedside import GROUP, annotate, last_good, normal_ranges, not_fitted, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
 from .scores import news2, qsofa, sirs, shock_index
@@ -178,7 +178,11 @@ def simulate(body):
 
 def _shown(r):
     """Values to show: a reading whose signal was too poor to use counts as no reading, as it does for the model."""
-    return {f: usable(r, f) if f in GROUP else v for f, v in r["features"].items()}
+    out = {f: usable(r, f) if f in GROUP else v for f, v in r["features"].items()}
+    none = not_fitted(r)
+    if none:
+        out["none"] = none                                  # vital signs this bed has no sensor for
+    return out
 
 
 def slim_records(recs):
@@ -258,9 +262,9 @@ def live(_body=None):
     info = {"live": True, "simulated": bool(recs[-1].get("simulated")), "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
             "source": None, "conditions": [], "medications": [], "news2": [], "qsofa": [], "sirs": [],
             "observations": [], "copd": False, "started_at": recs[0].get("received_at"), "updated_at": updated,
-            "last_good": last_good(recs), "status_hours": status_hours(recs),
+            "last_good": last_good(recs), "status_hours": status_hours(recs), "sensors": recs[-1].get("sensors"),
             "seconds_since_update": age, "stale": age is None or age > _live.stale_after()}
-    return {"records": slim_records(recs), "info": info, "policy": st["results"]["policy"]}
+    return {"records": slim_records(recs), "info": info, "policy": recs[-1].get("policy") or st["results"]["policy"]}
 
 
 WARD_NAMES = ["Bed 1", "Bed 2", "Bed 3", "Bed 4", "Bed 5", "Bed 6"]
@@ -323,7 +327,7 @@ def status():
     return {"uptime_s": time.time() - STARTED, "members": len(st["ens"].members),
             "trained_on": "hospital records" if st["results"].get("config", {}).get("data") else "simulated patients",
             "live": "none" if not info else "stale" if info["stale"] else "on",
-            "live_age_s": info["seconds_since_update"] if info else None, "records": records.available(),
+            "sensors": info["sensors"] if info else None, "live_age_s": info["seconds_since_update"] if info else None, "records": records.available(),
             "network": bool(_state.get("network"))}
 
 
