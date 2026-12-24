@@ -166,6 +166,6 @@ NEWS2 used the usual way (5 or more): caught 79% (73 to 85) with 2.20 calls, typ
 
 - **Luck:** at the 0.5 setting, version 1 caught 47%, and also alerted in the same hours of 24% of patients without sepsis (version 2: 48% and 22%; NEWS2: 43% and 27%).
 - **No recent reading** would cover 6.3% of patient-hours for version 1, 6.6% for version 2 and 6.0% for NEWS2.
-- **Explanations** passed for version 2: in 98% of ALERT hours the named readings lowered the risk more than the others. They were **not** checked for version 1, which was chosen.
+- **Explanations** passed for version 2: in 98% of ALERT hours the named readings lowered the risk more than the others. Version 1, which was chosen, was checked afterwards and passed too: see [after.md](after.md).
 - **Records cut short:** none of 327 patient-hours changed.
 - **Version 1 may lean on ICU habits.** Its inputs include whether each reading was just taken. In a hospital that partly shows how worried staff are, and our sensors can't provide it the same way.
