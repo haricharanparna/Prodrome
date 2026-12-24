@@ -68,7 +68,7 @@ function Menu({ shown, toWard, reduce }: { shown: boolean; toWard: (e: MouseEven
     <>
       <header className={`fixed inset-x-0 top-0 z-30 px-5 pt-4 transition-opacity duration-300 md:px-12 md:pt-5 ${top ? "" : "pointer-events-none opacity-0"}`} inert={!top}>
         <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Open the ward</a></span></div>
-        <p className={`m-0 text-balance text-[14px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}>Simulated patient, research prototype. Not a medical device.</p>
+        <p className={`m-0 text-balance text-[15px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}>Simulated patient, research prototype. Not a medical device.</p>
       </header>
       <nav aria-label="Parts of this page" inert={!shown} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#8a3038] bg-[#1f0306] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown ? "" : "-translate-y-20 opacity-0"}`}>
         <span className="px-4 font-semibold">Prodrome</span>
@@ -91,7 +91,7 @@ function useThrough(reduce: boolean) { const el = useRef<HTMLElement>(null), { s
 const PARTS3D: { id: Part; name: string; text: string; at: [number, number]; on: [number, number] }[] = [
   { id: "camera", name: "Camera", text: "Watches the chest rise and fall", at: [90, -120], on: [0.24, 1.1] }, { id: "pulse", name: "Fingertip sensor", text: "Heart rate and oxygen", at: [-90, -110], on: [0.24, 1.1] },
   { id: "temp", name: "Temperature sensor", text: "Sits on the chest", at: [-70, 95], on: [0.27, 1.1] }, { id: "motion", name: "Movement sensor", text: "Spots shaky readings", at: [70, 95], on: [0.27, 1.1] },
-  { id: "jetson", name: "Jetson Nano", text: "Where the AI is built to run", at: [170, 60], on: [0.4, 0.58] }, { id: "heat", name: "Heatsink", text: "Keeps it cool, with no fan", at: [160, -70], on: [0.4, 0.58] }];
+  { id: "jetson", name: "Jetson Nano", text: "Where the AI is built to run", at: [-110, -45], on: [0.4, 0.58] }, { id: "heat", name: "Heatsink", text: "Keeps it cool, with no fan", at: [110, 20], on: [0.4, 0.58] }];
 const KITS = [{ from: 0, title: "One small kit.", text: "A computer and four sensors, made to sit beside the bed." }, { from: 0.32, title: "The thinking stays here.", text: "The AI is built to run on this board, with no internet needed." }, { from: 0.6, title: "Every signal, one place.", text: "If a sensor drops out, Prodrome carries on with the rest." }];
 /** The planned kit, taken apart and wired up as you scroll. Drag to turn it. */
 function Bedside({ reduce }: { reduce: boolean }) {
@@ -99,15 +99,15 @@ function Bedside({ reduce }: { reduce: boolean }) {
   useCues(k, [[0.06, () => sound.whoosh()], [0.34, () => sound.metal(true)], [0.63, () => sound.metal(false)], ...[0, 1, 2, 3, 4].map((n) => [0.715 + n * 0.014, () => sound.link(n, n * 0.35 - 0.7)] as [number, () => void])], !reduce && !none);
   const drawn = useCallback((s: Kit) => { const v = k.get(), phone = innerWidth < 760, w = el.current?.clientWidth ?? 0; PARTS3D.forEach((x, n) => { const tag = tags.current[n], line = lines.current[n]; if (!tag || !line) return; const o = Math.min(part(v, [x.on[0], x.on[0] + 0.05]), 1 - part(v, [x.on[1], x.on[1] + 0.04])) * (x.id !== "jetson" && x.id !== "heat" ? 1 - part(v, [0.32, 0.36]) * (1 - part(v, [0.62, 0.68])) : 1), q = s.seen[x.id], u = phone ? 0.42 : 1, tw = tag.offsetWidth, th = tag.offsetHeight, left = x.at[0] < 0;
     const tx = Math.max(phone ? 10 : 32, Math.min(w - tw - (phone ? 10 : 32), q.x + x.at[0] * u - (left ? tw : 0))), ty = Math.max(phone ? 104 : 84, q.y + x.at[1] * (phone ? 0.75 : 1) - th / 2); tag.style.opacity = line.style.opacity = `${o}`; tag.style.transform = `translate3d(${tx}px,${ty}px,0)`; const ex = phone ? Math.max(tx + 10, Math.min(tx + tw - 10, q.x)) : left ? tx + tw : tx, ey = phone ? (x.at[1] < 0 ? ty + th : ty) : ty + th / 2; line.setAttribute("d", `M${q.x} ${q.y}L${phone ? ex : ex + (left ? 26 : -26)} ${ey}L${ex} ${ey}`); }); }, [k, el]);
-  if (none) return <section id="s-kit" className="bg-night py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#8a3038] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[14px] text-mute">The planned kit, not yet tested on a person.</p></div></section>;
+  if (none) return <section id="s-kit" className="bg-night py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#8a3038] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[15px] text-mute">The planned kit, not yet tested on a person.</p></div></section>;
   return (
     <section ref={el} id="s-kit" className="relative bg-night" style={{ height: reduce ? undefined : "460vh" }}>
       <div className={`${reduce ? "relative h-[max(100vh,700px)]" : "sticky top-0 h-screen"} touch-pan-y select-none overflow-hidden ${reduce ? "" : "cursor-grab active:cursor-grabbing"}`} onPointerDown={(e) => { if (reduce) return; drag.current = e.clientX; setHeld(true); e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (drag.current == null || !kit.current) return; kit.current.spin += (e.clientX - drag.current) * 0.006; drag.current = e.clientX; }} onPointerUp={release} onPointerCancel={release}>
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_50%_44%,#8d1119_0%,transparent_100%)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_62%_58%_at_50%_46%,#a3141d_0%,#7a0e16_38%,transparent_100%)]" />
         <Picture make={(c, phone) => new Kit(c, phone)} k={k} hold={kit} drawn={drawn} failed={() => setNone(true)} />
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" fill="none" stroke="#fff" strokeWidth={1.25}><defs><marker id="spot" viewBox="0 0 10 10" refX={5} refY={5} markerWidth={8} markerHeight={8} markerUnits="userSpaceOnUse"><circle cx={5} cy={5} r={5} fill="#fff" /></marker></defs>{PARTS3D.map((x, n) => <path key={x.id} markerStart="url(#spot)" ref={(e) => { lines.current[n] = e; }} style={{ opacity: 0 }} />)}</svg>
-        {PARTS3D.map((x, n) => <div key={x.id} ref={(e) => { tags.current[n] = e; }} style={{ opacity: 0 }} className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[#1f0306] px-3 py-2 leading-tight max-md:px-2 max-md:py-1"><span className="block text-[14px] font-semibold md:text-[16px]">{x.name}</span><span className="block text-[14px] text-mute max-md:hidden">{x.text}</span></div>)}
-        <div className={`${PAD} pointer-events-none absolute inset-x-0 bottom-[5vh] transition-opacity duration-300 ${held ? "opacity-0" : ""}`}><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[i].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[i].text}</p></motion.div><p className="mb-0 mt-4 text-[14px] text-mute">A drawing of the planned kit, not yet tested on a person.{reduce ? "" : " Drag to turn it."}</p></div>
+        {PARTS3D.map((x, n) => <div key={x.id} ref={(e) => { tags.current[n] = e; }} style={{ opacity: 0 }} className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[#1f0306] px-3 py-2 leading-tight max-md:px-2 max-md:py-1"><span className="block text-[14px] font-semibold md:text-[16px]">{x.name}</span><span className="block text-[15px] text-mute max-md:hidden">{x.text}</span></div>)}
+        <div className={`${PAD} pointer-events-none absolute inset-x-0 bottom-[5vh] transition-opacity duration-300 ${held ? "opacity-0" : ""}`}><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[i].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[i].text}</p></motion.div><p className="mb-0 mt-4 text-[15px] text-mute">A drawing of the planned kit, not yet tested on a person.{reduce ? "" : " Drag to turn it."}</p></div>
       </div>
     </section>
   );
@@ -118,18 +118,18 @@ function Why({ reduce }: { reduce: boolean }) {
   return (
     <section ref={el} id="s-why" className="relative bg-night" style={{ height: reduce ? undefined : "280vh" }}>
       <div className={`${reduce ? "relative py-32" : "sticky top-0 h-screen"} flex flex-col justify-end overflow-hidden pb-[9vh] ${reduce ? "min-h-[760px]" : ""}`}>
-        <Picture make={(c) => new FiveCells(c)} k={k} />
+        <Picture make={(c, phone) => new FiveCells(c, phone)} k={k} />
         <div className={`${PAD} relative grid items-end gap-x-16 gap-y-6 md:grid-cols-[auto_1fr]`}>
           <h2 className="head m-0 whitespace-nowrap text-[clamp(72px,13.5vw,240px)]">1 in 5</h2>
           <div className="md:pb-[1.6vw]"><Reading k={k} from={0.35} to={0.85} className="m-0 max-w-[30ch] text-[clamp(20px,2vw,34px)] leading-[1.3]" text="deaths worldwide is linked to sepsis. The early signs are small, and easy to mistake for something else." />
-            <p className="mb-0 mt-4 text-[14px] text-mute">Data for 2017. <a className="link" href={WHO}>World Health Organization</a></p></div>
+            <p className="mb-0 mt-4 text-[15px] text-mute">Data for 2017. <a className="link" href={WHO}>World Health Organization</a></p></div>
         </div>
       </div>
     </section>
   );
 }
 
-const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Learn.", "The first hours show it what is normal for this one patient."], ["Compare.", "Three AI models check each new reading against that normal."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When the models disagree, it says REVIEW and asks for one check."]];
+const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Learn.", "The first hours show it what is normal for this one patient."], ["Compare.", "Three AI models check each new reading against that normal."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When a sensor drops out, it asks you to check it instead of guessing."]];
 /** What Prodrome does, one word at a time. */
 function Steps({ reduce }: { reduce: boolean }) {
   const [el, k] = useThrough(reduce);
@@ -137,7 +137,7 @@ function Steps({ reduce }: { reduce: boolean }) {
   if (reduce) return <section id="s-steps" className="bg-[#c4161c] py-28"><div className={`${PAD} grid gap-12`}>{DOES.map(([w, t]) => <div key={w}><h2 className={`head m-0 ${BIG}`}>{w}</h2><p className="mb-0 mt-3 text-[19px]">{t}</p></div>)}</div></section>;
   return (
     <section ref={el} id="s-steps" className="relative bg-[#c4161c]" style={{ height: "480vh" }}>
-      <div className="sticky top-0 h-screen overflow-hidden">
+      <div className="sticky top-0 h-screen overflow-hidden bg-[radial-gradient(ellipse_70%_80%_at_66%_38%,#e2262d_0%,#b81219_45%,#7d0a11_100%)]">
         <Picture make={(c, phone) => new Morph(c, phone)} k={k} />
         {DOES.map((d, i) => <Verb key={d[0]} k={k} i={i} word={d[0]} text={d[1]} />)}
         <div aria-hidden="true" className={`${PAD} absolute inset-x-0 bottom-[6vh] flex gap-2`}>{DOES.map((d, i) => <Bar key={d[0]} k={k} i={i} name={d[0]} />)}</div>
@@ -172,7 +172,7 @@ function OneNight({ reduce }: { reduce: boolean }) {
         <div className="relative min-h-[132px] md:min-h-[clamp(116px,17vh,190px)]" aria-live="polite"><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }} className="grid items-end gap-x-12 gap-y-3 md:grid-cols-[1fr_minmax(0,36ch)]"><h2 className="head m-0 text-[clamp(28px,4vw,72px)]">{TALE[i].title}</h2><p className="m-0 md:text-[18px]">{TALE[i].text}</p></motion.div></div>
         <div className="mt-[3vh] min-h-0 flex-1"><Night hour={hour} /></div>
         {!reduce && <div className="mt-[2.5vh] grid grid-cols-4 gap-2 md:ml-[188px]">{TALE.map((t, n) => <button key={t.stop} type="button" onClick={() => jump(n)} aria-current={n === i ? "step" : undefined} className={`border-0 border-t-2 bg-transparent px-0 pt-2 text-left text-[14px] transition-colors md:text-[15px] ${n <= i ? "border-white" : "border-[#8a3038]"} ${n === i ? "text-white" : "text-mute hover:text-white"}`}>{t.stop}</button>)}</div>}
-        <p className="mb-0 mt-[1.5vh] text-[14px] text-mute">Bed 4 is a simulated patient. A thin line means a sensor gave no reading.<span className="max-lg:hidden"> Point at the chart to read any hour.</span></p>
+        <p className="mb-0 mt-[1.5vh] text-[15px] text-mute">Bed 4 is a simulated patient. A thin line means a sensor gave no reading.<span className="max-lg:hidden"> Point at the chart to read any hour.</span></p>
       </div>
     </section>
   );
@@ -183,7 +183,7 @@ function Unsure() {
     <section id="s-unsure" className="flex min-h-screen items-center border-t border-[#8a3038] bg-night py-[16vh]"><div className={`${PAD} grid items-center gap-x-20 gap-y-14 lg:grid-cols-[5fr_7fr]`}>
       <div><h2 className={`head m-0 ${BIG}`}>We tried a second look.</h2><p className="mb-0 mt-6 max-w-[42ch] md:text-[19px]">At {REVIEW.toFixed(1)} h one of the three models stops agreeing. Prodrome shows REVIEW and asks for one check: take a blood pressure. By {AGREE.toFixed(1)} h they agree again.</p>
         <p className="mb-0 mt-5 max-w-[42ch] font-semibold md:text-[19px]">On past ICU records it didn't help: it caught 23% of sepsis patients. Without it, 47%. So we switched it off, and only simulated patients still show it.</p>
-        <p className="mb-0 mt-5 max-w-[48ch] text-[14px] text-mute">The ICU numbers come from training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. They are not a final result. Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
+        <p className="mb-0 mt-5 max-w-[48ch] text-[15px] text-mute">The ICU numbers come from training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. They are not a final result. Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
       <Models /></div></section>
   );
 }
@@ -217,7 +217,7 @@ function Close({ toWard, reduce }: { toWard: (e: MouseEvent) => void; reduce: bo
       <div className={`${PAD} relative flex flex-1 flex-col justify-center pt-[16vh]`}><h2 className="head m-0 text-[clamp(46px,9.4vw,180px)]">See it running.</h2><p className="mb-0 mt-6 md:text-[19px]">Six simulated beds on one screen.</p>
         <p className="mb-0 mt-9"><a href="/app" onClick={toWard} className="inline-block rounded-full bg-white px-8 py-4 text-[19px] font-semibold text-black no-underline hover:bg-[#ffd9d6]">Open the live ward</a></p></div>
       <svg viewBox="0 -4 1000 108" preserveAspectRatio="none" className="relative mt-[6vh] block h-[18vh] w-full" aria-hidden="true" fill="none"><motion.path d={line.replace("M0 0", "M0")} stroke="#ff4d52" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ clipPath: reduce ? "inset(-10% 0% -10% 0)" : "inset(-10% 100% -10% 0)" }} whileInView={{ clipPath: "inset(-10% 0% -10% 0)" }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.4, 0, 0.2, 1] }} /></svg>
-      <footer className={`${PAD} relative grid gap-x-16 gap-y-4 pb-10 pt-[6vh] text-[14px] text-mute md:grid-cols-[1fr_2fr]`}>
+      <footer className={`${PAD} relative grid gap-x-16 gap-y-4 pb-10 pt-[6vh] text-[15px] text-mute md:grid-cols-[1fr_2fr]`}>
         <div><p className="m-0 text-[17px] font-semibold text-white">FutureMinds SI</p><p className="m-0 mt-1">A student research project, built with help from AI tools.</p></div>
         <p className="m-0 max-w-[90ch]">Bed 4 and Bed 6 are simulated patients, and every reading above is their saved output. The heartbeat, the hand, the kit and the blood cells are drawings. The hand is shaped from Blender's <a className="link" href="https://www.blender.org/download/demo-files/">Human Base Meshes</a> (CC0). Made with React, Motion, Three.js, Tailwind and Vite (MIT), and the fonts Archivo and IBM Plex Sans (OFL).</p>
       </footer>
@@ -240,7 +240,7 @@ function Exit() {
 /** Reduced motion: the same scene, as still pictures one under another. */
 function Stills() { return <>{[0, inScene(0.3), inScene(0.6), inScene(0.745), inScene(0.865)].map((p, i) => <div key={p} id={i === 1 ? "s-signals" : undefined} className="relative h-screen"><Fixed at={p} /></div>)}</>; }
 /** No 3D on this device: the same words, without the pictures. */
-function Plain() { return <><div className="relative h-screen"><Fixed at={0} /></div><div id="s-signals" className={`${PAD} grid gap-x-12 gap-y-14 py-[16vh] md:grid-cols-2`}>{WORDS.slice(1).map((x) => <div key={x.title} className="border-t border-[#8a3038] pt-6"><h2 className="head m-0 whitespace-pre-line text-[clamp(26px,3vw,52px)]">{x.title}</h2>{x.text && <p className="mb-0 mt-3">{x.text}</p>}<p className="mb-0 mt-2 text-[14px] text-mute">{x.small}</p></div>)}</div></>; }
+function Plain() { return <><div className="relative h-screen"><Fixed at={0} /></div><div id="s-signals" className={`${PAD} grid gap-x-12 gap-y-14 py-[16vh] md:grid-cols-2`}>{WORDS.slice(1).map((x) => <div key={x.title} className="border-t border-[#8a3038] pt-6"><h2 className="head m-0 whitespace-pre-line text-[clamp(26px,3vw,52px)]">{x.title}</h2>{x.text && <p className="mb-0 mt-3">{x.text}</p>}<p className="mb-0 mt-2 text-[15px] text-mute">{x.small}</p></div>)}</div></>; }
 function Fixed({ at }: { at: number }) { return <Stage p={useMotionValue(at)} intro={useMotionValue(1)} still />; }
 
 function Stage({ p, intro, still = false, children }: { p: P; intro: P; still?: boolean; children?: ReactNode }) {
@@ -298,7 +298,7 @@ const WORDS: Words[] = [
 /** A headline that is wiped on from the left while its letters widen, and wiped off the same way. */
 function Wipe({ p, show, title, text, small, place = "inset-x-5 top-[max(146px,18vh)] md:inset-x-12 md:top-[max(112px,16vh)]", size = "text-[clamp(30px,4.6vw,84px)]", children }: Words & { p: P; children?: ReactNode }) {
   const open = useTransform(p, show, [0, 1, 1, 2]), clipPath = useTransform(open, (o) => (o <= 1 ? `inset(-20% ${(1 - o) * 102}% -20% -2%)` : `inset(-20% -2% -20% ${(o - 1) * 104 - 2}%)`)), fontStretch = useTransform(open, (o) => `${100 + 25 * Math.min(1, o)}%`), visibility = useTransform(open, (o) => (o <= 0.001 || o >= 1.999 ? "hidden" : "visible"));
-  return <motion.div style={{ clipPath, visibility }} className={`absolute ${place}`}><motion.h2 style={{ fontStretch }} className={`head m-0 whitespace-pre-line ${size}`}>{title}</motion.h2>{text && <p className="mb-0 mt-3 max-w-[50ch] text-balance md:text-[19px]">{text}</p>}{small && <p className={`mb-0 mt-2 max-w-[60ch] text-balance text-[14px] text-mute`}>{small}</p>}{children}</motion.div>;
+  return <motion.div style={{ clipPath, visibility }} className={`absolute ${place}`}><motion.h2 style={{ fontStretch }} className={`head m-0 whitespace-pre-line ${size}`}>{title}</motion.h2>{text && <p className="mb-0 mt-3 max-w-[50ch] text-balance md:text-[19px]">{text}</p>}{small && <p className={`mb-0 mt-2 max-w-[60ch] text-balance text-[15px] text-mute`}>{small}</p>}{children}</motion.div>;
 }
 
 const OPENING: Words[] = [

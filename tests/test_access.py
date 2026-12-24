@@ -427,3 +427,15 @@ def test_removed_ingredients_are_really_gone():
     assert float(X._without(xs, "no_pulse")["pulse"].abs().sum()) == 0 and float(xs["pulse"].abs().sum()) > 0
     from prodrome.research.lab import clean_config
     assert clean_config({"ablations": ["no_personal"]}, "retrain")["patients"] == 80
+
+
+def test_encryption_can_be_first_used_by_many_requests_at_once(tmp_path, monkeypatch):
+    pytest.importorskip("cryptography")
+    from concurrent.futures import ThreadPoolExecutor
+    from prodrome import vault
+    monkeypatch.setenv("PRODROME_LAB", str(tmp_path))
+    monkeypatch.setenv("PRODROME_PASSPHRASE", "a long test passphrase")
+    monkeypatch.setattr(vault, "_keys", {})
+    with ThreadPoolExecutor(12) as pool:
+        lines = list(pool.map(vault.seal, ["reading %d" % i for i in range(12)]))
+    assert all(vault.sealed(x) for x in lines)

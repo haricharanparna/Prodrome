@@ -7,9 +7,11 @@ import base64
 import hashlib
 import hmac
 import os
+import threading
 
 MARK = "gAAAA"                                              # how every sealed (Fernet) text starts
 _keys = {}
+_first = threading.Lock()                                  # two requests at once must not both set the files up
 
 
 class Locked(ValueError):
@@ -27,6 +29,11 @@ def _write_private(path, data):
 
 
 def _fernet():
+    with _first:
+        return _load()
+
+
+def _load():
     phrase = os.environ.get("PRODROME_PASSPHRASE")
     if not phrase:
         return None
