@@ -207,3 +207,5 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - **Added after seeing the results:** the luck check (`prodrome/phase3/luck.py`). It changes no choice.
 - Checked by Claude: shuffled labels, records cut short, onsets against the raw files, and the main numbers recomputed with separate code. No person has checked them yet.
 - The number of leaves in gradient boosting, the model type and the baseline version were chosen on the same validation patients, so the scores may still be slightly flattering.
+- The team accepted these validation results on 24 December 2026 and dropped the personal baseline.
+- **Also added after seeing the results:** three more looks with the saved predictions ([extra.md](results_real_validation/extra.md), `prodrome/phase3/extra.py`). Nothing was trained.

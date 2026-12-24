@@ -44,7 +44,8 @@ is in `prodrome/phase3/`, and [notebooks/phase3_colab.ipynb](../notebooks/phase3
 test patients are locked.
 
 On 24 December 2026 the simple models were trained and checked on validation patients:
-[validation results, not final results](../results_real_validation/report.md). No network was trained. To repeat it:
+[validation results, not final results](../results_real_validation/report.md). No network was trained. The personal baseline
+didn't help and is dropped from the real-data model. [Three extra looks](../results_real_validation/extra.md) were added after seeing the results. To repeat it:
 `python -m prodrome.phase3.simple all --root <challenge2019> --out <folder outside Git> --results <new folder>`.
 
 ```bash
@@ -61,7 +62,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `config.py` | Settings, sensor groups, feature lists (`prodrome_settings.json` can override simple values) |
 | `simulate.py` | Simulated patients and raw sensor/camera signals |
 | `signals.py`, `rppg.py`, `camera.py` | Signal quality and vital signs from raw signals; camera heart rate; camera breathing/movement |
-| `baseline.py` | Personal baseline, drift detector, derived vital signs |
+| `baseline.py` | Personal baseline, drift detector, derived vital signs. The baseline [didn't help on real hourly records](../results_real_validation/report.md#did-the-personal-baseline-help) and is untested on 5-minute readings |
 | `model.py`, `alerting.py` | AI model; alert policy (ALERT / REVIEW / quiet) |
 | `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
 | `fairness.py`, `audit.py` | Fairness audit |
