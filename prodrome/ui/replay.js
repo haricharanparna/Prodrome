@@ -1,12 +1,12 @@
 "use strict";
-/* The Ward's board. It shows six real past ICU patients, replayed hour by hour (prodrome/replay.py, docs/REAL_WARD.md), or the simulated practice patients.
+/* The Ward's board. It shows six real past ICU patients, replayed hour by hour (prodrome/past_ward.py, docs/REAL_WARD.md), or the simulated practice patients.
    The server sends one hour at a time and nothing later. One dot is one recorded value; lines only join neighbouring hours. */
 const PV = {hr:{name:"Heart rate",c:"#4be07a",d:0,u:"",lo:40,hi:140}, rr:{name:"Breathing",c:"#f5e663",d:0,u:"",lo:6,hi:36}, spo2:{name:"Oxygen",c:"#45d6ee",d:0,u:"%",lo:86,hi:100},
   temp:{name:"Temperature",c:"#ff93be",d:1,u:"°",lo:35,hi:39.5}, sbp:{name:"Blood pressure",c:"#f5f5f5",d:0,u:"",lo:80,hi:180}}, PKEYS = Object.keys(PV);
 const WORD = {URGENT:"URGENT", CHECK:"CHECK SOON", SENSOR:"NO RECENT READING", OK:"No warning", WAITING:"Waiting", ENDED:"Left"};
 const SIMKEY = {hr:"hr", rr:"resp_rate", spo2:"spo2", temp:"t_core"}, SIMWORD = {ALERT:"ALERT", REVIEW:"REVIEW", ok:"OK", warm:"Learning"};
 const TAGC = {URGENT:"ALERT", CHECK:"REVIEW", SENSOR:"GONE"}, SPAN = 12, MOVE = 380;
-/* pure:start (tests/test_replay.py runs this block in Node) */
+/* pure:start (tests/test_past_ward.py runs this block in Node) */
 const count = (n, one, many) => `${n} ${n===1?one:many}`;
 const headline = (beds, sim) => { const n=s=>beds.filter(b=>b.status===s).length, u=n("URGENT"), c=n("CHECK"), g=n("SENSOR");
   if(!beds.length) return "";

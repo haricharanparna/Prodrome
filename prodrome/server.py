@@ -26,7 +26,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
-from . import records, replay
+from . import past_ward, records
 from .bedside import GROUP, annotate, last_good, normal_ranges, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
@@ -356,7 +356,7 @@ def record_one(q):
 def replay_at(q):
     """Six real past patients at one hour: ?hour=. Nothing later than that hour is sent."""
     try:
-        return replay.state(_num(q, "hour", 1, records.HOURS, replay.START_H))
+        return past_ward.state(_num(q, "hour", 1, records.HOURS, past_ward.START_H))
     except records.Unavailable as e:
         return {"unavailable": str(e), "beds": []}
 
