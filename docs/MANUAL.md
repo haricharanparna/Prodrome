@@ -65,8 +65,16 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
-One large sentence at the top says how many patients need help. Below it is one row for each bed, with the most urgent at the top. Rows that
-need help are taller and brighter. When the order changes, the rows slide to their new places.
+**The patient who needs help most fills the screen:** bed, status, what to do, why, and one large number. The other five wait along the bottom
+edge as live lines with their bed number and status, always in bed order.
+
+- **Someone else gets worse:** they glide to the centre and the first patient goes back to the edge.
+- **Two urgent patients** share the centre, half each. If there are more, a red line at the top names them.
+- **Nobody has a warning:** all six are shown together under "No warnings right now". That doesn't mean everyone is healthy.
+- **Records that have ended** stay on screen, marked "Left at hour 37".
+
+Status is shown by a shape and a word as well as a colour: red triangle for urgent, amber diamond for a check, white square for no recent reading,
+and an open ring for no warning.
 
 The Ward shows one of two groups. The line at the top always says which:
 
@@ -75,31 +83,35 @@ The Ward shows one of two groups. The line at the top always says which:
   more, and CHECK SOON is 5 or 6, or 3 points for a single vital sign. [How the six were picked](REAL_WARD.md).
 - **Practice patients.** Six simulated patients with Prodrome's status. If the dataset isn't on your computer, the Ward opens here and says why.
 
-| Part of the row | Meaning |
+| In the centre | Meaning |
 |---|---|
-| Sentence | What to do, and the main reason |
-| Line | The reading that matters most, over the last 12 hours. The grey band is the usual adult range for past patients, and each patient's own normal for practice patients |
+| Large sentence | What to do |
+| Line under it | The main reason. A thin white line points to the part of the chart it is about |
+| Chart | The reading that matters most, over up to 12 hours. The grey band is the usual adult range for past patients, and each patient's own normal for practice patients |
 | Large number | The latest value of that reading. If it isn't from this hour, it says how old it is |
 
-**See more.** Point at a row, tap it, or move to it with the Tab key to see the other vital signs and the reason. **A box means the number is
-outside the grey band's range.** Click or press Enter to open the full Patient chart.
+**Look at someone else.** Click or tap any patient to bring them to the centre. They stay there until you press **Back to most urgent** or Escape.
+If another patient becomes urgent meanwhile, a red line across the top says who and why, with a button to show them. It is also announced to screen
+readers, and by sound or voice if you turned those on in Settings.
+
+**See more.** **Other readings and why** shows the other vital signs and the reason. A box means the number is outside the grey band's range.
+**Full chart**, or a click in the centre, opens the Patient page. On the keyboard, use Tab or the up and down arrows to choose a patient, then Enter.
 
 **Move through time.** Press play, choose a speed, or drag the slider. On the keyboard, use the left and right arrows and the space bar.
 
-**Patients who have left.** When a past patient's record ends, they fold into one line at the bottom. **Show them** brings them back. When fewer
-than 3 patients are left, **Skip 6 hours** moves ahead faster.
+**Skipping ahead.** When fewer than 3 past patients are left, **Skip 6 hours** moves ahead faster.
 
 **What "normal" means.** Prodrome uses one range for each vital sign: this patient's own average, plus or minus 2 standard deviations. For
 practice patients, the sentence, the boxes and the grey bands all use it. "Breathing 3 above normal" means 3 above the top of that range.
 
-**Low oxygen on an OK bed.** For practice patients, the row says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
+**Low oxygen on an OK bed.** For practice patients, the Ward says to check the oxygen reading when it is below this patient's normal range, or 91% or less (83% or
 less with COPD, a long-term lung disease). Prodrome looks only for sepsis, so an OK bed can still need help.
 
-If a sensor has been silent for 15 minutes longer than the others, the row says to check it.
+If a sensor has been silent for 15 minutes longer than the others, the Ward says to check it.
 
 **Links:**
 
-- **New patients**, under the practice beds, replaces the six beds with new simulated patients.
+- **New patients**, under the practice patients, replaces the six beds with new simulated patients.
 - **Make your own patient** lets you pick a ready-made example and press **Start**. Open **Change the details** to set the age, conditions,
   medicines, how bad the sepsis is, and when it starts.
 - **All past records** shows hospital records from research datasets. See [section 10](#10-real-past-patients).

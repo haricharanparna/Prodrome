@@ -113,7 +113,30 @@ def test_page_logic():
         pieces([1,2,3,4,5],[7,8,null,9,9]), tip(pieces([1,2],[10,20]),1.5), tip(pieces([1,2,3],[10,null,20]),2.5), heldAt([1,2,3],[5,null,null],3,2), heldAt([1,2,3],[5,null,null],3,1), heldAt([1],[null],1,2)]))"""],
                          capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ["2 patients need help now.", "1 patient needs help now.", "1 patient needs a check soon.", "1 patient has no recent reading.", "1 sensor needs a check.", "Waiting for the first readings.",
-                               "No one needs help right now.", [[[1, 7], [2, 8]], [[4, 9], [5, 9]]], [1.5, 15], [1, 10], [5, 2], [None, 2], [None, None]]
+                               "No warnings right now.", [[[1, 7], [2, 8]], [[4, 9], [5, 9]]], [1.5, 15], [1, 10], [5, 2], [None, 2], [None, None]]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_who_fills_the_screen_and_why():
+    block = re.search(r"/\* pure:start.*?\*/(.*?)/\* pure:end \*/", JS.read_text(encoding="utf-8"), re.S).group(1)
+    out = subprocess.run(["node", "-e", block + """
+      const b=(...s)=>s.map((status,i)=>({status,bed:i+1})), c=(...s)=>centreOf(b(...s),2);
+      console.log(JSON.stringify([c("URGENT","URGENT","URGENT","CHECK"),c("URGENT","CHECK"),c("OK","CHECK","CHECK","SENSOR"),c("SENSOR","OK"),c("OK","ENDED","WAITING"),
+        centreOf([{status:"OK",bed:1},{status:"OK",bed:2,look:true}],2),
+        [worse("OK","URGENT"),worse("CHECK","URGENT"),worse("OK","SENSOR"),worse("URGENT","CHECK"),worse("SENSOR","OK"),worse("ENDED","OK")],
+        climb([1,2,3],[20,24,34],1,4), climb([1,2,3],[96,null,88],-1,2), climb([1,2,3],[28,23,27],1,4), climb([1,2],[20,34],0,4), climb([1,9],[20,34],1,4), climb([1,2],[20,22],1,4)]))"""],
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == [[1, 2], [1], [2], [1], [], [2],      # a third urgent patient waits at the edge, with the red line above
+                               [True, True, True, False, False, False],
+                               {"from": 20, "t0": 1, "t1": 3, "hours": 2, "up": True}, {"from": 96, "t0": 1, "t1": 3, "hours": 2, "up": False},
+                               None, None, None, None]                # never "up from 23" when it was 28 before that
+
+
+def test_the_ward_never_hides_a_patient_or_an_urgent_one():
+    js, page = JS.read_text(encoding="utf-8"), (JS.parent / "index.html").read_text(encoding="utf-8")
+    assert "showLeft" not in js + page and "gone" not in re.search(r"function layout\(\).*?\n}", js, re.S).group(0)      # ended records stay on screen
+    assert 'b.status==="URGENT"&&!centre.includes(b.bed)' in js and 'id="wtell"' in page and 'id="backTop"' in page
+    assert "$(\"#announce\").textContent=text" in js and "NEWS2" in js
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")

@@ -196,3 +196,19 @@ direction: build every page around the black monitor. Claude wrote the code, the
 
 **Problem found on the way:** when a request was too big, the server could close the connection before its error message arrived. It now reads the rest first. That test passed
 200 times in a row with the computer busy.
+
+## Ward: one patient at a time (24 December 2026)
+
+Claude Code built version B of three pictures the team chose from. It replaces the rows. The team chose the version, the rule that two urgent
+patients share the screen, and that a new urgent patient is always announced.
+
+Chosen by the AI, for the team to check:
+
+- Who fills the screen: up to two URGENT patients, or else the first CHECK SOON, or else the first with no recent reading, or else an OK bed whose
+  oxygen is low. With none of these, all six are shown together.
+- The other patients stay in bed order at the edge, so they are easy to find.
+- "Up from 24 an hour ago" appears only for a rise or fall of at least 10 (heart rate, blood pressure), 4 (breathing), 2 (oxygen) or 0.5
+  (temperature) that is further outside the range than any reading in the last 6 hours.
+- "No one needs help right now" became "No warnings right now", because NEWS2 can miss a patient who is getting sepsis.
+
+No clinician has reviewed it.

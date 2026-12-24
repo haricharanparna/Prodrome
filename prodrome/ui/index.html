@@ -43,10 +43,11 @@
   </div>
   <p id="noReal" class="pad" hidden></p>
   <div id="board">
+    <div id="wtell" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="var(--alert)"/></svg><span></span><button type="button" class="lk" id="wshow"></button></div>
     <h1 id="nowHead" role="status">Loading the patients…</h1>
-    <div class="nowaxis"><p id="nowNote"></p><div aria-hidden="true"><span>12 hours ago</span><span id="bandNote"></span><span>Now</span></div></div>
-    <ol id="rows"></ol>
-    <div id="left" hidden><span></span> <button class="lk" type="button" id="showLeft" aria-expanded="false"></button> <button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div>
+    <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol>
+      <div id="stageBtns"><button class="lk" type="button" id="backTop" hidden>Back to most urgent</button><button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div></div>
+    <p id="nowNote"></p>
     <div id="simTools" hidden><button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
   </div>
   <div id="recView" class="pad" hidden>
@@ -400,7 +401,7 @@
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
   <input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour">
-  <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
+  <span id="barNote"></span><select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
 <script src="replay.js"></script>
 </body>

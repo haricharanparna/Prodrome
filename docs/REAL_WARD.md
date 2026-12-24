@@ -12,7 +12,7 @@ Written on 24 December 2026, before anyone looked at which patients the rule pic
 
 Nobody is swapped out, whatever the result. Missed patients, false alarms and gaps in the readings stay.
 
-The replay starts paused at hour 12. When a record ends, that patient folds into one line at the bottom, and "Show them" brings them back. With
+The replay starts paused at hour 12. When a record ends, that patient stays on screen, marked with the hour they left. With
 fewer than 3 patients left, a button skips 6 hours ahead. The replay doesn't stop early, because one patient's sepsis begins after that point
 and must stay visible.
 
@@ -36,8 +36,11 @@ worked out from the same readings. It is not a Prodrome ALERT, and the page says
 | NO RECENT READING | No heart rate, breathing or oxygen for more than 2 hours, no blood pressure for more than 4, or no temperature for more than 8 |
 | No warning | None of these |
 
-Beds are listed in the order of this table. Two beds with the same red or amber status swap places only when the lower one scores at least
-2 points more, so nearly equal beds don't jump around every hour.
+The first status in this table that anyone has decides who fills the screen: up to two URGENT patients, or else one patient. The others wait at
+the edge in bed order. Two patients with the same red or amber status change places in the centre only when the other scores at least 2 points
+more, so nearly equal patients don't jump around every hour.
+
+"Up from 24 an hour ago" is said only when a reading is further outside its usual range than at any time in the last 6 hours.
 
 A missing reading adds nothing to the score, and this dataset doesn't record whether patients were awake and alert, so the score can read low.
 A reading's "usual range" is the range that scores 0 in NEWS2. It is the same for the sentence, the box and the shaded band.

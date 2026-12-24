@@ -393,7 +393,7 @@ function num(el, v, d, unit="", now){
   el._g=setTimeout(()=>{ cancelAnimationFrame(el._f); put(to); },380);      // the true number, even if the browser stops drawing frames
 }
 function renderAll(){
-  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||tab==="patient"&&S.wardView==="now"; if(past) useBoard(); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur;
+  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||tab==="patient"&&S.wardView==="now"; if(past) useBoard(); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur; $("#barNote").hidden=tab!=="ward";
   if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(R.cur) showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
   paintDataLabel(tab); renderBundleBar(tab); paintPill();
   const has=!!S.data; autoOpen(tab); $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
@@ -674,8 +674,8 @@ function drawArrive(p, to){
 }
 function arrive(){
   const cv=$("#arrive"), end=()=>{ cv?.remove(); landed(); }; if(!ARRIVE||!cv||ARRIVE.done) return end(); ARRIVE.done=true;
-  const el=rowOf("Bed 4")?.querySelector("canvas"), b=wardBeds().find(x=>x.bed==="Bed 4"), k=el?._map; if(calm()||!k||!b||b.trace.length<ARRIVE.v.length) return end();
-  const r=place(el), hr=b.trace.slice(-ARRIVE.v.length); let last=null; const to=hr.map(x=>{ if(x.f.hr!=null) last=r.y+k.Y.hr(x.f.hr); return [r.x+k.X(x.t),last??r.y]; });
+  const el=wardLine("Bed 4"), b=wardBeds().find(x=>x.bed==="Bed 4"), k=el?._map; if(calm()||!k||!b||b.trace.length<ARRIVE.v.length) return end();
+  const r=place(el.el), hr=b.trace.slice(-ARRIVE.v.length); let last=null; const to=hr.map(x=>{ if(x.f.hr!=null) last=r.y+k.Y.hr(x.f.hr); return [r.x+k.X(x.t),last??r.y]; });
   cv.style.background="none"; let over=false; const stop=()=>{ if(!over){ over=true; end(); } }, t0=performance.now(), f=t=>{ if(over) return; const p=Math.min(1,Math.max(0,(t-t0)/380)); if(p>=1) return stop(); drawArrive(p,to); requestAnimationFrame(f); }; drawArrive(0,to); requestAnimationFrame(f); setTimeout(stop,700);
 }
 if(ARRIVE&&!calm()){ const cv=document.createElement("canvas"); cv.id="arrive"; cv.setAttribute("aria-hidden","true"); document.body.append(cv); $("#splash")?.classList.add("quiet"); drawArrive(0); }
@@ -700,7 +700,7 @@ function renderWard(){
 // Opening a practice bed: the line leaves its row, splits into four and grows into the monitor. Going back plays it the other way.
 // The page underneath is already complete, numbers and status included, so nothing waits for the third of a second this takes.
 const place = cv => { const r=cv.getBoundingClientRect(), z=r.width/cv.clientWidth||1; return {x:r.left/z, y:r.top/z, w:r.width/z, h:r.height/z}; };
-function stripPlace(cv){ const m=cv?._map; if(!m) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v,rec)=>{ const s=m.main, q=rec.f[s]; return m.Y[s]&&q!=null?r.y+m.Y[s](q):null; }, left:r.x+m.L, lw:1.75}; }
+function stripPlace(cv){ const m=cv?._map; if(!m) return null; const r=place(cv.el); return {x:t=>r.x+m.X(t), y:(f,v,rec)=>{ const s=m.main, q=rec.f[s]; return m.Y[s]&&q!=null?r.y+m.Y[s](q):null; }, left:r.x+m.L, lw:1.75}; }
 function monPlace(){ const cv=$("#monCv"), m=MON; if(!m||!cv.clientWidth) return null; const r=place(cv); return {x:t=>r.x+m.X(t), y:(f,v)=>m.Y[f]?r.y+m.Y[f](v):null, left:r.x+m.L, lw:2}; }
 function grow(a, b, recs, t1, done){
   document.querySelector("#grow")?.remove(); const cv=document.createElement("canvas"); cv.id="grow"; cv.setAttribute("aria-hidden","true"); document.body.append(cv);
@@ -715,13 +715,13 @@ function grow(a, b, recs, t1, done){
   frame(t0); requestAnimationFrame(frame); setTimeout(end,600);                 // even if frames stop, the real traces come back
 }
 function growOpen(id, change){
-  const el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"] canvas`), a=!calm()&&stripPlace(el), t1=el?._map?.t1; S.wardTop=scrollY; if(!a) return change();
+  const el=wardLine(id), a=!calm()&&stripPlace(el), t1=el?._map?.t1; S.wardTop=scrollY; if(!a) return change();
   S.grow=true; change(); const b=tabNow()==="patient"&&S.reveal===false&&monPlace(), run=S.runId; if(!b){ S.grow=false; drawMon(); return; }
   grow(a,b,S.data.records,t1,()=>{ S.grow=false; if(S.runId===run&&tabNow()==="patient") drawMon(); });
 }
 function growBack(){
   if(calm()||S.isLive||!S.data||!S.ward?.beds.some(b=>b.bed===S.name)||S.wardView==="real") return false; const a=monPlace(); if(!a) return false; play(false);
-  const recs=S.data.records, id=S.name; S.growBed=id; showTab("ward"); scrollTo(0,S.wardTop||0); const el=document.querySelector(`#rows [data-bed="${CSS.escape(id)}"] canvas`), b=stripPlace(el), t1=el?._map?.t1;
+  const recs=S.data.records, id=S.name; S.growBed=id; showTab("ward"); scrollTo(0,S.wardTop||0); const el=wardLine(id), b=stripPlace(el), t1=el?._map?.t1;
   const done=()=>{ if(S.growBed===id) S.growBed=null; drawAll(); };
   if(b) grow(a,b,recs,t1,done); else done(); document.querySelector(`[data-key="${CSS.escape("past-"+id)}"]`)?.focus({preventScroll:true}); return true;
 }
