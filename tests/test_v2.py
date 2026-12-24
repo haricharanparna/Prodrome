@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("torch")
 from prodrome import inputs as I                                                      # noqa: E402
 from prodrome.datasets.challenge2019 import read_stay                                 # noqa: E402
-from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V, v2_sensors as V9    # noqa: E402
+from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V, v2_live as VL, v2_sensors as V9    # noqa: E402
 from test_phase3 import world                                                         # noqa: E402,F401
 
 HOURS = np.arange(1.0, 31)
@@ -178,6 +178,7 @@ def test_the_run_uses_validation_once_and_never_the_final_test(world, tmp_path, 
     again = V.everything(str(root), built, tmp_path, log=lambda m: said.append(m))
     assert again["validation"] == r["validation"] and said.count("opening the validation patients, once") == 1
     sensor_check(root, built, tmp_path, r)
+    live_models(root, built, tmp_path)
 
 
 def sensor_check(root, built, out, r):
@@ -199,3 +200,26 @@ def sensor_check(root, built, out, r):
     assert (X[:, t] == I.USUAL[3]).all() and np.array_equal(X[:, :3], all_of_it[:, :3]) and (all_of_it[:, t] != I.USUAL[3]).any()
     bad = V9.trouble(str(root), st)
     assert np.array_equal(bad.any(1), np.load(out / "val" / "bad.npy").any(1))          # the same rule as the live status
+
+
+def live_models(root, built, out):
+    """Section 9c: the erased readings can't reach the smaller models, and nothing about the chosen version changes."""
+    saved, ids = json.loads((out / "validation.json").read_text()), {i for p in S.PARTS for i in S.read_ids(root, p)}
+    kept = {f: f.read_bytes() for f in list((out / "model_AB").iterdir()) + [out / "cv.json"]}
+    for version in (1, 2):
+        V.jsave(out / "validation.json", dict(saved, confirm=dict(saved["confirm"], version=version)))
+        got = VL.run(str(root), built, out, log=lambda m: None)
+        assert got["recipe_from_version"] == version and got["label"] == VL.LABEL and set(got["settings"]) == set(VL.LIVE)
+        assert set(VL.LIVE) | {V9.FULL, "NEWS2"} <= set(got["ranking"]["A and B"]) and not any(i in json.dumps(got) for i in ids)
+        for f in (out / "live").glob("*.joblib"):                                       # the next version trains its own
+            f.unlink()
+        for f in (out / "live").glob("*/*.npy"):
+            f.unlink()
+    assert kept == {f: f.read_bytes() for f in kept}
+    st = St.Store(built, "val")
+    v, cols = V.Part(st, out / "val"), list(range(len(I.COLUMNS)))
+    for gone in VL.LIVE.values():
+        X = VL.table(2, str(root), st, v, gone, cols)
+        assert np.array_equal(X, V9.new_inputs(str(root), st, gone))                    # the same inputs as from the records themselves
+        left = {I.COLUMNS[k] for k in VL.varying(X)}
+        assert not left & {c for g in gone for c in I.COLUMNS if c.startswith(g)} and {"hr", "rr"} <= left
