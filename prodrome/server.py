@@ -26,8 +26,7 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import torch
 
-from . import past_ward, records
-from . import link, live_bed
+from . import access, link, live_bed, past_ward, records, vault
 from .bedside import GROUP, annotate, last_good, normal_ranges, not_fitted, status_hours, usable
 from .gateway import load_ensemble, demo_stream, LABEL, UNITS
 from .alerting import AlertPolicy
@@ -43,6 +42,8 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/home/hand.bin": ("home/hand.bin", "application/octet-stream"), "/home/hand-phone.bin": ("home/hand-phone.bin", "application/octet-stream"),
          "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+         "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
+         "/login": ("login.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
@@ -53,6 +54,7 @@ _state = {}
 _cache = OrderedDict()                      # recent simulations, so opening a ward bed is instant
 CACHE_SIZE = 16
 MAX_BODY = 10000
+MAX_TABLE = 5000000                         # a vital-signs table checked on the research pages
 LINGER_S = 5.0                              # how long to keep reading a refused request, so its answer arrives
 
 
@@ -203,7 +205,7 @@ class LiveReader:
         self.reset(None)
 
     def reset(self, path):
-        self.path, self.file_id, self.pos, self.recs, self.partial, self.gaps = path, None, 0, [], None, []
+        self.path, self.file_id, self.pos, self.recs, self.partial, self.gaps, self.locked = path, None, 0, [], None, [], False
 
     def read(self, path):
         with self.lock:
@@ -220,11 +222,15 @@ class LiveReader:
                 for line in fh:
                     if not line.endswith(b"\n"):
                         break                               # still being written: read it next time
-                    self.pos += len(line)
                     try:
-                        r = json.loads(line.decode("utf-8"))
+                        r = json.loads(vault.unseal(line.decode("utf-8")))
+                    except vault.Locked:
+                        self.locked = True                  # don't move on: it can be read once the passphrase is given
+                        return []
                     except ValueError:
+                        self.pos += len(line)
                         continue
+                    self.pos += len(line)
                     if isinstance(r, dict) and "t_hours" in r:
                         self._add(r)
             return self.recs + ([self.partial] if self.partial else [])
@@ -249,25 +255,55 @@ class LiveReader:
 
 
 _live = LiveReader()
-_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
+_linked = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
+_others = {}                                                # readers of the extra live beds, by name
 
 
-def live(_body=None):
-    """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder)."""
+def live_beds():
+    """Names of the live beds with a file: "" is the usual one, the others come from gateway-NAME.jsonl."""
+    out = [""] if LIVE.exists() else []
+    return out + sorted(m.group(1) for m in (re.match(r"^gateway-([A-Za-z0-9_-]{1,30})\.jsonl$", p.name) for p in LIVE.parent.glob("gateway-*.jsonl")) if m)[:40]
+
+
+def _bed(name):
+    """(reader, file) of a live bed."""
+    if not name:
+        return _live, LIVE
+    if name not in live_beds():
+        raise BadRequest("there is no live bed with that name")
+    return _others.setdefault(name, LiveReader()), LIVE.parent / ("gateway-%s.jsonl" % name)
+
+
+def reset_baseline(name):
+    """Ask the recorder of a live bed to learn the patient's normal again. It does so with its next reading."""
+    info = live({"bed": name})
+    if not info["info"] or info["info"]["stale"]:
+        raise BadRequest("This bed isn't sending readings, so its baseline can't be restarted.")
+    if info["records"][-1]["status"].startswith(("ALERT", "REVIEW")):
+        raise BadRequest("This bed is on ALERT or REVIEW. Deal with that first: a restart would hide the risk for an hour.")
+    path = _bed(name)[1]
+    with open(str(path) + ".reset", "w") as f:
+        f.write(str(time.time()))
+    return {"ok": True}
+
+
+def live(q=None):
+    """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder). ?bed=NAME for an extra bed."""
     st = _load()
-    if _bed is not None:
-        return _bed.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}
-    recs = _live.read(LIVE)
+    if _linked is not None and not (q or {}).get("bed"):
+        return dict(_linked.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}, beds=live_beds())
+    reader, path = _bed((q or {}).get("bed"))
+    recs = reader.read(path)
     if not recs:
-        return {"records": [], "info": None, "policy": st["results"]["policy"]}
+        return {"records": [], "info": None, "policy": st["results"]["policy"], "beds": live_beds()}
     updated = recs[-1].get("received_at")
     age = max(0.0, time.time() - updated) if updated else None
     info = {"live": True, "simulated": bool(recs[-1].get("simulated")), "onset_hours": None, "age": None, "sex": None, "skin_tone": None, "bmi": None,
             "source": None, "conditions": [], "medications": [], "news2": [], "qsofa": [], "sirs": [],
             "observations": [], "copd": False, "started_at": recs[0].get("received_at"), "updated_at": updated,
             "last_good": last_good(recs), "status_hours": status_hours(recs), "sensors": recs[-1].get("sensors"),
-            "seconds_since_update": age, "stale": age is None or age > _live.stale_after()}
-    return {"records": slim_records(recs), "info": info, "policy": recs[-1].get("policy") or st["results"]["policy"]}
+            "seconds_since_update": age, "stale": age is None or age > reader.stale_after()}
+    return {"records": slim_records(recs), "info": info, "policy": recs[-1].get("policy") or st["results"]["policy"], "beds": live_beds()}
 
 
 WARD_NAMES = ["Bed 1", "Bed 2", "Bed 3", "Bed 4", "Bed 5", "Bed 6"]
@@ -339,17 +375,17 @@ def status():
     info = j["info"]
     return {"uptime_s": time.time() - STARTED, "members": len(st["ens"].members),
             "trained_on": "hospital records" if st["results"].get("config", {}).get("data") else "simulated patients",
-            "live": "none" if not info else "stale" if info["stale"] else "on",
+            "live": "locked" if _live.locked else "none" if not info else "stale" if info["stale"] else "on",
             "sensors": info["sensors"] if info else None, "live_age_s": info["seconds_since_update"] if info else None, "records": records.available(),
             "network": bool(_state.get("network"))}
 
 
 def typed(body):
     """Oxygen or temperature measured by staff, for the live bed: {vital, value, minutes_ago}."""
-    if _bed is None:
+    if _linked is None:
         raise BadRequest("There is no live bed.")
     try:
-        _bed.type_in(body.get("vital"), body.get("value"), body.get("minutes_ago") or 0)
+        _linked.type_in(body.get("vital"), body.get("value"), body.get("minutes_ago") or 0)
     except live_bed.Refused as e:
         raise BadRequest(str(e))
     return live()
@@ -380,11 +416,60 @@ def replay_at(q):
         return {"unavailable": str(e), "beds": []}
 
 
+def _lab(name, body=None, user=None):
+    """The research pages (research/lab.py), loaded when first used so the app itself starts as before."""
+    from .research import lab
+    try:
+        return lab.handle(name, body or {}, user)
+    except (lab.Problem, vault.Locked) as e:
+        raise BadRequest(str(e))
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
-    GET = {"/api/meta": meta, "/api/live": live, "/api/health": health, "/api/status": status}
-    QUERY = {"/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
+    GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
+    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
     POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
+
+    OPEN = ("/login", "/app.css") + tuple(p for p in PAGES if p.startswith("/fonts/"))      # needed to sign in
+    QUIET = ("/api/live", "/api/health", "/api/status", "/api/lab/jobs", "/api/lab/system")     # pages ask for these by themselves
+    user = None
+
+    def _cookie(self, name):
+        try:
+            c = SimpleCookie(self.headers.get("Cookie", "")).get(name)
+        except CookieError:
+            return ""
+        return c.value if c else ""
+
+    def _signed_in(self, url):
+        """With accounts, everything but the sign-in page needs a session. Sends the refusal itself."""
+        self.user = None
+        if not access.on() or url.path in self.OPEN or url.path == "/api/login":
+            return True
+        token = self._cookie("prodrome_session")
+        self.user = access.who(token)
+        if self.user is None:
+            if url.path in PAGES:
+                self._send(303, b"", headers=[("Location", "/login")])
+            else:
+                self._send(401, {"error": "Sign in first.", "sign_in": True})
+            return False
+        if url.path not in self.QUIET:
+            access.touch(token)
+        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient"}.get(url.path)
+        if what:
+            q = parse_qs(url.query)
+            access.record(self.user["name"], what, (q.get("id") or q.get("bed") or [""])[0], every_s=600)
+        return True
+
+    def _login(self):
+        try:
+            b = self._body()
+            token = access.sign_in(b.get("name"), b.get("password"))
+        except ValueError as e:                             # BadRequest is one too
+            return self._send(400, {"error": str(e)})
+        self._send(200, {"ok": True}, headers=[("Set-Cookie", "prodrome_session=%s; HttpOnly; SameSite=Strict; Path=/%s" % (token, "; Secure" if getattr(self.server, "tls", None) else ""))])
 
     def _send(self, code, body, ctype="application/json", headers=()):
         data = body if isinstance(body, bytes) else json.dumps(_clean(body)).encode()
@@ -422,13 +507,9 @@ class Handler(BaseHTTPRequestHandler):
         given = parse_qs(url.query).get("key", [""])[0]
         if given and hmac.compare_digest(given.encode(), key.encode()):
             self._send(303, b"", headers=[("Location", "/"), ("Set-Cookie",
-                       "prodrome_key=%s; HttpOnly; SameSite=Strict; Path=/" % key)])
+                       "prodrome_key=%s; HttpOnly; SameSite=Strict; Path=/%s" % (key, "; Secure" if getattr(self.server, "tls", None) else ""))])
             return False
-        try:
-            c = SimpleCookie(self.headers.get("Cookie", "")).get("prodrome_key")
-        except CookieError:
-            c = None
-        if c and hmac.compare_digest(c.value.encode(), key.encode()):
+        if hmac.compare_digest(self._cookie("prodrome_key").encode(), key.encode()):
             return True
         self._send(401, b"Access key needed. Open the full link printed where Prodrome was started.",
                    "text/plain; charset=utf-8")
@@ -439,6 +520,8 @@ class Handler(BaseHTTPRequestHandler):
             code, out = 200, fn(*args)
         except BadRequest as e:
             code, out = 400, {"error": str(e)}
+        except PermissionError as e:
+            code, out = 403, {"error": str(e)}
         except Exception:                                   # details go to the terminal, not the browser
             traceback.print_exc()
             code, out = 500, {"error": "something went wrong; see the terminal running Prodrome"}
@@ -446,7 +529,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
-        if not self._allowed(url):
+        if not self._allowed(url) or not self._signed_in(url):
             return
         if url.path in PAGES:
             name, ctype = PAGES[url.path]
@@ -455,16 +538,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._answer(self.GET[url.path])
         if url.path in self.QUERY:
             return self._answer(self.QUERY[url.path], {k: v[0] for k, v in parse_qs(url.query).items()})
+        if url.path.startswith("/api/lab/"):
+            return self._answer(_lab, "get " + url.path[9:], {k: v[0] for k, v in parse_qs(url.query).items()}, self.user)
         self._send(404, {"error": "not found"})
 
     do_HEAD = do_GET
 
-    def _body(self):
+    def _body(self, limit=MAX_BODY):
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = -1
-        if not 0 <= n <= MAX_BODY:
+        if not 0 <= n <= limit:
             raise BadRequest("the request is too large or has a bad length")
         try:
             raw = self.rfile.read(n)
@@ -505,8 +590,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self):
         url = urlsplit(self.path)
-        if not self._allowed(url):
+        if not self._allowed(url) or not self._signed_in(url):
             return
+        if url.path == "/api/login":
+            return self._login()
+        if url.path == "/api/logout":
+            access.sign_out(self._cookie("prodrome_session"))
+            return self._send(200, {"ok": True}, headers=[("Set-Cookie", "prodrome_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/")])
+        if url.path.startswith("/api/lab/"):
+            big = url.path in ("/api/lab/check", "/api/lab/evaluate")
+            return self._answer(lambda: _lab("post " + url.path[9:], self._body(MAX_TABLE if big else MAX_BODY), self.user))
         if url.path not in self.POST:
             return self._send(404, {"error": "not found"})
         self._answer(lambda: self.POST[url.path](self._body()))
@@ -518,16 +611,37 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingMixIn, HTTPServer):                   # ThreadingHTTPServer needs Python 3.7; the Jetson has 3.6
     daemon_threads = True
     key = None
+    tls = None                                              # ssl.SSLContext when started with --https
+
+    def get_request(self):
+        s, addr = HTTPServer.get_request(self)
+        if self.tls:                                        # the handshake waits for the request's own thread, so one slow device can't block the rest
+            s = self.tls.wrap_socket(s, server_side=True, do_handshake_on_connect=False)
+        return s, addr
 
     def handle_error(self, request, client_address):
         if not isinstance(sys.exc_info()[1], OSError):      # a browser closing early is not an error
             traceback.print_exc()
 
 
+def _tidy(encrypt):
+    """In the background: encrypt files saved before encryption was turned on, and delete what is past its time (off unless chosen)."""
+    try:
+        from .research import lab
+        if encrypt:
+            lab.seal_old()
+        while True:
+            lab.expire()
+            lab.watch_live()
+            time.sleep(600)
+    except Exception:
+        traceback.print_exc()
+
+
 def main(argv=None):
     """prodrome-app [--port 8765] [--results results] [--host 127.0.0.1] [--key KEY] [--live [FILE]]"""
     import argparse
-    global RESULTS, LIVE, _bed
+    global RESULTS, LIVE, _linked
     ap = argparse.ArgumentParser(description="Prodrome local web app")
     ap.add_argument("port", nargs="?", type=int, default=8765)
     ap.add_argument("--port", dest="port_opt", type=int)
@@ -538,7 +652,20 @@ def main(argv=None):
                     help="gateway.jsonl to show as the live bed (default %(default)s)")
     ap.add_argument("--receive", nargs="?", const=str(link.PORT), metavar="[ADDRESS:]PORT",
                     help="live bed: receive vital signs from the Jetson over an encrypted link (default port %d)" % link.PORT)
+    ap.add_argument("--https", action="store_true", help="encrypt the connection with a certificate made on this computer (browsers will warn)")
+    ap.add_argument("--cert", help="your own certificate file for --https")
+    ap.add_argument("--cert-key", help="its private key file")
+    ap.add_argument("--encrypt", action="store_true", help="ask for a passphrase and encrypt what Prodrome saves")
     a = ap.parse_args(argv)
+    if a.encrypt:
+        import getpass
+        import os
+        os.environ["PRODROME_PASSPHRASE"] = getpass.getpass("Passphrase (10 characters or more; it can't be recovered): ")
+    try:
+        locked = vault.on()                                 # a wrong passphrase stops here, before anything is written
+        access.accounts()
+    except ValueError as e:
+        raise SystemExit(str(e))
     if a.key is not None and not re.match(r"^[A-Za-z0-9_-]{8,}$", a.key):       # it travels in a link and a cookie
         ap.error("--key needs at least 8 characters, using only letters, digits, - and _")
     if a.results:
@@ -556,22 +683,33 @@ def main(argv=None):
         folder, (host, _, rport) = Path(recordings_dir()), a.receive.rpartition(":")
         if not rport.isdigit():
             ap.error("--receive takes a port, or ADDRESS:PORT")
-        _bed = live_bed.LiveBed(folder / "live_bed.jsonl")
+        _linked = live_bed.LiveBed(folder / "live_bed.jsonl")
         try:
-            _, code = link.receiver(_bed, str(folder), host=host or "0.0.0.0", port=int(rport))
+            _, code = link.receiver(_linked, str(folder), host=host or "0.0.0.0", port=int(rport))
         except OSError as e:
             raise SystemExit("Can't use port %d for the Jetson (%s)." % (int(rport), e.strerror or e))
         print("Live bed: waiting for the Jetson on port %s. On the Jetson, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"
               % (rport, code), flush=True)
+    if a.https or a.cert:
+        import ssl
+        try:
+            crt, crt_key = (a.cert, a.cert_key) if a.cert else access.certificate()
+            srv.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            srv.tls.load_cert_chain(crt, crt_key)
+        except (OSError, ValueError) as e:
+            raise SystemExit("HTTPS can't start: %s" % e)
+    tls = bool(getattr(srv, "tls", None))
+    web, _state["https"] = "https" if tls else "http", tls
+    threading.Thread(target=_tidy, args=(locked,), daemon=True).start()
     if a.host in ("127.0.0.1", "localhost", "::1"):
-        print("Prodrome app running at http://localhost:%d  (Ctrl+C to stop)" % port, flush=True)
+        print("Prodrome app running at %s://localhost:%d  (Ctrl+C to stop)" % (web, port), flush=True)
     else:
         _state["network"] = True
         srv.key = a.key or secrets.token_urlsafe(9)
         shown = "THIS-DEVICE-ADDRESS" if a.host == "0.0.0.0" else a.host
         print("Prodrome app running for other devices. Open this link (it contains the access key):\n"
-              "  http://%s:%d/?key=%s\nThe connection is not encrypted: use a trusted network. Ctrl+C to stop."
-              % (shown, port, srv.key), flush=True)
+              "  %s://%s:%d/?key=%s\n%s Ctrl+C to stop."
+              % (web, shown, port, srv.key, "The connection is encrypted." if tls else "The connection is not encrypted: use a trusted network, or --https."), flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

@@ -37,13 +37,17 @@ def test_bed_6_really_has_models_that_disagree_at_its_review():
     assert max(gap[i:i + 4]) > 0.5 and max(gap[:6]) < 0.1
 
 
-def test_every_giant_letter_the_page_can_show_is_saved_and_complete():
-    s = _load("letters.json")
-    assert set("0123456789. hoursALERT") <= set(s["letters"]) and s["widths"] == [62, 100, 125]    # the time counts up through every digit
-    need = {"M": 2, "L": 2, "Q": 4, "Z": 0}
-    for ch, l in s["letters"].items():
-        assert len(l["wide"]) == len(l["at"]) == 3, ch
-        assert {len(a) for a in l["at"]} == {sum(need[op] for op in l["path"])}, ch
+def test_what_the_page_says_about_bed_4s_night_is_true():
+    b = _load("bed4.json")
+    i = b["t"].index(b["first_alert"])
+    assert b["v"]["resp_rate"][i] > b["normal"]["resp_rate"][i][1]                              # breathing is above this patient's normal at the alert
+    assert [c["news2"] for c in b["checks"] if c["t"] in (12.0, 16.0)] == [1, 1]                 # "NEWS2 is still 1"
+
+
+def test_the_home_page_sounds_need_no_files_and_can_be_turned_off():
+    code = (HOME / "home.js").read_text(encoding="utf-8")
+    assert "createOscillator" in code and not re.search(r"\.(mp3|wav|ogg|m4a)\b", code)
+    assert "Turn sound off" in code and "Turn sound on" in code
 
 
 def test_home_page_works_offline_and_says_what_it_is():

@@ -37,7 +37,7 @@ python3 -m venv .venv
 
 Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Next time, run only the `cd` line and the last line.
 
-The home page opens first and tells one simulated patient's night as you scroll. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
+The home page opens first. Scroll to see what sepsis is, how Prodrome works and one simulated patient's night. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
 
 ## What you'll see
 
@@ -48,6 +48,7 @@ The home page opens first and tells one simulated patient's night as you scroll.
 | **Care** | What to do after an alert: checklist, medicines given, handover note and score calculator |
 | **Evidence** | How well it works on simulated patients, fairness, limits and how it works |
 | **Settings** | Theme, text size, accessibility and sound |
+| **Research** | Experiments, fairness, simulation, explanations, monitoring, data checks, safety, reports and a guided demonstration |
 
 New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minutes), or press **Help** in the app.
 
@@ -56,6 +57,7 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 - [User guide](docs/MANUAL.md)
 - [Hardware plan](docs/HARDWARE_PLAN.md) and [Jetson setup](docs/JETSON_SETUP.md)
 - [Volunteer experiment](docs/EXPERIMENT.md)
+- [What is built and what isn't](docs/FEATURES.md)
 - [Technical details](docs/DETAILS.md): commands, model, code map and data credits
 - [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. Validation is done, the final test is still locked
 - [How AI tools were used](AI_USAGE.md)

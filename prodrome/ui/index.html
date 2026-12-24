@@ -30,6 +30,7 @@
     <button role="tab" data-tab="evidence">Evidence</button>
     <button role="tab" data-tab="settings">Settings</button>
   </nav>
+  <a id="labLink" href="/lab">Research</a>
   <button id="carry" type="button" hidden><canvas aria-hidden="true"></canvas><span></span></button>
   <button id="helpBtn" title="How to use Prodrome (?)">Help</button>
 </header>
@@ -89,7 +90,7 @@
   <canvas id="ptrCv" aria-hidden="true"></canvas>
   <div class="now phd">
     <div class="ptop"><p class="rlabel" id="ptLabel"></p><button class="lk" type="button" onclick="go('ward')">Back to the ward</button></div>
-    <div class="bhead"><h1 class="huge" id="ptName">Patient</h1><span id="pill"></span><span class="sim" id="ptBadge" hidden></span></div>
+    <div class="bhead"><h1 class="huge" id="ptName">Patient</h1><span id="pill"></span><span class="sim" id="ptBadge" hidden></span><button class="lk noprint" type="button" id="baseReset" hidden>Restart baseline</button></div>
     <p class="psay" id="nowText"></p>
     <p class="preason" id="nowWhy"></p>
     <div class="naside"><p id="ptWho"></p><button class="b primary" type="button" id="openList" onclick="go('care')">Open the checklist</button>
@@ -188,6 +189,7 @@
       </section>
       <section class="part" id="handover">
         <div class="row split"><h2>Handover note</h2><div class="row"><button class="lk" type="button" id="sbarCopy">Copy</button><button class="lk" type="button" id="sbarPrint">Print</button></div></div>
+        <div class="row noprint"><button class="lk" type="button" id="evCsv">Save alert history</button><button class="lk" type="button" id="rdCsv">Save readings</button></div>
         <pre id="sbar" hidden></pre><div class="sbarv" id="sbarv"></div>
       </section>
   </div>
@@ -289,10 +291,17 @@
       <div class="setrow"><div><b>Reduce motion</b></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
       <div class="setrow"><div><b>Alert sound</b><span class="hint">For ALERT, REVIEW and a late checklist</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
       <div class="setrow"><div><b>Spoken alerts</b></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
+      <div class="setlabel"><b>Tell me about</b></div>
+      <div class="setrow"><div><b>ALERT</b></div><label class="switch"><input type="checkbox" id="setNAlert" aria-label="Notify for ALERT"><span></span></label></div>
+      <div class="setrow"><div><b>REVIEW</b></div><label class="switch"><input type="checkbox" id="setNReview" aria-label="Notify for REVIEW"><span></span></label></div>
+      <div class="setrow"><div><b>Lost sensors</b></div><label class="switch"><input type="checkbox" id="setNLost" aria-label="Notify for lost sensors"><span></span></label></div>
+      <div class="setrow"><div><b>Late checklist</b></div><label class="switch"><input type="checkbox" id="setNLate" aria-label="Notify for a late checklist"><span></span></label></div>
+      <div class="setrow"><div><b>Computer notifications</b><span class="hint">Also when this tab is in the background</span></div><label class="switch"><input type="checkbox" id="setNDesk" aria-label="Computer notifications"><span></span></label></div>
       <div class="setrow"><div><b>Try it</b></div><button class="b" id="setTest">Test alert</button></div>
       <div class="setrow"><div><b>Start again</b><span class="hint">Settings stay in this browser. Ticks and medicines stay in this tab.</span><span class="hint" id="resetMsg"></span></div><button class="b" id="setReset">Reset all settings</button></div>
+      <div class="setrow"><div><b>Move your settings</b><span class="hint">To another computer or browser</span></div><span class="row"><button class="b" id="setSave">Save to a file</button><label class="b" tabindex="0" id="setLoadBox">Load a file<input type="file" id="setLoad" accept=".json" class="sr"></label></span></div>
   </div>
-  <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl></details>
+  <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>
 </section>
 </main>
 <footer id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</footer>

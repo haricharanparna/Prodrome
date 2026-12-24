@@ -23,6 +23,7 @@ from datetime import datetime
 
 import numpy as np
 
+from . import vault
 from .config import BASE_FEATURES, EPOCH_MIN, EPOCHS_PER_HOUR
 
 QUALITY_KEYS = ("pulse", "temp", "breath")
@@ -56,7 +57,7 @@ def load_windows(path, t_from=None, t_to=None):
             line = line.strip()
             if not line:
                 continue
-            r = json.loads(line)
+            r = json.loads(vault.unseal(line))
             t = float(r.get("t", 0))
             if not (lo <= t <= hi):
                 continue

@@ -71,9 +71,11 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `drivers.py`, `jetson_sensors.py` | Sensor chip drivers; wired recorder |
 | `outputs.py` | Record / features / model outputs shared by the recorder and receiver |
 | `gateway.py`, `server.py` | Live gateway runtime; web app server |
-| `ui/` | The dashboard: `index.html` (page), `app.css` (look and motion), `app.js` (behaviour) |
+| `ui/` | The dashboard: `index.html` (page), `app.css` (look and motion), `app.js` (behaviour); `lab.html`, `lab.css`, `lab.js` (research pages) |
 | `records.py` | Real ICU records for the Ward tab, with the final test patients locked |
 | `bedside.py` | The "What changed" sentence, "Check one thing" and time since the last good reading |
+| `research/` | The research pages: `engine.py` (faults, scoring, explanations), `experiments.py`, `datacheck.py`, `lab.py` (runs, saved work, reports), `cli.py` |
+| `access.py`, `vault.py` | Accounts, roles, sign-in, access record and HTTPS certificate; optional encryption of saved files |
 | `study.py`, `edge.py` | Volunteer study analysis; ONNX/TensorRT export and benchmark |
 | `protocol.py`, `receiver.py` | Wireless patch protocol and Bluetooth receiver (future work) |
 

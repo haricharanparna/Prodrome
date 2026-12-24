@@ -1,84 +1,226 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
-import { ALERT, AT, BREATH_AT_ALERT, LANES, LEAD, LIMIT_AT_ALERT, LIT, ONSET, RESULT, REVIEW, SCREENS, WARD_HR, at, away, edgeAt, heartbeat, hourAt, inPatient, later, paint, part, readingAt, rows, rulerAt, sixth, step, view } from "./night";
-import { Hand } from "./hand";
-import { labels } from "./letters";
+import { LANES, LIT, SCENE, WARD_HR, heartbeat, inScene, paint, part, rows, step } from "./night";
+import { BEAT_S, Hand } from "./hand";
+import { SoundButton, sound, useCues, useSound } from "./sound";
+import { Blood, WHEN } from "./blood";
+import { FiveCells, Morph, Picture, Stream } from "./scenes";
+import { Kit, type Part } from "./kit";
+import { AGREE, ALERT, BREATH, Compare, LIMIT, Models, Night, ONSET, RESULT, REVIEW } from "./data";
 
-const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf";
+const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf", WHO = "https://www.who.int/news-room/detail/08-09-2020-who-calls-for-global-action-on-sepsis---cause-of-1-in-5-deaths-worldwide";
 type P = MotionValue<number>;
-
-/** Where the hour buttons jump to. `small`: still there on a phone. */
-const STOPS = [
-  { p: 0, hour: 0, label: "0 h", name: "The first heartbeat", word: "", small: true },
-  { p: later(0.38), hour: 12, label: "12 h", name: "The routine check", word: "Check", small: false },
-  { p: later(0.6), hour: ALERT, label: "14.3 h", name: "The alert", word: "Alert", small: true },
-  { p: later(1), hour: ONSET, label: "17.6 h", name: "Sepsis starts", word: "Sepsis", small: true },
-  { p: at(21.3), hour: REVIEW, label: `${REVIEW.toFixed(1)} h`, name: "Second look", word: "Review", small: true },
-  { p: at(26.6), hour: 30, label: "Morning", short: "End", name: "The results", word: "", small: true },
-];
-const LAST_HOUR = 30, OPEN = at(32.6);
-const light = { "--fg": "#111412", "--bg": "#f2f5f4", "--mute": "#4a504d", "--rule": "#b9c0bd", "--tick": "#6d7370" } as CSSProperties;
+/** How many screens of scrolling the opening takes. */
+const BEFORE = 6;
+/** The menu. */
+const PARTS = [["signals", "Signals"], ["kit", "The kit"], ["why", "Why"], ["steps", "How it works"], ["night", "One night"], ["unsure", "Not sure"], ["results", "Results"], ["limits", "Limits"]].map(([id, name]) => ({ id: `s-${id}`, name }));
+const BIG = "text-[clamp(38px,5.6vw,100px)]", PAD = "mx-auto w-full max-w-[1500px] px-5 md:px-12";
 
 export function Home() {
-  const reduce = !!useReducedMotion(), track = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
-  const smooth = useSpring(scrollYProgress, { stiffness: 150, damping: 32, mass: 0.3, restDelta: 0.00005 });
-  const intro = useMotionValue(0), [opening, setOpening] = useState(true), run = useRef<{ stop(): void } | null>(null);
-  const finish = useCallback(() => { run.current?.stop(); intro.set(1); setOpening(false); }, [intro]);
-
-  useEffect(() => {
-    if (reduce || window.scrollY > 40) return finish();
-    let gone = false; document.fonts.load('780 40px "Archivo"').finally(() => { if (!gone) run.current = animate(intro, 1, { duration: 2.6, ease: [0.45, 0, 0.2, 1], onComplete: () => setOpening(false) }); });
-    return () => { gone = true; run.current?.stop(); };
-  }, [reduce, finish, intro]);
-  useEffect(() => { if (!opening) return; const key = (e: KeyboardEvent) => { if (e.key === "Escape") finish(); }, scrolled = () => { if (window.scrollY > 40) finish(); };
-    addEventListener("keydown", key); addEventListener("scroll", scrolled, { passive: true }); return () => { removeEventListener("keydown", key); removeEventListener("scroll", scrolled); }; }, [opening, finish]);
-
-  // once the light has crossed the page, the bars at the top and bottom are light as well
-  const [day, setDay] = useState(false); useMotionValueEvent(smooth, "change", (v) => setDay(!reduce && v >= AT.dawn[1]));
-  useEffect(() => { document.documentElement.style.background = day ? "#f2f5f4" : ""; }, [day]);
+  const reduce = !!useReducedMotion(), track = useRef<HTMLDivElement>(null), before = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] }), smooth = useSpring(scrollYProgress, { stiffness: 150, damping: 32, mass: 0.3, restDelta: 0.00005 });
+  const { scrollYProgress: q0 } = useScroll({ target: before, offset: ["start start", "end start"] }), q = useSpring(q0, { stiffness: 120, damping: 30, mass: 0.35, restDelta: 0.0001 });
+  const intro = useMotionValue(reduce ? 1 : 0), [opening, setOpening] = useState(!reduce), words = useRef<{ stop(): void } | null>(null), [no3d, setNo3d] = useState(false), flat = useRef(false);
+  // the headline is written once the cells have become the line, and again after a trip back up
+  const arrive = useCallback((v: number) => { if (flat.current) return; const on = v >= WHEN.hand[0]; setOpening(!on); if (on && !words.current) words.current = animate(intro, 1, { duration: 1.5, ease: [0.45, 0, 0.2, 1] }); if (v < 0.85 && words.current) { words.current.stop(); words.current = null; intro.set(0); } }, [intro]);
+  useMotionValueEvent(q, "change", (v) => { if (!reduce) arrive(v); });
+  const plain = useCallback(() => { if (flat.current) return; flat.current = true; setNo3d(true); setOpening(false); }, []);
+  useEffect(() => { if (!opening) return; const key = (e: KeyboardEvent) => { const el = before.current; if (e.key !== "Escape" || !el) return; scrollTo({ top: el.offsetHeight, behavior: "instant" }); q.jump(1); arrive(1); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [opening, q, arrive]);
+  useSound(!reduce); useCues(q, [[WHEN.line[0], () => sound.whoosh()], [WHEN.line[1], () => sound.beep(1.4)]], !reduce);
   const [exit, setExit] = useState(false);
   useEffect(() => { const back = () => setExit(false); addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
-  const toWard = useCallback((e: MouseEvent) => { if (reduce || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setExit(true); }, [reduce]);
-  const jump = useCallback((i: number) => {
-    finish();
-    if (reduce) { document.getElementById(`still-${i}`)?.scrollIntoView(); return; }
-    const el = track.current!, to = el.offsetTop + STOPS[i].p * (el.offsetHeight - innerHeight), far = Math.abs(to - scrollY) / innerHeight;
-    run.current = animate(scrollY, to, { duration: Math.min(4, 0.7 + far * 0.2), ease: [0.5, 0, 0.15, 1], onUpdate: (v) => scrollTo({ top: v, behavior: "instant" }) });
-  }, [finish, reduce]);
-  useEffect(() => { const stop = () => { if (!opening) run.current?.stop(); }; addEventListener("wheel", stop, { passive: true }); addEventListener("touchstart", stop, { passive: true }); return () => { removeEventListener("wheel", stop); removeEventListener("touchstart", stop); }; }, [opening]);
-
+  const toWard = useCallback((e: MouseEvent) => { if (reduce || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); sound.whoosh(1.2); setExit(true); }, [reduce]);
   return (
     <>
       <a href="/app" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-black">Skip to the ward</a>
-      <Bars p={smooth} day={day} reduce={reduce} jump={jump} skip={opening && !reduce ? finish : null} />
+      <Menu shown={!opening} toWard={toWard} reduce={reduce} />
       <main>
-        <h1 className="sr-only">Prodrome: one night, one line</h1>
-        {reduce ? <Stills /> : <div ref={track} className="relative" style={{ height: `${SCREENS * 100}vh` }}><Stage p={smooth} intro={intro} toWard={toWard} /></div>}
-        <section className="relative bg-[var(--bg)] px-5 pb-32 pt-16 text-[var(--fg)] md:px-12" style={light} aria-label="Credits">
-          <p className="m-0 max-w-[70ch] text-[15px]">Bed 4 and Bed 6 are simulated patients, and every reading above is their saved output. The heartbeat and the hand are drawings. A thin, faint line means a sensor gave no reading.</p>
-          <p className="mb-0 mt-4 max-w-[70ch] text-[15px]">The levels for NEWS2, a score hospitals use, come from the <a className="link" href={NEWS2}>Royal College of Physicians chart</a>. The hand is shaped from Blender's <a className="link" href="https://www.blender.org/download/demo-files/">Human Base Meshes</a> (CC0). Made with React, Motion, Three.js, Tailwind and Vite (MIT), and the fonts Archivo and IBM Plex Sans (OFL).</p>
+        <h1 className="sr-only">Prodrome: early warning for sepsis</h1>
+        <section id="s-top" aria-label="The signals">
+          {no3d ? <Plain /> : reduce ? <Stills /> : <div className="relative" style={{ height: `${(SCENE + 1 + BEFORE) * 100}vh` }}>
+            <div ref={before} className="absolute inset-x-0 top-0" style={{ height: `${BEFORE * 100}vh` }} />
+            <div ref={track} className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `${(SCENE + 1) * 100}vh` }}><div id="s-signals" className="absolute top-[140vh]" /></div>
+            <Stage p={smooth} intro={intro}><Opening q={q} failed={plain} /></Stage></div>}
         </section>
+        <Bedside reduce={reduce} />
+        <Why reduce={reduce} />
+        <Steps reduce={reduce} />
+        <OneNight reduce={reduce} />
+        <Unsure />
+        <Results />
+        <Limits />
+        <Close toWard={toWard} reduce={reduce} />
       </main>
       {exit && <Exit />}
     </>
   );
 }
 
-/** The name at the top and the ruler at the bottom. While the light crosses the page, a light copy is uncovered along with it. */
-function Bars({ p, day, reduce, jump, skip }: { p: P; day: boolean; reduce: boolean; jump: (i: number) => void; skip: (() => void) | null }) {
-  const cover = useTransform(p, (v) => `inset(0 ${Math.max(0, innerWidth - edgeAt(innerWidth, v))}px 0 0)`), visibility = useTransform(p, (v) => (v > AT.dawn[0] && v < AT.dawn[1] ? "visible" : "hidden"));
-  const [clear, setClear] = useState(false); useMotionValueEvent(p, "change", (v) => setClear(v > at(23.8) && v < AT.dawn[1]));      // the light passes behind the bars, not under them
-  const both = (copy: boolean) => <><Top skip={copy ? null : skip} /><Hours p={reduce ? null : p} jump={jump} /></>;
-  return <><div className="contents" style={day ? light : clear ? ({ "--bar": "transparent" } as CSSProperties) : undefined}>{both(false)}</div>{!reduce && <motion.div aria-hidden="true" inert style={{ ...light, clipPath: cover, visibility }} className="pointer-events-none fixed inset-0 z-40">{both(true)}</motion.div>}</>;
-}
-function Top({ skip }: { skip: (() => void) | null }) {
+/** Before the story starts: only the name and what this is. After it: one small floating menu that shows where you are. */
+function Menu({ shown, toWard, reduce }: { shown: boolean; toWard: (e: MouseEvent) => void; reduce: boolean }) {
+  const [here, setHere] = useState(""), [top, setTop] = useState(true);
+  useEffect(() => {
+    let id = 0; const look = () => { id = 0; let now = ""; for (const s of PARTS) { const e = document.getElementById(s.id); if (e && e.getBoundingClientRect().top <= innerHeight * 0.4) now = s.id; } setHere(now); const w = document.getElementById("s-why"); setTop(!w || w.getBoundingClientRect().top > innerHeight * 0.9); };
+    const on = () => { if (!id) id = requestAnimationFrame(look); }; on(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on); return () => { cancelAnimationFrame(id); removeEventListener("scroll", on); removeEventListener("resize", on); };
+  }, []);
+  const go = (e: MouseEvent, id: string) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "instant" : "smooth" }); };
   return (
-    <header className="fixed inset-x-0 top-0 z-40 bg-[var(--bar,var(--bg))] px-5 pb-2 pt-3 text-[var(--fg)] md:px-12 md:pb-3 md:pt-5">
-      <div className="flex items-baseline justify-between gap-6"><span className="font-semibold">Prodrome</span>
-        <span className="flex gap-6">{skip && <button type="button" className="link" onClick={skip}>Skip</button>}<a className="link" href="/app">Open the ward</a></span></div>
-      <p className="m-0 text-balance text-[14px] text-[var(--mute)] md:text-[15px]">Simulated patient, research prototype. Not a medical device.</p>
-    </header>
+    <>
+      <header className={`fixed inset-x-0 top-0 z-30 px-5 pt-4 transition-opacity duration-300 md:px-12 md:pt-5 ${top ? "" : "pointer-events-none opacity-0"}`} inert={!top}>
+        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Open the ward</a></span></div>
+        <p className={`m-0 text-balance text-[14px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}>Simulated patient, research prototype. Not a medical device.</p>
+      </header>
+      <nav aria-label="Parts of this page" inert={!shown} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#333] bg-[#0c0c0c] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown ? "" : "-translate-y-20 opacity-0"}`}>
+        <span className="px-4 font-semibold">Prodrome</span>
+        <span className="hidden xl:flex">{PARTS.map((s) => <a key={s.id} href={`#${s.id}`} onClick={(e) => go(e, s.id)} aria-current={here === s.id ? "true" : undefined} className={`relative whitespace-nowrap rounded-full px-3 py-2 no-underline transition-colors ${here === s.id ? "text-white" : "text-mute hover:text-white"}`}>{here === s.id && <motion.span layoutId={reduce ? undefined : "here"} className="absolute inset-0 rounded-full bg-[#2b2b2b]" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}<span className="relative">{s.name}</span></a>)}</span>
+        <span className="flex items-center gap-1">{!reduce && <SoundButton className="hover:bg-[#2b2b2b]" />}<a href="/app" onClick={toWard} className="whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#dcdcdc]">Open the ward</a></span>
+      </nav>
+    </>
+  );
+}
+
+/** A sentence that lights up word by word as you read down. */
+function Reading({ k, from, to, text, className = "" }: { k: P; from: number; to: number; text: string; className?: string }) {
+  const all = text.split(" "); return <p className={className}>{all.map((w, i) => <Word key={i} k={k} a={from + ((to - from) * i) / all.length} b={from + ((to - from) * (i + 2)) / all.length} w={w} />)}</p>;
+}
+function Word({ k, a, b, w }: { k: P; a: number; b: number; w: string }) { return <motion.span style={{ opacity: useTransform(k, [a, b], [0.28, 1]) }}>{w} </motion.span>; }
+
+/** The scroll through a tall section, 0 to 1; already finished when motion is reduced. */
+function useThrough(reduce: boolean) { const el = useRef<HTMLElement>(null), { scrollYProgress } = useScroll({ target: el, offset: ["start start", "end end"] }), done = useMotionValue(1); return [el, reduce ? done : scrollYProgress] as const; }
+
+const PARTS3D: { id: Part; name: string; text: string; at: [number, number]; on: [number, number] }[] = [
+  { id: "camera", name: "Camera", text: "Watches the chest rise and fall", at: [90, -120], on: [0.24, 1.1] }, { id: "pulse", name: "Fingertip sensor", text: "Heart rate and oxygen", at: [-90, -110], on: [0.24, 1.1] },
+  { id: "temp", name: "Temperature sensor", text: "Sits on the chest", at: [-70, 95], on: [0.27, 1.1] }, { id: "motion", name: "Movement sensor", text: "Spots shaky readings", at: [70, 95], on: [0.27, 1.1] },
+  { id: "jetson", name: "Jetson Nano", text: "Where the AI is built to run", at: [170, 60], on: [0.4, 0.58] }, { id: "heat", name: "Heatsink", text: "Keeps it cool, with no fan", at: [160, -70], on: [0.4, 0.58] }];
+const KITS = [{ from: 0, title: "One small kit.", text: "A computer and four sensors, made to sit beside the bed." }, { from: 0.32, title: "The thinking stays here.", text: "The AI is built to run on this board, with no internet needed." }, { from: 0.6, title: "Every signal, one place.", text: "If a sensor drops out, Prodrome carries on with the rest." }];
+/** The planned kit, taken apart and wired up as you scroll. Drag to turn it. */
+function Bedside({ reduce }: { reduce: boolean }) {
+  const [el, k] = useThrough(reduce), kit = useRef<Kit | null>(null), tags = useRef<(HTMLDivElement | null)[]>([]), lines = useRef<(SVGPathElement | null)[]>([]), pick = (v: number) => KITS.reduce((a, t, i) => (v >= t.from ? i : a), 0), [i, setI] = useState(pick(k.get())), drag = useRef<number | null>(null), [none, setNone] = useState(false), [held, setHeld] = useState(false), release = () => { drag.current = null; setHeld(false); if (kit.current) kit.current.spin = 0; }; useMotionValueEvent(k, "change", (v) => setI(pick(v)));
+  useCues(k, [[0.06, () => sound.whoosh()], [0.34, () => sound.click(0.7)], [0.63, () => sound.click(0.75)], ...[0, 1, 2, 3, 4].map((n) => [0.715 + n * 0.014, () => sound.click(1 + n * 0.12)] as [number, () => void])], !reduce && !none);
+  const drawn = useCallback((s: Kit) => { const v = k.get(), phone = innerWidth < 760, w = el.current?.clientWidth ?? 0; PARTS3D.forEach((x, n) => { const tag = tags.current[n], line = lines.current[n]; if (!tag || !line) return; const o = Math.min(part(v, [x.on[0], x.on[0] + 0.05]), 1 - part(v, [x.on[1], x.on[1] + 0.04])) * (x.id !== "jetson" && x.id !== "heat" ? 1 - part(v, [0.32, 0.36]) * (1 - part(v, [0.62, 0.68])) : 1), q = s.seen[x.id], u = phone ? 0.42 : 1, tw = tag.offsetWidth, th = tag.offsetHeight, left = x.at[0] < 0;
+    const tx = Math.max(phone ? 10 : 32, Math.min(w - tw - (phone ? 10 : 32), q.x + x.at[0] * u - (left ? tw : 0))), ty = Math.max(phone ? 104 : 84, q.y + x.at[1] * (phone ? 0.75 : 1) - th / 2); tag.style.opacity = line.style.opacity = `${o}`; tag.style.transform = `translate3d(${tx}px,${ty}px,0)`; const ex = phone ? Math.max(tx + 10, Math.min(tx + tw - 10, q.x)) : left ? tx + tw : tx, ey = phone ? (x.at[1] < 0 ? ty + th : ty) : ty + th / 2; line.setAttribute("d", `M${q.x} ${q.y}L${phone ? ex : ex + (left ? 26 : -26)} ${ey}L${ex} ${ey}`); }); }, [k, el]);
+  if (none) return <section id="s-kit" className="bg-black py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#333] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[14px] text-mute">The planned kit, not yet tested on a person.</p></div></section>;
+  return (
+    <section ref={el} id="s-kit" className="relative bg-black" style={{ height: reduce ? undefined : "460vh" }}>
+      <div className={`${reduce ? "relative h-[max(100vh,700px)]" : "sticky top-0 h-screen"} touch-pan-y select-none overflow-hidden ${reduce ? "" : "cursor-grab active:cursor-grabbing"}`} onPointerDown={(e) => { if (reduce) return; drag.current = e.clientX; setHeld(true); e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (drag.current == null || !kit.current) return; kit.current.spin += (e.clientX - drag.current) * 0.006; drag.current = e.clientX; }} onPointerUp={release} onPointerCancel={release}>
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_50%_44%,#2a0709_0%,transparent_100%)]" />
+        <Picture make={(c, phone) => new Kit(c, phone)} k={k} hold={kit} drawn={drawn} failed={() => setNone(true)} />
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" fill="none" stroke="#fff" strokeWidth={1.25}><defs><marker id="spot" viewBox="0 0 10 10" refX={5} refY={5} markerWidth={8} markerHeight={8} markerUnits="userSpaceOnUse"><circle cx={5} cy={5} r={5} fill="#fff" /></marker></defs>{PARTS3D.map((x, n) => <path key={x.id} markerStart="url(#spot)" ref={(e) => { lines.current[n] = e; }} style={{ opacity: 0 }} />)}</svg>
+        {PARTS3D.map((x, n) => <div key={x.id} ref={(e) => { tags.current[n] = e; }} style={{ opacity: 0 }} className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[#161616] px-3 py-2 leading-tight max-md:px-2 max-md:py-1"><span className="block text-[14px] font-semibold md:text-[16px]">{x.name}</span><span className="block text-[14px] text-mute max-md:hidden">{x.text}</span></div>)}
+        <div className={`${PAD} pointer-events-none absolute inset-x-0 bottom-[5vh] transition-opacity duration-300 ${held ? "opacity-0" : ""}`}><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[i].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[i].text}</p></motion.div><p className="mb-0 mt-4 text-[14px] text-mute">A drawing of the planned kit, not yet tested on a person.{reduce ? "" : " Drag to turn it."}</p></div>
+      </div>
+    </section>
+  );
+}
+
+function Why({ reduce }: { reduce: boolean }) {
+  const [el, k] = useThrough(reduce);
+  return (
+    <section ref={el} id="s-why" className="relative bg-black" style={{ height: reduce ? undefined : "280vh" }}>
+      <div className={`${reduce ? "relative py-32" : "sticky top-0 h-screen"} flex flex-col justify-end overflow-hidden pb-[9vh] ${reduce ? "min-h-[760px]" : ""}`}>
+        <Picture make={(c) => new FiveCells(c)} k={k} />
+        <div className={`${PAD} relative grid items-end gap-x-16 gap-y-6 md:grid-cols-[auto_1fr]`}>
+          <h2 className="head m-0 whitespace-nowrap text-[clamp(72px,13.5vw,240px)]">1 in 5</h2>
+          <div className="md:pb-[1.6vw]"><Reading k={k} from={0.35} to={0.85} className="m-0 max-w-[30ch] text-[clamp(20px,2vw,34px)] leading-[1.3]" text="deaths worldwide is linked to sepsis. The early signs are small, and easy to mistake for something else." />
+            <p className="mb-0 mt-4 text-[14px] text-mute">Data for 2017. <a className="link" href={WHO}>World Health Organization</a></p></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Learn.", "The first hours show it what is normal for this one patient."], ["Compare.", "Three AI models check each new reading against that normal."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When the models disagree, it says REVIEW and asks for one check."]];
+/** What Prodrome does, one word at a time. */
+function Steps({ reduce }: { reduce: boolean }) {
+  const [el, k] = useThrough(reduce);
+  useCues(k, DOES.slice(1).map((_, i) => [(i + 1) / DOES.length, () => sound.whoosh(0.8)]), !reduce);
+  if (reduce) return <section id="s-steps" className="bg-[#c4161c] py-28"><div className={`${PAD} grid gap-12`}>{DOES.map(([w, t]) => <div key={w}><h2 className={`head m-0 ${BIG}`}>{w}</h2><p className="mb-0 mt-3 text-[19px]">{t}</p></div>)}</div></section>;
+  return (
+    <section ref={el} id="s-steps" className="relative bg-[#c4161c]" style={{ height: "480vh" }}>
+      <div className="sticky top-0 h-screen overflow-hidden">
+        <Picture make={(c, phone) => new Morph(c, phone)} k={k} />
+        {DOES.map((d, i) => <Verb key={d[0]} k={k} i={i} word={d[0]} text={d[1]} />)}
+        <div aria-hidden="true" className={`${PAD} absolute inset-x-0 bottom-[6vh] flex gap-2`}>{DOES.map((d, i) => <Bar key={d[0]} k={k} i={i} name={d[0]} />)}</div>
+      </div>
+    </section>
+  );
+}
+function Verb({ k, i, word, text }: { k: P; i: number; word: string; text: string }) {
+  const n = DOES.length, a = i / n, b = (i + 1) / n, g = 0.03, last = i === n - 1, open = useTransform(k, [a - (i ? g : 1), a + (i ? g : 0.0001), last ? 1.1 : b - g, last ? 1.2 : b + g], [i ? 0 : 1, 1, 1, 2]);
+  const clipPath = useTransform(open, (o) => (o <= 1 ? `inset(${(1 - o) * 100}% -5% -5% -5%)` : `inset(-5% -5% ${(o - 1) * 110}% -5%)`)), y = useTransform(open, (o) => `${(1 - o) * 22}%`), stretch = useTransform(open, (o) => `${125 - 50 * Math.abs(1 - o)}%`), visibility = useTransform(open, (o) => (o < 0.01 || o > 1.99 ? "hidden" : "visible"));
+  return <motion.div style={{ clipPath, visibility }} className="absolute inset-0 flex items-end pb-[17vh]"><motion.div style={{ y }} className={PAD}><motion.h2 style={{ fontStretch: stretch }} className="head m-0 text-[clamp(52px,11.5vw,220px)]">{word}</motion.h2><p className="mb-0 mt-[2vh] max-w-[34ch] text-[clamp(20px,2vw,34px)] leading-[1.3]">{text}</p></motion.div></motion.div>;
+}
+function Bar({ k, i, name }: { k: P; i: number; name: string }) { const n = DOES.length, scaleX = useTransform(k, [i / n, (i + 1) / n], [0, 1]); return <div className="flex-1"><span className="mb-3 block text-[15px] max-md:hidden">{name.slice(0, -1)}</span><div className="h-[3px] overflow-hidden rounded-full bg-white/30"><motion.div style={{ scaleX }} className="h-full origin-left bg-white" /></div></div>; }
+
+const TALE = [
+  { from: 0, hour: 9, stop: "Learning", title: "Nothing looks wrong.", text: "The grey bands are what Prodrome has learned is normal for this patient." },
+  { from: 0.3, hour: 12.2, stop: "12 h check", title: "The routine check looks fine.", text: "NEWS2, a score hospitals use, is 1. Urgent starts at 5." },
+  { from: 0.52, hour: ALERT + 0.05, stop: `${ALERT.toFixed(1)} h alert`, title: "Prodrome shows ALERT.", text: `Breathing is ${BREATH.toFixed(1)} a minute. This patient's normal stops at ${LIMIT}. NEWS2 is still 1.` },
+  { from: 0.76, hour: 18.5, stop: `${ONSET.toFixed(1)} h sepsis`, title: `${(Math.round((ONSET - ALERT) * 12) / 12).toFixed(1)} hours later, sepsis starts.`, text: "The alert came first, for this one simulated patient." },
+];
+/** The room turns red behind the chart when the alert comes. */
+function Wash({ k }: { k: P }) { return <motion.div aria-hidden="true" style={{ opacity: useTransform(k, [0.52, 0.57, 1], [0, 1, 0.55]) }} className="pointer-events-none absolute inset-0"><div className="sticky top-0 h-screen bg-[radial-gradient(ellipse_70%_60%_at_78%_60%,#5a0b10_0%,transparent_100%)]" /></motion.div>; }
+/** One simulated night. Scrolling moves the clock; pointing reads any hour that has passed. */
+function OneNight({ reduce }: { reduce: boolean }) {
+  const [el, k] = useThrough(reduce), hour = useTransform(k, [0, 0.24, 0.3, 0.4, 0.52, 0.56, 0.76, 0.9], [2.5, 9, 10.5, 12.2, ALERT - 0.4, ALERT, ALERT, 18.5]), pick = (v: number) => TALE.reduce((a, t, i) => (v >= t.from ? i : a), 0), [i, setI] = useState(pick(k.get())); useMotionValueEvent(k, "change", (v) => setI(pick(v)));
+  useCues(k, [[0.555, sound.alert], [0.87, sound.sink]], !reduce);
+  const jump = (n: number) => { const e = el.current!; scrollTo({ top: e.offsetTop + (TALE[n].from + (n === 3 ? 0.16 : 0.08)) * (e.offsetHeight - innerHeight), behavior: reduce ? "instant" : "smooth" }); };
+  return (
+    <section ref={el} id="s-night" className="relative bg-black" style={{ height: reduce ? undefined : "520vh" }}>
+      <Wash k={k} />
+      <div className={`${reduce ? "h-[max(100vh,760px)]" : "sticky top-0 h-screen"} ${PAD} relative flex flex-col pb-[4vh] pt-[11vh]`}>
+        <div className="relative min-h-[132px] md:min-h-[clamp(116px,17vh,190px)]" aria-live="polite"><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }} className="grid items-end gap-x-12 gap-y-3 md:grid-cols-[1fr_minmax(0,36ch)]"><h2 className="head m-0 text-[clamp(28px,4vw,72px)]">{TALE[i].title}</h2><p className="m-0 md:text-[18px]">{TALE[i].text}</p></motion.div></div>
+        <div className="mt-[3vh] min-h-0 flex-1"><Night hour={hour} /></div>
+        {!reduce && <div className="mt-[2.5vh] grid grid-cols-4 gap-2 md:ml-[188px]">{TALE.map((t, n) => <button key={t.stop} type="button" onClick={() => jump(n)} aria-current={n === i ? "step" : undefined} className={`border-0 border-t-2 bg-transparent px-0 pt-2 text-left text-[14px] transition-colors md:text-[15px] ${n <= i ? "border-white" : "border-[#333]"} ${n === i ? "text-white" : "text-mute hover:text-white"}`}>{t.stop}</button>)}</div>}
+        <p className="mb-0 mt-[1.5vh] text-[14px] text-mute">Bed 4 is a simulated patient. A thin line means a sensor gave no reading.<span className="max-lg:hidden"> Point at the chart to read any hour.</span></p>
+      </div>
+    </section>
+  );
+}
+
+function Unsure() {
+  return (
+    <section id="s-unsure" className="flex min-h-screen items-center border-t border-[#222] bg-black py-[16vh]"><div className={`${PAD} grid items-center gap-x-20 gap-y-14 lg:grid-cols-[5fr_7fr]`}>
+      <div><h2 className={`head m-0 ${BIG}`}>Not sure? It says so.</h2><p className="mb-0 mt-6 max-w-[42ch] md:text-[19px]">At {REVIEW.toFixed(1)} h one of the three models stops agreeing. Prodrome shows REVIEW instead of guessing, and asks for one check: take a blood pressure. By {AGREE.toFixed(1)} h they agree again.</p>
+        <p className="mb-0 mt-5 max-w-[48ch] text-[14px] text-mute">Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
+      <Models /></div></section>
+  );
+}
+
+function Results() {
+  return (
+    <section id="s-results" className="bg-[#f2f5f4] pb-[8vh] pt-[18vh] text-[#111412]"><div className={PAD}>
+      <h2 className={`head m-0 mb-[9vh] max-w-[16ch] ${BIG}`}>Tested on {RESULT.patients} simulated patients.</h2>
+      <Compare title={`It caught all ${RESULT.caught[0]}.`} text={`${RESULT.septic} of the patients got sepsis. NEWS2 caught ${RESULT.caught[1]} of them.`} values={RESULT.caught} most={RESULT.septic} say={(n) => `${n} of ${RESULT.septic}`} marks="dots" />
+      <Compare title={`${RESULT.hours[0].toFixed(1)} hours of warning.`} text="The typical time from the first alert to sepsis." values={RESULT.hours} most={RESULT.hours[0]} digits={1} say={(n) => `${n} h`} />
+      <Compare title="Three times the false alarms." text={`Here NEWS2 is better. This is how many you would get watching 100 patients for a day. Prodrome also asks for ${RESULT.checks} checks.`} values={RESULT.alarms} most={RESULT.alarms[0]} say={(n) => n} marks="ticks" />
+      <p className="m-0 max-w-[80ch] border-t border-[#c3cac7] pt-6 text-[15px] text-[#4a504d]">There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have. NEWS2 levels come from the <a className="link" href={NEWS2}>Royal College of Physicians chart</a>.</p>
+    </div></section>
+  );
+}
+
+function Limits() {
+  return (
+    <section id="s-limits" className="bg-[#f2f5f4] pb-[18vh] pt-[14vh] text-[#111412]"><div className={PAD}>
+      <h2 className={`head m-0 mb-[7vh] ${BIG}`}>What it can't do yet.</h2>
+      {[["It has never watched a real patient.", "The numbers above come from simulated ones."], ["It hasn't been tested on real sensors.", "The software is written. The bedside kit still has to be built and checked."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#c3cac7] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-[#4a504d] md:text-[18px]">{b}</p></div>)}
+    </div></section>
+  );
+}
+
+function Close({ toWard, reduce }: { toWard: (e: MouseEvent) => void; reduce: boolean }) {
+  const line = "M0 " + WARD_HR.map((v, i) => `${((i / (WARD_HR.length - 1)) * 1000).toFixed(1)} ${(100 - v * 100).toFixed(1)}`).join("L");
+  return (
+    <section className="relative flex min-h-[115vh] flex-col overflow-hidden bg-black" aria-label="Open the ward">
+      <Picture make={(c, phone) => new Stream(c, phone)} k={useMotionValue(0)} /><div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,#000_0%,transparent_22%,transparent_50%,#000_82%),linear-gradient(to_right,rgba(0,0,0,.72),transparent_75%)]" />
+      <div className={`${PAD} relative flex flex-1 flex-col justify-center pt-[16vh]`}><h2 className="head m-0 text-[clamp(46px,9.4vw,180px)]">See it running.</h2><p className="mb-0 mt-6 md:text-[19px]">Six simulated beds on one screen.</p>
+        <p className="mb-0 mt-9"><a href="/app" onClick={toWard} className="inline-block rounded-full bg-white px-8 py-4 text-[19px] font-semibold text-black no-underline hover:bg-[#dcdcdc]">Open the live ward</a></p></div>
+      <svg viewBox="0 -4 1000 108" preserveAspectRatio="none" className="relative mt-[6vh] block h-[18vh] w-full" aria-hidden="true" fill="none"><motion.path d={line.replace("M0 0", "M0")} stroke="#4be07a" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ clipPath: reduce ? "inset(-10% 0% -10% 0)" : "inset(-10% 100% -10% 0)" }} whileInView={{ clipPath: "inset(-10% 0% -10% 0)" }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.4, 0, 0.2, 1] }} /></svg>
+      <footer className={`${PAD} relative grid gap-x-16 gap-y-4 pb-10 pt-[6vh] text-[14px] text-mute md:grid-cols-[1fr_2fr]`}>
+        <div><p className="m-0 text-[17px] font-semibold text-white">FutureMinds SI</p><p className="m-0 mt-1">A student research project, built with help from AI tools.</p></div>
+        <p className="m-0 max-w-[90ch]">Bed 4 and Bed 6 are simulated patients, and every reading above is their saved output. The heartbeat, the hand, the kit and the blood cells are drawings. The hand is shaped from Blender's <a className="link" href="https://www.blender.org/download/demo-files/">Human Base Meshes</a> (CC0). Made with React, Motion, Three.js, Tailwind and Vite (MIT), and the fonts Archivo and IBM Plex Sans (OFL).</p>
+      </footer>
+    </section>
   );
 }
 
@@ -86,7 +228,7 @@ function Top({ skip }: { skip: (() => void) | null }) {
 function Exit() {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const c = cv.current!, w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), phone = w < 760, g = c.getContext("2d")!; c.width = w * d; c.height = h * d; g.scale(d, d); g.lineJoin = g.lineCap = "round"; const r = rows(w, h), y = h * (phone ? 0.66 : 0.62), tall = h * 0.13;
+    const c = cv.current!, w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), phone = w < 760, g = c.getContext("2d")!; c.width = w * d; c.height = h * d; g.scale(d, d); g.lineJoin = g.lineCap = "round"; const r = rows(w), y = h * (phone ? 0.66 : 0.62), tall = h * 0.13;
     const run = animate(0, 1, { duration: 0.6, ease: [0.5, 0, 0.2, 1], onUpdate: (k) => { g.clearRect(0, 0, w, h); const x = w * (1 - k); g.fillStyle = "#000"; g.fillRect(x, 0, w - x, h); g.save(); g.beginPath(); g.rect(x, 0, w, h); g.clip(); g.strokeStyle = LANES[0].color; g.lineWidth = phone ? 2 : 3; g.beginPath(); g.moveTo(-4, y); WARD_HR.forEach((v, j) => g.lineTo(r.left + (j / (WARD_HR.length - 1)) * (r.right - r.left), y - tall * v)); g.stroke(); g.restore(); g.fillStyle = "#fff"; if (k < 1) g.fillRect(x, 0, 6, h); },
       onComplete: () => { try { sessionStorage.setItem("prodrome-line", JSON.stringify({ left: r.left / w, right: r.right / w, y: y / h, tall: tall / h, v: WARD_HR.map((v) => +v.toFixed(3)) })); } catch { /* the ward simply opens */ } location.assign("/app"); } });
     return () => run.stop();
@@ -94,28 +236,28 @@ function Exit() {
   return <canvas ref={cv} aria-hidden="true" className="fixed inset-0 z-50 h-full w-full" />;
 }
 
-/** Reduced motion: the same drawing, as still pictures one under another. */
-function Stills() {
-  return <>{[[0, 0], [inPatient(0.22), null], [inPatient(0.605), null], [inPatient(0.745), null], [inPatient(0.865), null], [inPatient(1), null], [at(9), null], [later(0.38), 1], [later(0.54), null], [later(0.61), 2], [later(1), 3], [at(21.3), 4], [at(24.95), null], [at(26.6), 5], [at(28.2), null], [at(29.9), null], [at(31.3), null], [OPEN, null]].map(([p, i]) => <div key={p} id={i == null ? undefined : `still-${i}`} className="relative h-screen"><Fixed at={p as number} /></div>)}</>;
-}
-function Fixed({ at: here }: { at: number }) { const p = useMotionValue(here), one = useMotionValue(1); return <Stage p={p} intro={one} still />; }
+/** Reduced motion: the same scene, as still pictures one under another. */
+function Stills() { return <>{[0, inScene(0.3), inScene(0.6), inScene(0.745), inScene(0.865)].map((p, i) => <div key={p} id={i === 1 ? "s-signals" : undefined} className="relative h-screen"><Fixed at={p} /></div>)}</>; }
+/** No 3D on this device: the same words, without the pictures. */
+function Plain() { return <><div className="relative h-screen"><Fixed at={0} /></div><div id="s-signals" className={`${PAD} grid gap-x-12 gap-y-14 py-[16vh] md:grid-cols-2`}>{WORDS.slice(1).map((x) => <div key={x.title} className="border-t border-[#333] pt-6"><h2 className="head m-0 whitespace-pre-line text-[clamp(26px,3vw,52px)]">{x.title}</h2>{x.text && <p className="mb-0 mt-3">{x.text}</p>}<p className="mb-0 mt-2 text-[14px] text-mute">{x.small}</p></div>)}</div></>; }
+function Fixed({ at }: { at: number }) { return <Stage p={useMotionValue(at)} intro={useMotionValue(1)} still />; }
 
-function Stage({ p, intro, still = false, toWard }: { p: P; intro: P; still?: boolean; toWard?: (e: MouseEvent) => void }) {
-  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), size = useRef({ w: 0, h: 0 }), [dims, setDims] = useState({ w: 0, h: 0 });
+function Stage({ p, intro, still = false, children }: { p: P; intro: P; still?: boolean; children?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), size = useRef({ w: 0, h: 0 });
   const lit = useRef<HTMLCanvasElement>(null), figure = useRef<Hand | null>(null), clock = useRef(0);
   const draw = useCallback(() => {
-    const c = cv.current, { w, h } = size.current; if (!c || !w) return; const v = p.get(), s = step(v), f = figure.current, gone = away(w, h, v), on = !!f && s > 0 && gone < 1.05;
+    const c = cv.current, { w, h } = size.current; if (!c || !w) return; const v = p.get(), s = step(v), f = figure.current, on = !!f && s > 0;
     if (lit.current) lit.current.style.visibility = on ? "visible" : "hidden";
-    if (on) { const b = heartbeat(w, h, v); f.draw({ s, away: gone, seconds: still ? null : clock.current, line: [b.mid, b.amp, b.pace, 0], phase: b.phase, lit: [ramp(s, LIT.finger), ramp(s, LIT.chest), ramp(s, LIT.motion), ramp(s, LIT.camera)], alpha: 1 - part(gone, [0.75, 1.05]) }); }
-    const d = c.width / w, g = c.getContext("2d")!; g.setTransform(d, 0, 0, d, 0, 0); paint(g, w, h, v, intro.get(), on ? f.seen : undefined); labels(g, w, h, v);
-  }, [p, intro, still]);
+    if (on) { const b = heartbeat(w, h, v); f.draw({ s, away: 0, seconds: still ? null : clock.current, line: [b.mid, b.amp, b.pace, 0], phase: b.phase, lit: [ramp(s, LIT.finger), ramp(s, LIT.chest), ramp(s, LIT.motion), ramp(s, LIT.camera)], alpha: 1 }); }
+    const d = c.width / w, g = c.getContext("2d")!; g.setTransform(d, 0, 0, d, 0, 0); paint(g, w, h, v, on ? f.seen : undefined);
+  }, [p, still]);
   useLayoutEffect(() => {
-    const fit = () => { const c = cv.current!, w = box.current!.clientWidth, h = box.current!.clientHeight, d = Math.min(devicePixelRatio || 1, 2); size.current = { w, h }; c.width = Math.round(w * d); c.height = Math.round(h * d); figure.current?.fit(w, h); setDims({ w, h }); draw(); };
+    const fit = () => { const c = cv.current!, w = box.current!.clientWidth, h = box.current!.clientHeight, d = Math.min(devicePixelRatio || 1, 2); size.current = { w, h }; c.width = Math.round(w * d); c.height = Math.round(h * d); figure.current?.fit(w, h); draw(); };
     fit(); const ro = new ResizeObserver(fit); ro.observe(box.current!); document.fonts.ready.then(draw); return () => ro.disconnect();
   }, [draw]);
   // the figure: loaded as soon as the page opens, long before it is needed
   useEffect(() => {
-    let gone = false, f: Hand | null = null; const { w, h } = size.current; if (still && (step(p.get()) <= 0 || away(w, h, p.get()) >= 1.05)) return;
+    let gone = false, f: Hand | null = null; const { w, h } = size.current; if (still && step(p.get()) <= 0) return;
     try { f = new Hand(lit.current!, w < 760); f.fit(w, h); f.load().then(() => { if (gone) return; figure.current = f; draw(); }, () => {}); } catch { /* no 3D on this device: the words and lines still tell the story */ }
     return () => { gone = true; figure.current = null; f?.dispose(); };
   }, [draw, still, p]);
@@ -123,151 +265,78 @@ function Stage({ p, intro, still = false, toWard }: { p: P; intro: P; still?: bo
   useEffect(() => {
     if (still) { const a = p.on("change", draw); return a; }
     let id = 0, last = 0, dirty = true; const mark = () => { dirty = true; if (!id) id = requestAnimationFrame(tick); };
-    const tick = (t: number) => { id = 0; const s = step(p.get()), alive = !!figure.current && s > 0.02 && away(size.current.w, size.current.h, p.get()) < 1.05 && box.current!.getBoundingClientRect().bottom > 0; if (alive) clock.current += last ? Math.min(0.05, (t - last) / 1000) : 0; last = alive ? t : 0; if (alive || dirty) draw(); dirty = false; if (alive) id = requestAnimationFrame(tick); };
+    const tick = (t: number) => { id = 0; const s = step(p.get()), alive = !!figure.current && s > 0.02 && box.current!.getBoundingClientRect().bottom > 0; if (alive) { const was = (clock.current / BEAT_S) % 1; clock.current += last ? Math.min(0.05, (t - last) / 1000) : 0; const now = (clock.current / BEAT_S) % 1, r = box.current!.getBoundingClientRect(), near = Math.min(1, Math.max(0, r.bottom / innerHeight)) ** 2; sound.beat(was, now, 0.365, 0.6, 0.5 * near); if (s > LIT.finger[1] && was < 0.365 && now >= 0.365) sound.beep(near); } last = alive ? t : 0; if (alive || dirty) draw(); dirty = false; if (alive) id = requestAnimationFrame(tick); };
     const a = p.on("change", mark), b = intro.on("change", mark); mark(); return () => { a(); b(); cancelAnimationFrame(id); };
   }, [draw, p, intro, still]);
+  useCues(p, [[inScene(LIT.finger[0]), () => sound.click()], [inScene(LIT.chest[0]), () => sound.click(0.85)], [inScene(LIT.motion[0]), () => sound.click(0.95)], [inScene(LIT.camera[0]), sound.breath]], !still);
   const wipe = useTransform(intro, (v) => `inset(-10% ${(1 - v) * 100}% -10% 0)`);
   const hint = useTransform(intro, [0.85, 1], [0, 1]);
   return (
     <div ref={box} className={`${still ? "relative" : "sticky top-0"} h-screen w-full overflow-hidden`}>
       <canvas ref={lit} aria-hidden="true" className="absolute inset-0 h-full w-full" />
       <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-      <Say p={p} show={[-1, -1, inPatient(-0.045), inPatient(-0.004)]} className="bottom-[17vh] max-md:bottom-[19vh]">
+      <Say p={p} show={[-1, -1, 0.006, 0.05]} className="bottom-[9vh]">
         <motion.h2 style={{ clipPath: wipe }} className="head m-0 text-[clamp(46px,8.6vw,168px)]">The body{" "}<br />warns you first.</motion.h2>
-        <motion.p style={{ opacity: hint }} className="mb-0 mt-5 md:text-[19px]">Scroll to follow one patient's night.</motion.p>
+        <motion.p style={{ opacity: hint }} className="mb-0 mt-5 md:text-[19px]">Scroll to see how Prodrome listens.</motion.p>
       </Say>
       {WORDS.map((x) => <Wipe key={x.title} p={p} {...x} />)}
-      {dims.w > 0 && <><Values p={p} dims={dims} /><Alert p={p} /><Lead p={p} dims={dims} /><Review p={p} dims={dims} /><Morning p={p} dims={dims} /><Results p={p} dims={dims} /></>}
-      <Wipe p={p} show={[at(31.6), at(31.95), 1.2, 1.3]} title="Now open the ward." text="Six simulated beds, one screen. This line is Bed 4." day><a className="head mt-7 inline-block bg-[#111412] px-7 py-5 text-[clamp(22px,2.4vw,36px)] text-[#f2f5f4] no-underline hover:bg-black" href="/app" onClick={toWard}>Open the live ward</a></Wipe>
+      {children}
     </div>
   );
 }
 
 const ramp = (s: number, r: readonly [number, number]) => { const k = part(s, r); return k * k * (3 - 2 * k); };
-type Words = { show: [number, number, number, number]; title: string; text?: string; small?: string; day?: boolean; place?: string; size?: string };
-const hand = (a: number, b: number, c: number, d: number) => [a, b, c, d].map(inPatient) as Words["show"], screens = (a: number, b: number, c: number, d: number) => [a, b, c, d].map(at) as Words["show"], night = (a: number, b: number, c: number, d: number) => [a, b, c, d].map(later) as Words["show"];
+type Words = { show: [number, number, number, number]; title: string; text?: string; small?: string; place?: string; size?: string };
+const hand = (a: number, b: number, c: number, d: number) => [a, b, c, d].map(inScene) as Words["show"];
 const WORDS: Words[] = [
   { show: hand(0.1, 0.16, 0.44, 0.475), title: "It starts with a fingertip.", text: "Every heartbeat reaches it." },
   { show: hand(0.49, 0.53, 0.605, 0.635), title: "One fingertip.\nHeart rate and oxygen.", small: "SparkFun SEN-15219" },
   { show: hand(0.65, 0.69, 0.755, 0.78), title: "Two for the chest.", text: "One reads skin temperature. One feels movement.", small: "SparkFun TMP117 and Adafruit LIS3DH" },
-  { show: hand(0.79, 0.825, 0.875, 0.895), title: "A camera, for breathing.", text: "It saves numbers, never a picture.", small: "Raspberry Pi HQ Camera" },
-  { show: hand(0.91, 0.94, 1.02, 1.045), title: "Four lines. All night.", text: "A reading every five minutes." },
-  { show: screens(7.35, 7.7, 9.0, 9.3), title: "First, it learns this patient.", text: "The grey bands open out as Prodrome works out what is normal for this one person." },
-  { show: night(0.16, 0.19, 0.31, 0.335), title: "Nothing looks wrong.", text: "The grey bands are this patient's own normal." },
-  { show: night(0.345, 0.365, 0.425, 0.445), title: "The 12-hour check looks fine.", text: "NEWS2, a score hospitals use, is 1. Urgent starts at 5." },
-  { show: night(0.485, 0.505, 0.615, 0.635), title: "One breath above normal.", text: `Breathing is ${BREATH_AT_ALERT.toFixed(1)} a minute. This patient's normal stops at ${LIMIT_AT_ALERT}. NEWS2 is still 1.`, place: "inset-x-5 bottom-[14vh] max-md:right-[33%] md:left-[68.5%] md:right-8", size: "text-[clamp(26px,3vw,58px)]" },
-  { show: screens(18.6, 18.9, 20.15, 20.35), title: "Same night, another bed.", text: "Bed 6, also simulated. Prodrome is three AI models. While they agree, you see one line." },
-  { show: screens(20.4, 20.7, 21.5, 21.7), title: "We tried a second look.", text: "One model stops agreeing. Prodrome shows REVIEW and asks for one check." },
-  { show: screens(21.75, 22.0, 22.75, 22.95), title: "It didn't help.", text: "On past ICU records it caught 23% of sepsis patients. Without it, 47%.", small: "Training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. Not a final result." },
-  { show: screens(23.0, 23.2, 23.55, 23.7), title: "So we switched it off.", text: "Only simulated patients still show REVIEW. By 26.1 h, Bed 6 is back on ALERT." },
-  { show: screens(25.2, 25.55, 26.75, 26.95), title: `It caught all ${RESULT.caught[0]}.`, text: `Each beat is one simulated patient who got sepsis. NEWS2 caught ${RESULT.caught[1]}.`, day: true },
-  { show: screens(27.0, 27.3, 28.35, 28.55), title: `${RESULT.hours[0].toFixed(1)} hours of warning.`, text: `The typical time from the first alert to sepsis. NEWS2 gave ${RESULT.hours[1].toFixed(1)}.`, day: true },
-  { show: screens(28.6, 28.9, 30.05, 30.25), title: "Three times the false alarms.", text: `Here NEWS2 is better. Each red mark is one false alarm if you watched 100 patients for a day. Prodrome also asks for ${RESULT.checks} checks.`, day: true },
+  { show: hand(0.79, 0.825, 1.2, 1.3), title: "A camera, for breathing.", text: "It saves numbers, never a picture.", small: "Raspberry Pi HQ Camera" },
 ];
 /** A headline that is wiped on from the left while its letters widen, and wiped off the same way. */
-function Wipe({ p, show, title, text, small, day, place = "inset-x-5 top-[13vh] md:inset-x-12", size = "text-[clamp(30px,4.6vw,84px)]", children }: Words & { p: P; children?: ReactNode }) {
+function Wipe({ p, show, title, text, small, place = "inset-x-5 top-[max(146px,18vh)] md:inset-x-12 md:top-[max(112px,16vh)]", size = "text-[clamp(30px,4.6vw,84px)]", children }: Words & { p: P; children?: ReactNode }) {
   const open = useTransform(p, show, [0, 1, 1, 2]), clipPath = useTransform(open, (o) => (o <= 1 ? `inset(-20% ${(1 - o) * 102}% -20% -2%)` : `inset(-20% -2% -20% ${(o - 1) * 104 - 2}%)`)), fontStretch = useTransform(open, (o) => `${100 + 25 * Math.min(1, o)}%`), visibility = useTransform(open, (o) => (o <= 0.001 || o >= 1.999 ? "hidden" : "visible"));
-  return <motion.div style={{ clipPath, visibility }} className={`absolute ${place} ${day ? "text-[#111412]" : ""}`}><motion.h2 style={{ fontStretch }} className={`head m-0 whitespace-pre-line ${size}`}>{title}</motion.h2>{text && <p className="mb-0 mt-3 max-w-[50ch] text-balance md:text-[19px]">{text}</p>}{small && <p className={`mb-0 mt-2 max-w-[60ch] text-balance text-[14px] ${day ? "text-[#4a504d]" : "text-mute"}`}>{small}</p>}{children}</motion.div>;
+  return <motion.div style={{ clipPath, visibility }} className={`absolute ${place}`}><motion.h2 style={{ fontStretch }} className={`head m-0 whitespace-pre-line ${size}`}>{title}</motion.h2>{text && <p className="mb-0 mt-3 max-w-[50ch] text-balance md:text-[19px]">{text}</p>}{small && <p className={`mb-0 mt-2 max-w-[60ch] text-balance text-[14px] text-mute`}>{small}</p>}{children}</motion.div>;
 }
 
-/** The label on Bed 6's amber line. */
-function Review({ p, dims: { w, h } }: Dims) {
-  const el = useRef<HTMLDivElement>(null);
-  const set = useCallback(() => { const e = el.current; if (!e) return; const v = p.get(), q = sixth(w, h, v), k = Math.min(1, Math.max(0, (q.now - REVIEW - 0.08) / 0.08)), on = v > at(20) && v < AT.dawn[1] && k > 0; e.style.visibility = on ? "visible" : "hidden"; if (!on) return;
-    const [x, y] = q.pr(q.X(REVIEW), q.Y(1) - 34); e.style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`; e.style.transform = `translate3d(${x - (q.phone ? 1.5 : 2)}px, ${y - e.offsetHeight + 1}px, 0)`; }, [p, w, h]);
-  useMotionValueEvent(p, "change", set); useLayoutEffect(() => { set(); document.fonts.ready.then(set); }, [set]);
-  return <div ref={el} className="absolute left-0 top-0 whitespace-nowrap bg-[#ffb000] px-2 pb-1 pt-2 text-black md:px-3" style={{ visibility: "hidden", willChange: "transform" }}><span className="head block text-[24px] md:text-[34px]" style={{ lineHeight: 0.85 }}>REVIEW</span><span className="mt-1 block text-[16px] leading-tight">{REVIEW.toFixed(1)} h</span></div>;
-}
-
-/** One word as wide as the page: white on the night, black where the light has reached it. */
-function Morning({ p, dims: { w, h } }: Dims) {
-  const phone = w < 760, size = (w - (phone ? 40 : 96)) / 4.95, style = { fontSize: size, top: h * (phone ? 0.42 : 0.31), left: phone ? 20 : 48, letterSpacing: "-0.035em", lineHeight: 0.8 } as CSSProperties;
-  const open = useTransform(p, [at(23.75), at(24.1), at(25.0), at(25.2)], [0, 1, 1, 2]), visibility = useTransform(open, (o) => (o <= 0.001 || o >= 1.999 ? "hidden" : "visible")), stretch = useTransform(open, (o) => `${62 + 63 * Math.min(1, o)}%`);
-  const lit = useTransform(p, (v) => { const o = open.get(), e = edgeAt(w, v); return `inset(-20px ${Math.max(0, w - e)}px -40px ${o > 1 ? (o - 1) * 100 : 0}%)`; }), dark = useTransform(p, (v) => `inset(-20px ${(1 - Math.min(1, open.get())) * 100}% -40px ${Math.max(0, edgeAt(w, v))}px)`);
-  return <>{[["#fff", dark], ["#111412", lit]].map(([color, clipPath], i) => <motion.div key={i} aria-hidden={i > 0} style={{ clipPath: clipPath as MotionValue<string>, visibility, color: color as string }} className="absolute inset-0"><motion.p style={{ ...style, fontStretch: stretch }} className="head absolute m-0 whitespace-nowrap">Morning.</motion.p></motion.div>)}</>;
-}
-
-/** Names and numbers beside the two lines of results, the note that belongs to them, and what Prodrome can't do yet. */
-function Results({ p, dims: { w, h } }: Dims) {
-  const r = rows(w, h), low = { top: w < 760 ? 12 : 20 }, up = { bottom: w < 760 ? 14 : 20 }, note = useTransform(p, [at(25.3), at(25.6), at(30.05), at(30.25)], [0, 1, 1, 0]), seen = useTransform(note, (o) => (o < 0.01 ? "hidden" : "visible"));
-  const sets: { show: Words["show"]; where: CSSProperties; say: string[] }[] = [
-    { show: screens(25.6, 25.9, 26.75, 26.95), where: low, say: RESULT.caught.map((n) => `${n} of ${RESULT.septic}`) },
-    { show: screens(27.2, 27.5, 28.35, 28.55), where: up, say: RESULT.hours.map((n) => `${n.toFixed(1)} h`) },
-    { show: screens(28.8, 29.1, 30.05, 30.25), where: low, say: RESULT.alarms.map((n) => `${n} false alarms`) }];
+const OPENING: Words[] = [
+  { show: [0.24, 0.27, 0.36, 0.39], title: "It starts small.", text: "An infection gets in. It is easy to miss." },
+  { show: [0.42, 0.45, 0.54, 0.57], title: "The body fights back.", text: "The heart speeds up. Breathing gets faster." },
+  { show: [0.59, 0.62, 0.72, 0.75], title: "Sometimes too hard.", text: "In sepsis, the body's own reaction harms its organs." },
+];
+/** Before the night: one red blood cell, the bloodstream, and the cells that become the first heartbeat. */
+function Opening({ q, failed }: { q: P; failed: () => void }) {
+  const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), wake = useMotionValue(0);
+  const opacity = useTransform(q, [...WHEN.hand], [1, 0]), visibility = useTransform(q, (v) => (v >= WHEN.hand[1] ? "hidden" : "visible"));
+  useEffect(() => {
+    let blood: Blood, id = 0, last = 0, lost = false; const c = cv.current!, el = box.current!, pointer = { x: 0, y: 0 };
+    try { blood = new Blood(c, innerWidth < 760); } catch { failed(); return; }
+    const tick = (t: number) => { id = 0; if (lost || q.get() >= WHEN.hand[1]) { last = 0; return; } const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; blood.frame(q.get(), wake.get(), dt, pointer); id = requestAnimationFrame(tick); };
+    const go = () => { if (!id) id = requestAnimationFrame(tick); }, fit = () => { blood.fit(el.clientWidth, el.clientHeight); go(); }; fit(); const ro = new ResizeObserver(fit); ro.observe(el);
+    const move = (e: PointerEvent) => { if (e.pointerType !== "touch") { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; } }, drop = () => { lost = true; failed(); };
+    addEventListener("pointermove", move, { passive: true }); c.addEventListener("webglcontextlost", drop); const off = q.on("change", go);
+    let gone = false, up: { stop(): void } | null = null; document.fonts.load('780 40px "Archivo"').finally(() => { if (!gone) up = animate(wake, 1, { duration: 2.2, ease: [0.3, 0, 0.1, 1] }); });
+    return () => { gone = true; up?.stop(); cancelAnimationFrame(id); ro.disconnect(); off(); removeEventListener("pointermove", move); c.removeEventListener("webglcontextlost", drop); blood.dispose(); };
+  }, [q, wake, failed]);
+  const over = useTransform(q, [0.08, 0.14, 0.88, 0.94], [0, 1, 1, 0]);                                              // keeps the bar at the top readable over the cells
+  // the name opens out from narrow to wide, like a breath, and closes again as the current takes hold
+  const name = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.25, 1]), 1 - part(v, [0.03, 0.12]))), fontStretch = useTransform(name, (v) => `${62 + 63 * v}%`), show = useTransform(name, (v) => v), under = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.75, 1]), 1 - part(v, [0.02, 0.07])));
+  const shade = useTransform(q, [0.2, 0.26, 0.74, 0.8], [0, 1, 1, 0]);
   return (
-    <div className="text-[#111412]">
-      {sets.map((s, j) => s.say.map((t, i) => <Row key={`${j}${i}`} p={p} show={s.show} left={r.left} top={r.y[i]} where={s.where} name={i ? "NEWS2" : "Prodrome"} text={t} />))}
-      <motion.p style={{ opacity: note, visibility: seen }} className="absolute inset-x-5 bottom-[106px] m-0 text-[14px] md:bottom-[74px] text-[#4a504d] md:left-12 md:right-[140px] md:text-balance md:text-[15px]">From {RESULT.patients} simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</motion.p>
-      <Wipe p={p} show={screens(30.35, 30.7, 31.4, 31.6)} title="What it can't do yet." day>
-        <div className="mt-5 grid max-w-[62ch] gap-2 md:text-[19px]"><p className="m-0">It has never watched a real patient.</p><p className="m-0">It hasn't been tested on real sensors.</p><p className="m-0">It isn't a medical device, so never use it to make decisions about a real person.</p></div></Wipe>
-      <Wipe p={p} show={screens(30.6, 30.9, 31.4, 31.6)} title="FutureMinds SI" text="A student research project, built with help from AI tools." place={w < 760 ? "inset-x-5 top-[70vh]" : "inset-x-12 top-[67vh]"} size="text-[clamp(24px,2.4vw,40px)]" day />
-    </div>
+    <motion.div ref={box} style={{ opacity, visibility }} className="absolute inset-0 bg-black">
+      <motion.p aria-hidden="true" style={{ fontStretch, opacity: show }} className="head absolute inset-x-0 top-1/2 m-0 -translate-y-1/2 text-center text-[14.6vw] max-md:top-[69%]">Prodrome</motion.p>
+      <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+      <motion.div aria-hidden="true" style={{ opacity: shade }} className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.92),rgba(0,0,0,.55)_28%,transparent_58%)]" />
+      <motion.div aria-hidden="true" style={{ opacity: over }} className="absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(0,0,0,.88),rgba(0,0,0,.66)_50%,transparent)]" />
+      <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[7vh] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 md:text-[19px]">Scroll</p></motion.div>
+      {OPENING.map((x) => <Wipe key={x.title} p={q} {...x} place="inset-x-5 bottom-[9vh] md:inset-x-12" size="text-[clamp(40px,7.4vw,140px)]" />)}
+    </motion.div>
   );
-}
-function Row({ p, show, left, top, where, name, text }: { p: P; show: Words["show"]; left: number; top: number; where: CSSProperties; name: string; text: string }) {
-  const open = useTransform(p, show, [0, 1, 1, 2]), clipPath = useTransform(open, (o) => (o <= 1 ? `inset(0 ${(1 - o) * 100}% 0 0)` : `inset(0 0 0 ${(o - 1) * 100}%)`)), visibility = useTransform(open, (o) => (o <= 0.001 || o >= 1.999 ? "hidden" : "visible"));
-  return <div className="absolute h-0" style={{ left, top }}><motion.p style={{ clipPath, visibility, ...where }} className="absolute m-0 flex items-baseline gap-3 whitespace-nowrap leading-none"><span className="text-[16px]">{name}</span><span className="text-[26px] md:text-[34px]">{text}</span></motion.p></div>;
 }
 
 /** Words that arrive, hold and leave with the scroll. Hidden words can't be reached or read out of turn. */
 function Say({ p, show, className, children }: { p: P; show: [number, number, number, number]; className: string; children: ReactNode }) {
   const opacity = useTransform(p, show, [0, 1, 1, 0]), y = useTransform(p, show, [28, 0, 0, -28]), visibility = useTransform(opacity, (o) => (o < 0.01 ? "hidden" : "visible"));
   return <motion.div style={{ opacity, y, visibility }} className={`absolute inset-x-5 md:inset-x-12 ${className}`}>{children}</motion.div>;
-}
-
-type Dims = { dims: { w: number; h: number }; p: P };
-
-/** Name and current reading at the end of each line. */
-function Values({ p, dims: { w, h } }: Dims) {
-  return <>{LANES.map((l, i) => <Value key={l.f} i={i} p={p} w={w} h={h} />)}</>;
-}
-const FROM = { hr: "Fingertip", spo2: "Fingertip", resp_rate: "Camera", t_core: "Chest" };
-function Value({ i, p, w, h }: { i: number; p: P; w: number; h: number }) {
-  const l = LANES[i], c = view(w, h, AT.drift[0]), fade = (v: number) => (part(v, [inPatient(0.975), inPatient(1)]) * (1 - part(v, [AT.zoom[0], AT.zoom[0] + at(0.2)])));
-  const opacity = useTransform(p, fade), visibility = useTransform(opacity, (o) => (o < 0.01 ? "hidden" : "visible")), text = useTransform(p, (v) => { const r = readingAt(l.f, hourAt(v)); return r == null ? "no reading" : r.toFixed(l.d); }), size = useTransform(text, (t) => (t === "no reading" ? "16px" : c.phone ? "28px" : "44px"));
-  const y = useTransform(p, (v) => (v < AT.leave[0] || v > AT.zoom[1] ? 0 : view(w, h, v).pr(c.headX, c.laneTop(i) + c.laneH / 2)[1] - c.laneTop(i) - c.laneH / 2));
-  return (
-    <motion.div style={{ opacity, visibility, y, color: l.color, left: c.headX + (c.phone ? 16 : 28), top: c.laneTop(i) + c.laneH / 2 - (c.phone ? 24 : 35) }} className="absolute leading-none">
-      <span className="block whitespace-nowrap text-[14px] md:text-[16px]">{l.name}<span className="ml-2 text-[14px] text-mute max-md:hidden">{FROM[l.f]}</span></span>
-      <span className="mt-1 flex h-[28px] items-center gap-1 md:h-[44px]"><motion.b className="font-normal" style={{ fontSize: size }}>{text}</motion.b><small className="text-[14px]">{l.unit}</small></span>
-    </motion.div>
-  );
-}
-
-/** ALERT is drawn on the canvas (letters.ts). This is the same words for a screen reader. */
-function Alert({ p }: { p: P }) {
-  const visibility = useTransform(p, (v) => (v >= AT.alert[0] + at(0.066) && v < at(18.6) ? "visible" : "hidden"));
-  return <motion.p style={{ visibility }} className="sr-only">ALERT at {ALERT.toFixed(1)} h</motion.p>;
-}
-
-/** The warning time. The giant words are drawn on the canvas (letters.ts); these are the notes around them. */
-function Lead({ p, dims: { w, h } }: Dims) {
-  const opacity = useTransform(p, [later(0.8845), later(0.9258), at(18.3), at(18.6)], [0, 1, 1, 0]), x = useTransform(p, (v) => (v > AT.join[0] ? -sixth(w, h, v).slide : 0));
-  const c = view(w, h, 1), spoken = useTransform(opacity, (o) => (o < 0.01 ? "hidden" : "visible"));
-  return (
-    <>
-      <motion.p style={{ visibility: spoken }} className="sr-only">{LEAD.toFixed(1)} hours</motion.p>
-      <motion.p style={{ opacity, x, right: c.margin, top: c.laneTop(0) - (c.phone ? 62 : 70) }} className="absolute m-0 pr-3 text-right md:text-[19px]">Sepsis starts<br />17.6 h</motion.p>
-      <motion.p style={{ opacity, x, left: c.margin + (c.phone ? 8 : 24), top: c.laneTop(3) }} className="absolute m-0 max-w-[46ch] pr-6 md:text-[19px]">From Prodrome's alert to the start of sepsis, for this one simulated patient.</motion.p>
-    </>
-  );
-}
-
-/** The menu: one night as a ruler. The marker is the hour you have scrolled to. */
-function Hours({ p, jump }: { p: P | null; jump: (i: number) => void }) {
-  const zero = useMotionValue(0), here = p ?? zero, left = useTransform(here, (v) => `${(rulerAt(v) / LAST_HOUR) * 100}%`), text = useTransform(here, (v) => (v >= AT.dawn[1] ? "Results" : `${rulerAt(v).toFixed(1)} h`)), nudge = useTransform(here, (v) => `${(-rulerAt(v) / LAST_HOUR) * 100}%`);
-  return (
-    <nav aria-label="Hours of the night" className="fixed inset-x-0 bottom-0 z-40 bg-[var(--bar,var(--bg))] px-5 pb-3 text-[var(--fg)] md:px-12">
-      <div className="relative h-[52px]">
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-[var(--rule)]" />
-        {Array.from({ length: LAST_HOUR + 1 }, (_, i) => <i key={i} aria-hidden="true" className="absolute top-0 w-px bg-[var(--tick)]" style={{ left: `${(i / LAST_HOUR) * 100}%`, height: i % 6 ? 6 : 12 }} />)}
-        {STOPS.map((s, i) => (
-          <button key={s.label} type="button" onClick={() => jump(i)} aria-label={`${s.label}: ${s.name}`} className={`absolute top-0 border-0 bg-transparent whitespace-nowrap px-1 pb-1 pt-[18px] text-[14px] text-[var(--mute)] hover:text-[var(--fg)] md:px-2 md:text-[15px] ${s.small ? "" : "max-md:hidden"} ${i === 0 ? "-translate-x-1 md:-translate-x-2" : i === STOPS.length - 1 ? "translate-x-1 md:translate-x-2" : "-translate-x-1/2"}`} style={i === STOPS.length - 1 ? { right: 0 } : { left: `${(s.hour / LAST_HOUR) * 100}%` }}>
-            <span className="max-md:hidden">{s.label}</span><span className="md:hidden">{"short" in s ? s.short : i ? s.label.replace(" h", "") : s.label}</span>{s.word && <span className="ml-2 max-[1320px]:hidden">{s.word}</span>}
-          </button>
-        ))}
-        {p && <motion.div aria-hidden="true" style={{ left }} className="absolute top-0"><span className="absolute -left-px -top-[10px] h-[24px] w-[3px] bg-[var(--fg)]" /><motion.span style={{ x: nudge }} className="absolute -top-[36px] whitespace-nowrap bg-[var(--fg)] px-2 text-[14px] leading-[24px] text-[var(--bg)]">{text}</motion.span></motion.div>}
-      </div>
-    </nav>
-  );
 }

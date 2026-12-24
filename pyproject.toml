@@ -13,7 +13,8 @@ dependencies = ["numpy", "scipy>=1.1", "dataclasses; python_version < '3.7'"]
 
 [project.optional-dependencies]
 model = ["torch", "scikit-learn"]
-data = ["pandas"]
+data = ["pandas", "pyarrow"]
+secure = ["cryptography"]
 jetson = ["smbus2", "spidev"]
 ble = ["bleak"]
 camera = ["opencv-python"]
@@ -31,13 +32,16 @@ prodrome-study = "prodrome.study:main"
 prodrome-replay = "prodrome.replay:main"
 prodrome-export = "prodrome.edge:main"
 prodrome-mimic = "prodrome.datasets.cli:main"
+prodrome-lab = "prodrome.research.cli:main"
+prodrome-access = "prodrome.access:main"
 
 [tool.setuptools]
-packages = ["prodrome", "prodrome.datasets", "prodrome.phase3"]
+packages = ["prodrome", "prodrome.datasets", "prodrome.phase3", "prodrome.research"]
 
 [tool.setuptools.package-data]
 prodrome = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/fonts/*", "ui/home/*"]
 "prodrome.phase3" = ["split.json"]
+"prodrome.research" = ["content.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

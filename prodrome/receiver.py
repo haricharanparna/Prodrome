@@ -194,6 +194,7 @@ def main(argv=None):
     ap.add_argument("--sink", action="append", choices=["record", "features", "model"],
                     help="what to do with each window (repeatable). Default: features")
     ap.add_argument("--outdir", default=recordings_dir(), help="folder for --sink record and the jsonl logs (default: %(default)s)")
+    ap.add_argument("--bed", help="name of an extra live bed, e.g. 2; leave out for the usual one")
     ap.add_argument("--results", default="results", help="trained model folder for --sink model")
     ap.add_argument("--simulate", action="store_true", help="no hardware: stream from a simulated patch")
     ap.add_argument("--hours", type=float, default=6.0, help="simulated hours (--simulate)")
@@ -202,7 +203,7 @@ def main(argv=None):
     ap.add_argument("--well", action="store_true", help="simulated patient stays well (--simulate)")
     a = ap.parse_args(argv)
 
-    sinks = build_outputs(a.sink, a.outdir, a.results, simulated=a.simulate)
+    sinks = build_outputs(a.sink, a.outdir, a.results, simulated=a.simulate, bed=a.bed)
 
     def on_window(win):
         send(sinks, win)

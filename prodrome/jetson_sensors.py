@@ -287,6 +287,7 @@ def main(argv=None):
     ap.add_argument("--laptop", help="--sink send: the laptop's address, or address:port")
     ap.add_argument("--pair", help="--sink send: file with the pairing code (default ~/.prodrome-pair)")
     ap.add_argument("--outdir", default=recordings_dir(), help="default: %(default)s")
+    ap.add_argument("--bed", help="name of an extra live bed, e.g. 2; leave out for the usual one")
     ap.add_argument("--results", default="results")
     ap.add_argument("--continuous", action="store_true", help="a window every 30 s instead of every 5 min")
     ap.add_argument("--windows", type=int, default=0, help="stop after this many windows (0 = run forever)")
@@ -312,7 +313,7 @@ def main(argv=None):
     if a.simulate:
         fitted = ["camera", "t_core", "imu"] + (["ppg"] if a.pulse_board else [])
         try:
-            run_simulated(build_outputs(a.sink, a.outdir, a.results, simulated=True, sensors=fitted, laptop=laptop, pair=a.pair),
+            run_simulated(build_outputs(a.sink, a.outdir, a.results, simulated=True, sensors=fitted, laptop=laptop, pair=a.pair, bed=a.bed),
                           hours=a.hours, speed=a.speed, pulse_board=a.pulse_board, septic=not a.well, faults=a.fault)
         except KeyboardInterrupt:
             log("stopped")
@@ -362,7 +363,7 @@ def main(argv=None):
 
     period = WINDOW_S if a.continuous else 300
     sinks = build_outputs(a.sink, a.outdir, a.results,
-                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period, sensors=connected, laptop=laptop, pair=a.pair)
+                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period, sensors=connected, laptop=laptop, pair=a.pair, bed=a.bed)
     n = 0
     try:
         while not a.windows or n < a.windows:

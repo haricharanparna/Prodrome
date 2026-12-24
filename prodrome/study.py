@@ -23,6 +23,8 @@ from datetime import datetime
 
 import numpy as np
 
+from . import vault
+
 # (prodrome feature, reference column, tolerance, unit, quality key)
 PAIRS = [("hr", "ref_hr", 5.0, "bpm", "ppg"), ("hr_camera", "ref_hr", 5.0, "bpm", "camera_hr"),
          ("spo2", "ref_spo2", 2.0, "%", "ppg"), ("resp_rate", "ref_rr", 3.0, "/min", "breath"),
@@ -72,7 +74,7 @@ def load_features(path):
     with open(path) as fh:
         for line in fh:
             if line.strip():
-                out.append(json.loads(line))
+                out.append(json.loads(vault.unseal(line)))
     return out
 
 

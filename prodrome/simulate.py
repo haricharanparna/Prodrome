@@ -116,6 +116,7 @@ def simulate_cohort(n_patients=300, hours=48, sepsis_rate=0.3, seed=0, site="A",
     if "onset_hour" in ov and septic.any():
         onset[septic] = int(np.clip(ov["onset_hour"] * EPOCHS_PER_HOUR, 6 * EPOCHS_PER_HOUR, T - 1))
     if "severity" in ov: sev[:] = ov["severity"]
+    if "lead_h" in ov: lead[:] = ov["lead_h"] * EPOCHS_PER_HOUR             # how fast sepsis develops
     source = np.where(septic, rng.choice(len(SOURCES), P, p=[0.35, 0.30, 0.20, 0.15]), -1)
     if "source" in ov and ov["source"] in SOURCES: source[septic] = SOURCES.index(ov["source"])
     hypothermic = rng.random(P) < 0.2
@@ -126,6 +127,15 @@ def simulate_cohort(n_patients=300, hours=48, sepsis_rate=0.3, seed=0, site="A",
         x = np.clip((np.arange(T) - start) / lead[p], 0, None)
         r[p] = 1.15 * (1 - np.exp(-1.4 * x ** 1.5))
     r *= sev[:, None]
+    since = np.arange(T)[None, :] - onset[:, None]                          # epochs since onset
+    if ov.get("course") == "recovery":                                      # gets better from 2 h after onset
+        r *= np.where(septic[:, None], np.exp(-np.clip(since - 2 * EPOCHS_PER_HOUR, 0, None) / (4.0 * EPOCHS_PER_HOUR)), 1.0)
+    elif ov.get("course") == "intermittent":                                # comes and goes every 3 hours
+        r *= np.where((np.arange(T) // (3 * EPOCHS_PER_HOUR)) % 2 == 0, 1.0, 0.35)
+    other = np.zeros((P, T))                                                # getting worse without sepsis (like blood loss)
+    if "other_hour" in ov:
+        x = np.clip((np.arange(T) - (ov["other_hour"] - 5) * EPOCHS_PER_HOUR) / (5.0 * EPOCHS_PER_HOUR), 0, None)
+        other[:] = 1.15 * (1 - np.exp(-1.4 * x ** 1.5)) * sev[:, None]
 
     # how strongly each sign responds, per patient
     fever_damp = (np.where(age > 75, 0.5, 1.0) * np.where(immuno, 0.5, 1.0) * np.where(steroids, 0.7, 1.0)
@@ -165,6 +175,10 @@ def simulate_cohort(n_patients=300, hours=48, sepsis_rate=0.3, seed=0, site="A",
     act = base["act"][:, None] * np.exp(-0.5 * r - 1.0 * night + 1.2 * stress + _ar1(rng, (P, T), phi=0.7, sd=0.4))
     sbp = base["sbp"][:, None] - 25 * r + 8 * stress + _ar1(rng, (P, T), sd=5)
     gcs = np.where(r > 0.9, 14, 15) - (r > 1.15)
+
+    if "other_hour" in ov:
+        hr, rr, sbp = hr + 24 * other, rr + 4 * other, sbp - 28 * other
+        pi, act = pi * np.exp(-0.6 * other), act * np.exp(-0.3 * other)
 
     # physiological limits (adult ward patients; extreme values would already be an ICU transfer)
     hr = np.clip(hr, 38, 160)

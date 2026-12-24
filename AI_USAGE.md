@@ -180,12 +180,16 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - Bed 4's saved output gives the readings and the pace of the pulse. The path of the green light through the hand is a drawing.
 - Made with React, Motion, Tailwind, Vite and Three.js (all MIT licence). Headlines use Archivo (SIL Open Font License).
 
-- Scenes 1 to 5 use Bed 4's saved output, and scene 6 uses Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both. The lines are tilted
-  like a flat sheet seen at an angle, and no reading is changed. Bed 6 had already been on ALERT, and the page says so.
+- The page was rebuilt on 24 December 2026. It opens in a bloodstream (`web/src/blood.ts`), then has short sections: signals, the kit, why, how it works, one night, not sure, results and limits.
+  The clean layout, floating menu and big numbers were inspired by the CryoCore Lunar Systems site. The code, story and drawings are Prodrome's own.
+- The cells, bacteria and vessel are drawings. "1 in 5 deaths worldwide" is the World Health Organization's figure from 2017 data, and the page links to it.
+- "One night" draws Bed 4's saved output, and "Not sure" draws Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both, and no reading is changed.
+  Bed 6 had already been on ALERT, and the page says so.
+- AI also wrote the 3D kit (`web/src/kit.ts`) and the moving pictures behind the sections (`web/src/scenes.tsx`). The kit is a drawing of the planned hardware, not a wiring guide. The team still needs to check it against the real parts.
+- The home page's sounds (`web/src/sound.tsx`) are made in code, with no recordings. The heartbeat is a drawing in sound, not a recording of a patient. AI checked timing and loudness by measurement; the team still needs to listen to it.
 - The results on the home page are the existing Evidence numbers from 120 simulated patients, with their notes. A test checks that they match `results/results.json`.
-- ALERT and "3.3 hours" are drawn on the page as shapes, because redrawing giant text dropped frames. `web/letters.py` saves the shapes from the Archivo font, and they look the same.
 - No model was trained, the alert threshold is unchanged, and the final test wasn't opened.
-- The team approved the opening, the hand, the "One breath above normal" zoom and "3.3 hours". Scenes 3, 6, 7 and 8 still need the team's review.
+- The team approved the hand. The new opening and the new sections still need the team's review.
 
 **Rules Claude chose, for the team to check**
 - A bed with no pulse, breathing or temperature reading says CHECK SENSOR instead of OK, and comes after beds with no signal.
@@ -276,3 +280,16 @@ Chosen by the AI, for the team to check:
 
 Tested with a pretend Jetson only. The models are trained on hourly ICU records, and nothing here has been tried with real sensors, on a real Jetson
 or on a person. No clinician has reviewed it.
+## Research pages (24 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6), from the team's written feature specification. Claude wrote the code, pages, tests and guides.
+
+- Built the pages under **Research** and the `prodrome-lab` command. [docs/FEATURES.md](docs/FEATURES.md) lists what is built and what isn't.
+- The app's networks weren't trained again, no alert setting was changed, and the final test wasn't opened. Everything uses simulated patients.
+- **Safety gap found and fixed:** the live gateway accepted impossible readings, such as a heart rate of 900. It now drops them.
+- **What the pages show against us:** on simulated patients, simpler models score about as well as the transformers, and the networks lean heavily on the slow drift score.
+- **Added later the same day:** accounts, roles, access record, encryption, automatic deletion, several live beds, baseline restart, live drift check, model versions, linked live records, spreadsheets, notification choices, a test of simple models on your own table, encrypted raw recordings, accounts managed in the app, and training a new model from the Research Laboratory.
+- **Ingredients removed and trained again:** without the personal baseline, small networks scored AUROC 0.873 against 0.895 with it on 80 simulated patients. The difference (0.022, 95% interval -0.020 to 0.066) is not clear. These networks are only for the comparison. The app's model is unchanged.
+- The sign-in and encryption were written and tested by Claude. **Nobody with security training has reviewed them.**
+- The papers were found and their details checked by Claude against Crossref or PubMed. The comparison with other work is a short search. **The team should read the papers before using any claim.**
+- Choices Claude made, for the team to check: the group sizes needed before a fairness gap is flagged, the drift cutoffs (0.1 and 0.25), and the simulated courses (fast, slow, recovery, not sepsis).
