@@ -10,7 +10,7 @@ type V3 = [number, number, number];
 const LO = new Vector3(...(info.lo as V3)), SPAN = new Vector3(...(info.hi as V3)).sub(LO), SPOTS: Spot[] = ["tip", "chest", "motion", "camera"];
 const SPOT = Object.fromEntries(SPOTS.map((k) => [k, new Vector3(...(info.spots[k] as V3))])) as Record<Spot, Vector3>;
 /** One heartbeat takes as long as Bed 4's first heart rate says. */
-const BEAT_S = 60 / (bed.v.hr[0] as number);
+export const BEAT_S = 60 / (bed.v.hr[0] as number);
 const clamp = (x: number) => Math.min(1, Math.max(0, x)), mix = (a: number, b: number, k: number) => a + (b - a) * k, ease = (x: number) => x * x * x * (x * (6 * x - 15) + 10);
 
 /** The camera's path: the whole hand, then from the wrist to the fingertip, then back over the sensors on the sheet. `at` is where the middle of the view lands on the screen. */

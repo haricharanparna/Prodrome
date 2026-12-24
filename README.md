@@ -33,7 +33,7 @@ python3 -m venv .venv
 
 Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Next time, run only the `cd` line and the last line.
 
-The home page opens first and tells one simulated patient's night as you scroll. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
+The home page opens first. Scroll to see what sepsis is, how Prodrome works and one simulated patient's night. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
 
 ## What you'll see
 

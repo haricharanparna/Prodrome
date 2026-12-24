@@ -39,7 +39,7 @@ Prodrome looks for early signs in four steps:
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
-   The home page opens. Scroll to follow one simulated patient's night, or press **Open the ward** at the top right.
+   The home page opens. Scroll to see how Prodrome works, or press **Open the ward** at the top. Sound starts with your first click or key press. The speaker button at the top turns it off.
 2. **Look at the Ward page.** It opens at hour 25.8 of the simulated stay, when some beds are on ALERT, one is on REVIEW and some are OK.
 3. **Click Bed 4.** The top left says what to do and why.
 4. **Drag the slider** under the monitor back to the start and press the play button. You will see the risk stay low, then climb.
