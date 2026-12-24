@@ -269,7 +269,7 @@ function path(g: CanvasRenderingContext2D, q: Six, color: string, c4: View) {
 /* ---------------- the morning: the line splits in two, Prodrome and NEWS2, and carries the results */
 const P1 = tested.prodrome, N2 = tested.news2;
 export const RESULT = { septic: tested.septic, patients: tested.patients, caught: [Math.round(P1.patients_detected * tested.septic), Math.round(N2.patients_detected * tested.septic)], hours: [P1.median_hours_warning, N2.median_hours_warning], alarms: [Math.round(P1.false_alarms_per_patient_day * 100), Math.round(N2.false_alarms_per_patient_day * 100)], checks: Math.round(P1.reviews_per_patient_day * 100) };
-export function rows(w: number, h: number) { const phone = w < 760; return { left: phone ? 20 : 48, right: w - (phone ? 20 : 48), y: [h * (phone ? 0.5 : 0.6), h * (phone ? 0.67 : 0.79)] }; }
+export function rows(w: number, h: number) { const phone = w < 760; return { left: phone ? 20 : 48, right: w - (phone ? 20 : 48), y: [h * (phone ? 0.5 : 0.56), h * (phone ? 0.67 : 0.75)] }; }
 const HOURS_SHOWN = 4.5;
 function morning(g: CanvasRenderingContext2D, w: number, h: number, p: number) {
   const r = rows(w, h), phone = w < 760, base = h * (phone ? 0.6 : 0.64), split = ease(part(p, [AT.caught[0] - at(0.45), AT.caught[0]])), join = ease(part(p, AT.quiet)), wide = r.right - r.left, thick = phone ? 2 : 3, last = h * (phone ? 0.66 : 0.62);

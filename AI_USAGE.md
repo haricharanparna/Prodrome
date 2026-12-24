@@ -169,7 +169,7 @@ direction: build every page around the black monitor. Claude wrote the code, the
 
 **Not done:** no model was trained, no result changed and the final test wasn't opened. No clinician or first-time user has tried the new pages.
 
-## Home page, part 1: the hand (23 December 2026, not finished)
+## Home page and app finish (23 December 2026)
 
 **Tool:** Claude Code (Claude Opus 5.6), from the team's written direction. Claude wrote the code, the wording and the tests.
 
@@ -180,10 +180,18 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - Bed 4's saved output gives the readings and the pace of the pulse. The path of the green light through the hand is a drawing.
 - Made with React, Motion, Tailwind, Vite and Three.js (all MIT licence). Headlines use Archivo (SIL Open Font License).
 
-### Progress saved for the team (23 December 2026, still in progress)
-- Claude has built first versions of all eight home page scenes. Scenes 3 to 8 have not been approved by the team or fully checked.
-- Results on the home page are the existing Evidence numbers from 120 simulated patients. No model was trained and the final test wasn't opened.
-- New rules chosen by Claude, for the team to check: a bed with no pulse or oxygen reading says CHECK SENSOR instead of OK, and a bed's message
-  names the reading with the most NEWS2 points, then the one furthest outside the patient's normal.
-- The handover note says how long a long alert has lasted, and alert history uses only readings up to the chosen time.
-- The server now reads the rest of a request that is too big, so its error message arrives.
+- Scenes 1 to 5 use Bed 4's saved output, and scene 6 uses Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both. The lines are tilted
+  like a flat sheet seen at an angle, and no reading is changed. Bed 6 had already been on ALERT, and the page says so.
+- The results on the home page are the existing Evidence numbers from 120 simulated patients, with their notes. A test checks that they match `results/results.json`.
+- No model was trained, the alert threshold is unchanged, and the final test wasn't opened.
+- The team approved the opening, the hand, the "One breath above normal" zoom and "3.3 hours". Scenes 3, 6, 7 and 8 still need the team's review.
+
+**Rules Claude chose, for the team to check**
+- A bed with no pulse, breathing or temperature reading says CHECK SENSOR instead of OK, and comes after beds with no signal.
+- A bed's message names the reading with the most NEWS2 points, then the one furthest outside the patient's normal.
+- Once an ALERT has lasted an hour, the handover note says how long it has lasted instead of the 6-hour chance. It never uses the known onset time to decide this.
+- Alert history uses only readings up to the chosen time.
+- Care, Evidence and Settings now start light. Dark is still a choice.
+
+**Problem found on the way:** when a request was too big, the server could close the connection before its error message arrived. It now reads the rest first. That test passed
+200 times in a row with the computer busy.

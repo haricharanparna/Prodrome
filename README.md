@@ -33,6 +33,8 @@ python3 -m venv .venv
 
 Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Next time, run only the `cd` line and the last line.
 
+The home page opens first and tells one simulated patient's night as you scroll. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
+
 ## What you'll see
 
 | Tab | What it's for |
@@ -55,6 +57,9 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 - [How AI tools were used](AI_USAGE.md)
 
 ## For developers
+
+The home page is built with React, and the finished files are already in `prodrome/ui/home`, so the app never needs Node. To change it, install
+[Node.js](https://nodejs.org) 22 or later, edit `web/src`, then run `npm install` and `npm run build` in `web`.
 
 ```bash
 python -m pip install -e ".[model,dev]"

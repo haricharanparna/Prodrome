@@ -12,8 +12,8 @@ const STOPS = [
   { p: later(0.38), hour: 12, label: "12 h", name: "The routine check", word: "Check", small: false },
   { p: later(0.6), hour: ALERT, label: "14.3 h", name: "The alert", word: "Alert", small: true },
   { p: later(1), hour: ONSET, label: "17.6 h", name: "Sepsis starts", word: "Sepsis", small: true },
-  { p: at(21.6), hour: REVIEW, label: `${REVIEW.toFixed(1)} h`, name: "Not sure", word: "Review", small: true },
-  { p: at(26.6), hour: 30, label: "Morning", short: "End", name: "Morning: the results", word: "", small: true },
+  { p: at(21.3), hour: REVIEW, label: `${REVIEW.toFixed(1)} h`, name: "Not sure", word: "Review", small: true },
+  { p: at(26.6), hour: 30, label: "Morning", short: "End", name: "The results", word: "", small: true },
 ];
 const LAST_HOUR = 30, OPEN = at(32.6);
 const light = { "--fg": "#111412", "--bg": "#f2f5f4", "--mute": "#4a504d", "--rule": "#b9c0bd", "--tick": "#6d7370" } as CSSProperties;
@@ -95,7 +95,7 @@ function Exit() {
 
 /** Reduced motion: the same drawing, as still pictures one under another. */
 function Stills() {
-  return <>{[[0, 0], [inPatient(0.22), null], [inPatient(0.605), null], [inPatient(0.745), null], [inPatient(0.865), null], [inPatient(1), null], [at(9), null], [later(0.38), 1], [later(0.54), null], [later(0.61), 2], [later(1), 3], [at(21.6), 4], [at(24.95), null], [at(26.6), 5], [at(28.2), null], [at(29.9), null], [at(31.3), null], [OPEN, null]].map(([p, i]) => <div key={p} id={i == null ? undefined : `still-${i}`} className="relative h-screen"><Fixed at={p as number} /></div>)}</>;
+  return <>{[[0, 0], [inPatient(0.22), null], [inPatient(0.605), null], [inPatient(0.745), null], [inPatient(0.865), null], [inPatient(1), null], [at(9), null], [later(0.38), 1], [later(0.54), null], [later(0.61), 2], [later(1), 3], [at(21.3), 4], [at(24.95), null], [at(26.6), 5], [at(28.2), null], [at(29.9), null], [at(31.3), null], [OPEN, null]].map(([p, i]) => <div key={p} id={i == null ? undefined : `still-${i}`} className="relative h-screen"><Fixed at={p as number} /></div>)}</>;
 }
 function Fixed({ at: here }: { at: number }) { const p = useMotionValue(here), one = useMotionValue(1); return <Stage p={p} intro={one} still />; }
 
@@ -188,7 +188,7 @@ function Morning({ p, dims: { w, h } }: Dims) {
 
 /** Names and numbers beside the two lines of results, the note that belongs to them, and what Prodrome can't do yet. */
 function Results({ p, dims: { w, h } }: Dims) {
-  const r = rows(w, h), low = { top: 10 }, up = { bottom: w < 760 ? 14 : 20 }, note = useTransform(p, [at(25.3), at(25.6), at(30.05), at(30.25)], [0, 1, 1, 0]), seen = useTransform(note, (o) => (o < 0.01 ? "hidden" : "visible"));
+  const r = rows(w, h), low = { top: w < 760 ? 12 : 20 }, up = { bottom: w < 760 ? 14 : 20 }, note = useTransform(p, [at(25.3), at(25.6), at(30.05), at(30.25)], [0, 1, 1, 0]), seen = useTransform(note, (o) => (o < 0.01 ? "hidden" : "visible"));
   const sets: { show: Words["show"]; where: CSSProperties; say: string[] }[] = [
     { show: screens(25.6, 25.9, 26.75, 26.95), where: low, say: RESULT.caught.map((n) => `${n} of ${RESULT.septic}`) },
     { show: screens(27.2, 27.5, 28.35, 28.55), where: up, say: RESULT.hours.map((n) => `${n.toFixed(1)} h`) },
@@ -196,7 +196,7 @@ function Results({ p, dims: { w, h } }: Dims) {
   return (
     <div className="text-[#111412]">
       {sets.map((s, j) => s.say.map((t, i) => <Row key={`${j}${i}`} p={p} show={s.show} left={r.left} top={r.y[i]} where={s.where} name={i ? "NEWS2" : "Prodrome"} text={t} />))}
-      <motion.p style={{ opacity: note, visibility: seen }} className="absolute inset-x-5 bottom-[106px] m-0 text-[14px] md:bottom-[74px] text-[#4a504d] md:inset-x-12 md:text-[15px]">From {RESULT.patients} simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</motion.p>
+      <motion.p style={{ opacity: note, visibility: seen }} className="absolute inset-x-5 bottom-[106px] m-0 text-[14px] md:bottom-[74px] text-[#4a504d] md:left-12 md:right-[140px] md:text-balance md:text-[15px]">From {RESULT.patients} simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</motion.p>
       <Wipe p={p} show={screens(30.35, 30.7, 31.4, 31.6)} title="What it can't do yet." day>
         <div className="mt-5 grid max-w-[62ch] gap-2 md:text-[19px]"><p className="m-0">It has never watched a real patient.</p><p className="m-0">It hasn't been tested on real sensors.</p><p className="m-0">It isn't a medical device, so never use it to make decisions about a real person.</p></div></Wipe>
       <Wipe p={p} show={screens(30.6, 30.9, 31.4, 31.6)} title="FutureMinds SI" text="A student research project, built with help from AI tools." place={w < 760 ? "inset-x-5 top-[70vh]" : "inset-x-12 top-[67vh]"} size="text-[clamp(24px,2.4vw,40px)]" day />
@@ -283,7 +283,7 @@ function Hours({ p, jump }: { p: P | null; jump: (i: number) => void }) {
         {Array.from({ length: LAST_HOUR + 1 }, (_, i) => <i key={i} aria-hidden="true" className="absolute top-0 w-px bg-[var(--tick)]" style={{ left: `${(i / LAST_HOUR) * 100}%`, height: i % 6 ? 6 : 12 }} />)}
         {STOPS.map((s, i) => (
           <button key={s.label} type="button" onClick={() => jump(i)} aria-label={`${s.label}: ${s.name}`} className={`absolute top-0 border-0 bg-transparent whitespace-nowrap px-1 pb-1 pt-[18px] text-[14px] text-[var(--mute)] hover:text-[var(--fg)] md:px-2 md:text-[15px] ${s.small ? "" : "max-md:hidden"} ${i === 0 ? "-translate-x-1 md:-translate-x-2" : i === STOPS.length - 1 ? "translate-x-1 md:translate-x-2" : "-translate-x-1/2"}`} style={i === STOPS.length - 1 ? { right: 0 } : { left: `${(s.hour / LAST_HOUR) * 100}%` }}>
-            <span className="max-md:hidden">{s.label}</span><span className="md:hidden">{"short" in s ? s.short : i ? s.label.replace(" h", "") : s.label}</span>{s.word && <span className="ml-2 max-lg:hidden">{s.word}</span>}
+            <span className="max-md:hidden">{s.label}</span><span className="md:hidden">{"short" in s ? s.short : i ? s.label.replace(" h", "") : s.label}</span>{s.word && <span className="ml-2 max-[1320px]:hidden">{s.word}</span>}
           </button>
         ))}
         {p && <motion.div aria-hidden="true" style={{ left }} className="absolute top-0"><span className="absolute -left-px -top-[10px] h-[24px] w-[3px] bg-[var(--fg)]" /><motion.span style={{ x: nudge }} className="absolute -top-[36px] whitespace-nowrap bg-[var(--fg)] px-2 text-[14px] leading-[24px] text-[var(--bg)]">{text}</motion.span></motion.div>}

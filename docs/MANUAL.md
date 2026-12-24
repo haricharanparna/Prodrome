@@ -37,6 +37,7 @@ Prodrome looks for early signs in four steps:
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
+   The home page opens. Scroll to follow one simulated patient's night, or press **Open the ward** at the top right.
 2. **Look at the Ward page.** It opens at hour 25.8 of the simulated stay, when some beds are on ALERT, one is on REVIEW and some are OK.
 3. **Click Bed 4.** The top left says what to do and why.
 4. **Drag the slider** under the monitor back to the start and press the play button. You will see the risk stay low, then climb.
@@ -53,6 +54,7 @@ To go back at any time, click **Ward**. For a short reminder, press **Help** at 
 | **REVIEW** (amber) | Prodrome isn't sure. Its models disagree, or a signal is poor. | Look at the patient and do the one check it asks for. |
 | **NO SIGNAL** (black) | The sensors aren't giving usable readings. | Check the sensors and the patient. |
 | **CHECK STATUS** (black) | The page received a status it doesn't recognise. | Don't treat it as OK. Check the patient. |
+| **CHECK SENSOR** (outlined) | No warning, but a sensor has no reading right now. | Fix the sensor the bed names. |
 | **LEARNING** (plain text) | Prodrome is still learning this patient's normal. This takes about an hour. | Carry on with routine checks. |
 | **OK** (plain text) | No warning from Prodrome right now. | Carry on with routine checks. |
 
@@ -65,14 +67,15 @@ The ward looks like the screen at a hospital's nursing station: one strip for ea
 
 1. Beds on ALERT, with a red edge.
 2. Beds on REVIEW, with an unknown status, or with no signal.
-3. OK beds. Any that had an alert earlier come first.
-4. Beds still learning their normal.
+3. Beds with a sensor to check.
+4. OK beds. Any that had an alert earlier come first.
+5. Beds still learning their normal.
 
 When two beds have the same status, the higher risk comes first. If a bed's place changes, its strip slides to the new place.
 
 | Part of the strip | Meaning |
 |---|---|
-| Line under the bed name | The main reason or the next step, in a few words |
+| Line under the bed name | The main reason or the next step, in a few words. It names the reading that is furthest from normal |
 | Risk | Prodrome's estimate, from 0 to 100%, that sepsis is developing |
 | Green and yellow lines | Heart rate and breathing over the last 12 hours. The grey band is this patient's normal range. The line is thicker outside it |
 | Four numbers | The latest readings. **A box means the number is outside this patient's normal range** |
@@ -155,7 +158,7 @@ means zero.
 |---|---|
 | **Why Prodrome thinks this** | Which sensors raised the risk and which readings are furthest from normal. Open the link for a rough guess at when sepsis might start, and slow drift |
 | **Compare with hospital scores** | When NEWS2, qSOFA and SIRS would have warned |
-| **Alert history** | Every ALERT and REVIEW. Press a time to go there, or add a note |
+| **Alert history** | Every ALERT and REVIEW up to the time you are looking at. Press a time to go there, or add a note |
 | **Readings and records** | Every other reading, how good each signal was, the nurse's checks and blood tests, and a CSV file for a spreadsheet |
 
 ## 6. Care: what to do after an alert
@@ -182,6 +185,7 @@ be ticked.
 Antibiotics, fluids and blood pressure medicines tick their checklist step for you.
 
 **Handover note.** A ready-made summary for the next clinician, set out as SBAR: situation, background, assessment, recommendation.
+During a long alert it says how long the alert has lasted, instead of guessing when sepsis might start.
 **Copy** or **Print** it, and read it through before you use it.
 
 **Score calculator.** Tap one value on each line to work out NEWS2, qSOFA and SIRS. It works without a patient open. **Fill from patient**
@@ -210,7 +214,7 @@ be less accurate on darker skin, so this matters. **What it can't do yet** lists
 
 | Setting | What it does |
 |---|---|
-| Theme | Light, dark, or the same as your computer. Ward and Patient are always black, like a monitor |
+| Theme | Light, dark, or the same as your computer. It starts light. Ward and Patient are always black, like a monitor |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
