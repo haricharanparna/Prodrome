@@ -83,8 +83,9 @@ def folds(patients, k=FOLDS, seed=0):
     return out
 
 
-def crossfit(va, scores, log=print):
-    """-> (risks, calls, settings per group). Everything chosen on 4 groups of patients is used on the fifth."""
+def crossfit(va, scores, log=print, only="AB"):
+    """-> (risks, calls, settings per group). Everything chosen on 4 groups of patients is used on the fifth. only: choose
+    on the patients of this hospital, so that the workload matches NEWS2's there."""
     rows, pts = va.rows, va.patients
     group, prob, call, used = folds(pts)[rows["pid"]], {}, {}, {n: [] for n in scores}
     for f in range(FOLDS):
@@ -92,7 +93,7 @@ def crossfit(va, scores, log=print):
         part = {k: v[held] for k, v in rows.items()}
         c = {"methods": {}}
         for n in scores:
-            mine = (group != f) & ((pts["hosp"] == "A")[rows["pid"]] if n.endswith("_A") else True)
+            mine = (group != f) & np.isin(pts["hosp"], list(only))[rows["pid"]] & ((pts["hosp"] == "A")[rows["pid"]] if n.endswith("_A") else True)
             c["methods"][n] = R.settings(rows, pts, scores[n], mine)
             used[n].append(c["methods"][n]["policy"])
         p, k = R.decide(part, c, {n: s[held] for n, s in scores.items()})
@@ -227,6 +228,8 @@ def everything(root, out, log=print):
     prob, call, used = crossfit(va, scores, log)
     log("measuring, 1,000 resamples")
     held_out = R.evaluate(va, c, scores, decided=(prob, call), rematch=False)
+    one = {c["primary"]: scores[c["primary"]]}
+    each = {h: R.evaluate(va, c, one, decided=crossfit(va, one, log, h)[:2], rematch=False)[h] for h in "AB"}
     log("same, with settings chosen on the same patients")
     same_patients = R.evaluate(va, c, scores, rematch=False)
     s = {a: R.load_scores(out, "gbm", a, "AB") for a in ARMS}
@@ -239,7 +242,8 @@ def everything(root, out, log=print):
             "checks": {"shuffled_labels": shuffle, "records_cut_short_hours_unchanged": same,
                        "looks_too_good": bool(too_good(held_out["A and B"], c["primary"]))},
             "chosen_for_the_final_test": c, "baseline_by_hospital": by_site, "settings_per_group": used,
-            "held_out": held_out, "settings_chosen_on_the_same_patients": same_patients, "blood_pressure": bp}
+            "held_out": held_out, "workload_matched_in_each_hospital": each,
+            "settings_chosen_on_the_same_patients": same_patients, "blood_pressure": bp}
 
 
 def trial(root, out, log=print):

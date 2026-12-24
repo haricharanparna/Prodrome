@@ -216,6 +216,10 @@ validation patients are also split into 5 groups by person (seed 0, separately p
 results come first in the report.** The settings for the final test still come from all validation patients, as planned. All of it is
 called validation results, never final results.
 
+**Each hospital at its own NEWS2 workload** (added later the same day, still before any model was trained on the full training set):
+the settings match NEWS2's workload for A and B together, so inside one hospital the workloads can differ. The same comparison is
+therefore also given with settings chosen, the same way, on that hospital's validation patients only. It changes no decision.
+
 **Checks**
 - Sepsis labels are shuffled between training rows, 3 times, and gradient boosting (15 leaves) is trained on them. Validation
   AUROC must be between 0.45 and 0.55 each time. If not, no result is reported until the cause is found.
