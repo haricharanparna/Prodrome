@@ -21,10 +21,8 @@
   const LABS=[["Research, all parts","home","menu overview"],["Real-patient results","real","roc precision recall calibration fairness age sex"],["Command Center","command","ward beds timeline"],["SI Intelligence Engine","engine","model networks"],["Research Laboratory","lab","experiment compare train"],["Fairness and Equity","fairness","skin tone age bias"],["Simulation Studio","sim","simulate patient"],["Explainability","explain","why reason"],["Model Monitoring","drift","shift"],["Dataset Explorer","data","records"],["Hardware and Edge SI","hardware","jetson sensors"],["SI Innovation Center","innovation","idea"],["Developer Tools","tools","api"],["Safety and Governance","safety","risk rules accounts"],["Publication Center","publish","notebook paper model card"],["Roadmap","roadmap","not built yet missing"]];
   function items(){ const out=[]; 
     if(!lab) $$("#rows .prow .open").forEach(b=>out.push([b.textContent.trim(),"Bed",()=>b.click(),"patient bed "+(b.closest(".prow").querySelector(".pst")?.textContent||"")]));
-    else $$("#cc tbody tr").forEach(r=>{ const a=$("[data-look]",r), b=$("td:nth-child(2) b",r); if(a&&b) out.push([b.textContent.trim()+": why this answer","Bed",()=>a.click(),"patient explain"]); });
     APP.forEach(([n,h,k])=>out.push([n,"Ward app",go("/app#"+h),k])); LABS.forEach(([n,h,k])=>out.push([n,"Research",go("/lab#"+h),k]));
     if(!lab&&$("#replay")&&!$("#replay").hidden) out.push([$("#go").classList.contains("on")?"Pause the ward":"Play the ward","Action",()=>$("#go").click(),"start stop time replay"]);
-    if(!lab&&$("#wardNew")?.offsetParent) out.push(["New practice patients","Action",()=>$("#wardNew").click(),"random simulate"]);
     if(!lab) out.push(["Help","Action",()=>$("#helpBtn").click(),"how to use keys shortcuts"]);
     out.push(["Watch the film","Home page",()=>{ location.href="/"; },"intro story website trailer"]); return out; }
   const box=document.createElement("dialog"); box.id="find"; box.setAttribute("aria-label","Search Prodrome");

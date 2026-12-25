@@ -7,9 +7,9 @@ ALERT with the readings that caused it.
 
 **Two ideas we tested that didn't help.** Asking for a second look when the model is unsure (REVIEW) caught 23% of sepsis patients in past ICU
 records, against 47% without it, so it is off for real patients. Comparing patients with their own normal didn't improve detection on real
-hourly records, and it is untested on 5-minute readings. Only the simulated practice patients still use both.
+hourly records, and it is untested on 5-minute readings. Only live beds still use both.
 
-> **Research prototype with simulated patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
+> **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
 > on real sensors, and its network has no valid real-patient result. A simpler model was checked on past ICU records: [validation results, not final](results_v2_validation/report.md).
 
 ## Run it
@@ -46,7 +46,7 @@ The home page opens first. Scroll to see what sepsis is, how Prodrome works and 
 | **Ward** | Who needs help first, and why. Also real past ICU patients, if you have the open datasets |
 | **Patient** | How one patient is doing, what to do next, and how the risk changed. Technical detail is folded away below |
 | **Care** | What to do after an alert: checklist, medicines given, handover note and score calculator |
-| **Evidence** | How well it works on simulated patients, fairness, limits and how it works |
+| **Evidence** | How well it works on real past patients, fairness, limits and how it works |
 | **Settings** | Theme, text size, accessibility and sound |
 | **Research** | Experiments, fairness, simulation, explanations, monitoring, data checks, safety, reports and a guided demonstration |
 

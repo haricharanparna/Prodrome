@@ -3,7 +3,7 @@
   <data folder>/challenge2019/   PhysioNet/CinC Challenge 2019: one value per hour. Only Phase 3 training patients.
   <data folder>/eicu_demo/       eICU demo: vital signs every 5 minutes
 
-The data folder is $PRODROME_DATA, or ~/prodrome-local/data/raw. These records show vital signs, blood tests, sepsis onset and
+The data folder is $PRODROME_DATA, ~/prodrome-local/data/raw, or this project's own data folder (git-ignored), whichever is there first. These records show vital signs, blood tests, sepsis onset and
 the ward scores. They show no Prodrome risk: the app's model was trained on simulated patients (DATA_RULES.md, 1).
 """
 import csv
@@ -15,6 +15,7 @@ import numpy as np
 
 from .scores import news2, qsofa, sirs
 
+PROJECT_DATA = Path(__file__).resolve().parent.parent / "data"
 HOURS = 72                                                  # same window as DATA_RULES.md, 3
 PAGE = 12
 VITALS = ("hr", "rr", "spo2", "temp", "sbp", "map")
@@ -32,7 +33,14 @@ class Unavailable(Exception):
 
 
 def data_dir():
-    return Path(os.environ.get("PRODROME_DATA") or Path.home() / "prodrome-local" / "data" / "raw")
+    if os.environ.get("PRODROME_DATA"):
+        return Path(os.environ["PRODROME_DATA"])
+    usual = Path.home() / "prodrome-local" / "data" / "raw"
+    return PROJECT_DATA if not usual.is_dir() and (PROJECT_DATA / "challenge2019").is_dir() else usual
+
+
+def _eicu_dir(folder):
+    return next((folder / n for n in ("eicu_demo", "eicu-demo") if (folder / n).is_dir()), folder / "eicu_demo")
 
 
 def _challenge(root):
@@ -77,14 +85,14 @@ def _rows(source):
     with _lock:
         key = (str(folder), source)
         if key not in _cache:
-            _cache[key] = _challenge(folder / "challenge2019") if source == "c2019" else _eicu(folder / "eicu_demo")
+            _cache[key] = _challenge(folder / "challenge2019") if source == "c2019" else _eicu(_eicu_dir(folder))
         return _cache[key]
 
 
 def available():
     """Which datasets this computer has, without loading them."""
     d = data_dir()
-    return {"c2019": (d / "challenge2019" / "training_setA").is_dir(), "eicu": (d / "eicu_demo").is_dir()}
+    return {"c2019": (d / "challenge2019" / "training_setA").is_dir(), "eicu": _eicu_dir(d).is_dir()}
 
 
 def listing(source="c2019", outcome="", hospital="", page=0):

@@ -173,6 +173,8 @@ class LiveBed:
 
     def _judge(self, now):
         at, bundle = self.readings(now), self.models if self.models is not None else icu.load()
+        if bundle and "live" not in bundle:                    # a remade file has only the model for past patients
+            bundle = None
         W = I.window(at, [now])
         have = {}
         for k, (v, h) in enumerate(zip(I.VITALS, I.HOLD_H)):       # the exact age decides what counts; the value is the one the model gets

@@ -41,16 +41,14 @@
 <section id="ward" hidden>
   <div class="wbar">
     <p class="rlabel" id="boardLabel"></p>
-    <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">simulated</span>
-    <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="now" aria-pressed="true">Real patients</button><button class="lk" type="button" data-v="sim" aria-pressed="false">Practice patients</button><button class="lk" type="button" data-v="real" aria-pressed="false">All past records</button></div>
+    <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">real ICU records</span>
+    <div id="wardView" role="group" aria-label="Which patients"><button class="on" type="button" data-v="now" aria-pressed="true">Ward</button><button type="button" data-v="real" aria-pressed="false">All records</button><button type="button" data-v="sim" id="liveBtn" aria-pressed="false" hidden>Live beds</button></div>
   </div>
   <p id="noReal" class="pad" hidden></p>
   <div id="board">
-    <div id="wtell" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="var(--alert)"/></svg><span></span><button type="button" class="lk" id="wshow"></button></div>
-    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="stageBtns"><button class="lk" type="button" id="backTop" hidden>Back to most urgent</button><button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div><button class="lk" type="button" id="toolsBtn" aria-haspopup="dialog">Tools</button></div>
+    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="jump" role="group" aria-label="Go to a bed that needs a check"></div><div id="stageBtns"><button class="b" type="button" id="skip" hidden>Skip 6 hours</button><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button></div></div>
     <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol></div>
     <p id="nowNote"></p>
-    <div id="simTools" hidden><button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
   </div>
   <div id="recView" class="pad" hidden>
     <div id="recBrowse">
@@ -78,7 +76,7 @@
 
 <!-- ============================== PATIENT: what to do on the left, the monitor on the right, details below -->
 <section id="patient" hidden>
-  <div class="none" id="noPatient"><h1>No patient open</h1><p>Choose a bed in the ward, or make your own patient.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
+  <div class="none" id="noPatient"><h1>No patient open</h1><p>Choose a bed in the Ward.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
   <div id="pastBody" hidden>
     <canvas id="pastCv" role="img" tabindex="0"></canvas>
     <div class="phd" id="pastHead"><div class="ptop"><p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p><button class="lk" type="button" id="pastBack">Back to the ward</button></div>
@@ -164,7 +162,7 @@
 
 <!-- ============================== CARE -->
 <section id="care" hidden>
-  <div class="none" id="noCare"><h1>No patient open</h1><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button><button class="b demoBtn" type="button">Make your own patient</button></div></div>
+  <div class="none" id="noCare"><h1>No patient open</h1><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
   <div id="careBody" hidden>
   <div class="phd"><div class="ptop"><p class="rlabel" id="careLabel"></p><button class="lk" type="button" onclick="go('ward')">Back to the ward</button></div>
     <div class="bhead"><h1 class="huge" id="careName"></h1><span id="carePill"></span></div></div>
@@ -227,45 +225,27 @@
     <li>Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.</li>
   </ul>
 </div>
-<details class="part sec" id="simTest"><summary><span><b>Earlier test on simulated patients</b><small>Prodrome beside NEWS2, on 120 made-up patients</small></span></summary>
-  <p class="banner" id="modelInvalid" hidden>No numbers to show. This model comes from an early run on real hospital records that is no longer valid.</p>
-  <p>We tested Prodrome against NEWS2, a score hospitals already use, on 120 simulated patients. 40 of them got sepsis.</p>
+<div class="part" id="soFar">
+  <h2>What we know so far</h2>
+  <p class="lead" id="sfSay">Loading the results…</p>
   <div class="vs" id="kpis"></div>
-  <p class="hint" style="margin-top:10px;max-width:900px">From simulated patients. There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have.</p>
-</details>
-<details class="part sec" id="modelMore"><summary><span><b>Full simulated results</b><small>Every method, and the settings behind an alert</small></span></summary>
-  <div class="card"><h2>Compared with other methods</h2><div class="row" style="margin-bottom:8px"><button class="b on" data-site="test_siteA">Test hospital A</button><button class="b" data-site="external_siteB">Test hospital B</button></div><div id="perf"></div></div>
-  <div class="card"><h2>When Prodrome raises an alert</h2><div id="policy"></div></div>
-  <div class="card"><h2>What happens if a part is removed</h2><p class="hint">AUROC: 1 is perfect, 0.5 is guessing.</p><div id="abl"></div></div>
-  <div class="card"><h2>Small version for the bedside computer</h2><div id="edge"></div></div>
-</details>
-<details class="part sec" id="fairness">
-  <summary><span><b>Fairness</b><small>By skin tone, age and sex</small></span></summary>
-  <div class="banner" id="fairNote"></div>
-  <div class="card">
-    <div class="row split">
-      <div class="seg" id="fGroup"></div>
-      <div class="seg" id="fSensor"><label><input type="radio" name="fsens" value="full" checked><span>All sensors</span></label><label><input type="radio" name="fsens" value="noppg"><span>Pulse board off</span></label><label><input type="radio" name="fsens" value="cam"><span>Pulse board off + camera HR</span></label></div>
-    </div>
-    <div class="chips" id="fMetrics"></div>
-    <canvas id="forest" height="200"></canvas>
-    <p class="hint">A dot is the group, and the bar its 95% interval. A solid dot marks a clear difference from the reference group, and says better or worse.</p>
-    <p class="hint" id="fHint"></p>
-  </div>
-  <div class="card"><h2>Significant gaps</h2><div id="fFindings" class="scroll"></div></div>
-  <div class="card" id="fSensorCard"><h2>Optical sensors by skin tone</h2><div class="scroll"><table id="fSensorTable"></table></div>
-    <p class="hint" id="fSensorHint"></p></div>
-  <div class="card"><h2>All metrics</h2><div class="scroll"><table id="fTable"></table></div></div>
-</details>
+  <p class="hint" id="sfNote"></p>
+</div>
+<div class="part" id="fairness">
+  <h2>Fairness by age and sex</h2>
+  <p class="lead" id="fairSay"></p>
+  <div class="scroll"><table id="fTable"></table></div>
+  <p class="hint">These records don't hold skin tone or race, so fairness for them is unknown. All the curves and tables are in <a href="/lab#real">Research</a>.</p>
+</div>
 <details class="part sec" id="about">
-  <summary><span><b>How it works</b><small>Four steps, every 5 minutes</small></span></summary>
+  <summary><span><b>How it works</b><small>Four steps</small></span></summary>
   <div class="card"><ol class="how">
-    <li>Sensors read pulse, oxygen, temperature and breathing. Poor signals are thrown away.</li>
-    <li>For the practice patients it also learns what is normal for each one. On real hourly records that didn't improve detection.</li>
-    <li>Several AI models look for changes that fit sepsis.</li>
+    <li>It reads pulse, oxygen, temperature, breathing and blood pressure. Today these come from past hospital records. The bedside sensors are still being built.</li>
+    <li>Readings that can't be right, or are too old, are left out.</li>
+    <li>A model trained on other past ICU patients looks for changes that fit sepsis.</li>
     <li>If the risk is high, it raises an ALERT.</li>
   </ol>
-  <p class="hint"><b>Tested, and it didn't help:</b> asking for a second look (REVIEW). On past ICU records it caught 23% of sepsis patients, against 47% without it. Only the simulated practice patients still use it.</p>
+  <p class="hint"><b>Tested, and it didn't help:</b> asking for a second look (REVIEW). On past ICU records it caught 23% of sepsis patients, against 47% without it.</p>
   <p class="hint">More in the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p></div>
 </details>
 </section>
@@ -311,94 +291,11 @@
   <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>
 </section>
 </main>
-<footer id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</footer>
-<dialog id="demo" aria-labelledby="demoTitle">
-  <div class="row split"><h2 id="demoTitle">Make your own patient</h2><button class="b" type="button" id="demoClose">Close</button></div>
-  <p class="hint" style="margin-top:0">Pick one and press Start.</p>
-  <div id="details">
-  <div class="card presets-card">
-    
-    <div class="presets" id="presets">
-      <button type="button" class="preset" data-p="typical"><b>Typical adult</b><span>45 y, moderate sepsis at hour 20</span></button>
-      <button type="button" class="preset" data-p="older"><b>Older adult, no fever</b><span>82 y, temperature falls, severe</span></button>
-      <button type="button" class="preset" data-p="beta"><b>On a beta blocker</b><span>Heart rate can't rise much</span></button>
-      <button type="button" class="preset" data-p="copd"><b>COPD, chest infection</b><span>Low usual SpO₂, pneumonia</span></button>
-      <button type="button" class="preset" data-p="dark"><b>Darker skin tone</b><span>Type VI, tests the optical sensors</span></button>
-      <button type="button" class="preset" data-p="well"><b>Stays well</b><span>No sepsis: checks false alarms</span></button>
-    </div>
-  </div>
-  <form id="form" autocomplete="off">
-      <div class="startbar">
-        <div class="sum" id="formSum" aria-live="polite"></div>
-        <button class="b primary big" id="run" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Start</button>
-      </div>
-      <span class="hint" id="runMsg"></span>
-  <details class="more" id="demoMore"><summary>Change the details</summary><div class="grid g2" id="demoGrid">
-    <div class="card">
-      <h2>About the patient</h2>
-      <div class="field"><label for="name">Name (shown on screen only, never saved)</label><input type="text" id="name" name="name" placeholder="optional"></div>
-      <div class="row">
-        <div class="field" style="flex:1"><label for="age">Age</label><input type="number" id="age" name="age" min="18" max="100" value="45" required></div>
-        <div class="field" style="flex:1"><label for="resting_hr">Resting heart rate (bpm)</label><input type="number" id="resting_hr" name="resting_hr" min="40" max="120" placeholder="e.g. 68"></div>
-      </div>
-      <div class="field"><label>Sex</label>
-        <div class="seg"><label><input type="radio" name="sex" value="F" checked><span>Female</span></label><label><input type="radio" name="sex" value="M"><span>Male</span></label></div></div>
-      <div class="field"><label>Skin tone (Fitzpatrick type). Optical sensors read differently across skin tones.</label>
-        <div class="swatches" id="swatches"></div></div>
-      <details class="more" id="history">
-        <summary>Medical history <span class="hint" id="histCount">optional</span></summary>
-        <div class="row" style="margin-top:8px">
-          <div class="field" style="flex:1"><label for="height_cm">Height (cm)</label><input type="number" id="height_cm" name="height_cm" min="120" max="220" placeholder="e.g. 170"></div>
-          <div class="field" style="flex:1"><label for="weight_kg">Weight (kg)</label><input type="number" id="weight_kg" name="weight_kg" min="30" max="250" placeholder="e.g. 70"></div>
-          <div class="field" style="flex:0 0 70px"><label>BMI</label><div id="bmi" style="padding:8px 0;font-weight:600">–</div></div>
-        </div>
-        <label>Conditions</label>
-        <div class="checks">
-          <label><input type="checkbox" name="copd"> COPD</label>
-          <label><input type="checkbox" name="diabetes"> Diabetes</label>
-          <label><input type="checkbox" name="immunosuppressed"> Weakened immune system</label>
-          <label><input type="checkbox" name="recent_surgery"> Recent surgery</label>
-        </div>
-        <label>Medications</label>
-        <div class="checks">
-          <label><input type="checkbox" name="beta_blocker"> Beta blocker</label>
-          <label><input type="checkbox" name="antipyretic"> Paracetamol (lowers fever)</label>
-          <label><input type="checkbox" name="steroids"> Steroids</label>
-        </div>
-        <p class="hint">These change how the simulated body responds: COPD lowers usual SpO₂, beta blockers blunt heart-rate rise, paracetamol and steroids hide fever.</p>
-      </details>
-    </div>
-    <div class="card">
-      <h2>What happens to them</h2>
-      <div class="field"><label>What happens</label>
-        <div class="seg"><label><input type="radio" name="scenario" value="sepsis" checked><span>Develops sepsis</span></label><label><input type="radio" name="scenario" value="control"><span>Stays well</span></label></div></div>
-      <div class="field" id="sepsisOpts">
-        <label for="onset_hour">Sepsis onset at hour <b id="onsetV">20</b></label>
-        <div class="rwrap"><span class="bub" id="onsetB">hour 20</span><input type="range" id="onset_hour" name="onset_hour" min="10" max="34" value="20" style="width:100%"><div class="ends"><span id="onsetMin">10 h</span><span id="onsetMax">34 h</span></div></div>
-        <label for="severity" style="margin-top:8px">Severity <b id="sevV">moderate</b></label>
-        <div class="rwrap"><span class="bub" id="sevB">moderate</span><input type="range" id="severity" name="severity" min="0.5" max="1.1" step="0.05" value="0.8" style="width:100%"><div class="ends"><span>mild</span><span>moderate</span><span>severe</span></div></div>
-        <div class="preview" aria-hidden="true"><div class="cap"><span><b>Preview:</b> expected risk curve</span><span id="pvCap"></span></div><canvas id="pv" height="140"></canvas></div>
-        <label for="source" style="margin-top:8px">Where the infection starts</label>
-        <select id="source" name="source" class="b" style="width:100%"><option value="">Random</option><option value="chest">Chest (pneumonia)</option><option value="urinary">Urinary</option><option value="abdominal">Abdominal</option><option value="skin">Skin / wound</option></select>
-        <label style="margin-top:8px"><input type="checkbox" name="hypothermic"> Temperature falls instead of fever (common in older adults)</label>
-      </div>
-      <details class="more"><summary>Advanced</summary>
-      <div class="row" style="margin-top:8px">
-        <div class="field" style="flex:1"><label for="hours">Hours monitored</label><input type="number" id="hours" name="hours" min="16" max="72" value="36"></div>
-        <div class="field" style="flex:1"><label for="seed">Random seed</label><input type="number" id="seed" name="seed" min="0" value="7"></div>
-      </div>
-      <div class="field"><label>Signal path</label>
-        <div class="seg"><label><input type="radio" name="mode" value="fast" checked><span>Fast (features)</span></label><label><input type="radio" name="mode" value="raw"><span>Full (raw sensor signals, about 20 s)</span></label></div></div>
-      </details>
-    </div>
-  </div></details>
-  </form>
-  </div>
-</dialog>
+<footer id="dataLabel">Research prototype · real, de-identified records of past ICU patients · not a medical device · not tested on real sensors · not for clinical use</footer>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use Prodrome</h2>
-  <ol class="steps"><li><b>Ward:</b> find the patient at the top of the list. They need help first.</li><li><b>Patient:</b> do the one step in bold.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
-  <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">REVIEW</span></dt><dd>Practice patients only. A second look: do the one check it asks for. In our test on past records it didn't help.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
+  <ol class="steps"><li><b>Ward:</b> each card is one bed. Red means ALERT, so see that patient first.</li><li><b>Patient:</b> open a card to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
+  <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">CHECK PATIENT</span></dt><dd>NEWS2, a score hospitals already use, says this patient needs a check.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
   <details class="more"><summary>What do the words mean?</summary>
     <dl class="words"><dt>Sepsis</dt><dd>The body's reaction to an infection starts to damage its own organs.</dd><dt>Sepsis risk</dt><dd>Prodrome's estimate, from 0 to 100%, that sepsis is about to start.</dd><dt>This patient's normal</dt><dd>What Prodrome learned from this patient's own earlier readings.</dd><dt>Oxygen (SpO₂)</dt><dd>How much oxygen the blood carries.</dd><dt>Onset</dt><dd>The moment sepsis starts.</dd><dt>NEWS2, qSOFA, SIRS</dt><dd>Scores hospitals already use to spot very ill patients.</dd><dt>Lactate</dt><dd>A blood test. A high value can mean organs aren't getting enough oxygen.</dd></dl></details>
   <details class="more"><summary>Keyboard shortcuts</summary>
@@ -415,7 +312,7 @@
   <div class="row" style="justify-content:flex-end"><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
 <dialog id="tools" aria-labelledby="toolsH">
-  <div class="toph"><h2 id="toolsH">Tools</h2><button class="lk" type="button" id="toolsX">Close</button></div>
+  <div class="toph"><h2 id="toolsH">Find or compare</h2><button class="lk" type="button" id="toolsX">Close</button></div>
   <p class="hint" id="toolsWhich"></p>
   <dl id="totals"></dl>
   <h3>Find a patient</h3>

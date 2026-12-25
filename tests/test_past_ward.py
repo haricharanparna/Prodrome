@@ -135,12 +135,12 @@ def test_who_fills_the_screen_and_why():
 def test_the_ward_never_hides_a_patient_or_an_urgent_one():
     js, page = JS.read_text(encoding="utf-8"), (JS.parent / "index.html").read_text(encoding="utf-8")
     assert "showLeft" not in js + page and "gone" not in re.search(r"function layout\(\).*?\n}", js, re.S).group(0)      # ended records stay on screen
-    assert 'b.status==="URGENT"&&!centre.includes(b.bed)' in js and 'id="wtell"' in page and 'id="backTop"' in page
+    assert "seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); })" in js and 'id="jump"' in page      # every bed gets a card
     assert "$(\"#announce\").textContent=text" in js and "NEWS2" in js
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
-def test_practice_beds_use_the_same_board():
+def test_live_beds_use_the_same_board():
     app = (JS.parent / "app.js").read_text(encoding="utf-8")
     pure = re.search(r"/\* pure:start.*?\*/(.*?)/\* pure:end \*/", app, re.S).group(1)
     own = JS.read_text(encoding="utf-8")

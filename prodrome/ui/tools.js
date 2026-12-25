@@ -7,7 +7,7 @@ $("#toolF").innerHTML=Object.entries(TF).map(([k,[n]])=>`<option value="${k}">${
 const safe = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 function toolsPaint(){
   if(!$("#tools").open||!R.cur) return; const j=R.cur, beds=j.beds, n=f=>beds.filter(f).length, q=$("#toolQ").value.trim().toLowerCase(), keep=TF[$("#toolF").value][1];
-  $("#toolsWhich").textContent=`${isSim()?"Practice patients, simulated.":"Real past ICU patients, replayed."} ${hourText(j.hour)}.`;
+  $("#toolsWhich").textContent=`${isSim()?"Live beds.":"Real past ICU patients, replayed."} ${hourText(j.hour)}.`;
   const onNow=n(b=>b.status!=="ENDED"); $("#totals").innerHTML=[["On the ward",onNow],["ALERT",n(TF.alert[1])],...(isSim()?[["REVIEW",n(b=>b.status==="CHECK")]]:[["Sepsis began",n(b=>b.status==="SEPSIS")]]),["NEWS2 says check",n(TF.news[1])],["No recent reading",n(TF.gap[1])],["Record ended",beds.length-onNow]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
   const hit=[...beds].filter(b=>keep(b)&&(!q||[b.bed,wordOf(b),b.say,PV[b.main].name,b.age==null?"":personOf(b)].join(" ").toLowerCase().includes(q)));
   $("#toolList").innerHTML=hit.map(b=>`<li><button type="button" data-bed="${safe(b.bed)}"><b>${safe(b.bed)}</b><span class="pst">${markOf(b)}</span><span>${safe(b.say)}</span></button></li>`).join("")||"<li>Nobody matches. Try another word or choose Everyone.</li>";

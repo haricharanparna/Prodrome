@@ -57,18 +57,17 @@ def test_time_step_with_one_record():
 @pytest.mark.parametrize("state, simulated", [
     ({"patientTab": True, "isLive": True}, False),                                # real sensors, patient page
     ({"patientTab": True, "isLive": True, "liveSimulated": True}, True),          # prodrome-receive --simulate
-    ({"patientTab": True, "isLive": False, "hasLive": True}, True),               # a simulated bed is open
-    ({"wardTab": True}, True),
-    ({"wardTab": True, "hasLive": True}, True),                                   # says which beds are which
-    ({"isLive": True}, True),                                                     # Model, About: simulated results
+    ({"patientTab": True, "isLive": False, "hasLive": True}, False),              # a past patient is open
+    ({"wardTab": True}, False),
+    ({}, False),                                                                  # Evidence, Settings: real past patients
 ])
 def test_simulated_data_label(state, simulated):
     text = js("dataLabel(%s)" % json.dumps(state))
     assert ("simulated data" in text) is simulated and "not for clinical use" in text
     assert "not a medical device" in text and "not tested on real sensors" in text and "Research prototype" in text
     assert ("simulated data" in js("dataBadge(%s)[0]" % json.dumps(state))) is simulated
-    if state.get("wardTab") and state.get("hasLive"):
-        assert "live bed: sensor readings" in text and "other beds: simulated data" in text
+    if not state.get("isLive"):
+        assert "real, de-identified records of past ICU patients" in text
 
 
 @needs_node
@@ -124,7 +123,6 @@ def test_a_high_risk_is_never_called_low():
 def test_a_bed_opens_at_the_moment_the_ward_shows():
     part = HTML[HTML.index("function openRun("):HTML.index("/* ---------------- time / replay */")]
     assert "at==null?j.records.length-1:" in part and "r.t<=at" in part and "play(true)" not in part
-    assert "b.params.scenario,b.t,o.tab" in HTML and "wardAt(seed,DEMO_H)" in HTML
 
 
 def test_ok_is_never_described_as_healthy():
@@ -134,7 +132,7 @@ def test_ok_is_never_described_as_healthy():
 def test_folded_sections_open_when_something_links_to_them():
     for part in ("vitals", "obs"):
         assert re.search(rf'<details class="more" id="{part}">', HTML), part
-    for part in ("careMore", "scores", "simTest", "modelMore", "fairness", "about", "sysCard"):
+    for part in ("careMore", "scores", "about", "sysCard"):
         assert re.search(rf'<details class="part sec" id="{part}">', HTML), part
     for part in ("why", "compare", "alerts", "records"):                          # always open now
         assert re.search(rf'<div class="part line" id="{part}">', HTML), part
@@ -178,8 +176,7 @@ def test_real_records_are_labelled_as_real_and_without_a_prodrome_risk():
     text = js("dataLabel(%s)" % (at % "true"))
     assert "real, de-identified" in text and "not live" in text and "risk is not shown" in text and "simulated" not in text
     assert js("dataBadge(%s)[0]" % (at % "true")) == "real ICU records"
-    assert "simulated" in js("dataLabel(%s)" % (at % "false"))
-    assert "simulated" in js("dataLabel({wardTab:false, realRecords:true})")      # other tabs still show simulated patients
+    assert "not a medical device" in js("dataLabel(%s)" % (at % "false"))
 
 
 def test_motion_can_be_turned_off():
@@ -244,10 +241,15 @@ def test_alert_and_review_differ_in_brightness_for_colour_blind_readers():
         assert _ratio(t["alert"], t["review"]) >= 3
 
 
-def test_simulated_data_is_quiet_but_still_said_on_every_page():
+def test_the_app_never_fills_a_bed_with_an_invented_patient():
     page = (UI / "index.html").read_text(encoding="utf-8")
     assert page.index('id="dataLabel"') > page.index("</main>")                   # outside the tabs, so all five show it
-    assert "From simulated patients. There is no valid accuracy figure for real patients yet." in page
+    assert not re.search(r"simulated|practice patient|made-up", page, re.I)
+    assert "/api/simulate" not in HTML and "/api/ward" not in HTML                # the pages can't even ask for one
+    replay = (UI / "replay.js").read_text(encoding="utf-8")
+    start = replay[replay.index("async function startWard("):replay.index("boot();")]
+    assert "/api/simulate" not in replay and "catch" in start and "No patient records" in start
+    assert '"Simulated live bed"' in HTML                                         # a pretend sensor kit is still named for what it is
 
 
 def test_the_page_asks_nothing_from_the_internet():
@@ -294,17 +296,15 @@ def test_a_strip_says_one_line_of_eight_words_at_most():
 def test_the_demo_checklist_never_says_hours_overdue():
     part = HTML[HTML.index("function bundleSince("):HTML.index("setInterval(()=>{ if(tabNow()")]
     assert "careNow()-fa:CARE().opened" in part and "opened:null" in HTML
-    assert "h ago" not in HTML[HTML.index("function renderBundleBar("):HTML.index("quick-start presets")]
+    assert "h ago" not in HTML[HTML.index("function renderBundleBar("):HTML.index("/* ---------------- tabs */")]
 
 
 def test_evidence_shows_where_news2_is_better():
     page = (UI / "index.html").read_text(encoding="utf-8")
-    assert page.index('id="evMarks"') < page.index('id="limits"') < page.index('id="kpis"') < page.index('id="modelMore"') < page.index('id="fairness"')
-    r = json.loads((UI.parents[1] / "results" / "results.json").read_text(encoding="utf-8"))
-    assert r["config"]["patients"] * 0.2 == 120 and "120 simulated" in page        # the held-out fifth
-    a, b = r["test_siteA"]["Prodrome"], r["test_siteA"]["NEWS2"]
-    assert b["patients_detected"] * 40 == pytest.approx(21) and "40 of them got sepsis" in page
-    assert a["false_alarms_per_patient_day"] > b["false_alarms_per_patient_day"] and '"NEWS2 better"' in HTML
+    assert page.index('id="evMarks"') < page.index('id="limits"') < page.index('id="kpis"') < page.index('id="fairness"')
+    part = HTML[HTML.index("async function renderSoFar("):HTML.index("when sepsis might start (Why)")]
+    assert "/api/lab/real" in part and "This isn't the final test." in part and '"NEWS2 better"' in part
+    assert "same_hours_without_sepsis" in part and "beyond_luck" in part           # a catch is never shown without the luck beside it
 
 
 @needs_node
@@ -414,13 +414,11 @@ def test_the_server_only_shows_an_approved_result(tmp_path):
         assert (evidence(f) is not None) == shown, text
 
 
-def test_the_bed_in_the_centre_always_has_the_biggest_name():
-    css, replay = (UI / "app.css").read_text(encoding="utf-8"), (UI / "replay.js").read_text(encoding="utf-8")
-    centre = [int(m) for m in re.findall(r"\.centre \.open\{font-size:clamp\((\d+)px", css)]
-    edge = [float(m) for m in re.findall(r"(?<!centre )\.open\{[^}]*font-size:clamp\([^,]+,[^,]+,(\d+)px\)", css)]
-    assert centre and edge and min(centre) > max(edge)
-    layout = replay[replay.index("function layout()"):replay.index("function unfit(")]
-    assert "unfit(rowOf(b))" in layout                                      # it drops the small size it was given at the edge
+def test_every_bed_keeps_its_place_and_urgent_ones_are_named_at_the_top():
+    replay = (UI / "replay.js").read_text(encoding="utf-8")
+    rows = replay[replay.index("function paintRows("):replay.index("function riskOf(")]
+    assert "a.bed<b.bed?-1:1" in rows and "box.append(makeBed(b))" in rows and "insertBefore" not in rows
+    assert '$("#jump")' in rows and '["URGENT","CHECK","NEWS2"]' in rows
 
 
 @needs_node

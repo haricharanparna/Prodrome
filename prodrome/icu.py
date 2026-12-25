@@ -8,6 +8,8 @@ records it caught far fewer sepsis patients. The model file is made from patient
 the data folder, and never goes in Git. Without it the app says that the risk isn't available.
 
   python -m prodrome.icu --built <version 1 folder> --out <version 2 folder> --results <folder>      # makes the file
+  python -m prodrome.icu --remake <folder outside Git>      # a computer with Challenge 2019 but no version folders: trains
+                                                            # version 1 again from its published settings (past patients only)
 """
 import argparse
 import json
@@ -17,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from . import inputs as I
-from .records import data_dir
+from .records import PROJECT_DATA, data_dir
 
 RATE = "0.5"
 NEVER = {"threshold": 99.0, "hours_in_a_row": 1, "rising": False, "quiet_h": 8}       # no setting stayed within the limit: no ALERTs
@@ -28,7 +30,8 @@ _cache = {}
 
 
 def model_file():
-    return Path(os.environ.get("PRODROME_ICU_MODELS") or data_dir().parent / "icu_models.joblib")
+    d = data_dir()                                          # beside the data folder, or inside the project's own, which Git ignores
+    return Path(os.environ.get("PRODROME_ICU_MODELS") or (d if d == PROJECT_DATA else d.parent) / "icu_models.joblib")
 
 
 def load():
@@ -113,15 +116,88 @@ def live_score(m, W, age=np.nan, sex=0):
     return m["platt"][0] * s + m["platt"][1]
 
 
+def _piece(job):
+    """One piece of the training inputs, saved so a stopped run carries on where it was."""
+    import torch
+    from .phase3.store import ARMS, _save, make_piece
+    torch.set_num_threads(1)
+    folder, k, paths = job
+    f = Path(folder, "piece_%03d.npz" % k)
+    if not f.exists():
+        index, X = make_piece(paths, {"off": ARMS["off"]})
+        _save(f, lambda o: np.savez(o, X=X["off"], y=index["y"], pid=index["pid"]))
+    return k
+
+
+def _inputs(root, out, part, workers):
+    from concurrent.futures import ProcessPoolExecutor
+    from .phase3.split import check
+    from .phase3.store import PIECE, _names, shuffled
+    folder, ids = Path(out, part), shuffled(check(root, part))
+    folder.mkdir(parents=True, exist_ok=True)
+    where = {i: h for h in "AB" for i in _names(root, h)}
+    paths = [str(Path(root, "training_set" + where[i], i + ".psv")) for i in ids]
+    jobs = [(str(folder), n, paths[k:k + PIECE]) for n, k in enumerate(range(0, len(paths), PIECE))]
+    with ProcessPoolExecutor(workers) as ex:
+        for k in ex.map(_piece, jobs):
+            print("%s: piece %d of %d" % (part, k + 1, len(jobs)), flush=True)
+    return [Path(folder, "piece_%03d.npz" % n) for n in range(len(jobs))]
+
+
+def _join(files, cols):
+    X, y = [], []
+    for f in files:
+        with np.load(f) as z:
+            X.append(z["X"][:, cols])
+            y.append(z["y"])
+    return np.concatenate(X), np.concatenate(y)
+
+
+def remake(out, workers=3, results=None):
+    """Version 1 again: the same training patients, inputs, seeds and published settings. Nothing is chosen here. The result must
+    rank the validation patients as well as the published model did (AUROC within 0.005), or no file is made."""
+    from sklearn.metrics import roc_auc_score
+    from .phase3 import v2 as V
+    root = data_dir() / "challenge2019"
+    results = Path(results or Path(__file__).resolve().parent.parent / "results_v2_validation")
+    r = json.loads((results / "results.json").read_text())
+    fin, want = r["cross_validation"]["final_settings"]["v1"], r["validation"]["ranking"]["A and B"]["Version 1"]["auroc"]["value"]
+    train, val = _inputs(root, out, "train", workers), _inputs(root, out, "val", workers)
+    lo, hi = np.inf, -np.inf
+    for f in train:                                         # inputs that ever vary, as in run.columns
+        with np.load(f) as z:
+            lo, hi = np.minimum(lo, z["X"].min(0)), np.maximum(hi, z["X"].max(0))
+    cols = np.flatnonzero(hi > lo)
+    X, y = _join(train, cols)
+    models = []
+    for seed in V.SEEDS:
+        models.append(V.fit("gbm", X, y, seed))
+        print("model %d of %d" % (seed + 1, len(V.SEEDS)), flush=True)
+    X, y = _join(val, cols)
+    got = float(roc_auc_score(y, np.mean([m.decision_function(X) for m in models], 0)))
+    print("validation AUROC %.4f, published %.4f" % (got, want), flush=True)
+    if abs(got - want) > 0.005:
+        raise SystemExit("this isn't the published model, so no file was made")
+    return {"past": {"models": models, "cols": cols, "platt": fin["platt"], "setting": fin["settings"][RATE],
+                     "reasons": bool(json.loads((results / "explain_v1.json").read_text())["shown"])}, "label": LABEL}
+
+
 def main(argv=None):
     import joblib
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for n in ("built", "out", "results"):
-        ap.add_argument("--" + n, required=True)
+        ap.add_argument("--" + n)
+    ap.add_argument("--remake", metavar="FOLDER")
+    ap.add_argument("--workers", type=int, default=3)
     a = ap.parse_args(argv)
+    if not a.remake and not (a.built and a.out and a.results):
+        ap.error("give --remake, or --built, --out and --results")
     path = model_file()
+    if a.remake and path.exists():
+        raise SystemExit("%s is already there" % path)      # never replaces the original
+    made = remake(a.remake, a.workers, a.results) if a.remake else bundle(a.built, a.out, a.results)
     path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(bundle(a.built, a.out, a.results), str(path) + ".tmp")
+    joblib.dump(made, str(path) + ".tmp")
     os.replace(str(path) + ".tmp", path)
     print("saved %s" % path)
 
