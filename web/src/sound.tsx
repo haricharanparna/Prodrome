@@ -1,10 +1,11 @@
 // Every sound on the page, made here from waves and noise, so there are no sound files and it works offline.
-// It is off until the reader turns it on.
+// Browsers stay silent until the first click, tap or key press, so that is when the sound starts.
 // A slow chord sits under everything and changes with each section. The notes on top always fit that chord.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { MotionValue } from "motion/react";
 
-let wanted = false, allowed = true;   // always off when the page opens
+const KEY = "prodrome-sound";
+let wanted = (() => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } })(), allowed = true;
 let ctx: AudioContext | null = null, out: GainNode, room: GainNode, hiss: AudioBuffer, blood: GainNode, dread: GainNode, dreadTone: BiquadFilterNode, pad: { o: OscillatorNode[]; g: GainNode; f: BiquadFilterNode }, rise: { g: GainNode; o: OscillatorNode[]; f: BiquadFilterNode }, warm: WaveShaperNode;
 const heard = new Set<() => void>(), tell = () => heard.forEach((f) => f());
 const live = () => (ctx && wanted && allowed && ctx.state === "running" ? ctx : null);
@@ -12,7 +13,8 @@ const live = () => (ctx && wanted && allowed && ctx.state === "running" ? ctx : 
 /** One chord, how bright and how loud, for each part of the page. */
 const MOODS: Record<string, { notes: number[]; bright: number; loud: number }> = {
   "s-top": { notes: [73.4, 110, 146.8, 174.6], bright: 420, loud: 0.8 }, "s-kit": { notes: [58.3, 116.5, 174.6, 293.7], bright: 850, loud: 0.8 }, "s-why": { notes: [73.4, 110, 146.8, 164.8], bright: 260, loud: 0.6 },
-  "s-steps": { notes: [87.3, 130.8, 220, 261.6], bright: 1100, loud: 0.75 }, "s-night": { notes: [73.4, 110, 155.6, 220], bright: 340, loud: 0.8 },
+  "s-steps": { notes: [87.3, 130.8, 220, 261.6], bright: 1100, loud: 0.75 }, "s-night": { notes: [73.4, 110, 155.6, 220], bright: 340, loud: 0.8 }, "s-unsure": { notes: [73.4, 98, 146.8, 196], bright: 520, loud: 0.7 },
+  "c-why": { notes: [73.4, 110, 146.8, 164.8], bright: 220, loud: 0.7 }, "c-night": { notes: [73.4, 110, 155.6, 220], bright: 240, loud: 0.7 }, "c-results": { notes: [87.3, 130.8, 174.6, 261.6], bright: 700, loud: 0.7 },
   "s-results": { notes: [87.3, 130.8, 174.6, 329.6], bright: 800, loud: 0.55 }, "s-limits": { notes: [73.4, 110, 146.8, 220], bright: 300, loud: 0.35 }, end: { notes: [73.4, 110, 185, 293.7], bright: 1000, loud: 0.85 } };
 const NOTES = [293.7, 349.2, 440, 523.3, 587.3, 698.5, 880, 1046.5];                                                 // D minor, without the notes that clash
 
@@ -38,7 +40,7 @@ function setMood(id: string, slow = 1.1) { place = id; const m = MOODS[id]; if (
 function level() { if (ctx) { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(wanted && allowed ? 0.9 : 0, t, 0.08); } }
 /** Must be called from a click, tap or key press. */
 export function startSound() { if (!wanted || !allowed) return; if (!ctx) { try { build(); } catch { ctx = null; allowed = false; tell(); return; } ctx!.onstatechange = tell; } if (ctx!.state !== "running" && !document.hidden) void ctx!.resume(); level(); tell(); }
-function toggle() { const on = !!live(); wanted = !on; if (wanted) startSound(); level(); tell(); }
+function toggle() { const on = !!live(); wanted = !on; try { localStorage.setItem(KEY, wanted ? "on" : "off"); } catch { /* it is only remembered for this visit */ } if (wanted) startSound(); level(); tell(); }
 
 const to = (pan: number, wet: number) => { const c = ctx!, p = c.createStereoPanner(), g = c.createGain(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan)); p.connect(out); g.gain.value = wet; p.connect(g).connect(room); return p; };
 /** A plain tone that swells and fades. */
@@ -87,6 +89,14 @@ export const sound = {
   breath() { air(380, 900, 0, 1.5, 0.13, { peak: 0.65, q: 0.7, wet: 0.7 }); air(760, 260, 1.65, 2.1, 0.1, { peak: 0.2, q: 0.7, wet: 0.7 }); },
   /** The same three tones the ward plays for an ALERT (app.js, beep), over a deep hit. The chord drops away so they stand alone. */
   alert() { const c = live(); if (!c) return; const t = c.currentTime; pad.g.gain.cancelScheduledValues(t); pad.g.gain.setTargetAtTime(0.01, t, 0.05); pad.g.gain.setTargetAtTime(0.13 * MOODS["s-night"].loud, t + 1.8, 1.2); tone(98, 0, 2, 0.6, { end: 33, into: warm }); [880, 660, 880].forEach((f, i) => tone(f, 0.12 + i * 0.22, 0.2, 0.2, { rise: 0.02, wet: 0.9 })); },
+  /** The ward's one tone for a REVIEW, with two notes that can't agree behind it. */
+  review() { tone(660, 0, 0.34, 0.14, { rise: 0.02, wet: 0.9 }); glass(311, 0.25, 2.4, 0.05, -0.7); glass(329.6, 0.25, 2.4, 0.05, 0.7); },
+  /** Before a cut: air and a string that climb together, and stop dead. */
+  riser(long = 1.6) { air(240, 5200, 0, long, 0.15, { peak: 0.97, q: 0.6, left: -0.5, right: 0.5, wet: 0.5 }); for (const f of [146.8, 147.9]) tone(f, 0, long, 0.05, { end: f * 2, type: "sawtooth", rise: long * 0.94, wet: 0.7 }); },
+  /** The cut itself: brass and a deep drum in a very large room. */
+  braam(low = 36.7) { tone(110, 0, 2.4, 0.72, { end: 27, rise: 0.005, into: warm }); air(900, 60, 0, 1.3, 0.3, { type: "lowpass", peak: 0.03, wet: 1 }); [1, 1.5, 2, 2.014, 3].forEach((n, i) => tone(low * n, 0.01, 3, 0.085, { type: "sawtooth", rise: 0.07, wet: 0.9, pan: (i - 2) * 0.35, into: i < 2 ? warm : undefined })); },
+  /** A lamp is switched on. */
+  lamp() { air(2600, 900, 0, 0.05, 0.3, { peak: 0.06, wet: 0.9 }); tone(61.7, 0.02, 1.6, 0.16, { rise: 0.05, wet: 0.8 }); tone(123.5, 0.02, 1.1, 0.03, { type: "sawtooth", rise: 0.04, wet: 0.8 }); },
   /** The cells have spelled the name. */
   name() { tone(73.4, 0, 3, 0.5, { end: 36.7, rise: 0.01, into: warm }); [0, 2, 4, 6].forEach((n, i) => glass(NOTES[n], i * 0.05, 3.2, 0.06, i * 0.4 - 0.6, 1.6, 2)); },
   sink() { tone(146.8, 0, 2.8, 0.42, { end: 36.7, rise: 0.05, into: warm }); [220, 207.7, 174.6].forEach((f, i) => tone(f, i * 0.09, 2.4, 0.05, { end: f / 2, type: "sawtooth", rise: 0.1, wet: 0.9, pan: i - 1 })); },
@@ -99,7 +109,7 @@ export function useCues(k: MotionValue<number>, cues: [number, () => void][], on
   useEffect(() => { if (!on) return; let was = k.get(); const wait = new Set<number>(); const off = k.on("change", (v) => { for (const [at, play] of list.current) if (was < at && v >= at) { const id = window.setTimeout(() => { wait.delete(id); if (Math.abs(k.get() - at) < 0.13) play(); }, 70); wait.add(id); } was = v; }); return () => { off(); wait.forEach(clearTimeout); }; }, [k, on]);
 }
 
-/** Once the reader has turned the sound on, follows the sections with the chord, and pauses while the page is hidden. */
+/** Starts the sound with the reader's first click, tap or key press, follows the sections with the chord, and pauses while the page is hidden. */
 export function useSound(on: boolean) {
   useEffect(() => {
     allowed = on; tell(); if (!on) return; const first = (e: Event) => { if (!(e.target as Element | null)?.closest?.("[data-sound]")) startSound(); }, away = () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else if (wanted) void ctx.resume(); }, kinds = ["pointerup", "keydown"] as const;

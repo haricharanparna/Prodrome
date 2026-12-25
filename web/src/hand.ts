@@ -26,14 +26,17 @@ const WIDE: Shot[] = [
 ];
 const TALL: Shot[] = WIDE.map((q) => ({ ...q, at: [q.s > 0.9 ? -0.47 : 0.02, -0.08] as [number, number], far: q.far * (q.s > 0.9 ? 0.86 : q.s < 0.31 ? 0.62 : 0.74) }));
 
+/** The colour of the room at step s: the page's red goes out, and only the lamp is left. */
+export const roomAt = (s: number): V3 => { const k = ease(clamp(s / 0.16)); return [Math.round(mix(77, 17, k)), Math.round(mix(8, 2, k)), Math.round(mix(16, 5, k))]; };
+
 export class Hand {
   readonly seen = Object.fromEntries(SPOTS.map((k) => [k, { x: 0, y: 0 }])) as Seen;
   ready = false;
   private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(30, 1, 0.02, 6); private wall: LineSegments; private w = 1; private h = 1; private tmp = new Vector3();
   private u = {
     uLo: { value: LO }, uSpan: { value: SPAN }, uFront: { value: 0 }, uSolid: { value: 0 }, uSize: { value: new Vector2(1, 1) }, uDpr: { value: 1 }, uNear: { value: 0 }, uWords: { value: new Vector2(0, 0.42) }, uEye: { value: new Vector3() }, uMid: { value: new Vector3() }, uWide: { value: 0.2 },
-    uLine: { value: new Vector4() }, uPhase: { value: 0 }, uBeat: { value: 0 }, uLit: { value: new Vector4() }, uAlpha: { value: 1 }, uTip: { value: SPOT.tip },
-    uGreen: { value: new Color().setStyle("#4be07a", "") }, uPink: { value: new Color().setStyle("#ff93be", "") }, uYellow: { value: new Color().setStyle("#f5e663", "") },
+    uLine: { value: new Vector4() }, uPhase: { value: 0 }, uBeat: { value: 0 }, uLit: { value: new Vector4() }, uAlpha: { value: 1 }, uNight: { value: new Vector3() }, uLamp: { value: new Vector2() }, uTip: { value: SPOT.tip },
+    uGreen: { value: new Color().setStyle("#ff4d52", "") }, uPink: { value: new Color().setStyle("#e3b1ff", "") }, uYellow: { value: new Color().setStyle("#f5e663", "") },
   };
 
   constructor(readonly canvas: HTMLCanvasElement, private phone: boolean) {
@@ -68,6 +71,7 @@ export class Hand {
   /** seconds: the clock for the heartbeat, or null for a still picture. */
   draw(o: { s: number; away: number; seconds: number | null; line: [number, number, number, number]; phase: number; lit: [number, number, number, number]; alpha: number }) {
     this.place(o.s, o.away); const u = this.u; u.uBeat.value = o.seconds == null ? 0.5 : (o.seconds / BEAT_S) % 1; u.uFront.value = clamp(o.s / 0.19); u.uSolid.value = ease(clamp((u.uFront.value - 0.6) / 0.4)); u.uWords.value.set(this.w < 760 ? 1 : mix(0.35, 0.1, ease(clamp((o.s - 0.4) / 0.08)) * (1 - ease(clamp((o.s - 0.62) / 0.05)))), this.w < 760 ? 0.42 : 0.44);
+    const night = roomAt(o.s); u.uNight.value.set(night[0] / 255, night[1] / 255, night[2] / 255); u.uLamp.value.set(mix(-0.16, 0.075, ease(clamp((o.s - 0.12) / 0.36))), ease(clamp((o.s - 0.08) / 0.1)) * (1 - ease(clamp((o.s - 0.47) / 0.08))));
     u.uLine.value.set(...o.line); u.uPhase.value = o.phase; u.uLit.value.set(...o.lit); u.uAlpha.value = o.alpha; (this.wall.material as LineBasicMaterial).opacity = (this.w < 760 ? 0 : 0.1) * clamp((o.s - 0.08) / 0.12) * o.alpha;
     for (const k of SPOTS) { const q = _q.copy(SPOT[k]).project(this.cam), e = this.seen[k]; e.x = ((q.x + 1) / 2) * this.w; e.y = ((1 - q.y) / 2) * this.h; }
     if (this.ready) this.gl.render(this.scene, this.cam);
@@ -80,8 +84,10 @@ const _q = new Vector3(), files: Record<string, Promise<ArrayBuffer>> = {};
 
 /** The light on any place: saved light and shadow, a thin bright edge, the heartbeat passing through, and each sensor's own colour. */
 const SHARED = `precision highp float; precision highp int;
+#define NIGHT uNight
+#define WARM vec3(1., .84, .82)
 in vec4 position; in vec4 aNormal; in vec4 aBit;
-uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 uLo, uSpan, uEye, uTip, uMid, uGreen, uPink, uYellow; uniform float uFront, uSolid, uDpr, uNear, uPhase, uAlpha, uBeat, uWide; uniform vec2 uSize, uWords; uniform vec4 uLine, uLit;
+uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 uLo, uSpan, uEye, uTip, uMid, uGreen, uPink, uYellow; uniform float uFront, uSolid, uDpr, uNear, uPhase, uAlpha, uBeat, uWide; uniform vec2 uSize, uWords, uLamp; uniform vec3 uNight; uniform vec4 uLine, uLit;
 float is(float part, float k){ return float(abs(part - k) < .5); }
 vec3 shine(vec3 p, vec3 n, float face, out float light){
   float part = aBit.x, a = aBit.w / 255.; light = a * a * 2.2; float hand = is(part, 0.);
@@ -89,7 +95,8 @@ vec3 shine(vec3 p, vec3 n, float face, out float light){
   vec3 h = normalize(normalize(uEye - p) + normalize(vec3(-.14, .42, -.90))); light += (1. - is(part, 6.)) * pow(max(0., dot(n, h)), 34.) * min(1., light * 3.) * mix(.8, .22, hand);
   // the wrist and the far sheet sink into the dark
   float dark = mix(1. - smoothstep(.55, 1.5, length((p.xz - uMid.xz) / vec2(1.25, .8)) / uWide), smoothstep(-.150, -.082, p.x), hand); if (part > 1.5 && part < 5.5) dark = 1.; if (is(part, 6.) > .5) dark *= smoothstep(-.19, -.05, p.x) * (1. - smoothstep(.34, .54, p.x)) * (1. - smoothstep(.20, .40, abs(p.z)));
-  light *= dark; vec3 c = vec3(light);
+  float pool = (p.x - uLamp.x) / .062; light *= dark * mix(1.08, .16 + 1.75 * exp(-pool * pool), uLamp.y);   // one lamp, moving from the wrist to the fingertip
+  vec3 c = vec3(light) * mix(vec3(1.05, .20, .19), vec3(1.), smoothstep(.02, .62, light));   // shadows stay red, highlights turn warm white
   float at = aBit.y / 255., d = at - (uBeat * 1.5 - .2), wave = exp(-d * d / (d > 0. ? .0022 : .016)) * aBit.z / 255. * hand * uSolid; c = mix(c, uGreen * (.10 + light * 1.15), min(1., wave * .95));
   float lamp = .05 + light * 1.45, glow = exp(-dot(p - uTip, p - uTip) / .00011);
   c = mix(c, uGreen * lamp, uLit.x * max(is(part, 2.), .9 * glow)); c = mix(c, uPink * lamp, uLit.y * is(part, 3.)); c = mix(c, vec3(1.) * lamp * 1.25, uLit.z * is(part, 4.)); c = mix(c, uYellow * lamp, uLit.w * is(part, 5.));
@@ -101,7 +108,7 @@ float words(vec4 c){ vec2 at = c.xy / c.w; return max(.96 * (1. - smoothstep(uWo
 
 const SURFACE = SHARED + `out vec4 vColor;
 void main(){ vec3 p = uLo + position.xyz * uSpan, n = normalize(aNormal.xyz), e = uEye - p; float light; vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.); vec3 col = shine(p, n, dot(n, normalize(e)), light);
-  vColor = vec4(col * mix(.42, .60, uNear) * (1. - min(1., words(c))), uSolid * uAlpha); gl_Position = uSolid < .002 ? vec4(2., 2., 2., 1.) : c; }`;
+  vColor = vec4(NIGHT + col * WARM * mix(.42, .60, uNear) * (1. - min(1., words(c))), uSolid * uAlpha); gl_Position = uSolid < .002 ? vec4(2., 2., 2., 1.) : c; }`;
 const FLAT = "precision highp float; in vec4 vColor; out vec4 o; void main(){ o = vec4(min(vColor.rgb, 1.) * vColor.a, vColor.a); }";
 
 const POINTS = SHARED + `out vec4 vColor; out float vSize;
@@ -116,7 +123,7 @@ void main(){
   c.xy = (mix(from, ndc, k) + vec2(arc * .35, arc)) * c.w; c.z = mix(-c.w * .98, c.z, settled); col = mix(uGreen, col, smoothstep(.12, .8, k));
   if (is(aBit.x, 6.) + is(aBit.x, 1.) > .5) col *= mix(1., mix(.42, .60, uNear) * (.92 + .22 * h2), settled);                             // the sheet stays a quiet weave under the hand
   vSize = mix(1.5, mix(1.45, 1.9, uNear) + .35 * min(light, 1.), settled) * uDpr + .5; float turned = mix(1., smoothstep(-.02, .10, face), settled);
-  vColor = vec4(col, uAlpha * shown * turned * (1. - min(1., quiet) * settled)); gl_PointSize = vSize; gl_Position = c; if (vColor.a < .004) gl_Position = vec4(2., 2., 2., 1.);
+  vColor = vec4(mix(col, NIGHT + col * WARM, settled), uAlpha * shown * turned * (1. - min(1., quiet) * settled)); gl_PointSize = vSize; gl_Position = c; if (vColor.a < .004) gl_Position = vec4(2., 2., 2., 1.);
 }`;
 const LIGHT = `precision highp float; in vec4 vColor; in float vSize; out vec4 o;
 void main(){ float d = length(gl_PointCoord - .5) * vSize, a = clamp(vSize * .5 - d + .15, 0., 1.); if (a <= 0.) discard; o = vec4(min(vColor.rgb, 1.), vColor.a * a); o.rgb *= o.a; }`;

@@ -1,4 +1,4 @@
-"""The home page's saved data: it must match the project's own results and hold nothing about a single real patient."""
+"""The home page's saved data: it must match the project's own results and contain only simulated patients."""
 import json
 import re
 from pathlib import Path
@@ -13,35 +13,28 @@ def _load(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
-def test_results_on_the_home_page_match_the_validation_results():
-    ours = _load("real.json")
-    real = json.loads((ROOT / "results_v2_validation" / "luck_all.json").read_text(encoding="utf-8"))["validation"]
-    for part, where in (("quiet", "0.5"), ("busy", "NEWS2")):
-        for ours_one, key in zip(ours[part], ("Version 1", "NEWS2 tuned" if part == "quiet" else "NEWS2 at 5 or more")):
-            for mine, theirs in (("caught", "caught"), ("luck", "same_hours_without_sepsis"), ("beyond", "beyond_luck")):
-                assert ours_one[mine]["value"] == pytest.approx(real[where][key][theirs]["value"], abs=1e-4)
-                assert ours_one[mine]["ci95"] == pytest.approx(real[where][key][theirs]["ci95"], abs=1e-4)
-            assert ours_one["calls"] == pytest.approx(real[where][key]["calls_per_day"], abs=1e-3)
-    p, n = ours["quiet"]
-    assert round(p["caught"]["value"] * 100) == round(n["caught"]["value"] * 100) == 50                    # "Half had an ALERT first", "about the same share"
-    p, n = ours["busy"]
-    assert p["caught"]["value"] > n["caught"]["value"] and p["beyond"]["value"] < n["beyond"]["value"]   # "the extra catches come from alarming on more patients"
-    assert (ours["patients"], ours["septic"]) == (6175, 230)
+def test_results_on_the_home_page_match_the_evidence_numbers():
+    ours, real = _load("evidence.json"), json.loads((ROOT / "results" / "results.json").read_text(encoding="utf-8"))["test_siteA"]
+    for who, name in (("prodrome", "Prodrome"), ("news2", next(k for k in real if k.startswith("NEWS2")))):
+        for k, v in ours[who].items():
+            assert v == pytest.approx(real[name].get(k, 0), abs=6e-4), (who, k)
+    p, n = ours["prodrome"], ours["news2"]
+    assert (round(p["patients_detected"] * ours["septic"]), round(n["patients_detected"] * ours["septic"])) == (40, 21)
+    assert 2.9 < p["false_alarms_per_patient_day"] / n["false_alarms_per_patient_day"] < 3.1            # "Three times the false alarms"
 
 
-def test_the_page_makes_no_old_claims():
-    code = (HOME / "home.js").read_text(encoding="utf-8")
-    for old in ("caught all 40", "Learn.", "Compare.", "Ask.", "has learned is normal", "It says so", "120 simulated"):
-        assert old not in code, old
-    for said in ("Listen.", "Score.", "Warn.", "The final test is not opened yet.", "Luck: same hours, patients without sepsis", "didn't improve detection", "for one simulated patient"):
-        assert said in code or said.replace("'", "\\'") in code, said
+def test_the_beds_are_simulated_and_bed_4_warns_when_the_page_says():
+    b4, b6 = _load("bed4.json"), _load("bed6.json")
+    assert b4["simulated"] is True and b6["simulated"] is True
+    assert f"{b4['first_alert']:.1f}" == "14.3" and f"{b4['onset']:.1f}" == "17.6"
 
 
-def test_bed_4_is_simulated_and_warns_when_the_page_says():
-    b = _load("bed4.json")
-    assert b["simulated"] is True
-    assert f"{b['first_alert']:.1f}" == "14.3" and f"{b['onset']:.1f}" == "17.6"
-    assert f"{b['onset'] - b['first_alert']:.1f}" == "3.3"
+def test_bed_6_really_has_models_that_disagree_at_its_review():
+    bed = _load("bed6.json")
+    i = bed["status"].index("REVIEW")
+    assert abs(bed["t"][i] - 25.5) < 0.05
+    gap = [max(m[k] for m in bed["models"]) - min(m[k] for m in bed["models"]) for k in range(len(bed["t"]))]
+    assert max(gap[i:i + 4]) > 0.5 and max(gap[:6]) < 0.1
 
 
 def test_what_the_page_says_about_bed_4s_night_is_true():
@@ -61,12 +54,4 @@ def test_home_page_works_offline_and_says_what_it_is():
     page, code = (HOME / "index.html").read_text(encoding="utf-8"), (HOME / "home.js").read_text(encoding="utf-8")
     assert not re.search(r'(src|<link[^>]*href)="https?:', page) and "fetch(\"http" not in code
     assert "Simulated patient, research prototype. Not a medical device." in code
-    assert "Real past patients. Research prototype. Not a medical device." in code
-
-
-def test_no_full_red_backgrounds_and_sound_starts_off():
-    code, css = ((ROOT / "web" / "src" / name).read_text(encoding="utf-8") for name in ("Home.tsx", "index.css"))
-    assert not re.search(r"bg-night|bg-\[#(?:c4161c|4d0810|fdf3f1)|radial-gradient\([^\]]*#(?:a3141d|e2262d|b3131c)", code)     # red means ALERT
-    assert "html { background: #000" in css
-    sounds = (ROOT / "web" / "src" / "sound.tsx").read_text(encoding="utf-8")
-    assert "let wanted = false" in sounds and "startSound" not in code
+    assert "There is no valid accuracy figure for real patients yet." in code and "finger temperature sensor" in code
