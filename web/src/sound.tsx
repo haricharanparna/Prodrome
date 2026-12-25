@@ -1,56 +1,95 @@
-// Every sound on the page, made here from simple waves and noise, so there are no sound files and it works offline.
-// Browsers stay silent until the first click, tap or key press, so that is when the sound starts.
+// Every sound on the page, made here from waves and noise, so there are no sound files and it works offline.
+// It is off until the reader turns it on.
+// A slow chord sits under everything and changes with each section. The notes on top always fit that chord.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { MotionValue } from "motion/react";
 
-const KEY = "prodrome-sound";
 let wanted = false, allowed = true;   // always off when the page opens
-let ctx: AudioContext | null = null, out: GainNode, room: GainNode, hiss: AudioBuffer, blood: GainNode, dread: GainNode;
+let ctx: AudioContext | null = null, out: GainNode, room: GainNode, hiss: AudioBuffer, blood: GainNode, dread: GainNode, dreadTone: BiquadFilterNode, pad: { o: OscillatorNode[]; g: GainNode; f: BiquadFilterNode }, rise: { g: GainNode; o: OscillatorNode[]; f: BiquadFilterNode }, warm: WaveShaperNode;
 const heard = new Set<() => void>(), tell = () => heard.forEach((f) => f());
 const live = () => (ctx && wanted && allowed && ctx.state === "running" ? ctx : null);
 
-function build() {
-  const c = (ctx = new AudioContext()), rate = c.sampleRate; out = c.createGain(); out.gain.value = 0; const limit = c.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.2; out.connect(limit).connect(c.destination);
-  hiss = c.createBuffer(1, rate * 3, rate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  // a small, dark room, so nothing sounds dry
-  const tail = c.createBuffer(2, rate * 1.4, rate); for (let ch = 0; ch < 2; ch++) { const t = tail.getChannelData(ch); let low = 0; for (let i = 0; i < t.length; i++) { low += ((Math.random() * 2 - 1) - low) * 0.22; t[i] = low * (1 - i / t.length) ** 3; } } const verb = c.createConvolver(); verb.buffer = tail; room = c.createGain(); room.gain.value = 0.35; room.connect(verb).connect(out);
-  // two sounds that never stop, only rise and fall: blood moving past, and a low uneasy hum
-  const loop = c.createBufferSource(), soft = c.createBiquadFilter(); loop.buffer = hiss; loop.loop = true; soft.type = "lowpass"; soft.frequency.value = 260; soft.Q.value = 0.4; blood = c.createGain(); blood.gain.value = 0; loop.connect(soft).connect(blood).connect(out); loop.start();
-  dread = c.createGain(); dread.gain.value = 0; const dark = c.createBiquadFilter(); dark.type = "lowpass"; dark.frequency.value = 320; dark.connect(dread).connect(out); for (const f of [73.4, 77.8, 146.2]) { const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; const g = c.createGain(); g.gain.value = 0.3; o.connect(g).connect(dark); o.start(); }
-}
-function level() { if (ctx) { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(wanted && allowed ? 0.9 : 0, t, 0.06); } }
-/** Must be called from a click, tap or key press. */
-function start() { if (!wanted || !allowed) return; if (!ctx) { try { build(); } catch { allowed = false; tell(); return; } ctx!.onstatechange = tell; } if (ctx!.state !== "running" && !document.hidden) void ctx!.resume(); level(); tell(); }
-function toggle() { const on = !!live(); wanted = !on; try { localStorage.setItem(KEY, wanted ? "on" : "off"); } catch { /* it is only remembered for this visit */ } if (wanted) start(); level(); tell(); }
+/** One chord, how bright and how loud, for each part of the page. */
+const MOODS: Record<string, { notes: number[]; bright: number; loud: number }> = {
+  "s-top": { notes: [73.4, 110, 146.8, 174.6], bright: 420, loud: 0.8 }, "s-kit": { notes: [58.3, 116.5, 174.6, 293.7], bright: 850, loud: 0.8 }, "s-why": { notes: [73.4, 110, 146.8, 164.8], bright: 260, loud: 0.6 },
+  "s-steps": { notes: [87.3, 130.8, 220, 261.6], bright: 1100, loud: 0.75 }, "s-night": { notes: [73.4, 110, 155.6, 220], bright: 340, loud: 0.8 },
+  "s-results": { notes: [87.3, 130.8, 174.6, 329.6], bright: 800, loud: 0.55 }, "s-limits": { notes: [73.4, 110, 146.8, 220], bright: 300, loud: 0.35 }, end: { notes: [73.4, 110, 185, 293.7], bright: 1000, loud: 0.85 } };
+const NOTES = [293.7, 349.2, 440, 523.3, 587.3, 698.5, 880, 1046.5];                                                 // D minor, without the notes that clash
 
-/** A tone that swells and fades. */
-function tone(f: number, at: number, long: number, loud: number, o: { to?: number; type?: OscillatorType; rise?: number; wet?: boolean } = {}) {
-  const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), g = c.createGain(); s.type = o.type ?? "sine"; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + long * 0.6);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + (o.rise ?? 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); s.connect(g).connect(out); if (o.wet) g.connect(room); s.start(t); s.stop(t + long + 0.02);
+function build() {
+  const c = (ctx = new AudioContext()), rate = c.sampleRate, osc = (type: OscillatorType, f: number, to: AudioNode, tune = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = tune; o.connect(to); o.start(); return o; }, gain = (v: number, to: AudioNode) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }, lfo = (v: number, p: AudioParam) => { const g = c.createGain(); g.gain.value = v; g.connect(p); return g; }, low = (f: number, to: AudioNode, q = 0.5) => { const b = c.createBiquadFilter(); b.type = "lowpass"; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+  const limit = c.createDynamicsCompressor(); limit.threshold.value = -9; limit.ratio.value = 14; limit.attack.value = 0.003; limit.release.value = 0.22; const top = c.createWaveShaper(); top.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1, a = Math.abs(x); return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25)); }); limit.connect(top).connect(c.destination); out = gain(0, limit);
+  hiss = c.createBuffer(2, rate * 4, rate); for (let ch = 0; ch < 2; ch++) { const d = hiss.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  // a large, dark space with a long tail that loses its brightness as it fades
+  const tail = c.createBuffer(2, rate * 3.6, rate); for (let ch = 0; ch < 2; ch++) { const t = tail.getChannelData(ch); let was = 0; for (let i = 0; i < t.length; i++) { const k = i / t.length; was += (Math.random() * 2 - 1 - was) * (0.45 * (1 - k) ** 2 + 0.03); t[i] = was * (1 - k) ** 2.6 * Math.min(1, i / (rate * 0.012)); } } const verb = c.createConvolver(); verb.buffer = tail; verb.connect(gain(0.8, out)); room = gain(0.7, verb);
+  warm = c.createWaveShaper(); warm.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.2) / Math.tanh(2.2)); warm.connect(out); warm.connect(gain(0.22, room));
+  // the chord: soft, slightly out of tune with itself, breathing slowly
+  { const g = gain(0, out), f = low(400, g, 0.8), o: OscillatorNode[] = []; g.connect(gain(0.5, room)); for (const n of MOODS["s-top"].notes) { const v = gain(0.2, f); o.push(osc("sawtooth", n, v, -7), osc("sawtooth", n, v, 6)); } osc("sine", 0.09, lfo(110, f.frequency)); pad = { o, g, f }; }
+  // blood moving past: two bands of air, left and right
+  blood = gain(0, out); blood.connect(gain(0.3, room)); { const s = c.createBufferSource(); s.buffer = hiss; s.loop = true; s.connect(low(240, blood, 0.4)); const b = c.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = 520; b.Q.value = 1.4; s.connect(b).connect(gain(0.35, blood)); osc("sine", 0.23, lfo(220, b.frequency)); s.start(); }
+  // unease: notes that rub against the chord, trembling
+  dread = gain(0, out); dread.connect(gain(0.6, room)); dreadTone = low(260, dread, 3); { const shake = gain(0.6, dreadTone); osc("sine", 5.3, lfo(0.35, shake.gain)); for (const f of [77.8, 82.4, 155.6, 233.1]) osc("sawtooth", f, gain(0.28, shake), 5); }
+  // holding the cell: everything climbs
+  { const g = gain(0, out), f = low(300, g, 4); g.connect(gain(0.6, room)); rise = { g, f, o: [73.4, 110, 146.8, 147.9].map((n) => osc("sawtooth", n, gain(0.25, f))) }; const s = c.createBufferSource(); s.buffer = hiss; s.loop = true; s.connect(gain(0.12, f)); s.start(); }
+  setMood(place, 0.01);
 }
-/** Air: noise through a filter that slides from one pitch to another. */
-function air(from: number, to: number, at: number, long: number, loud: number, type: BiquadFilterType = "bandpass", peak = 0.4, q = 0.9) {
-  const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = hiss; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + long);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + long * peak); g.gain.exponentialRampToValueAtTime(0.0001, t + long); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 1.5, long + 0.02);
+let place = "s-top";
+function setMood(id: string, slow = 1.1) { place = id; const m = MOODS[id]; if (!ctx || !m) return; const t = ctx.currentTime; pad.o.forEach((o, i) => o.frequency.setTargetAtTime(m.notes[i >> 1], t, slow * 0.4)); pad.f.frequency.setTargetAtTime(m.bright, t, slow); pad.g.gain.setTargetAtTime(0.13 * m.loud, t, slow); }
+function level() { if (ctx) { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(wanted && allowed ? 0.9 : 0, t, 0.08); } }
+/** Must be called from a click, tap or key press. */
+export function startSound() { if (!wanted || !allowed) return; if (!ctx) { try { build(); } catch { ctx = null; allowed = false; tell(); return; } ctx!.onstatechange = tell; } if (ctx!.state !== "running" && !document.hidden) void ctx!.resume(); level(); tell(); }
+function toggle() { const on = !!live(); wanted = !on; if (wanted) startSound(); level(); tell(); }
+
+const to = (pan: number, wet: number) => { const c = ctx!, p = c.createStereoPanner(), g = c.createGain(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan)); p.connect(out); g.gain.value = wet; p.connect(g).connect(room); return p; };
+/** A plain tone that swells and fades. */
+function tone(f: number, at: number, long: number, loud: number, o: { end?: number; type?: OscillatorType; rise?: number; wet?: number; pan?: number; into?: AudioNode } = {}) {
+  const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), g = c.createGain(); s.type = o.type ?? "sine"; s.frequency.setValueAtTime(f, t); if (o.end) s.frequency.exponentialRampToValueAtTime(o.end, t + long * 0.55);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + (o.rise ?? 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); s.connect(g).connect(o.into ?? to(o.pan ?? 0, o.wet ?? 0.4)); s.start(t); s.stop(t + long + 0.02);
 }
-let lastTick = 0, lastAir = 0;
-const hum = (g: GainNode, v: number) => { const c = live(); if (!c) return; const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.06); g.gain.setTargetAtTime(0, t + 0.3, 0.15); };   // fades by itself when the picture stops
+/** A struck note, between glass and a bell: one wave bends another, and the bend dies away faster than the note. */
+function glass(f: number, at: number, long: number, loud: number, pan = 0, bend = 2.6, ratio = 3.01, wet = 1) {
+  const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), m = c.createOscillator(), d = c.createGain(), g = c.createGain(); s.frequency.value = f; m.frequency.value = f * ratio; d.gain.setValueAtTime(f * bend, t); d.gain.exponentialRampToValueAtTime(f * 0.02, t + long * 0.35);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + long); m.connect(d).connect(s.frequency); s.connect(g).connect(to(pan, wet)); for (const x of [s, m]) { x.start(t); x.stop(t + long + 0.02); }
+}
+/** Air: noise through a filter that slides from one pitch to another, and from one side to the other. */
+function air(from: number, end: number, at: number, long: number, loud: number, o: { type?: BiquadFilterType; peak?: number; q?: number; left?: number; right?: number; wet?: number } = {}) {
+  const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = to(o.left ?? 0, o.wet ?? 0.3); s.buffer = hiss; s.loop = true; f.type = o.type ?? "bandpass"; f.Q.value = o.q ?? 0.9; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(end, t + long); if (o.right != null) p.pan.linearRampToValueAtTime(o.right, t + long);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + long * (o.peak ?? 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); s.connect(f).connect(g).connect(p); s.start(t, Math.random() * 3); s.stop(t + long + 0.02);
+}
+let lastTick = 0, lastTap = 0;
+const tapped = () => { const c = live(); if (!c || c.currentTime - lastTap < 0.07) return false; lastTap = c.currentTime; return true; };
+let lastAir = 0, side = 1, step = 0;
+const swell = (g: GainNode, v: number) => { const c = live(); if (!c) return; const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.06); g.gain.setTargetAtTime(0, t + 0.3, 0.2); };   // fades by itself when the picture stops
 
 export const sound = {
-  lub(loud = 1) { if (loud < 0.03) return; tone(118, 0, 0.24, 0.62 * loud, { to: 44, wet: true }); tone(196, 0, 0.09, 0.16 * loud, { to: 90, type: "triangle" }); air(240, 90, 0, 0.09, 0.3 * loud, "lowpass", 0.1); },
-  dub(loud = 1) { if (loud < 0.03) return; tone(150, 0, 0.16, 0.36 * loud, { to: 62, wet: true }); tone(250, 0, 0.06, 0.1 * loud, { to: 130, type: "triangle" }); air(320, 130, 0, 0.06, 0.16 * loud, "lowpass", 0.1); },
+  /** Two valves closing, heard through the chest: a deep push with a little warmth so small speakers carry it too. */
+  lub(loud = 1) { if (loud < 0.03) return; tone(92, 0, 0.42, 0.62 * loud, { end: 41, rise: 0.012, into: warm }); tone(168, 0, 0.13, 0.2 * loud, { end: 80, type: "triangle", into: warm }); air(300, 90, 0, 0.12, 0.3 * loud, { type: "lowpass", peak: 0.12, wet: 0.5 }); },
+  dub(loud = 1) { if (loud < 0.03) return; tone(118, 0, 0.26, 0.38 * loud, { end: 56, rise: 0.008, into: warm }); tone(215, 0, 0.08, 0.12 * loud, { end: 120, type: "triangle", into: warm }); air(420, 140, 0, 0.08, 0.16 * loud, { type: "lowpass", peak: 0.12, wet: 0.5 }); },
   /** Plays the two halves of a heartbeat when a picture's own clock passes them. */
   beat(was: number, now: number, one: number, two: number, loud = 1) { if (passed(was, now, one)) sound.lub(loud); if (passed(was, now, two)) sound.dub(loud); },
-  flow(v: number) { hum(blood, 0.34 * v); }, dread(v: number) { hum(dread, 0.11 * v); },
-  /** The short beep of a bedside monitor. */
-  beep(loud = 1) { tone(940, 0, 0.11, 0.075 * loud, { rise: 0.006, wet: true }); },
-  whoosh(loud = 1) { const c = live(); if (!c || c.currentTime - lastAir < 0.25) return; lastAir = c.currentTime; air(260, 1100, 0, 0.55, 0.16 * loud); },
-  click(pitch = 1) { tone(1500 * pitch, 0, 0.045, 0.09, { to: 700 * pitch, type: "triangle", rise: 0.002, wet: true }); air(2600, 1400, 0, 0.03, 0.08, "bandpass", 0.1); },
-  tick(k = 0) { const c = live(); if (!c || c.currentTime - lastTick < 0.032) return; lastTick = c.currentTime; tone(520 + 420 * k, 0, 0.05, 0.045, { rise: 0.003 }); },
-  breath() { air(420, 950, 0, 1.3, 0.1, "bandpass", 0.6, 0.6); air(800, 300, 1.45, 1.7, 0.08, "bandpass", 0.25, 0.6); },
-  /** The same three tones the ward plays for an ALERT (app.js, beep), and its one tone for a REVIEW. */
-  alert() { [880, 660, 880].forEach((f, i) => tone(f, i * 0.22, 0.2, 0.2, { rise: 0.02, wet: true })); }, review() { tone(660, 0, 0.32, 0.15, { rise: 0.02, wet: true }); },
-  sink() { tone(130, 0, 1.8, 0.4, { to: 41, rise: 0.05, wet: true }); },
+  flow(v: number) { swell(blood, 0.32 * v); }, dread(v: number) { swell(dread, 0.12 * v); if (live()) dreadTone.frequency.setTargetAtTime(200 + 700 * v * v, ctx!.currentTime, 0.2); },
+  /** The first cell is being held, 0 to 1. */
+  hold(v: number) { if (!live()) return; const t = ctx!.currentTime; swell(rise.g, 0.2 * v * v); rise.f.frequency.setTargetAtTime(260 + 2600 * v * v, t, 0.05); [73.4, 110, 146.8, 147.9].forEach((n, i) => rise.o[i].frequency.setTargetAtTime(n * (1 + v), t, 0.05)); },
+  /** It lets go: a deep hit, then glass falling through a long space. */
+  burst() { tone(120, 0, 2.6, 0.75, { end: 29, rise: 0.006, into: warm }); air(1800, 70, 0, 1.6, 0.34, { type: "lowpass", peak: 0.03, wet: 1 }); [7, 5, 4, 2, 1].forEach((n, i) => glass(NOTES[n], 0.12 + i * 0.11, 2.4, 0.055, i % 2 ? 0.6 : -0.6)); air(200, 1400, 0.3, 2.4, 0.12, { left: -0.8, right: 0.8, wet: 0.8 }); },
+  /** A tap in the bloodstream pushes the cells away. */
+  push(pan = 0) { if (!tapped()) return; tone(150, 0, 0.7, 0.34, { end: 48, pan, wet: 0.8 }); air(500, 1500, 0, 0.5, 0.09, { left: pan, right: -pan, wet: 0.9 }); },
+  /** A germ bursts. Each one plays the next note up. */
+  germ(pan = 0) { if (!tapped()) return; const n = step++ % NOTES.length; glass(NOTES[n], 0, 1.6, 0.15, pan, 3.4); glass(NOTES[n] * 1.5, 0.07, 1.1, 0.05, -pan, 2); air(3200, 700, 0, 0.16, 0.14, { left: pan, peak: 0.06, wet: 0.7 }); },
+  /** The beep of a bedside monitor, far away in the same space. */
+  beep(loud = 1) { tone(880, 0, 0.13, 0.055 * loud, { rise: 0.006, wet: 1 }); tone(1760, 0, 0.07, 0.012 * loud, { wet: 1 }); },
+  whoosh(loud = 1) { const c = live(); if (!c || c.currentTime - lastAir < 0.25) return; lastAir = c.currentTime; side = -side; air(180, 1300, 0, 0.9, 0.17 * loud, { left: 0.8 * side, right: -0.8 * side, q: 0.7, wet: 0.7 }); tone(73.4, 0, 0.9, 0.14 * loud, { end: 55, rise: 0.12 }); },
+  /** Something connects: a small latch and a note from the chord. */
+  link(n = 0, pan = 0) { air(3800, 1800, 0, 0.03, 0.16, { peak: 0.08, left: pan }); glass(NOTES[n % NOTES.length], 0.015, 1.5, 0.085, pan, 1.8, 2.0); },
+  /** The heatsink lifts off, or settles back. */
+  metal(up: boolean) { [196, 311, 523].forEach((f, i) => glass(up ? f : f * 0.75, i * 0.02, 1.8, 0.05, 0, 5, 1.41)); air(up ? 300 : 900, up ? 1500 : 250, 0, 0.5, 0.07); },
+  tick(k = 0) { const c = live(); if (!c || c.currentTime - lastTick < 0.036) return; lastTick = c.currentTime; const n = Math.min(NOTES.length - 1, Math.floor(k * NOTES.length)); glass(NOTES[n], 0, 0.28, 0.04, k * 1.2 - 0.6, 1.2, 4, 0.5); },
+  breath() { air(380, 900, 0, 1.5, 0.13, { peak: 0.65, q: 0.7, wet: 0.7 }); air(760, 260, 1.65, 2.1, 0.1, { peak: 0.2, q: 0.7, wet: 0.7 }); },
+  /** The same three tones the ward plays for an ALERT (app.js, beep), over a deep hit. The chord drops away so they stand alone. */
+  alert() { const c = live(); if (!c) return; const t = c.currentTime; pad.g.gain.cancelScheduledValues(t); pad.g.gain.setTargetAtTime(0.01, t, 0.05); pad.g.gain.setTargetAtTime(0.13 * MOODS["s-night"].loud, t + 1.8, 1.2); tone(98, 0, 2, 0.6, { end: 33, into: warm }); [880, 660, 880].forEach((f, i) => tone(f, 0.12 + i * 0.22, 0.2, 0.2, { rise: 0.02, wet: 0.9 })); },
+  /** The cells have spelled the name. */
+  name() { tone(73.4, 0, 3, 0.5, { end: 36.7, rise: 0.01, into: warm }); [0, 2, 4, 6].forEach((n, i) => glass(NOTES[n], i * 0.05, 3.2, 0.06, i * 0.4 - 0.6, 1.6, 2)); },
+  sink() { tone(146.8, 0, 2.8, 0.42, { end: 36.7, rise: 0.05, into: warm }); [220, 207.7, 174.6].forEach((f, i) => tone(f, i * 0.09, 2.4, 0.05, { end: f / 2, type: "sawtooth", rise: 0.1, wet: 0.9, pan: i - 1 })); },
 };
 const passed = (was: number, now: number, at: number) => (now >= was ? was < at && now >= at : was < at || now >= at);
 
@@ -60,11 +99,12 @@ export function useCues(k: MotionValue<number>, cues: [number, () => void][], on
   useEffect(() => { if (!on) return; let was = k.get(); const wait = new Set<number>(); const off = k.on("change", (v) => { for (const [at, play] of list.current) if (was < at && v >= at) { const id = window.setTimeout(() => { wait.delete(id); if (Math.abs(k.get() - at) < 0.13) play(); }, 70); wait.add(id); } was = v; }); return () => { off(); wait.forEach(clearTimeout); }; }, [k, on]);
 }
 
-/** Starts the sound with the reader's first click, tap or key press, and pauses it while the page is hidden. */
+/** Once the reader has turned the sound on, follows the sections with the chord, and pauses while the page is hidden. */
 export function useSound(on: boolean) {
   useEffect(() => {
-    allowed = on; tell(); if (!on) return; const first = (e: Event) => { if (!(e.target as Element | null)?.closest?.("[data-sound]")) start(); }, away = () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else if (wanted) void ctx.resume(); }, kinds = ["pointerup", "keydown"] as const;
-    kinds.forEach((x) => addEventListener(x, first)); document.addEventListener("visibilitychange", away); return () => { kinds.forEach((x) => removeEventListener(x, first)); document.removeEventListener("visibilitychange", away); allowed = false; level(); };
+    allowed = on; tell(); if (!on) return; const first = (e: Event) => { if (!(e.target as Element | null)?.closest?.("[data-sound]")) startSound(); }, away = () => { if (!ctx) return; if (document.hidden) void ctx.suspend(); else if (wanted) void ctx.resume(); }, kinds = ["pointerup", "keydown"] as const;
+    const look = () => { let now = "end"; for (const e of document.querySelectorAll("main > section")) { const r = e.getBoundingClientRect(); if (r.top <= innerHeight / 2 && r.bottom > innerHeight / 2) { now = MOODS[e.id] ? e.id : "end"; break; } } if (now !== place) setMood(now); }, id = setInterval(look, 300);
+    kinds.forEach((x) => addEventListener(x, first)); document.addEventListener("visibilitychange", away); return () => { clearInterval(id); kinds.forEach((x) => removeEventListener(x, first)); document.removeEventListener("visibilitychange", away); allowed = false; level(); };
   }, [on]);
 }
 export function SoundButton({ words = false, className = "" }: { words?: boolean; className?: string }) {

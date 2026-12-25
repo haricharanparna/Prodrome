@@ -254,6 +254,27 @@ def test_encrypted_live_bed(monkeypatch):
     assert server.live()["records"] == [] and server.status()["live"] == "locked"
 
 
+def test_paired_bed_is_encrypted_and_viewers_cannot_type(web, tmp_path, monkeypatch):
+    from prodrome.live_bed import LiveBed
+    for name, role in (("boss", "admin"), ("nurse", "care"), ("guest", "viewer")):
+        access.add(name, PW, role)
+    typed = {"vital": "spo2", "value": 97, "minutes_ago": 0}
+    assert ask(web, "/api/typed", typed, sign_in(web, "guest"))[0] == 403
+    assert ask(web, "/api/typed", typed, sign_in(web, "nurse"))[0] == 400            # allowed, but there is no live bed
+    pytest.importorskip("cryptography")
+    monkeypatch.setenv("PRODROME_PASSPHRASE", "correct horse battery")
+    p, msg = tmp_path / "paired" / "live_bed.jsonl", {"session": "s1", "now_s": 0.0, "sensors": ["camera"], "simulated": False,
+                                                      "readings": [{"n": 0, "t_s": 0.0, "hr": 75.0, "rr": 15.0}]}
+    LiveBed(p, {}).receive(msg)
+    assert "readings" not in p.read_text() and LiveBed(p, {}).start is not None
+    with open(str(p), "a") as f:
+        f.write(p.read_text()[:40])                                                 # cut short by a crash
+    assert LiveBed(p, {}).start is not None
+    monkeypatch.delenv("PRODROME_PASSPHRASE")
+    with pytest.raises(vault.Locked):
+        LiveBed(p, {})
+
+
 def test_cutoff_with_equal_scores():
     y, p = np.array([0] * 90 + [1] * 10), np.array([.1] * 90 + [.9] * 10)
     assert datacheck._cutoff(y, p) == .9
@@ -407,3 +428,15 @@ def test_removed_ingredients_are_really_gone():
     assert float(X._without(xs, "no_pulse")["pulse"].abs().sum()) == 0 and float(xs["pulse"].abs().sum()) > 0
     from prodrome.research.lab import clean_config
     assert clean_config({"ablations": ["no_personal"]}, "retrain")["patients"] == 80
+
+
+def test_encryption_can_be_first_used_by_many_requests_at_once(tmp_path, monkeypatch):
+    pytest.importorskip("cryptography")
+    from concurrent.futures import ThreadPoolExecutor
+    from prodrome import vault
+    monkeypatch.setenv("PRODROME_LAB", str(tmp_path))
+    monkeypatch.setenv("PRODROME_PASSPHRASE", "a long test passphrase")
+    monkeypatch.setattr(vault, "_keys", {})
+    with ThreadPoolExecutor(12) as pool:
+        lines = list(pool.map(vault.seal, ["reading %d" % i for i in range(12)]))
+    assert all(vault.sealed(x) for x in lines)

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import icu, inputs as I
+from . import icu, inputs as I, vault
 
 SILENT_H = 0.25                                             # a sensor silent for this long needs a look
 SLOT_H = 1 / 12                                             # one line on the page for every 5 minutes
@@ -49,11 +49,15 @@ class LiveBed:
         if self.path.exists():                              # what was shown then is read back, not worked out again
             for line in self.path.read_text(encoding="utf-8").splitlines():
                 try:
-                    m = json.loads(line)
+                    m = json.loads(vault.unseal(line))
                     self._take(m, judge=False)
                     for r in m["shown"]:
                         self._add(r)
                     self.alert = m["alert"]
+                except vault.Locked:
+                    if not vault.on():
+                        raise                               # never start an empty bed over records that can't be read
+                    continue
                 except (ValueError, KeyError, TypeError):
                     continue                                # a line cut short by a crash
 
@@ -104,7 +108,7 @@ class LiveBed:
     def _keep(self, msg):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(str(self.path), "a", encoding="utf-8") as f:
-            f.write(json.dumps(dict(msg, shown=self.fresh, alert=self.alert)) + "\n")
+            f.write(vault.seal(json.dumps(dict(msg, shown=self.fresh, alert=self.alert))) + "\n")
 
     def time_now(self):
         """Hours on this bed's clock. A pretend Jetson runs faster than real time, so its own clock is used."""

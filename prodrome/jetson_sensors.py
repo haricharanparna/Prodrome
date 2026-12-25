@@ -304,6 +304,8 @@ def main(argv=None):
     ap.add_argument("--fault", action="append", type=read_fault, default=[], metavar="NAME:FROM-TO",
                     help="--simulate: something goes wrong between these hours. NAME: " + ", ".join(FAULTS))
     a = ap.parse_args(argv)
+    if a.bed and "send" in (a.sink or []):
+        ap.error("--bed is for --sink model. A bed that sends to the laptop is always the usual live bed")
     laptop = None
     if a.laptop:
         from .link import PORT

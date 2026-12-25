@@ -62,3 +62,11 @@ def test_home_page_works_offline_and_says_what_it_is():
     assert not re.search(r'(src|<link[^>]*href)="https?:', page) and "fetch(\"http" not in code
     assert "Simulated patient, research prototype. Not a medical device." in code
     assert "Real past patients. Research prototype. Not a medical device." in code
+
+
+def test_no_full_red_backgrounds_and_sound_starts_off():
+    code, css = ((ROOT / "web" / "src" / name).read_text(encoding="utf-8") for name in ("Home.tsx", "index.css"))
+    assert not re.search(r"bg-night|bg-\[#(?:c4161c|4d0810|fdf3f1)|radial-gradient\([^\]]*#(?:a3141d|e2262d|b3131c)", code)     # red means ALERT
+    assert "html { background: #000" in css
+    sounds = (ROOT / "web" / "src" / "sound.tsx").read_text(encoding="utf-8")
+    assert "let wanted = false" in sounds and "startSound" not in code

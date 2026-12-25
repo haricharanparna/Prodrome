@@ -11,7 +11,7 @@ export const LANES: { f: Vital; name: string; unit: string; color: string; d: nu
 ];
 export const START_HR = bed.v.hr[0] as number;
 /** How many screens of scrolling the scene takes, and how far into the hand's camera path it goes. */
-export const SCENE = 4.2;
+export const SCENE = 3.7;
 const REST = 0.05, END = 0.895;
 /** Where the scene is, 0 to 1: p is the share of the scroll. `inScene` is the way back. */
 export const step = (p: number) => part(p, [REST, 1]) * END, inScene = (s: number) => REST + (s / END) * (1 - REST);

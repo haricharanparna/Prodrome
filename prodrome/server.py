@@ -255,7 +255,7 @@ class LiveReader:
 
 
 _live = LiveReader()
-_linked = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
+_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
 _others = {}                                                # readers of the extra live beds, by name
 
 
@@ -265,7 +265,7 @@ def live_beds():
     return out + sorted(m.group(1) for m in (re.match(r"^gateway-([A-Za-z0-9_-]{1,30})\.jsonl$", p.name) for p in LIVE.parent.glob("gateway-*.jsonl")) if m)[:40]
 
 
-def _bed(name):
+def live_file(name):
     """(reader, file) of a live bed."""
     if not name:
         return _live, LIVE
@@ -281,7 +281,9 @@ def reset_baseline(name):
         raise BadRequest("This bed isn't sending readings, so its baseline can't be restarted.")
     if info["records"][-1]["status"].startswith(("ALERT", "REVIEW")):
         raise BadRequest("This bed is on ALERT or REVIEW. Deal with that first: a restart would hide the risk for an hour.")
-    path = _bed(name)[1]
+    if _bed is not None and not name:
+        raise BadRequest("The baseline restart isn't available for a bed paired with --receive.")
+    path = live_file(name)[1]
     with open(str(path) + ".reset", "w") as f:
         f.write(str(time.time()))
     return {"ok": True}
@@ -290,9 +292,9 @@ def reset_baseline(name):
 def live(q=None):
     """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder). ?bed=NAME for an extra bed."""
     st = _load()
-    if _linked is not None and not (q or {}).get("bed"):
-        return dict(_linked.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}, beds=live_beds())
-    reader, path = _bed((q or {}).get("bed"))
+    if _bed is not None and not (q or {}).get("bed"):
+        return dict(_bed.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}, beds=live_beds())
+    reader, path = live_file((q or {}).get("bed"))
     recs = reader.read(path)
     if not recs:
         return {"records": [], "info": None, "policy": st["results"]["policy"], "beds": live_beds()}
@@ -382,10 +384,10 @@ def status():
 
 def typed(body):
     """Oxygen or temperature measured by staff, for the live bed: {vital, value, minutes_ago}."""
-    if _linked is None:
+    if _bed is None:
         raise BadRequest("There is no live bed.")
     try:
-        _linked.type_in(body.get("vital"), body.get("value"), body.get("minutes_ago") or 0)
+        _bed.type_in(body.get("vital"), body.get("value"), body.get("minutes_ago") or 0)
     except live_bed.Refused as e:
         raise BadRequest(str(e))
     return live()
@@ -429,6 +431,7 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
     QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
+    NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
     POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
 
     OPEN = ("/login", "/app.css") + tuple(p for p in PAGES if p.startswith("/fonts/"))      # needed to sign in
@@ -457,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if url.path not in self.QUIET:
             access.touch(token)
-        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient"}.get(url.path)
+        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient", "/api/replay": "looked at the past patients"}.get(url.path)
         if what:
             q = parse_qs(url.query)
             access.record(self.user["name"], what, (q.get("id") or q.get("bed") or [""])[0], every_s=600)
@@ -602,7 +605,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._answer(lambda: _lab("post " + url.path[9:], self._body(MAX_TABLE if big else MAX_BODY), self.user))
         if url.path not in self.POST:
             return self._send(404, {"error": "not found"})
+        if not access.may(self.user, self.NEEDS.get(url.path)):
+            access.record(self.user["name"], "refused", url.path[5:])
+            return self._send(403, {"error": "Your role (%s) can't do this." % self.user["role"]})
         self._answer(lambda: self.POST[url.path](self._body()))
+        if self.user and url.path in self.NEEDS:
+            access.record(self.user["name"], "typed in a reading")
 
     def log_message(self, fmt, *args):
         pass
@@ -641,7 +649,7 @@ def _tidy(encrypt):
 def main(argv=None):
     """prodrome-app [--port 8765] [--results results] [--host 127.0.0.1] [--key KEY] [--live [FILE]]"""
     import argparse
-    global RESULTS, LIVE, _linked
+    global RESULTS, LIVE, _bed
     ap = argparse.ArgumentParser(description="Prodrome local web app")
     ap.add_argument("port", nargs="?", type=int, default=8765)
     ap.add_argument("--port", dest="port_opt", type=int)
@@ -683,9 +691,12 @@ def main(argv=None):
         folder, (host, _, rport) = Path(recordings_dir()), a.receive.rpartition(":")
         if not rport.isdigit():
             ap.error("--receive takes a port, or ADDRESS:PORT")
-        _linked = live_bed.LiveBed(folder / "live_bed.jsonl")
         try:
-            _, code = link.receiver(_linked, str(folder), host=host or "0.0.0.0", port=int(rport))
+            _bed = live_bed.LiveBed(folder / "live_bed.jsonl")
+        except vault.Locked as e:
+            raise SystemExit("The live bed's records can't be opened: %s" % e)
+        try:
+            _, code = link.receiver(_bed, str(folder), host=host or "0.0.0.0", port=int(rport))
         except OSError as e:
             raise SystemExit("Can't use port %d for the Jetson (%s)." % (int(rport), e.strerror or e))
         print("Live bed: waiting for the Jetson on port %s. On the Jetson, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"

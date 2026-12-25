@@ -180,14 +180,14 @@ direction: build every page around the black monitor. Claude wrote the code, the
 - Bed 4's saved output gives the readings and the pace of the pulse. The path of the green light through the hand is a drawing.
 - Made with React, Motion, Tailwind, Vite and Three.js (all MIT licence). Headlines use Archivo (SIL Open Font License).
 
-- The page was rebuilt on 24 December 2026. It opens in a bloodstream (`web/src/blood.ts`), then has short sections: signals, the kit, why, how it works, one night, not sure, results and limits.
+- The page was rebuilt on 24 December 2026. It opens in a bloodstream (`web/src/blood.ts`), then has short sections: signals, the kit, why, how it works, one night, results and limits.
   The clean layout, floating menu and big numbers were inspired by the CryoCore Lunar Systems site. The code, story and drawings are Prodrome's own.
 - The cells, bacteria and vessel are drawings. "1 in 5 deaths worldwide" is the World Health Organization's figure from 2017 data, and the page links to it.
-- "One night" draws Bed 4's saved output, and "Not sure" draws Bed 6's: three separate model scores between 23.5 and 26.75 hours. `web/save_beds.py` writes both, and no reading is changed.
-  Bed 6 had already been on ALERT, and the page says so.
+- "One night" draws Bed 4's saved output. `web/save_beds.py` writes it, and no reading is changed.
 - AI also wrote the 3D kit (`web/src/kit.ts`) and the moving pictures behind the sections (`web/src/scenes.tsx`). The kit is a drawing of the planned hardware, not a wiring guide. The team still needs to check it against the real parts.
+- The opening can be played with: hold the first cell to start, push the cells with the pointer and tap the germs. It is an illustration, not a model of how infection or immune cells behave. The heart valve, the vessel and the camera effects (`web/src/lens.ts`) are drawn in code and are not to scale.
 - The home page's sounds (`web/src/sound.tsx`) are made in code, with no recordings. The heartbeat is a drawing in sound, not a recording of a patient. AI checked timing and loudness by measurement; the team still needs to listen to it.
-- The results on the home page are the existing Evidence numbers from 120 simulated patients, with their notes. A test checks that they match `results/results.json`.
+- The results on the home page are the real-patient validation results, each beside its luck number. A test checks that they match `results_v2_validation/luck_all.json`.
 - No model was trained, the alert threshold is unchanged, and the final test wasn't opened.
 - The team approved the hand. The new opening and the new sections still need the team's review.
 
@@ -307,6 +307,8 @@ Claude Code did this on the branch `final-app`, to the team's written instructio
   change the chosen model.
 - **Home page:** shorter, with Listen, Score and Warn, real validation results beside their luck numbers, "3.3 hours" for one simulated patient, no
   red backgrounds, and sound off until someone turns it on.
+- **Hari's newest home page** (heart valve, blood vessel, cells you can push, new kit and scenes) was merged in by hand. Claude made its dark red
+  backgrounds and vessel walls black and grey, kept the four vital-sign colours, cut its opening from 9 screens to 4, and kept the corrected claims.
 - **Bug found and fixed:** two scripts used the same function name, so a live bed's change to ALERT wasn't announced by sound, voice or screen
   reader. A test now stops any name from being used twice.
 

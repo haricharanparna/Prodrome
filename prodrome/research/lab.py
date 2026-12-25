@@ -771,7 +771,9 @@ def live_drift(b):
 def live_check(b):
     """Has the saved record of a live bed been changed since it was written?"""
     from ..outputs import verify_chain
-    path = app._bed(str(b.get("bed") or ""))[1]
+    if app._bed is not None and not b.get("bed"):
+        raise Problem("This check isn't available for a bed paired with --receive.")
+    path = app.live_file(str(b.get("bed") or ""))[1]
     if not path.exists():
         raise Problem("This bed has no saved records.")
     return verify_chain(str(path))
@@ -849,7 +851,9 @@ def _old(cfg):
     now, out = time.time(), []
     past = lambda p, days: days and now - p.stat().st_mtime > days * 86400
     out += [p for p in (folder() / "experiments").glob("*.json") if past(p, cfg["experiments"])]
-    live = [app._bed(n)[1] for n in app.live_beds()]
+    live = [app.live_file(n)[1] for n in app.live_beds()]
+    if app._bed is not None and app._bed.path.exists():
+        live.append(app._bed.path)
     return out + [p for p in live if past(p, cfg["live"])]
 
 

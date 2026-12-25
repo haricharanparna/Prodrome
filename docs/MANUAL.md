@@ -44,7 +44,7 @@ Only the simulated practice patients still use them, with the neural networks. T
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
-   The home page opens. Scroll to follow one simulated patient's night, or press **Open the ward** at the top right.
+   The home page opens. Hold the red cell, or scroll, to start the story, or press **Open the ward** at the top right. Sound is off until you turn it on.
 2. **Look at the Ward page.** From the home page it opens on the practice patients at hour 25.8, when some beds are on ALERT and one is on REVIEW.
    If it shows real past patients instead, click **Practice patients** at the top right.
 3. **Click Bed 4.** The top left says what to do and why.

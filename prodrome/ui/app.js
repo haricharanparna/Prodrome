@@ -476,7 +476,7 @@ function renderTyped(){
 $("#typed").onsubmit=async e=>{ e.preventDefault(); const say=$("#typedSay"), v=$("#typedValue").value.trim(); say.textContent="";
   if(!v){ say.textContent="Type a number."; return $("#typedValue").focus(); }
   try{ const r=await fetch("/api/typed",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vital:$("#typedVital").value,value:+v,minutes_ago:+$("#typedAgo").value})}), j=await r.json(); if(!r.ok) throw new Error(j.error);
-    $("#typedValue").value=""; S.liveData=j; (S.lives=S.lives||{})[""]=j; if(S.isLive) refreshLive(j); say.textContent="Saved."; }
+    $("#typedValue").value=""; S.liveData=j; (S.lives=S.lives||{})[""]=j; if(S.isLive&&!S.liveKey) refreshLive(j); say.textContent="Saved."; }
   catch(err){ say.textContent=err.message; } };
 const outside4 = r => LANES.some(([f,,,d])=>outside(r.f[f],r.normal?.[f],d));
 function renderCheck(k){

@@ -2,7 +2,8 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { useReducedMotion, type MotionValue } from "motion/react";
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PerspectiveCamera, Points, Quaternion, RawShaderMaterial, Scene, Vector3, WebGLRenderer } from "three";
-import { Blood, CELL_F, CELL_V, redCell } from "./blood";
+import { Blood, CELL_F, CELL_V, noise, redCell } from "./blood";
+import { Lens, NIGHT } from "./lens";
 import { START_HR, beat } from "./night";
 import { sound } from "./sound";
 
@@ -26,25 +27,30 @@ export function Picture<T extends Show>({ make, k, className = "", hold, drawn, 
   return <div ref={box} aria-hidden="true" className={`absolute inset-0 ${className}`} />;
 }
 
-/** Five red cells beating together. One slows, loses its colour and stops. */
+/** A field of cells, one for each few deaths. One in every five loses its colour and sinks out of the light. */
 export class FiveCells implements Show {
-  loud = 1; private gone = 0;
-  private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(30, 1, 0.1, 100); private cells: InstancedMesh; private tint: InstancedBufferAttribute; private clock = 0; private pulse = 0; private w = 1; private h = 1;
-  constructor(canvas: HTMLCanvasElement) {
-    this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true }); const g = redCell(150, 52); this.tint = new InstancedBufferAttribute(new Float32Array(15), 3); this.tint.setUsage(DynamicDrawUsage); g.setAttribute("aTint", this.tint);
-    this.cells = new InstancedMesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: CELL_V, fragmentShader: CELL_F, uniforms: { uClock: { value: 0 }, uLine: { value: 0 }, uHarm: { value: 0 }, uFog: { value: 0 }, uKind: { value: 0 }, uGreen: { value: new Color() } } }), 5); this.cells.frustumCulled = false; this.scene.add(this.cells);
+  loud = 1; private clock = 0; private pulse = 0; private gone = 0;
+  private gl: WebGLRenderer; private lens: Lens; private scene = new Scene(); private cam = new PerspectiveCamera(30, 1, 0.1, 60); private cells: InstancedMesh; private tint: InstancedBufferAttribute; private grain = noise(); private w = 1; private h = 1; private across: number; private n: number;
+  private each: { x: number; y: number; z: number; a: number; b: number; r: number; s: number; lost: boolean; late: number }[];
+  constructor(canvas: HTMLCanvasElement, phone: boolean) {
+    this.across = phone ? 5 : 11; this.n = phone ? 40 : 55; let s = 41; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, pick: number[] = []; for (let i = 0; i < this.n; i += 5) pick.push(i + Math.floor(R() * 5));
+    this.each = Array.from({ length: this.n }, (_, i) => ({ x: R() - 0.5, y: R() - 0.5, z: R(), a: R() * 6.3, b: R() - 0.5, r: 0.6 + R() * 0.04, s: R(), lost: pick.includes(i), late: R() }));
+    this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" }); this.gl.setClearColor(NIGHT, 1); this.lens = new Lens(this.gl); this.lens.taps = phone ? 16 : 24;
+    const g = redCell(64, 22); this.tint = new InstancedBufferAttribute(new Float32Array(this.n * 3), 3); this.tint.setUsage(DynamicDrawUsage); g.setAttribute("aTint", this.tint);
+    this.cells = new InstancedMesh(g, new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: CELL_V, fragmentShader: CELL_F, uniforms: { uClock: { value: 0 }, uLine: { value: 0 }, uHarm: { value: 0 }, uFog: { value: 0.0009 }, uKind: { value: 0 }, uPost: { value: 0.4 }, uSpell: { value: 0 }, uNoise: { value: this.grain }, uGreen: { value: new Color() } } }), this.n); (this.cells.material as RawShaderMaterial).uniforms.uPost.value = 0.51; this.cells.frustumCulled = false; this.scene.add(this.cells);
   }
-  fit(w: number, h: number) { this.w = w; this.h = h; this.gl.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.position.z = 10; this.cam.updateProjectionMatrix(); }
+  fit(w: number, h: number) { const d = Math.min(devicePixelRatio || 1, 1.3); this.w = w; this.h = h; this.gl.setPixelRatio(d); this.gl.setSize(w, h, false); this.lens.fit(w * d, h * d, 2); this.cam.aspect = w / h; this.cam.position.z = 14; this.cam.updateProjectionMatrix(); }
   frame(k: number, dt: number, p: { x: number; y: number }) {
-    this.clock += dt; const was = this.pulse; this.pulse = (this.pulse + (dt * START_HR) / 60) % 1; const thump = Math.exp(-(((this.pulse - 0.15) / 0.07) ** 2)) + 0.5 * Math.exp(-(((this.pulse - 0.4) / 0.08) ** 2)), lost = ease(clamp((k - 0.34) / 0.3)), tall = 2 * 10 * Math.tan((15 * Math.PI) / 180), wide = tall * (this.w / this.h), phone = this.w < 760;
-    if (dt) { sound.beat(was, this.pulse, 0.15, 0.4, this.loud ** 2 * 0.8); if (this.gone < 0.4 && lost >= 0.4) sound.sink(); this.gone = lost; }
-    const r = phone ? wide * 0.086 : Math.min(wide * 0.092, tall * 0.23), step = phone ? wide * 0.19 : Math.min(wide * 0.193, r * 2.35), y0 = tall * (phone ? 0.17 : 0.2);
-    for (let i = 0; i < 5; i++) { const come = ease(clamp(k * 6 + 0.55 - i * 0.12)), out = i === 4 ? lost : 0, x = (i - 2) * step; P.set(x, y0 - out * r * 0.55 + (1 - out) * Math.sin(this.clock * 0.8 + i * 1.3) * r * 0.05 - (1 - come) * tall * 0.2, 0);
-      E.set(1.05 + p.y * 0.35 * (1 - out) + out * 0.5 + Math.sin(this.clock * 0.5 + i) * 0.1 * (1 - out), 0, -0.35 + i * 0.13 - p.x * 0.35 * (1 - out) + out * 0.7); Q.setFromEuler(E); this.cells.setMatrixAt(i, M.compose(P, Q, S.setScalar(r * come * (1 + 0.07 * thump * (1 - out)))));
-      this.tint.setXYZ(i, 0.8 - 0.71 * out, 0.045 + 0.04 * out, 0.05 + 0.04 * out); }
-    this.tint.needsUpdate = this.cells.instanceMatrix.needsUpdate = true; this.gl.render(this.scene, this.cam);
+    this.clock += dt; const was = this.pulse; this.pulse = (this.pulse + (dt * START_HR) / 60) % 1; const thump = Math.exp(-(((this.pulse - 0.15) / 0.07) ** 2)) + 0.5 * Math.exp(-(((this.pulse - 0.4) / 0.08) ** 2)), all = clamp((k - 0.3) / 0.42), tall = 2 * 14 * Math.tan((15 * Math.PI) / 180), wide = tall * (this.w / this.h), rows = this.n / this.across, phone = this.across < 6;
+    if (dt) { sound.beat(was, this.pulse, 0.15, 0.4, this.loud ** 2 * 0.8); if (this.gone < 0.4 && all >= 0.4) sound.sink(); this.gone = all; }
+    const dx = (wide * 1.04) / this.across, dy = (tall * (phone ? 0.6 : 0.68)) / rows, size = Math.min(dx, dy * 1.35) * 0.47;
+    this.each.forEach((c, i) => { const come = ease(clamp(k * 7 + 0.7 - c.late * 0.5)), lost = c.lost ? ease(clamp((all - c.late * 0.45) / 0.55)) : 0, col = i % this.across, row = Math.floor(i / this.across), z = (c.z - 0.5) * 3.4 - lost * 1.6;
+      P.set((col + 0.5 - this.across / 2 + (row % 2 ? 0.22 : -0.22)) * dx + c.x * dx * 0.24 - p.x * 0.25 * (1 + z * 0.2), tall * 0.5 - dy * (row + 0.62) + c.y * dy * 0.24 - lost * dy * 0.42 + p.y * 0.18 + Math.sin(this.clock * 0.7 + c.a) * 0.05 - (1 - come) * 1.5, z);
+      E.set(0.95 + c.b * 1.1 + lost * 0.7 + Math.sin(this.clock * 0.45 + c.a) * 0.13, 0, c.a * 0.22 - 0.7 + Math.cos(this.clock * 0.4 + c.a) * 0.1 + lost * 0.6); Q.setFromEuler(E); this.cells.setMatrixAt(i, M.compose(P, Q, S.setScalar(size * come * (1 + 0.06 * thump * (1 - lost)) * (1 - 0.14 * lost))));
+      this.tint.setXYZ(i, (0.72 + c.s * 0.12) * (1 - lost) + 0.075 * lost, 0.04 * (1 - lost) + 0.05 * lost, 0.05 * (1 - lost) + 0.058 * lost); });
+    this.tint.needsUpdate = this.cells.instanceMatrix.needsUpdate = true; const l = this.lens; l.at = 13.4; l.soft = 1; l.fx = 0.8; l.light = 0; l.shoot(this.scene, this.cam);
   }
-  dispose() { this.cells.geometry.dispose(); this.gl.dispose(); this.gl.forceContextLoss(); }
+  dispose() { this.cells.geometry.dispose(); (this.cells.material as RawShaderMaterial).dispose(); this.grain.dispose(); this.lens.dispose(); this.gl.dispose(); this.gl.forceContextLoss(); }
 }
 const P = new Vector3(), S = new Vector3(), Q = new Quaternion(), E = new Euler(), M = new Matrix4();
 
@@ -53,13 +59,14 @@ export class Morph implements Show {
   loud = 1;
   private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(32, 1, 0.1, 100); private pts: Points; private w = 1; private h = 1; private u = { uS: { value: 0 }, uT: { value: 0 }, uDpr: { value: 1 }, uBeat: { value: 0 }, uFar: { value: 1 } };
   constructor(canvas: HTMLCanvasElement, phone: boolean) {
-    this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: true }); const n = phone ? 7000 : 15000, g = new BufferGeometry(), R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), ball = () => { const z = R() * 2 - 1, a = R() * 6.2832, q = Math.sqrt(1 - z * z); return [q * Math.cos(a), z, q * Math.sin(a)]; };
+    this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: true }); const n = phone ? 2400 : 3900, g = new BufferGeometry(), R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
     const put = (name: string, f: (i: number) => number[]) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(f(i), i * 3); g.setAttribute(name, new BufferAttribute(a, 3)); };
-    put("position", () => { const ring = Math.floor(R() * 26), r = 0.18 + ring * 0.115, a = R() * 6.2832; return [r * Math.cos(a), 0, r * Math.sin(a) ]; });   // listen: rings of sound spreading out
+    put("position", (i) => { const r = 0.12 + 3 * Math.sqrt(i / n), a = i * 2.39996; return [r * Math.cos(a), 0, r * Math.sin(a)]; });   // listen: ripples spreading out
     put("aB", () => { const x = (R() * 2 - 1) * 3.4, tight = 1 / (1 + Math.exp((x + 0.6) * 2.2)); return [x, 0.35 * Math.sin(x * 2.1) + (R() + R() - 1) * (0.2 + 1.5 * tight), (R() * 2 - 1) * (0.55 + tight * 0.9)]; });   // score: scattered readings settle into one line
-    put("aC", () => { const x = R() * 2 - 1, u = ((x * 1.5 + 1.5) % 1), sharp = R() < 0.55 ? 0.365 + (R() - 0.5) * 0.09 : u, one = Math.floor(R() * 3), v = sharp === u ? u : sharp; return [((one + v) / 3) * 6.6 - 3.3, beat(v) * 2.1 - 0.5, Math.floor(R() * 9) * 0.21 - 0.85]; });   // warn: a ridge of heartbeats
+    const ridge: [number, number][] = [], far = [0]; for (let i = 0; i <= 900; i++) { const u = (i / 900) * 3; ridge.push([(u / 3) * 6.6 - 3.3, beat(u % 1) * 2.1 - 0.5]); if (i) far.push(far[i - 1] + Math.hypot(ridge[i][0] - ridge[i - 1][0], ridge[i][1] - ridge[i - 1][1])); } const rows = 7, each = Math.ceil(n / rows);
+    put("aC", (i) => { const want = ((i % each) / (each - 1)) * far[900]; let a = 0, b = 900; while (b - a > 1) { const m = (a + b) >> 1; if (far[m] < want) a = m; else b = m; } const f = (want - far[a]) / (far[b] - far[a] || 1); return [ridge[a][0] + (ridge[b][0] - ridge[a][0]) * f, ridge[a][1] + (ridge[b][1] - ridge[a][1]) * f, Math.floor(i / each) * 0.27 - 0.81]; });   // warn: a ridge of heartbeats
     const r = new Float32Array(n); for (let i = 0; i < n; i++) r[i] = R(); g.setAttribute("aR", new BufferAttribute(r, 1));
-    this.pts = new Points(g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.u, vertexShader: MORPH_V, fragmentShader: MORPH_F, transparent: true, depthWrite: false })); this.pts.frustumCulled = false; this.scene.add(this.pts);
+    this.pts = new Points(g, new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.u, vertexShader: MORPH_V, fragmentShader: MORPH_F, transparent: true })); this.pts.frustumCulled = false; this.scene.add(this.pts);
   }
   fit(w: number, h: number) { const d = Math.min(devicePixelRatio || 1, 1.75); this.w = w; this.h = h; this.gl.setPixelRatio(d); this.gl.setSize(w, h, false); this.u.uDpr.value = d * Math.min(1.25, Math.max(0.8, h / 800)); this.cam.aspect = w / h; }
   frame(k: number, dt: number, p: { x: number; y: number }) {
@@ -73,11 +80,11 @@ const MORPH_V = `precision highp float; in vec3 position, aB, aC; in float aR; u
 void main(){ float i = floor(min(uS, 1.999)), f = uS - i, k = smoothstep(aR * .35, .65 + aR * .35, f); vec3 a = position; float r = length(a.xz); a.y += .16 * sin(r * 5. - uT * 3.6) * (1. - r * .22);
   vec3 b = aB; b.y += .05 * sin(b.x * 2. + uT * 1.4 + aR * 6.); vec3 c = aC; c.y *= 1. + .16 * uBeat;
   vec3 from = i < .5 ? a : b, to = i < .5 ? b : c; vec3 p = mix(from, to, k); float go = sin(k * 3.14159); p += go * .55 * vec3(sin(aR * 40. + p.y * 2.), cos(aR * 57. + p.x * 2.), sin(aR * 91.)); p += .012 * vec3(sin(uT + aR * 90.), cos(uT * 1.2 + aR * 70.), 0.);
-  vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; float near = clamp((-v.z / uFar - 6.) / 8., 0., 1.); vA = mix(1., .28, near) * (.45 + .55 * aR); gl_PointSize = uDpr * (1.1 + 1.6 * aR * aR) * 11. * uFar / -v.z + .4; }`;
-const MORPH_F = "precision highp float; in float vA; out vec4 o; void main(){ float d = length(gl_PointCoord - .5), a = 1. - smoothstep(.36, .5, d); o = vec4(1., .95, .93, vA * a); }";
+  vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; float near = clamp((-v.z / uFar - 6.) / 8., 0., 1.); vA = mix(1., .28, near) * (.45 + .55 * aR); gl_PointSize = uDpr * (1.5 + .9 * aR) * 34. * uFar / -v.z + .6; }`;
+const MORPH_F = "precision highp float; in float vA; out vec4 o; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float d = dot(q, q); if (d > 1.) discard; vec3 n = vec3(q.x, -q.y, sqrt(1. - d)); float l = clamp(dot(n, normalize(vec3(-.45, .8, .6))) * .6 + .4, 0., 1.), s = pow(clamp(dot(n, normalize(vec3(-.3, .55, .85))), 0., 1.), 30.), rim = pow(1. - n.z, 2.) * clamp(-n.y, 0., 1.); vec3 c = mix(vec3(.26, .27, .27), vec3(.96, .97, .96), l) + s * .25 + rim * .12; o = vec4(mix(vec3(.10), c, smoothstep(.1, .75, vA)), 1. - smoothstep(.84, 1., d)); }";
 
 /** The bloodstream once more, calm, behind the last words. */
 export class Stream implements Show {
   loud = 1; private b: Blood; constructor(c: HTMLCanvasElement, phone: boolean) { this.b = new Blood(c, phone); }
-  fit(w: number, h: number) { this.b.fit(w, h); } frame(_k: number, dt: number, p: { x: number; y: number }) { this.b.loud = this.loud ** 2 * 0.6; this.b.frame(0.23, 1, dt || 0.016, p); } dispose() { this.b.dispose(); }
+  fit(w: number, h: number) { this.b.fit(w, h); } frame(_k: number, dt: number, p: { x: number; y: number }) { this.b.loud = this.loud ** 2 * 0.6; this.b.frame(0.25, 1, dt || 0.016, p); } dispose() { this.b.dispose(); }
 }
