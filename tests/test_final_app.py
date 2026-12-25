@@ -198,6 +198,21 @@ def test_tour_points_at_things_that_exist():
         assert 'id="%s"' % page in h and 'id="%s"' % where in h
 
 
+def test_the_place_kept_between_pages_holds_no_readings():
+    js = (UI / "app.js").read_text(encoding="utf-8")
+    kept = re.search(r'setItem\("prodrome-place",JSON.stringify\(\{(.*?)\}\)\)', js).group(1)
+    assert re.findall(r"(?:^|,)(\w+)", kept) == ["v", "seed", "t", "pick", "bed", "why"] and "localStorage" not in kept
+    # A saved hour is rounded to 4 places. Without the nudge every return would open 5 minutes earlier.
+    assert "PLACE.t+.01" in js
+    for seed_hour in (25 + 10 / 12, 7 + 1 / 12, 12.0):
+        first = server.ward({"seed": 11, "at": seed_hour + .01})["beds"][0]["t"]
+        for _ in range(3):
+            assert server.ward({"seed": 11, "at": server._clean(first) + .01})["beds"][0]["t"] == pytest.approx(first)
+    for page in ("index.html", "lab.html"):                 # one header everywhere: home, five pages, Research, Help
+        h = (UI / page).read_text(encoding="utf-8")
+        assert '<a class="brand" href="/"' in h and 'id="labLink"' in h and 'id="helpBtn"' in h
+
+
 def test_no_name_is_defined_twice_across_the_page_scripts():
     """The scripts share one page, so a second definition silently replaces the first. That once stopped a bed's ALERT from being announced."""
     page = (ROOT / "prodrome" / "ui" / "index.html").read_text(encoding="utf-8")

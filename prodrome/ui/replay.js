@@ -361,7 +361,9 @@ addEventListener("resize",()=>{ layout(); drawAll(); }); PHONE.addEventListener(
 // Starts the Ward. Without the dataset, the practice patients open instead and the page says why.
 async function startWard(){
   if(ARRIVE){ S.wardView="sim"; LAND=calm()?null:"Bed 4"; markView(); renderAll(); return loadWard(11); }      // the home page tells practice Bed 4's story
-  try{ await askHour(12); renderAll(); $("#arrive")?.remove(); hideSplash(); }
+  if(PLACE?.v==="sim"){ S.wardView="sim"; if(PLACE.why){ $("#noReal").hidden=false; $("#noReal").textContent=PLACE.why; } markView(); renderAll(); if(!S.wardAsked) firstWard(); return; }
+  if(PLACE){ RR.now.pick=PLACE.pick; RR.now.bed=PLACE.bed; }
+  try{ await askHour(PLACE?.t??12); renderAll(); $("#arrive")?.remove(); hideSplash(); }
   catch(err){ S.wardView="sim"; $("#noReal").hidden=false; $("#noReal").textContent=`Showing practice patients. ${err.message}`; markView(); renderAll(); if(!S.wardAsked) loadWard(11); }
 }
 boot();

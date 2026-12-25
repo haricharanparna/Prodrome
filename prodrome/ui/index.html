@@ -19,10 +19,11 @@
   </div>
   <div class="sp-foot">by FutureMinds SI. Research prototype, not a medical device.</div>
 </div>
+<script>/* coming back in the same tab: no loading screen again */ try{ if(sessionStorage.getItem("prodrome-place")) document.getElementById("splash").remove(); }catch{}</script>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
 <header>
-  <span class="brand">Prodrome</span>
+  <a class="brand" href="/" title="Back to the opening">Prodrome</a>
   <nav role="tablist" id="tabs" aria-label="Pages">
     <button role="tab" data-tab="ward">Ward</button>
     <button role="tab" data-tab="patient">Patient</button>
@@ -273,7 +274,7 @@
 <section id="settings" hidden>
   <h1 class="huge">Settings</h1>
   <div class="setgrid">
-      <div class="setrow wide"><div><b>Theme</b><span class="hint">For Evidence and Settings. The other pages are always black.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
+      <div class="setrow wide"><div><b>Theme</b><span class="hint">For Evidence, Settings and Research. The other pages are always black.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
         <button type="button" data-v="auto" role="radio">Automatic</button>
         <button type="button" data-v="light" role="radio">Light</button>
         <button type="button" data-v="dark" role="radio">Black</button>

@@ -36,7 +36,7 @@ const why=e=>!(e instanceof TypeError)?e.message:/fetch|network|load failed/i.te
 const fail=e=>`<div class="note err" role="alert">${esc(why(e))}</div>`;
 const say=t=>{ $("#say").textContent=""; setTimeout(()=>$("#say").textContent=t,50); };
 const tag=s=>{ const k=kindOf(s); return `<span class="tag ${k}">${k}</span>`; };
-const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+const stat=(v,l)=>`<div class="stat"><b${/^[a-z ]+$/i.test(v)?' class="w"':""}>${v}</b><span>${l}</span></div>`;
 const tbl=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const when=t=>new Date(t*1000).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
 function save(name, data, type="application/json"){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }

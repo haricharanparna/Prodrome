@@ -139,6 +139,21 @@ def test_the_web_api_explains_missing_data(ask, tmp_path, monkeypatch):
     assert code == 200 and "isn't on this computer" in json.loads(body)["unavailable"]
 
 
+def test_code_is_kept_by_the_browser_but_pages_and_answers_never_are(ask):
+    def head(path, **h):
+        c = http.client.HTTPConnection("127.0.0.1", ask.srv.server_address[1], timeout=60)
+        c.request("GET", path, headers=h)
+        r = c.getresponse()
+        return r.status, r.getheader("Cache-Control"), r.getheader("ETag"), r.read()
+    for path in ("/app.js", "/home/hand.bin", "/fonts/Archivo-Variable.woff2"):
+        code, keep, tag, body = head(path)
+        assert (code, keep) == (200, "no-cache") and tag and body
+        assert head(path, **{"If-None-Match": tag}) == (304, "no-cache", tag, b"")
+        assert head(path, **{"If-None-Match": '"old"'})[0] == 200                  # a new version is fetched at once
+    for path in ("/", "/app", "/lab", "/login", "/api/status", "/api/live"):
+        assert head(path)[1:3] == ("no-store", None), path
+
+
 def test_status_and_page_files(ask):
     s = json.loads(ask("/api/status")[2])
     assert s["members"] >= 1 and s["uptime_s"] >= 0 and set(s["records"]) == {"c2019", "eicu"}

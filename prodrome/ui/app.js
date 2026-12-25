@@ -416,7 +416,7 @@ function renderAll(){
 }
 // Patient and Care open the most urgent bed when none is open yet.
 function autoOpen(tab){
-  if(S.data||!["patient","care"].includes(tab)) return; if(!S.ward&&!S.wardAsked) loadWard(11); const b=S.ward&&wardBeds()[0], wait=!!b||!S.wardFailed;
+  if(S.data||!["patient","care"].includes(tab)) return; if(!S.ward&&!S.wardAsked) firstWard(); const b=S.ward&&(wardBeds().find(x=>x.bed===PLACE?.bed)||wardBeds()[0]), wait=!!b||!S.wardFailed;
   for(const e of [$("#noPatient"),$("#noCare")]){ e.classList.toggle("wait",wait); e.querySelector("h1").textContent=wait?"Opening the most urgent bed…":"No patient open"; }
   if(b&&!S.opening){ S.opening=true; openBed(b.bed,{tab,auto:true}).finally(()=>S.opening=false); }
 }
@@ -716,9 +716,14 @@ function arrive(){
 }
 if(ARRIVE&&!calm()){ const cv=document.createElement("canvas"); cv.id="arrive"; cv.setAttribute("aria-hidden","true"); document.body.append(cv); $("#splash")?.classList.add("quiet"); drawArrive(0); }
 async function wardAt(seed, at){ const r=await fetch("/api/ward",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seed,at})}), j=await r.json(); if(!r.ok) throw new Error(j.error); return j; }
-async function loadWard(seed){                                // six practice patients, opened at DEMO_H
+// Where this tab last was in the Ward: which patients, which hour and who was open. Bed names and an hour only, no readings.
+const PLACE = (()=>{ try{ const p=JSON.parse(sessionStorage.getItem("prodrome-place")); return !ARRIVE&&p&&["sim","now"].includes(p.v)&&Number.isInteger(p.seed)&&p.t>=1&&p.t<=72?p:null; }catch{ return null; } })();
+addEventListener("pagehide",()=>{ if(S.wardView==="real"||!R.cur&&!(isSim()&&S.wardAsked)) return; const bed=!R.cur?"":isSim()&&PATIENT_TABS.includes(tabNow())&&S.name||chosen();
+  try{ sessionStorage.setItem("prodrome-place",JSON.stringify({v:S.wardView,seed:S.seed??11,t:+R.hour.toFixed(4),pick:R.pick,bed,why:$("#noReal").hidden?"":$("#noReal").textContent})); }catch{ /* it opens at the start instead */ } });
+const firstWard = () => PLACE?.v==="sim"?(RR.sim.pick=PLACE.pick,loadWard(PLACE.seed,PLACE.t+.01))      /* the hour is rounded: just short of a reading would open the one before */:loadWard(11);
+async function loadWard(seed, at=DEMO_H){                    // six practice patients
   S.wardAsked=true; S.wardFailed=false; if(S.seed!==seed){ S.ward=null; RR.sim.cur=null; RR.sim.seen={}; } S.seed=seed; if(S.wardView==="sim") renderWard();
-  try{ S.ward=await wardAt(seed,DEMO_H); RR.sim.T=RR.sim.hour=DEMO_H; }catch(err){ S.wardFailed=true; S.wardMsg="Couldn't load the practice patients: "+err.message; }
+  try{ S.ward=await wardAt(seed,at); RR.sim.T=RR.sim.hour=at; }catch(err){ S.wardFailed=true; S.wardMsg="Couldn't load the practice patients: "+err.message; }
   if(S.wardView==="sim"){ if(S.ward) setHour(simState()); renderAll(); } if(ARRIVE&&!ARRIVE.done) $("#splash")?.remove(); arrive(); hideSplash(); if(["patient","care"].includes(tabNow())&&!S.data) renderAll();
 }
 function wardBeds(){                                          // simulated beds plus the live one, in one shape
@@ -1227,5 +1232,5 @@ setTimeout(syncSliders,50);
 document.fonts?.ready.then(()=>renderAll());
 Promise.all([document.fonts?.load(FONT(16))]).then(()=>renderAll()).catch(()=>{});
 const boot = () => fetch("/api/meta").then(r=>r.json())      // called at the end of replay.js, once both scripts are here
-  .then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]||h==="details"?h:"ward"); if(!tabNow()) showTab("ward"); startWard();})
+  .then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]||h==="details"?h:"ward"); if(!tabNow()) showTab("ward"); startWard(); if(location.search==="?help"){ history.replaceState(null,"",location.pathname+location.hash); $("#help").showModal(); }})
   .catch(()=>{ hideSplash(); showTab("ward"); $("#nowHead").textContent="Can't reach the Prodrome server. Start it, then reload this page."; });

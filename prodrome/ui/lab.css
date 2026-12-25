@@ -4,12 +4,12 @@
 :root[data-theme=dark]{--c1:#4fd18b;--c2:#ffd166;--c3:#7ab8ff;--c4:#ff9ac1;--band:#4fd18b2e}
 .lab section{border-top:1px solid var(--line);padding:18px 0 22px}.lab section>h2{margin-bottom:10px;font-weight:600}.lab h3{margin:14px 0 6px;color:var(--ink);font-weight:600}
 /* the same top bar as the app, with links */
-.lab .brand{text-decoration:none}.lab nav a{display:flex;align-items:center;color:var(--mute);text-decoration:none;border-top:2px solid transparent;border-bottom:2px solid transparent}.lab nav a:hover{color:var(--ink)}
+.lab #helpBtn{align-self:center;color:inherit}@media(max-width:880px){.lab #helpBtn{padding-bottom:4px}}.lab nav a{display:flex;align-items:center;color:var(--mute);text-decoration:none;border-top:2px solid transparent;border-bottom:2px solid transparent}.lab nav a:hover{color:var(--ink)}
 #labLink[aria-current=page]{text-decoration:none;display:flex;align-items:center;align-self:stretch;border-top:2px solid transparent;border-bottom:2px solid var(--ink)}
 #crumb{position:sticky;top:44px;z-index:8;background:var(--bg);display:flex;flex-wrap:wrap;gap:2px 24px;padding:8px var(--pad);font-size:16px;border-bottom:1px solid var(--line)}#crumb a[hidden]+span{margin-left:0}#kind{font-weight:600}
 .lab main{padding:26px var(--pad) 72px;width:100%;animation:come .3s cubic-bezier(.2,0,.1,1)}@keyframes come{from{opacity:0;transform:translateY(10px)}}html[data-motion=reduce] .lab main{animation:none}@media (prefers-reduced-motion:reduce){.lab main{animation:none}}
 .lab main>h1{font-size:clamp(34px,5vw,72px);line-height:1.02;margin-bottom:10px;text-wrap:balance}.lab .lead{max-width:760px;margin-bottom:26px;font-size:20px;line-height:1.4}
-.lab section>h2{font-size:22px}.stat b{display:block;font-family:"Archivo","Arial Black",Arial,sans-serif;font-stretch:125%;font-weight:780;letter-spacing:-.02em;font-size:clamp(30px,3.2vw,46px);line-height:1.1;overflow-wrap:anywhere}.stat span{color:var(--mute);font-size:16px}@media(max-width:700px){.stat b{font-size:clamp(16px,4.5vw,24px)}}.stat .tag{font-size:.6em}
+.lab section>h2{font-size:22px}.stat b{display:block;font-family:"Archivo","Arial Black",Arial,sans-serif;font-stretch:125%;font-weight:780;letter-spacing:-.02em;font-size:clamp(30px,3.2vw,46px);line-height:1.1;overflow-wrap:anywhere}.stat span{color:var(--mute);font-size:16px}@media(max-width:700px){.stat b{font-size:clamp(20px,6.6vw,30px)}.stat b.w{font-size:clamp(16px,4.5vw,24px)}}.stat .tag{font-size:.6em}
 .src{font-size:15px;color:var(--mute);margin-top:4px}
 /* the first page: one line for each part */
 .parts{list-style:none;padding:0;margin:0 0 34px}.parts a{display:grid;grid-template-columns:minmax(230px,3fr) 5fr minmax(150px,1.4fr);gap:4px 28px;align-items:baseline;padding:13px 0;border-top:1px solid var(--line);text-decoration:none}.parts li:last-child a{border-bottom:1px solid var(--line)}

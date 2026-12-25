@@ -105,6 +105,9 @@ readers, and by sound or voice if you turned those on in Settings.
 **See more.** **Other readings and why** shows the other vital signs and the reason. A box means the number is outside the grey band's range.
 **Full chart**, or a click in the centre, opens the Patient page. On the keyboard, use Tab or the up and down arrows to choose a patient, then Enter.
 
+**Coming back.** Open Research or any other page and return: the Ward shows the same patients, hour and bed. This lasts until you close the tab.
+Press **Prodrome** at the top left to see the opening again.
+
 **Move through time.** Press play, choose a speed, or drag the slider. On the keyboard, use the left and right arrows and the space bar.
 
 **Skipping ahead.** When fewer than 3 past patients are left, **Skip 6 hours** moves ahead faster.
@@ -254,7 +257,7 @@ sensors can be less accurate on darker skin, so this matters.
 
 | Setting | What it does |
 |---|---|
-| Theme | For Evidence and Settings: black, light, or the same as your computer. It starts black. Ward, Patient and Care are always black, like a monitor |
+| Theme | For Evidence, Settings and Research: black, light, or the same as your computer. It starts black. Ward, Patient and Care are always black, like a monitor |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
