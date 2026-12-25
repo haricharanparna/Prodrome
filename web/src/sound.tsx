@@ -14,6 +14,7 @@ const live = () => (ctx && wanted && allowed && ctx.state === "running" ? ctx : 
 const MOODS: Record<string, { notes: number[]; bright: number; loud: number }> = {
   "s-top": { notes: [73.4, 110, 146.8, 174.6], bright: 420, loud: 0.8 }, "s-kit": { notes: [58.3, 116.5, 174.6, 293.7], bright: 850, loud: 0.8 }, "s-why": { notes: [73.4, 110, 146.8, 164.8], bright: 260, loud: 0.6 },
   "s-steps": { notes: [87.3, 130.8, 220, 261.6], bright: 1100, loud: 0.75 }, "s-night": { notes: [73.4, 110, 155.6, 220], bright: 340, loud: 0.8 }, "s-unsure": { notes: [73.4, 98, 146.8, 196], bright: 520, loud: 0.7 },
+  "c-why": { notes: [73.4, 110, 146.8, 164.8], bright: 220, loud: 0.7 }, "c-night": { notes: [73.4, 110, 155.6, 220], bright: 240, loud: 0.7 }, "c-results": { notes: [87.3, 130.8, 174.6, 261.6], bright: 700, loud: 0.7 },
   "s-results": { notes: [87.3, 130.8, 174.6, 329.6], bright: 800, loud: 0.55 }, "s-limits": { notes: [73.4, 110, 146.8, 220], bright: 300, loud: 0.35 }, end: { notes: [73.4, 110, 185, 293.7], bright: 1000, loud: 0.85 } };
 const NOTES = [293.7, 349.2, 440, 523.3, 587.3, 698.5, 880, 1046.5];                                                 // D minor, without the notes that clash
 
@@ -90,6 +91,12 @@ export const sound = {
   alert() { const c = live(); if (!c) return; const t = c.currentTime; pad.g.gain.cancelScheduledValues(t); pad.g.gain.setTargetAtTime(0.01, t, 0.05); pad.g.gain.setTargetAtTime(0.13 * MOODS["s-night"].loud, t + 1.8, 1.2); tone(98, 0, 2, 0.6, { end: 33, into: warm }); [880, 660, 880].forEach((f, i) => tone(f, 0.12 + i * 0.22, 0.2, 0.2, { rise: 0.02, wet: 0.9 })); },
   /** The ward's one tone for a REVIEW, with two notes that can't agree behind it. */
   review() { tone(660, 0, 0.34, 0.14, { rise: 0.02, wet: 0.9 }); glass(311, 0.25, 2.4, 0.05, -0.7); glass(329.6, 0.25, 2.4, 0.05, 0.7); },
+  /** Before a cut: air and a string that climb together, and stop dead. */
+  riser(long = 1.6) { air(240, 5200, 0, long, 0.15, { peak: 0.97, q: 0.6, left: -0.5, right: 0.5, wet: 0.5 }); for (const f of [146.8, 147.9]) tone(f, 0, long, 0.05, { end: f * 2, type: "sawtooth", rise: long * 0.94, wet: 0.7 }); },
+  /** The cut itself: brass and a deep drum in a very large room. */
+  braam(low = 36.7) { tone(110, 0, 2.4, 0.72, { end: 27, rise: 0.005, into: warm }); air(900, 60, 0, 1.3, 0.3, { type: "lowpass", peak: 0.03, wet: 1 }); [1, 1.5, 2, 2.014, 3].forEach((n, i) => tone(low * n, 0.01, 3, 0.085, { type: "sawtooth", rise: 0.07, wet: 0.9, pan: (i - 2) * 0.35, into: i < 2 ? warm : undefined })); },
+  /** A lamp is switched on. */
+  lamp() { air(2600, 900, 0, 0.05, 0.3, { peak: 0.06, wet: 0.9 }); tone(61.7, 0.02, 1.6, 0.16, { rise: 0.05, wet: 0.8 }); tone(123.5, 0.02, 1.1, 0.03, { type: "sawtooth", rise: 0.04, wet: 0.8 }); },
   /** The cells have spelled the name. */
   name() { tone(73.4, 0, 3, 0.5, { end: 36.7, rise: 0.01, into: warm }); [0, 2, 4, 6].forEach((n, i) => glass(NOTES[n], i * 0.05, 3.2, 0.06, i * 0.4 - 0.6, 1.6, 2)); },
   sink() { tone(146.8, 0, 2.8, 0.42, { end: 36.7, rise: 0.05, into: warm }); [220, 207.7, 174.6].forEach((f, i) => tone(f, i * 0.09, 2.4, 0.05, { end: f / 2, type: "sawtooth", rise: 0.1, wet: 0.9, pan: i - 1 })); },
