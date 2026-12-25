@@ -208,3 +208,8 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
 /* on a phone, Research sits beside Help on the first line */
 @media (max-width:880px){header>#labLink{grid-row:1;grid-column:2;margin:0;align-self:center}header>#helpBtn{grid-column:3}header .brand{grid-row:1;grid-column:1}header nav{grid-row:2}.lab header>#labLink{grid-column:3;border-top:0;padding-bottom:2px}}
 @media (max-width:880px){#carry{justify-self:end;gap:6px}#carry canvas{width:36px}header:has(>#carry:not([hidden]))>#labLink{justify-self:end;margin-right:102px}}
+
+/* ---------- search (live.js), on every page */
+#findBtn{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;margin-left:auto}#findBtn+#labLink{margin-left:0}
+#find{width:min(620px,94vw);padding:0;margin-top:12vh;overflow:hidden}#find input{width:100%;border:0;border-bottom:1px solid var(--line);padding:16px 20px;font-size:20px;background:none;color:var(--ink);outline:0}#find ul{list-style:none;margin:0;padding:8px;max-height:min(52vh,440px);overflow:auto}#find li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 12px;cursor:pointer;font-size:17px}#find li small{color:var(--mute);font-size:16px}#find li[aria-selected=true]{background:var(--btn);color:var(--onbtn)}#find li[aria-selected=true] small{color:inherit}#find .hint{margin:0;padding:10px 20px 12px;border-top:1px solid var(--line)}#find .nil{cursor:default;color:var(--mute)}
+@media (max-width:880px){#findBtn{display:none}}@media print{#findBtn{display:none}}

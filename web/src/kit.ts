@@ -10,6 +10,8 @@ export type Part = "jetson" | "heat" | "pulse" | "temp" | "motion" | "camera";
 /** When things happen, as a share of the section's scroll. */
 export const KIT = { spread: [0.04, 0.3], open: [0.32, 0.44], close: [0.56, 0.66], wires: [0.62, 0.8] } as const;
 type V3 = [number, number, number];
+/** How far the set has turned into a bright studio at k, 0 to 1. It is a cut, not a slow change. */
+export const daylight = (k: number) => span(k, 0.315, 0.335) * (1 - span(k, 0.575, 0.6));
 /** The table top, below the middle of the computer's board. */
 const TABLE = -0.62, TILT = 0.6;
 function dice(seed: number) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -55,12 +57,12 @@ export class Kit implements Show {
   /** How far the reader has turned it, in radians. */
   spin = 0; private turn = 0; private clock = 0;
   private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(26, 1, 1, 200); private all = new Group(); private w = 1; private h = 1;
-  private part: Record<Part, Group>; private wires: { curve: CatmullRomCurve3; mesh: Mesh[]; count: number; dots: InstancedMesh }[] = []; private env; private led: MeshStandardMaterial;
+  private part: Record<Part, Group>; private wires: { curve: CatmullRomCurve3; mesh: Mesh[]; count: number; dots: InstancedMesh }[] = []; private env; private key: DirectionalLight; private rim: DirectionalLight; private shade: ShadowMaterial; private led: MeshStandardMaterial;
 
   constructor(canvas: HTMLCanvasElement, private phone: boolean) {
     this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); this.gl.toneMapping = ACESFilmicToneMapping; this.gl.toneMappingExposure = 1.05; this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = PCFShadowMap;
     const pm = new PMREMGenerator(this.gl), room = studio(); this.env = pm.fromScene(room, 0.012); this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.8; pm.dispose(); room.traverse((o) => { const m = o as Mesh; m.geometry?.dispose(); (m.material as Material | undefined)?.dispose(); });
-    const key = new DirectionalLight("#fff1e4", 2.7); key.position.set(-9, 19, 7); key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 4, far: 42 }); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; const rim = new DirectionalLight("#dfe6ea", 1.2); rim.position.set(11, 6, -14); this.scene.add(key, rim, this.all);
+    const key = (this.key = new DirectionalLight("#fff1e4", 2.7)); key.position.set(-9, 19, 7); key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 4, far: 42 }); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; const rim = (this.rim = new DirectionalLight("#dfe6ea", 1.2)); rim.position.set(11, 6, -14); this.scene.add(key, rim, this.all);
     const std = (color: string, metalness = 0, roughness = 0.5) => new MeshStandardMaterial({ color, metalness, roughness });
     const gold = std("#eac373", 1, 0.24), steel = std("#9b9fa3", 1, 0.36), tin = std("#dcdedf", 1, 0.36), alu = std("#8e9296", 1, 0.34), black = std("#0d0d0f", 0, 0.42), epoxy = std("#17171a", 0, 0.62), cream = std("#ece6da", 0, 0.42), tan = std("#b08a5c", 0, 0.5), fr4 = std("#b89a63", 0, 0.75), brass = std("#c9a45a", 1, 0.32), rubber = std("#09090a", 0, 0.8), inner = std("#7d1016", 0, 0.45);
     const glass = new MeshPhysicalMaterial({ color: "#07040c", metalness: 0, roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 420], envMapIntensity: 1.6 }); this.led = new MeshStandardMaterial({ color: "#ff2a2a", emissive: "#ff1a1a", emissiveIntensity: 4 });
@@ -109,7 +111,7 @@ export class Kit implements Show {
     cb.add(glass, new SphereGeometry(1.5, 56, 20, 0, Math.PI * 2, 0, 0.53), 0, 0.78, 0); cb.box(cream, 2.1, 0.22, 0.4, 0, -0.16, 1.62, 0.03); const down = new Vector3(0, -Math.cos(TILT), Math.sin(TILT)), foot = new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), down), long = 2.02, fe = new Euler().setFromQuaternion(foot); cb.add(alu, new RoundedBoxGeometry(1.3, long, 0.1, 2, 0.03), 0, -0.08 + (down.y * long) / 2, -1.35 + (down.z * long) / 2, fe.x, fe.y, fe.z); cb.into(cam);
     this.part = { jetson: j, heat, pulse, temp, motion, camera: cam };
 
-    const table = new Mesh(new PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new ShadowMaterial({ color: "#120103", opacity: 0.62 })); table.position.y = TABLE; table.receiveShadow = true; this.scene.add(table);
+    const table = new Mesh(new PlaneGeometry(90, 90).rotateX(-Math.PI / 2), (this.shade = new ShadowMaterial({ color: "#120103", opacity: 0.62 }))); table.position.y = TABLE; table.receiveShadow = true; this.scene.add(table);
 
     // four thin wires to each sensor, and a flat ribbon to the camera
     const P = this.home, route = (from: V3, to: V3, rise: number) => { const a = new Vector3(...from), b = new Vector3(...to), d = b.clone().sub(a); return new CatmullRomCurve3([a, a.clone().addScaledVector(d, 0.1).setY(a.y + 0.02), a.clone().addScaledVector(d, 0.5).setY(Math.max(TABLE + 0.35, a.y) + rise * 0.55), b.clone().addScaledVector(d, -0.1).setY(b.y + rise * 0.55), b]); };
@@ -130,7 +132,9 @@ export class Kit implements Show {
     (["pulse", "temp", "motion", "camera"] as const).forEach((n, i) => { const a = this.stack[n], b = this.home[n], e = ease(clamp(out * 1.3 - i * 0.1)), up = Math.sin(e * Math.PI) * 1.8, sway = Math.sin(t * 0.9 + i * 1.7) * 0.09 * (1 - e); P[n].position.set(mix(a[0], b[0], e), mix(a[1], b[1], e) + up + sway, mix(a[2], b[2], e)); P[n].rotation.set((1 - e) * 0.12 + (n === "camera" ? TILT * e : 0), (1 - e) * i * 0.4 + (n === "camera" ? 0 : e * [0.1, -0.14, 0.12][i]), 0); });
     P.heat.position.set(-0.4, 1.06 + lift * 2.1, -0.7); P.heat.rotation.z = lift * 0.12;
     this.wires.forEach((wire, i) => { const on = ease(clamp(join * 1.4 - i * 0.08)); wire.mesh.forEach((m) => { m.visible = on > 0.001; m.geometry.setDrawRange(0, Math.floor((wire.count * on) / 6) * 6); }); wire.dots.visible = on > 0.98; for (let d = 0; d < 6; d++) { const u = (t * 0.24 + d / 6 + i * 0.07) % 1; wire.curve.getPointAt(u, V); M.makeTranslation(V.x, V.y, V.z); wire.dots.setMatrixAt(d, M); } wire.dots.instanceMatrix.needsUpdate = true; });
-    const narrow = this.phone || this.w / this.h < 0.9, slim = Math.max(1, (narrow ? 1.18 : 1.5) / this.cam.aspect), far = mix(35, 44, out) * mix(1, 0.94, lift) * slim, high = mix(0.42, 0.62, out) - pointer.y * 0.05; this.cam.position.set(0, Math.sin(high) * far, Math.cos(high) * far); this.cam.lookAt(0, mix(1.2, 0, out) + lift * 1.1, 0); this.cam.updateProjectionMatrix();
+    // the lighting: a red edge in the dark, then the lamp comes on, then a bright studio, then night with the wires lit
+    const lamp = span(k, 0.015, 0.09), day = daylight(k), dusk = span(k, 0.6, 0.72); this.key.intensity = mix(0.05, 2.7, lamp) * mix(1, 0.72, dusk) + day * 0.9; this.key.position.set(mix(-17, -9, lamp) + 9 * dusk, 19, mix(-3, 7, lamp)); this.rim.intensity = mix(4.5, 1.2, lamp) * (1 - day) + 1.6 * dusk; this.scene.environmentIntensity = mix(0.1, 0.8, lamp) * mix(1, 0.6, dusk) + day * 0.75; this.gl.toneMappingExposure = 1.05 + day * 0.22; this.shade.opacity = mix(0.62, 0.3, day);
+    const narrow = this.phone || this.w / this.h < 0.9, slim = Math.max(1, (narrow ? 1.18 : 1.5) / this.cam.aspect), far = mix(35, 44, out) * mix(1, 1.1, lift) * slim, high = mix(0.42, 0.62, out) - pointer.y * 0.05; this.cam.position.set(0, Math.sin(high) * far, Math.cos(high) * far); this.cam.lookAt(0, mix(1.2, 0, out) + lift * 1.1, 0); this.cam.updateProjectionMatrix();
     const e = this.cam.projectionMatrix.elements; e[9] -= narrow ? 0.12 : 0.15; e[8] -= narrow ? 0 : mix(0.3, 0, out); this.cam.updateMatrixWorld(); this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert(); this.all.updateMatrixWorld();
     for (const n of Object.keys(this.seen) as Part[]) { V.set(...SPOT[n]).applyMatrix4(P[n].matrixWorld).project(this.cam); this.seen[n].x = ((V.x + 1) / 2) * this.w; this.seen[n].y = ((1 - V.y) / 2) * this.h; }
     this.gl.render(this.scene, this.cam);

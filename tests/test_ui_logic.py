@@ -432,3 +432,12 @@ def test_every_page_starts_black_and_light_stays_a_choice(saved, theme):
     part = part[:part.index("\n", part.index("try{ const old=JSON.parse(localStorage"))]
     store = "const localStorage={getItem:()=>%s};\n" % json.dumps(None if saved is None else json.dumps(saved))
     assert js("SET.theme", store + part) == theme
+
+
+def test_shared_script_only_finds_and_sorts():
+    live = (UI / "live.js").read_text(encoding="utf-8")
+    assert not re.search(r"fetch\(|https?:|localStorage|XMLHttpRequest", live)       # it can't read, send or change patient data
+    for page in ("index.html", "lab.html"):
+        p = (UI / page).read_text(encoding="utf-8")
+        assert '<script src="live.js"></script>' in p and 'id="findBtn"' in p
+    assert '"/live.js"' in (UI.parent / "server.py").read_text(encoding="utf-8")

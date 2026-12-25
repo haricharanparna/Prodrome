@@ -32,7 +32,7 @@ export class Hand {
   private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(30, 1, 0.02, 6); private wall: LineSegments; private w = 1; private h = 1; private tmp = new Vector3();
   private u = {
     uLo: { value: LO }, uSpan: { value: SPAN }, uFront: { value: 0 }, uSolid: { value: 0 }, uSize: { value: new Vector2(1, 1) }, uDpr: { value: 1 }, uNear: { value: 0 }, uWords: { value: new Vector2(0, 0.42) }, uEye: { value: new Vector3() }, uMid: { value: new Vector3() }, uWide: { value: 0.2 },
-    uLine: { value: new Vector4() }, uPhase: { value: 0 }, uBeat: { value: 0 }, uLit: { value: new Vector4() }, uAlpha: { value: 1 }, uTip: { value: SPOT.tip },
+    uLine: { value: new Vector4() }, uPhase: { value: 0 }, uBeat: { value: 0 }, uLit: { value: new Vector4() }, uAlpha: { value: 1 }, uLamp: { value: new Vector2() }, uTip: { value: SPOT.tip },
     uGreen: { value: new Color().setStyle("#4be07a", "") }, uPink: { value: new Color().setStyle("#ff93be", "") }, uYellow: { value: new Color().setStyle("#f5e663", "") },
   };
 
@@ -68,6 +68,7 @@ export class Hand {
   /** seconds: the clock for the heartbeat, or null for a still picture. */
   draw(o: { s: number; away: number; seconds: number | null; line: [number, number, number, number]; phase: number; lit: [number, number, number, number]; alpha: number }) {
     this.place(o.s, o.away); const u = this.u; u.uBeat.value = o.seconds == null ? 0.5 : (o.seconds / BEAT_S) % 1; u.uFront.value = clamp(o.s / 0.19); u.uSolid.value = ease(clamp((u.uFront.value - 0.6) / 0.4)); u.uWords.value.set(this.w < 760 ? 1 : mix(0.35, 0.1, ease(clamp((o.s - 0.4) / 0.08)) * (1 - ease(clamp((o.s - 0.62) / 0.05)))), this.w < 760 ? 0.42 : 0.44);
+    u.uLamp.value.set(mix(-0.16, 0.075, ease(clamp((o.s - 0.12) / 0.36))), ease(clamp((o.s - 0.08) / 0.1)) * (1 - ease(clamp((o.s - 0.47) / 0.08))));
     u.uLine.value.set(...o.line); u.uPhase.value = o.phase; u.uLit.value.set(...o.lit); u.uAlpha.value = o.alpha; (this.wall.material as LineBasicMaterial).opacity = (this.w < 760 ? 0 : 0.1) * clamp((o.s - 0.08) / 0.12) * o.alpha;
     for (const k of SPOTS) { const q = _q.copy(SPOT[k]).project(this.cam), e = this.seen[k]; e.x = ((q.x + 1) / 2) * this.w; e.y = ((1 - q.y) / 2) * this.h; }
     if (this.ready) this.gl.render(this.scene, this.cam);
@@ -81,7 +82,7 @@ const _q = new Vector3(), files: Record<string, Promise<ArrayBuffer>> = {};
 /** The light on any place: saved light and shadow, a thin bright edge, the heartbeat passing through, and each sensor's own colour. */
 const SHARED = `precision highp float; precision highp int;
 in vec4 position; in vec4 aNormal; in vec4 aBit;
-uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 uLo, uSpan, uEye, uTip, uMid, uGreen, uPink, uYellow; uniform float uFront, uSolid, uDpr, uNear, uPhase, uAlpha, uBeat, uWide; uniform vec2 uSize, uWords; uniform vec4 uLine, uLit;
+uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 uLo, uSpan, uEye, uTip, uMid, uGreen, uPink, uYellow; uniform float uFront, uSolid, uDpr, uNear, uPhase, uAlpha, uBeat, uWide; uniform vec2 uSize, uWords, uLamp; uniform vec4 uLine, uLit;
 float is(float part, float k){ return float(abs(part - k) < .5); }
 vec3 shine(vec3 p, vec3 n, float face, out float light){
   float part = aBit.x, a = aBit.w / 255.; light = a * a * 2.2; float hand = is(part, 0.);
@@ -89,7 +90,8 @@ vec3 shine(vec3 p, vec3 n, float face, out float light){
   vec3 h = normalize(normalize(uEye - p) + normalize(vec3(-.14, .42, -.90))); light += (1. - is(part, 6.)) * pow(max(0., dot(n, h)), 34.) * min(1., light * 3.) * mix(.8, .22, hand);
   // the wrist and the far sheet sink into the dark
   float dark = mix(1. - smoothstep(.55, 1.5, length((p.xz - uMid.xz) / vec2(1.25, .8)) / uWide), smoothstep(-.150, -.082, p.x), hand); if (part > 1.5 && part < 5.5) dark = 1.; if (is(part, 6.) > .5) dark *= smoothstep(-.19, -.05, p.x) * (1. - smoothstep(.34, .54, p.x)) * (1. - smoothstep(.20, .40, abs(p.z)));
-  light *= dark; vec3 c = vec3(light);
+  float pool = (p.x - uLamp.x) / .062; light *= dark * mix(1.08, .16 + 1.75 * exp(-pool * pool), uLamp.y);   // one lamp, moving from the wrist to the fingertip
+  vec3 c = vec3(light);
   float at = aBit.y / 255., d = at - (uBeat * 1.5 - .2), wave = exp(-d * d / (d > 0. ? .0022 : .016)) * aBit.z / 255. * hand * uSolid; c = mix(c, uGreen * (.10 + light * 1.15), min(1., wave * .95));
   float lamp = .05 + light * 1.45, glow = exp(-dot(p - uTip, p - uTip) / .00011);
   c = mix(c, uGreen * lamp, uLit.x * max(is(part, 2.), .9 * glow)); c = mix(c, uPink * lamp, uLit.y * is(part, 3.)); c = mix(c, vec3(1.) * lamp * 1.25, uLit.z * is(part, 4.)); c = mix(c, uYellow * lamp, uLit.w * is(part, 5.));

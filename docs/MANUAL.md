@@ -44,7 +44,7 @@ Only the simulated practice patients still use them, with the neural networks. T
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
-   The home page opens. Hold the red cell, or scroll, to start the story, or press **Open the ward** at the top right. Sound is off until you turn it on.
+   The home page opens. Hold the red cell, or scroll, to start the story. **Play the film** at the top plays the whole page by itself in about two minutes; any key, or scrolling, stops it. **Open the ward** opens the app. Sound is off until you turn it on.
 2. **Look at the Ward page.** From the home page it opens on the practice patients at hour 25.8, when some beds are on ALERT and one is on REVIEW.
    If it shows real past patients instead, click **Practice patients** at the top right.
 3. **Click Bed 4.** The top left says what to do and why.
@@ -387,6 +387,11 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 ## 15. Research pages
 
 Press **Research** at the top of the app. These pages test Prodrome instead of watching a patient.
+
+- **Search:** press **Search** or Ctrl+K on any page, on a computer, to jump to a page, a bed or a common action.
+- **Tables:** press a heading to sort by it.
+- **Charts:** press a line's name under a chart to hide it or bring it back.
+- **Command Center:** press **Play** to move all six practice beds through time. Press a total, such as "on ALERT", to show only those beds.
 
 | To do this | Open |
 |---|---|

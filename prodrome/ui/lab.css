@@ -36,3 +36,8 @@ body.show header,body.show #crumb a,body.show footer,body.show #jobbar{display:n
 #access{scroll-margin-top:100px}
 #sOut{scroll-margin-top:96px}
 a.b{display:inline-block;margin-top:10px}
+/* ---------- tables that sort, lines that switch off, and the Command Center's player */
+th.sorts{cursor:pointer;user-select:none}th.sorts:hover,th[aria-sort]{color:var(--ink)}th.sorts:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}th[aria-sort=ascending]::after{content:" ↑"}th[aria-sort=descending]::after{content:" ↓"}
+.leg button{all:unset;box-sizing:border-box;cursor:pointer;padding:3px 0}.leg button:hover{text-decoration:underline;text-underline-offset:3px}.leg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.leg button[aria-pressed=false]{color:var(--mute);text-decoration:line-through}svg.ch g.off{display:none}
+button.stat{background:none;border:0;padding:0;text-align:left;color:var(--ink)}button.stat:hover span,button.stat[aria-pressed=true] span{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.timebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:16px}.timebar b{font-size:20px;font-weight:600;min-width:84px;text-align:right}

@@ -28,6 +28,9 @@ compare this page with the outline before calling it complete.
 | Missing readings never hide a bed | Works | `test_missing_sensor_never_hides_a_bed` | S |
 | Latest events | Works | B | S, and R in Ward › Tools |
 | Ward averages and risk across the ward | Works | B | S |
+| Play all six beds through time, and press a total to show those beds | Works | B | S |
+| Search every page and bed (Ctrl+K), on a computer | Works | B, `test_shared_script_only_finds_and_sorts` | S |
+| Sort tables, and hide lines in charts | Works | B | S and R |
 | More than one live bed | Works with simulated beds only | `test_two_live_beds_linked_records_and_restart` | S |
 
 ## Patient Intelligence

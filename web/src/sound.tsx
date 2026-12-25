@@ -87,6 +87,12 @@ export const sound = {
   breath() { air(380, 900, 0, 1.5, 0.13, { peak: 0.65, q: 0.7, wet: 0.7 }); air(760, 260, 1.65, 2.1, 0.1, { peak: 0.2, q: 0.7, wet: 0.7 }); },
   /** The same three tones the ward plays for an ALERT (app.js, beep), over a deep hit. The chord drops away so they stand alone. */
   alert() { const c = live(); if (!c) return; const t = c.currentTime; pad.g.gain.cancelScheduledValues(t); pad.g.gain.setTargetAtTime(0.01, t, 0.05); pad.g.gain.setTargetAtTime(0.13 * MOODS["s-night"].loud, t + 1.8, 1.2); tone(98, 0, 2, 0.6, { end: 33, into: warm }); [880, 660, 880].forEach((f, i) => tone(f, 0.12 + i * 0.22, 0.2, 0.2, { rise: 0.02, wet: 0.9 })); },
+  /** Before a cut: air and a string that climb together, and stop dead. */
+  riser(long = 1.6) { air(240, 5200, 0, long, 0.15, { peak: 0.97, q: 0.6, left: -0.5, right: 0.5, wet: 0.5 }); for (const f of [146.8, 147.9]) tone(f, 0, long, 0.05, { end: f * 2, type: "sawtooth", rise: long * 0.94, wet: 0.7 }); },
+  /** The cut itself: brass and a deep drum in a very large room. */
+  braam(low = 36.7) { tone(110, 0, 2.4, 0.72, { end: 27, rise: 0.005, into: warm }); air(900, 60, 0, 1.3, 0.3, { type: "lowpass", peak: 0.03, wet: 1 }); [1, 1.5, 2, 2.014, 3].forEach((n, i) => tone(low * n, 0.01, 3, 0.085, { type: "sawtooth", rise: 0.07, wet: 0.9, pan: (i - 2) * 0.35, into: i < 2 ? warm : undefined })); },
+  /** A lamp is switched on. */
+  lamp() { air(2600, 900, 0, 0.05, 0.3, { peak: 0.06, wet: 0.9 }); tone(61.7, 0.02, 1.6, 0.16, { rise: 0.05, wet: 0.8 }); tone(123.5, 0.02, 1.1, 0.03, { type: "sawtooth", rise: 0.04, wet: 0.8 }); },
   /** The cells have spelled the name. */
   name() { tone(73.4, 0, 3, 0.5, { end: 36.7, rise: 0.01, into: warm }); [0, 2, 4, 6].forEach((n, i) => glass(NOTES[n], i * 0.05, 3.2, 0.06, i * 0.4 - 0.6, 1.6, 2)); },
   sink() { tone(146.8, 0, 2.8, 0.42, { end: 36.7, rise: 0.05, into: warm }); [220, 207.7, 174.6].forEach((f, i) => tone(f, i * 0.09, 2.4, 0.05, { end: f / 2, type: "sawtooth", rise: 0.1, wet: 0.9, pan: i - 1 })); },
