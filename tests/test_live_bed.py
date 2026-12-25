@@ -1,12 +1,11 @@
 """The live bed: the encrypted link, the model that fits the sensors, typed readings, and what goes wrong at a bedside.
 Models here are tiny stand-ins, not trained on anyone."""
-import json
 import time
 
 import numpy as np
 import pytest
 
-from prodrome import icu, inputs as I, link, live_bed
+from prodrome import icu, inputs as I, link
 from prodrome.live_bed import LiveBed, Refused, model_for
 
 KIT = ["camera", "imu", "t_core"]
@@ -220,7 +219,7 @@ def test_pretend_jetson_with_everything_going_wrong(linked, monkeypatch):
     pair = tmp / "pair"
     pair.write_text(".".join(code))
     monkeypatch.setattr(time, "sleep", lambda s: None)
-    sent, real = [], link.post
+    real = link.post
     monkeypatch.setattr(link.SendSink.__init__, "__defaults__", tuple(real if d is real else d for d in link.SendSink.__init__.__defaults__))
     main(["--simulate", "--sink", "send", "--laptop", "127.0.0.1:%d" % port, "--pair", str(pair), "--hours", "9", "--speed", "1e9",
           "--fault", "no-temp:2-3", "--fault", "bad-camera:4-4.5", "--fault", "no-wifi:5-6", "--fault", "restart:7"])

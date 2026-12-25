@@ -86,7 +86,7 @@ def past_scores(path, model, series=None):
 # ------------------------------------------------------------------ making the file
 def bundle(built, out, results):
     import joblib
-    from .phase3 import run as R, v2 as V, v2_live as VL
+    from .phase3 import run as R, v2_live as VL
     from .phase3.store import Store
     out, results = Path(out), Path(results)
     fin = json.loads((out / "cv.json").read_text())["final_settings"]
