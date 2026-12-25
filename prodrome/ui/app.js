@@ -4,8 +4,8 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const S = {wardView:"now", data:null, meta:null, now:0, hover:null, playing:false, timer:null, vsel:["hr","resp_rate","spo2","t_core"], vmode:"raw", filter:"all"};
 const KEY = ["hr","resp_rate","spo2","t_core"];                // the four vital signs most people know; the rest are in the charts
 const GROUP_OF = {hr:"pulse",rmssd:"pulse",sdnn:"pulse",spo2:"pulse",perf_index:"pulse",pulse_amp_var:"pulse",t_core:"temp",t_periph:"temp",t_gradient:"temp",resp_rate:"breath",activity:"breath",temp_trend:"derived",rr_var:"derived",rel_tachy:"derived"};
-// Every graph is a black monitor panel, the same in light and dark mode. Trace colours name the vital sign and never mean good or bad.
-const M = {bg:"#000000", ink:"#f5f5f5", dim:"#b8b8b8", grid:"#262626", band:"#333333", idle:"#5e5e5e", hr:"#4be07a", spo2:"#45d6ee", breath:"#f5e663", temp:"#ff93be", get alert(){return css("--alertline")}, get review(){return css("--review")}};
+// Every graph is a dark red monitor panel, the same in light and red mode. Trace colours name the vital sign and never mean good or bad.
+const M = {bg:"#4d0810", ink:"#ffffff", dim:"#ecccca", grid:"#702028", band:"#7c2029", idle:"#a8666a", hr:"#ff9d97", spo2:"#45d6ee", breath:"#f5e663", temp:"#e3b1ff", get alert(){return css("--alertline")}, get review(){return css("--review")}};
 const GCOL = {pulse:M.hr, temp:M.temp, breath:M.breath, derived:M.ink}, VCOL = f => f==="spo2"?M.spo2:GCOL[GROUP_OF[f]]||M.ink;
 const FONT = px => `${px}px "IBM Plex Sans", Arial, sans-serif`;
 const phone = () => matchMedia("(max-width:880px)").matches;
@@ -252,7 +252,7 @@ function chart(cv, {series, ymin, ymax, tmax, vlines=[], hlines=[], yfmt=v=>fmt(
   if(!cv.clientWidth) return;                                 // folded away
   tmax=Math.max(tmax,1/12); const named=series.some(s=>s.name), {g,w,h}=setup(cv); pad=pad||{l:50,r:named?(w<500?82:130):18,t:26,b:32};
   const X=t=>pad.l+t/tmax*(w-pad.l-pad.r), Y=v=>h-pad.b-(Math.max(ymin,Math.min(ymax,v))-ymin)/(ymax-ymin||1)*(h-pad.t-pad.b), top=pad.t, bot=h-pad.b, dots=[], names=[];
-  g.fillStyle=M.bg; g.fillRect(0,0,w,h); g.lineJoin="round"; g.font=FONT(14); g.fillStyle=M.dim; g.strokeStyle=M.grid; g.lineWidth=1;
+  if(!darkNow()){ g.fillStyle=M.bg; g.fillRect(0,0,w,h); } g.lineJoin="round"; g.font=FONT(14); g.fillStyle=M.dim; g.strokeStyle=M.grid; g.lineWidth=1;
   if(axes){ for(let k=0;k<=2;k++){ const v=ymin+(ymax-ymin)*k/2, y=Math.round(Y(v))+.5; g.beginPath(); g.moveTo(pad.l,y); g.lineTo(w-pad.r,y); g.stroke(); g.textAlign="right"; g.fillText(yfmt(v),pad.l-8,y+5); }
     g.textAlign="center"; const step=tmax>48||w<500?12:6; for(let t=0;t<=tmax;t+=step) g.fillText(t+" h",X(t),h-9); }
   for(const l of hlines){ const y=Math.round(Y(l.v))+.5; g.strokeStyle=M.dim; g.setLineDash([2,5]); g.beginPath(); g.moveTo(pad.l,y); g.lineTo(w-pad.r,y); g.stroke(); g.setLineDash([]);
@@ -514,7 +514,7 @@ function drawMon(){
   const recs=S.data.records, n=recs.length, tmax=Math.max(recs[n-1].t,1/12), ci=monIndex(), thr=S.data.policy.threshold, on=S.data.info.onset_hours, small=phone();
   const lane=small?74:Math.max(50,Math.min(130,(innerHeight/(+SET.zoom||1)-$("header").offsetHeight-$("#monitor .now").offsetHeight-78-38-44)/5-12)), head=small?50:12, top=small?66:78, H=Math.round(top+5*(lane+head)+(small?34:38));
   if(+cv.dataset.h!==H){ cv.dataset.h=H; } const {g,w}=setup(cv), L=small?16:28, R=small?16:$("#rd").clientWidth+44, X=t=>L+t/tmax*(w-L-R), Yt=i=>top+i*(lane+head)+(small?head:0), bot=Yt(4)+lane;
-  g.fillStyle=M.bg; g.fillRect(0,0,w,H); g.lineJoin="round";
+  g.lineJoin="round";                                         // the red page shows through
   g.strokeStyle=M.grid; g.lineWidth=1; const step=tmax>48?12:6; for(let t=step;t<tmax;t+=step){ g.beginPath(); g.moveTo(Math.round(X(t))+.5,top); g.lineTo(Math.round(X(t))+.5,bot); g.stroke(); }
   const evx=[spans(recs,"ALERT")[0]?.t0,spans(recs,"REVIEW")[0]?.t0,on].filter(t=>t!=null).map(X), clear=(a,b)=>a>=L&&b<=w-R&&!evx.some(x=>x>a-4&&x<b+4);      // small labels keep off the event lines
   const live=S.now, xs=recs.map(r=>X(r.t)), wipe=S.wipe==null?w:L+(xs[n-1]-L)*S.wipe, Y=[];
@@ -861,7 +861,7 @@ const markCell = (n,w) => n>4000?(w<500?4:6):n>800?(w<500?6:9):(w<500?9:13);
 /* evidence:end */
 function renderEvidence(){
   const V=evidenceView(S.meta.evidence), box=$("#evMarks"); $("#evHead").textContent=V.head; $("#evSub").textContent=V.sub; $("#evSource").textContent=V.source;
-  const key=JSON.stringify(V.groups); if(box.dataset.k!==key){ box.dataset.k=key; box.innerHTML=V.groups.map(g=>`<div class="evg"><canvas role="img" aria-label="${g.n} marks: ${g.name}"></canvas><div class="evn">${g.k==="wait"?EV.slice(0,3).map(([,name])=>`<div class="evw"><b class="num">–</b><span>${name}</span></div>`).join("")+`<span class="hint">${g.note}</span>`:`<b class="num">${g.n.toLocaleString("en")}</b><span>${g.name}</span>${g.range?`<span class="hint">${esc(g.range)}</span>`:""}<span class="hint">${g.note}</span>`}</div></div>`).join(""); }
+  const key=JSON.stringify(V.groups); if(box.dataset.k!==key){ box.dataset.k=key; box.innerHTML=V.groups.map(g=>`<div class="evg"><canvas class="${g.k}" role="img" aria-label="${g.n} marks: ${g.name}"></canvas><div class="evn">${g.k==="wait"?EV.slice(0,3).map(([,name])=>`<div class="evw"><b class="num">–</b><span>${name}</span></div>`).join("")+`<span class="hint">${g.note}</span>`:`<b class="num">${g.n.toLocaleString("en")}</b><span>${g.name}</span>${g.range?`<span class="hint">${esc(g.range)}</span>`:""}<span class="hint">${g.note}</span>`}</div></div>`).join(""); }
   drawMarks(V);
 }
 function drawMarks(V){
@@ -987,7 +987,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.
 const SET_DEF = {v:3, theme:"dark", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
 const SWITCHES = [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"],["setNAlert","nAlert"],["setNReview","nReview"],["setNLost","nLost"],["setNLate","nLate"],["setNDesk","nDesk"]];
 let SET = {...SET_DEF};
-// Before version 3 the starting theme was saved without being chosen, so everyone starts on black once. Light stays a choice.
+// Before version 3 the starting theme was saved without being chosen, so everyone starts on red once. Light stays a choice.
 try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old, v:3}; if((old.v||0)<3) SET.theme="dark"; }catch{}
 function applySettings(){
   const r = document.documentElement;
