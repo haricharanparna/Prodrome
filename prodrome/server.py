@@ -44,7 +44,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/login": ("login.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/live.js": ("live.js", "text/javascript")}
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()
@@ -255,8 +255,8 @@ class LiveReader:
 
 
 _live = LiveReader()
-_others = {}                                                # readers of the extra live beds, by name
 _bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
+_others = {}                                                # readers of the extra live beds, by name
 
 
 def live_beds():
@@ -292,10 +292,9 @@ def reset_baseline(name):
 def live(q=None):
     """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder). ?bed=NAME for an extra bed."""
     st = _load()
-    name = (q or {}).get("bed")
-    if _bed is not None and not name:                       # the bed paired with --receive takes the place of the usual one
+    if _bed is not None and not (q or {}).get("bed"):
         return dict(_bed.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}, beds=live_beds())
-    reader, path = live_file(name)
+    reader, path = live_file((q or {}).get("bed"))
     recs = reader.read(path)
     if not recs:
         return {"records": [], "info": None, "policy": st["results"]["policy"], "beds": live_beds()}
@@ -411,6 +410,14 @@ def record_one(q):
         raise BadRequest("no such record, or it isn't one this app may open")
 
 
+def replay_at(q):
+    """Six real past patients at one hour: ?hour=. Nothing later than that hour is sent."""
+    try:
+        return past_ward.state(_num(q, "hour", 1, records.HOURS, past_ward.START_H))
+    except records.Unavailable as e:
+        return {"unavailable": str(e), "beds": []}
+
+
 def _lab(name, body=None, user=None):
     """The research pages (research/lab.py), loaded when first used so the app itself starts as before."""
     from .research import lab
@@ -420,20 +427,12 @@ def _lab(name, body=None, user=None):
         raise BadRequest(str(e))
 
 
-def replay_at(q):
-    """Six real past patients at one hour: ?hour=. Nothing later than that hour is sent."""
-    try:
-        return past_ward.state(_num(q, "hour", 1, records.HOURS, past_ward.START_H))
-    except records.Unavailable as e:
-        return {"unavailable": str(e), "beds": []}
-
-
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
     QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
-    POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
     NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
+    POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
 
     OPEN = ("/login", "/app.css") + tuple(p for p in PAGES if p.startswith("/fonts/"))      # needed to sign in
     QUIET = ("/api/live", "/api/health", "/api/status", "/api/lab/jobs", "/api/lab/system")     # pages ask for these by themselves
@@ -659,12 +658,12 @@ def main(argv=None):
     ap.add_argument("--key", help="access key for other devices (default: a new random one each start)")
     ap.add_argument("--live", nargs="?", const=str(LIVE), default=str(LIVE),
                     help="gateway.jsonl to show as the live bed (default %(default)s)")
+    ap.add_argument("--receive", nargs="?", const=str(link.PORT), metavar="[ADDRESS:]PORT",
+                    help="live bed: receive vital signs from the Jetson over an encrypted link (default port %d)" % link.PORT)
     ap.add_argument("--https", action="store_true", help="encrypt the connection with a certificate made on this computer (browsers will warn)")
     ap.add_argument("--cert", help="your own certificate file for --https")
     ap.add_argument("--cert-key", help="its private key file")
     ap.add_argument("--encrypt", action="store_true", help="ask for a passphrase and encrypt what Prodrome saves")
-    ap.add_argument("--receive", nargs="?", const=str(link.PORT), metavar="[ADDRESS:]PORT",
-                    help="live bed: receive vital signs from the Jetson over an encrypted link (default port %d)" % link.PORT)
     a = ap.parse_args(argv)
     if a.encrypt:
         import getpass
@@ -688,17 +687,6 @@ def main(argv=None):
     except OSError as e:
         raise SystemExit("Can't use port %d (%s). Is Prodrome already running? Try: prodrome-app --port %d"
                          % (port, e.strerror or e, port + 1))
-    if a.https or a.cert:
-        import ssl
-        try:
-            crt, crt_key = (a.cert, a.cert_key) if a.cert else access.certificate()
-            srv.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            srv.tls.load_cert_chain(crt, crt_key)
-        except (OSError, ValueError) as e:
-            raise SystemExit("HTTPS can't start: %s" % e)
-    tls = bool(getattr(srv, "tls", None))
-    web, _state["https"] = "https" if tls else "http", tls
-    threading.Thread(target=_tidy, args=(locked,), daemon=True).start()
     if a.receive:
         folder, (host, _, rport) = Path(recordings_dir()), a.receive.rpartition(":")
         if not rport.isdigit():
@@ -713,6 +701,17 @@ def main(argv=None):
             raise SystemExit("Can't use port %d for the Jetson (%s)." % (int(rport), e.strerror or e))
         print("Live bed: waiting for the Jetson on port %s. On the Jetson, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"
               % (rport, code), flush=True)
+    if a.https or a.cert:
+        import ssl
+        try:
+            crt, crt_key = (a.cert, a.cert_key) if a.cert else access.certificate()
+            srv.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            srv.tls.load_cert_chain(crt, crt_key)
+        except (OSError, ValueError) as e:
+            raise SystemExit("HTTPS can't start: %s" % e)
+    tls = bool(getattr(srv, "tls", None))
+    web, _state["https"] = "https" if tls else "http", tls
+    threading.Thread(target=_tidy, args=(locked,), daemon=True).start()
     if a.host in ("127.0.0.1", "localhost", "::1"):
         print("Prodrome app running at %s://localhost:%d  (Ctrl+C to stop)" % (web, port), flush=True)
     else:

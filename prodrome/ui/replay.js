@@ -1,19 +1,24 @@
 "use strict";
 /* The Ward's board. It shows six real past ICU patients, replayed hour by hour (prodrome/past_ward.py, docs/REAL_WARD.md), or the simulated practice patients.
    The server sends one hour at a time and nothing later. One dot is one recorded value; lines only join neighbouring hours. */
-const PV = {hr:{name:"Heart rate",c:"#ff9d97",d:0,u:"",lo:40,hi:140}, rr:{name:"Breathing",c:"#f5e663",d:0,u:"",lo:6,hi:36}, spo2:{name:"Oxygen",c:"#45d6ee",d:0,u:"%",lo:86,hi:100},
-  temp:{name:"Temperature",c:"#e3b1ff",d:1,u:"°",lo:35,hi:39.5}, sbp:{name:"Blood pressure",c:"#f5f5f5",d:0,u:"",lo:80,hi:180}}, PKEYS = Object.keys(PV);
-const WORD = {URGENT:"URGENT", CHECK:"CHECK SOON", SENSOR:"NO RECENT READING", OK:"No warning", WAITING:"Waiting", ENDED:"Left"};
+const PV = {hr:{name:"Heart rate",c:"#4be07a",d:0,u:"",lo:40,hi:140}, rr:{name:"Breathing",c:"#f5e663",d:0,u:"",lo:6,hi:36}, spo2:{name:"Oxygen",c:"#45d6ee",d:0,u:"%",lo:86,hi:100},
+  temp:{name:"Temperature",c:"#ff93be",d:1,u:"°",lo:35,hi:39.5}, sbp:{name:"Blood pressure",c:"#f5f5f5",d:0,u:"",lo:80,hi:180}}, PKEYS = Object.keys(PV);
+const WORD = {URGENT:"URGENT", CHECK:"CHECK SOON", SENSOR:"NO RECENT READING", OK:"No warning", WAITING:"Waiting", ENDED:"Left", NEWS2:"CHECK PATIENT", SEPSIS:"SEPSIS BEGAN"};
 const SIMKEY = {hr:"hr", rr:"resp_rate", spo2:"spo2", temp:"t_core"}, SIMWORD = {ALERT:"ALERT", REVIEW:"REVIEW", ok:"OK", warm:"Learning"};
-const TAGC = {URGENT:"ALERT", CHECK:"REVIEW", SENSOR:"GONE"}, SPAN = 12, MOVE = 380;
+const SPAN = 12, MOVE = 400;
 /* pure:start (tests/test_past_ward.py runs this block in Node) */
+const low = s => s.charAt(0).toLowerCase()+s.slice(1);
 const count = (n, one, many) => `${n} ${n===1?one:many}`;
 const headline = (beds, sim) => { const n=s=>beds.filter(b=>b.status===s).length, u=n("URGENT"), c=n("CHECK"), g=n("SENSOR");
   if(!beds.length) return "";
   if(beds.every(b=>b.status==="ENDED")) return "The replay is over.";
   if(beds.every(b=>b.status==="WAITING")) return "Waiting for the first readings.";
-  if(u) return `${count(u,"patient needs","patients need")} help now.`;
-  if(c) return `${count(c,"patient needs","patients need")} a check soon.`;
+  const s=beds.filter(b=>b.status==="SEPSIS"), h=n("NEWS2"), out=[];
+  if(u) out.push(`${count(u,"patient needs","patients need")} help now.`);
+  for(const b of s) out.push(`${b.bed}: ${low(b.say.replace(". ",", "))}`);
+  if(h) out.push(u||s.length?`${h} more ${h===1?"needs":"need"} a check.`:`${count(h,"patient needs","patients need")} a check.`);
+  if(c&&!u) out.push(`${count(c,"patient needs","patients need")} a check soon.`);
+  if(out.length) return out.join(" ");
   return g?(sim?`${count(g,"sensor needs","sensors need")} a check.`:`${count(g,"patient has","patients have")} no recent reading.`):"No warnings right now."; };
 const ago = h => h==null?"":h<1?"":h===1?"1 hour ago":`${h} hours ago`;
 // Pieces of line: only readings from neighbouring hours are joined, so a missed hour stays a gap.
@@ -23,8 +28,8 @@ const tip = (parts, T) => { let r=null; for(const p of parts) for(let i=0;i<p.le
 // The value to show for an hour: that hour's own reading, or the last one if it is recent enough to count. -> [value, hours old]
 const heldAt = (t, v, T, hold) => { for(let i=t.length-1;i>=0;i--) if(t[i]<=T&&v[i]!=null) return T-t[i]<=hold?[v[i],T-t[i]]:[null,T-t[i]]; return [null,null]; };
 // Who fills the screen: up to `most` urgent patients, or else the first one who needs a check or has no recent reading. Nobody when all is calm.
-const centreOf = (beds, most) => { const u=beds.filter(b=>b.status==="URGENT"); if(u.length) return u.slice(0,most).map(b=>b.bed); const b=beds.find(b=>b.status==="CHECK")||beds.find(b=>b.status==="SENSOR")||beds.find(b=>b.look); return b?[b.bed]:[]; };
-const worse = (a, b) => { const n={URGENT:3,CHECK:2,SENSOR:1}; return (n[b]||0)>(n[a]||0); };
+const centreOf = (beds, most) => { const u=beds.filter(b=>b.status==="URGENT"), s=beds.filter(b=>b.status==="SEPSIS"); if(u.length+s.length) return [...u,...s].slice(0,most).map(b=>b.bed); const b=beds.find(b=>b.status==="NEWS2")||beds.find(b=>b.status==="CHECK")||beds.find(b=>b.status==="SENSOR")||beds.find(b=>b.look); return b?[b.bed]:[]; };
+const worse = (a, b) => { const n={SEPSIS:4,URGENT:3,NEWS2:2,CHECK:2,SENSOR:1}; return (n[b]||0)>(n[a]||0); };
 // How a reading got outside its range: the clearest move in that direction over the last 6 hours. Null unless it is now further out than at any time in them. dir: 1 too high, -1 too low.
 const climb = (t, v, dir, least) => { const p=t.map((x,i)=>[x,v[i]]).filter(x=>x[1]!=null); if(!dir||p.length<2) return null; const [t1,v1]=p.at(-1), d=p.slice(0,-1).filter(x=>t1-x[0]<=6).map(([a,b])=>[a,b,(v1-b)*dir]), top=Math.max(...d.map(x=>x[2])); if(!d.length||top<least||Math.min(...d.map(x=>x[2]))<=0) return null;
   const q=d.filter(x=>x[2]>=top*.8).at(-1); return {from:q[1], t0:q[0], t1, hours:t1-q[0], up:dir>0}; };
@@ -35,8 +40,8 @@ const isSim = () => R===RR.sim, headOf = beds => headline(beds,isSim());
 function useBoard(){                                           // real past patients or practice patients: the same board, one at a time
   const to=RR[S.wardView==="sim"?"sim":"now"], live=S.liveData?.records.length&&!S.liveData.info.simulated;
   $("#boardLabel").textContent=to===RR.now?"Real past ICU patients, replayed. Research prototype, not a medical device.":(live?"Live bed: sensor readings. Other beds: simulated.":"Practice patients, all simulated.")+" Research prototype, not a medical device.";
-  if(to===R&&$("#rows").dataset.src===S.wardView) return; if(R.playing) runPlay(false); cancelAnimationFrame(R.raf); R=to; $("#rows").dataset.src=S.wardView; $("#rows").innerHTML=""; for(const k in STAGE) delete STAGE[k]; R.seen={}; $("#simTools").hidden=!isSim();
-  $("#barNote").textContent=$("#nowNote").textContent=statusNote(); if(R.cur){ R.T=R.hour; setHour(R.cur); }
+  if(to===R&&$("#rows").dataset.src===S.wardView) return; if(R.playing) runPlay(false); R.glide=null; R=to; $("#rows").dataset.src=S.wardView; $("#rows").innerHTML=""; for(const k in STAGE) delete STAGE[k]; R.seen={}; $("#simTools").hidden=!isSim();
+  $("#nowNote").textContent=statusNote(); if(R.cur){ R.T=R.hour; setHour(R.cur); }
 }
 // Where the status on this board comes from. Without the model file, NEWS2 stands in and the page says so.
 const byAI = () => !isSim()&&R.cur?.source==="Prodrome";
@@ -45,12 +50,13 @@ const statusNote = () => isSim()?"Status from Prodrome, trained on simulated pat
 function simState(){
   const hour=S.ward.beds[0].t, before=RR.sim.cur;
   return {hour, end:30, beds:wardBeds().map(b=>{ const k=nowKind(b.status,b.stale), sil=silent(k,b.vitals), late=lastGood(b.last_good,b.since||0)[1], low=lowOxygen(k,b.vitals.spo2,b.normal?.spo2,(b.conditions||[]).includes("copd"));
+    const flag=k==="ok"?newsFlag(b.vitals,b.news2,(b.conditions||[]).includes("copd")):null;
     const shift=hour-(b.trace.at(-1)?.t??hour), old=before?.beds.find(x=>x.bed===b.bed), t=b.trace.map(r=>r.t+shift), f={}, bands={}, now={}, range={}, keep=(old?.t||[]).map((x,i)=>i).filter(i=>old.t[i]<t[0]-1e-6&&old.t[i]>=t[0]-1.5&&!b.live);
     for(const [k2,s] of Object.entries(SIMKEY)){ f[k2]=[...keep.map(i=>old.f[k2][i]),...b.trace.map(r=>r.f[s]??null)]; bands[k2]=[...keep.map(i=>old.bands[k2][i]),...b.trace.map(r=>r.normal?.[s]??null)]; now[k2]=b.vitals[s]??null; range[k2]=b.normal?.[s]??null; }
     const off=q=>{ const r=range[q]; return now[q]==null||!r?-1:Math.abs(now[q]-(r[0]+r[1])/2)/((r[1]-r[0])/2||1); }, named={heart:"hr",breathing:"rr",oxygen:"spo2",temperature:"temp"}[String(b.short||"").split(" ")[0].toLowerCase()];
     const main=sil?Object.keys(SIMKEY).find(q=>now[q]==null&&sil[2].includes(SIMKEY[q])):low?"spo2":named&&now[named]!=null?named:Object.keys(SIMKEY).reduce((a,q)=>off(q)>off(a)?q:a);
-    return {bed:b.bed, live:b.live, age:b.age, sex:b.sex==="M"||b.sex===1, status:k==="ALERT"?"URGENT":k==="REVIEW"?"CHECK":k==="LOST"||k==="UNKNOWN"||sil||late.length?"SENSOR":k==="warm"?"WAITING":"OK", word:k==="LOST"||k==="UNKNOWN"?KTEXT[k]:sil||k==="ok"&&late.length?"CHECK SENSOR":SIMWORD[k], look:!!low,
-      main, say:rowLine(b,k,low,late), why:[b.changed,b.risk==null?"":`Prodrome risk ${pct(b.risk)}.`,b.news2==null?"":`NEWS2 score ${b.news2}.`].filter(Boolean).join(" "), now, range, bands, age_h:{}, onset:null, t:[...keep.map(i=>old.t[i]),...t], f}; })};
+    return {bed:b.bed, live:b.live, age:b.age, sex:b.sex==="M"||b.sex===1, status:k==="ALERT"?"URGENT":k==="REVIEW"?"CHECK":flag?"NEWS2":k==="LOST"||k==="UNKNOWN"||sil||late.length?"SENSOR":k==="warm"?"WAITING":"OK", word:flag?WORD.NEWS2:k==="LOST"||k==="UNKNOWN"?KTEXT[k]:sil||k==="ok"&&late.length?"CHECK SENSOR":SIMWORD[k], look:!!low&&!flag, score:b.news2, alerts:b.first_alert!=null?[b.first_alert]:[],
+      main:flag?.key&&now[flag.key]!=null?flag.key:main, odd:null, say:flag?flag.say:rowLine(b,k,low,late), why:[b.changed,b.risk==null?"":`Prodrome risk ${pct(b.risk)}.`,b.news2==null?"":`NEWS2 score ${b.news2}.`].filter(Boolean).join(" "), now, range, bands, age_h:{}, onset:null, t:[...keep.map(i=>old.t[i]),...t], f}; })};
 }
 const rangeOf = (b, k) => b.range?b.range[k]:R.cur.usual[k];
 const hourText = h => `Hour ${Number.isInteger(h)?h:h.toFixed(1)}`;
@@ -65,13 +71,23 @@ async function askHour(h){
   finally{ me.busy=false; }
 }
 function setHour(j){
-  R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...PKEYS,"score",...(byAI()?["risk"]:[])]; $("#barNote").textContent=$("#nowNote").textContent=statusNote(); const from=R.T, first=!R.old, t0=performance.now();
+  R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...PKEYS,"score",...(byAI()?["risk"]:[])]; $("#nowNote").textContent=statusNote(); const first=!R.old;
   $("#hour").max=j.end; $("#hour").value=j.hour; paintRange($("#hour")); $("#hourNow").textContent=hourText(j.hour); $("#hour").setAttribute("aria-valuetext",`${hourText(j.hour)}. ${headOf(j.beds)}`);
   for(const b of j.beds){ const v=R.view[b.bed]||(R.view[b.bed]={main:b.main,was:null}); v.was=v.main!==b.main?v.main:null; v.main=b.main; if(b.status==="URGENT") R.urgent[b.bed]=Math.min(R.urgent[b.bed]??1e9,j.hour); else if(R.urgent[b.bed]>j.hour) delete R.urgent[b.bed]; }
   paintRows(first); if(pastTab(tabNow())) paintPast(); else if(tabNow()==="care"&&!isSim()) renderCare();
-  cancelAnimationFrame(R.raf); if(calm()||first){ R.T=j.hour; R.p=1; drawAll(); return; }
-  const f=now=>{ const p=Math.min(1,Math.max(0,(now-t0)/MOVE)); R.p=p; R.T=from+(j.hour-from)*ease(p); drawAll(); if(p<1) R.raf=requestAnimationFrame(f); }; R.p=0; R.raf=requestAnimationFrame(f);
+  paintMarks(); window.toolsPaint?.(); if(calm()||first){ R.glide=null; R.T=j.hour; R.p=1; drawAll(); return; }
+  // Numbers and statuses above are already the new hour's. The lines follow: while playing, time itself runs evenly from hour to hour.
+  const t0=performance.now(), on=R.playing&&j.hour===Math.floor(R.T)+1; R.p=0; R.glide={from:R.T,to:j.hour,t0,dur:on?+$("#pace").value+90:MOVE,even:on}; move(t0+R.glide.dur);
 }
+// Everything that moves is drawn from here, once per screen frame.
+let MOVING=0, UNTIL=0;
+function move(until){ UNTIL=Math.max(UNTIL,until); if(MOVING) return;
+  const f=now=>{ const g=R.glide; if(g){ const q=Math.min(1,Math.max(0,(now-g.t0)/g.dur)); R.p=Math.min(1,Math.max(0,(now-g.t0)/MOVE)); R.T=g.from+(g.to-g.from)*(g.even?q:ease(q)); if(q>=1) R.glide=null; } drawAll(); MOVING=now<UNTIL||R.glide?requestAnimationFrame(f):0; };
+  MOVING=requestAnimationFrame(f); }
+// ALERTs, NEWS2 checks and sepsis on the time slider. The page only holds hours up to now, so nothing later can be marked.
+function eventsOf(j){ return j.beds.flatMap(b=>[...(b.alerts||[]).map(t=>({t,kind:"ALERT",bed:b.bed})),...(b.onset!=null?[{t:b.onset,kind:"SEPSIS",bed:b.bed,text:b.status==="SEPSIS"?b.say:"Sepsis began."}]:[]),...(b.checks||[]).map(t=>({t,kind:"NEWS2",bed:b.bed}))]).filter(e=>e.t<=j.hour+1e-6).sort((a,b)=>a.t-b.t||(a.bed<b.bed?-1:1)); }
+function paintMarks(){ const j=R.cur, box=$("#marks"), ev=eventsOf(j).filter(e=>e.kind!=="NEWS2"), h=ev.map(e=>`<i class="${e.kind}" style="left:calc(5px + ${(e.t-1)/(j.end-1)} * (100% - 10px))" title="${e.kind==="ALERT"?"ALERT":"Sepsis began"}, ${e.bed}, ${hourText(e.t).toLowerCase()}"></i>`).join(""); if(box.dataset.h!==h){ box.dataset.h=h; box.innerHTML=h; }
+  $("#marksSay").textContent=ev.map(e=>`${e.bed}: ${e.kind==="ALERT"?"ALERT":"sepsis began"}, ${hourText(e.t).toLowerCase()}.`).join(" "); }
 function runPlay(on){
   R.playing=on; $("#go").classList.toggle("on",on); $("#go").setAttribute("aria-label",on?"Pause":"Play"); clearTimeout(R.timer); if(!on) return;
   const step=async()=>{ if(!R.playing) return; if(R.hour>=R.cur.end||R.cur.beds.every(b=>b.status==="ENDED")) return runPlay(false); await askHour(Math.floor(R.hour)+1).catch(()=>runPlay(false)); if(R.playing) R.timer=setTimeout(step,+$("#pace").value); };
@@ -83,9 +99,10 @@ function runPlay(on){
 const PHONE = matchMedia("(max-width:880px)"), phoneW = () => PHONE.matches;
 const shown = (k,v) => v==null?"no reading":v.toFixed(PV[k].d)+PV[k].u;
 const isOut = (b,k) => !!outside(b.now[k],rangeOf(b,k),PV[k].d);
-const PADX = 24, UNIT = {hr:"beats a minute", rr:"breaths a minute", spo2:"% oxygen", temp:"°C, temperature", sbp:"mmHg, blood pressure"}, STAGE = {}, LOUD = {URGENT:1,CHECK:1,SENSOR:1}, NICE = {URGENT:"Urgent",CHECK:"Check soon",SENSOR:"No recent reading"}, TINY = {SENSOR:"No reading",ENDED:"Left"};
-const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="var(--onalert)"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="var(--alert)"/>', CHECK:'<path d="M12 1 23 12 12 23 1 12z" fill="var(--review)"/>',
-  SENSOR:'<path d="M3 3h18v18H3z" fill="none" stroke="#fff" stroke-width="3"/><path d="M7 10.5h10v3H7z" fill="#fff"/>', OK:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="#d9b0ae" stroke-width="2.5"/>', WAITING:'<circle cx="12" cy="12" r="3" fill="#d9b0ae"/>', ENDED:'<path d="M3 10.7h18v2.6H3z" fill="#d9b0ae"/>'};
+const PADX = 24, UNIT = {hr:"beats a minute", rr:"breaths a minute", spo2:"% oxygen", temp:"°C, temperature", sbp:"mmHg, blood pressure"}, STAGE = {}, LOUD = {URGENT:1,CHECK:1,SENSOR:1,NEWS2:1,SEPSIS:1}, NICE = {URGENT:"Urgent",CHECK:"Check soon",SENSOR:"No recent reading"}, TINY = {SENSOR:"No reading",ENDED:"Left",NEWS2:"Check",SEPSIS:"Sepsis"};
+const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="var(--alertline)"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="#000"/>', CHECK:'<path d="M12 1 23 12 12 23 1 12z" fill="var(--review)"/>',
+  NEWS2:'<circle cx="12" cy="12" r="11" fill="#fff"/><path d="M10.6 5h2.8v8.6h-2.8zM10.6 16h2.8v2.8h-2.8z" fill="#000"/>', SEPSIS:'<path d="M2 2h20v20H2z" fill="#fff"/><path d="M10.4 5.5h3.2v13h-3.2z" fill="#000"/><path d="M5.5 10.4h13v3.2h-13z" fill="#000"/>',
+  SENSOR:'<path d="M3 3h18v18H3z" fill="none" stroke="#fff" stroke-width="3"/><path d="M7 10.5h10v3H7z" fill="#fff"/>', OK:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="#bdbdbd" stroke-width="2.5"/>', WAITING:'<circle cx="12" cy="12" r="3" fill="#bdbdbd"/>', ENDED:'<path d="M3 10.7h18v2.6H3z" fill="#9a9a9a"/>'};
 const CHARTING = () => R.fly||S.growBed;
 function makeBed(b){
   const li=document.createElement("li"); li.className="prow"; li.dataset.bed=b.bed;
@@ -107,16 +124,18 @@ $("#backTop").onclick=unpick; $("#wshow").onclick=()=>pickBed($("#wshow").datase
 
 function layout(){                                             // where everyone goes. CSS shapes the inside of a bed; its empty .ln box says where the line is drawn
   if(!R.cur||$("#ward").hidden||S.wardView==="real") return; const st=$("#stage"), z=+SET.zoom||1, p=phoneW(), W=st.clientWidth, c=R.centre||[], edge=[...R.cur.beds].sort((a,b)=>a.bed<b.bed?-1:1).filter(b=>!c.includes(b.bed)), n=edge.length, m=p?16:24, gap=p?16:30;
-  const top=st.getBoundingClientRect().top/z+scrollY/z, room=innerHeight/z-top-72, cols=c.length?(p?(n>4?3:2):n):p?2:n>6?4:3, lines=Math.ceil(n/(cols||1)), th=c.length?(p?116:176):0;
-  const H=Math.max(room,p?(c.length?lines*th+(c.length>1?404:330):lines*150):c.length?500:400), head=!c.length&&!$("#skip").hidden?36:0, eh=c.length?th*lines:H-head, ch=H-eh; st.style.height=H+"px"; st.classList.toggle("two",c.length>1);
+  const top=st.getBoundingClientRect().top/z+scrollY/z, room=innerHeight/z-top-(p?112:72), cols=c.length?(p?(n>4?3:2):n):p?2:n>6?4:3, lines=Math.ceil(n/(cols||1)), th=c.length?(p?116:176):0;
+  const H=Math.max(room,p?(c.length?lines*th+(c.length>1?404+70*R.cur.beds.filter(b=>c.includes(b.bed)&&whole(b)).length:R.cur.beds.some(b=>c[0]===b.bed&&whole(b))?430:330):lines*150):c.length?500:400), eh=c.length?th*lines:H, ch=H-eh; st.style.height=H+"px"; st.classList.toggle("two",c.length>1);
   const put=(b,role,x,y,w,h)=>{ const li=rowOf(b); li.classList.remove("centre","edge","calmly"); li.classList.add(role); Object.assign(li.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"}); li.style.zIndex=role==="centre"?2:1; return {role,x,y,w,h}; };
   const to={}; c.forEach((b,i)=>{ const k=c.length; unfit(rowOf(b)); to[b]=p?put(b,"centre",0,ch/k*i,W,ch/k):put(b,"centre",W/k*i,0,W/k,ch); });
   edge.forEach((b,i)=>{ const q=i%cols, r=Math.floor(i/cols), last=r===lines-1&&n%cols&&p?n%cols:cols, w=(W-2*m-(last-1)*gap)/last, h=eh/lines; to[b.bed]=put(b.bed,c.length?"edge":"calmly",m+q*(w+gap),ch+r*h,w,h); });
   for(const b of edge) fit(rowOf(b.bed),b,to[b.bed].w);
+  const names=edge.map(b=>rowOf(b.bed).querySelector(".open")), least=Math.min(...names.map(e=>parseFloat(getComputedStyle(e).fontSize)));      // one size for all of them
+  names.forEach(e=>e.style.fontSize=least+"px");
   const now=performance.now();
   for(const b of R.cur.beds){ const li=rowOf(b.bed), ln=li.querySelector(".ln"), a=to[b.bed], box={x:a.x+ln.offsetLeft,y:a.y+ln.offsetTop,w:ln.offsetWidth,h:ln.offsetHeight,big:a.role==="centre"?1:0}, was=STAGE[b.bed], moved=was&&(Math.abs(was.a.x-a.x)+Math.abs(was.a.y-a.y)>2||was.a.role!==a.role), grew=was&&Math.abs(was.box.h-box.h)+Math.abs(was.box.w-box.w)>1;
     const from=was?boxAt(was,now):box; STAGE[b.bed]={a,box,from,t0:(moved||grew)&&!calm()?now:-1e9};
-    if(moved&&!calm()){ const s=was.a.role===a.role?1:a.role==="centre"?.4:1.7; li.animate([{transform:`translate(${was.a.x-a.x}px,${was.a.y-a.y}px) scale(${s})`},{transform:"none"}],{duration:MOVE,easing:"cubic-bezier(.215,.61,.355,1)"}); clearTimeout(li._t); li._t=setTimeout(()=>{ li.getAnimations().forEach(x=>x.finish()); drawAll(); },MOVE+60); } }
+    if(moved&&!calm()){ const s=was.a.role===a.role?1:a.role==="centre"?.4:1.7; li.animate([{transform:`translate(${was.a.x-a.x}px,${was.a.y-a.y}px) scale(${s})`},{transform:"none"}],{duration:MOVE,easing:"cubic-bezier(.22,1,.36,1)"}); clearTimeout(li._t); li._t=setTimeout(()=>{ li.getAnimations().forEach(x=>x.finish()); drawAll(); },MOVE+60); } }
   settle();
 }
 // The small labels at the edge must fit whatever the width: first shorter words, then the reading's name on its own line, and only then without it.
@@ -129,24 +148,24 @@ function fit(li, b, w){
   st.textContent=st.dataset.long; say.textContent=say.dataset.full;
   open.style.fontSize=""; name.hidden=age.hidden=false; name.classList.remove("low"); const nw=n.classList.contains("nil")?0:n.offsetWidth+10; if(open.offsetWidth+nw>w) open.style.fontSize=Math.max(16,parseFloat(getComputedStyle(open).fontSize)*(w-nw)/open.offsetWidth-.5)+"px";
   if(stw()>w&&TINY[b.status]){ st.textContent=b.word&&b.status==="SENSOR"?"Sensor":TINY[b.status]; if(b.status==="ENDED"&&!say.textContent) say.textContent=`at hour ${b.t.at(-1)}`; }
-  if(wide(say)>w) say.textContent=b.onset!=null?"Sepsis began":b.look?"Oxygen low":say.textContent;
+  if(wide(say)>w) say.textContent=b.status==="NEWS2"?"":b.onset!=null?`Sepsis, hour ${b.onset}`:b.look?"Oxygen low":say.textContent;
+  if(b.onset!=null&&wide(say)>w) say.textContent=`Hour ${b.onset}`;
   if(wide(age)&&wide(age)+wide(say)+10>w) age.hidden=true;
   if(wide(name)+stw()+10>w){ if(wide(say)||!age.hidden&&wide(age)||wide(name)>w) name.hidden=true; else name.classList.add("low"); }
 }
 function boxAt(s, now){ const e=ease(Math.min(1,Math.max(0,(now-s.t0)/MOVE))); if(e>=1) return s.box; const o={}; for(const k in s.box) o[k]=s.from[k]+(s.box[k]-s.from[k])*e; return o; }
-let settling=0;
-function settle(){ const end=performance.now()+(calm()?0:MOVE+30); cancelAnimationFrame(settling); const f=()=>{ drawAll(); if(performance.now()<end) settling=requestAnimationFrame(f); }; f(); }
+function settle(){ if(calm()) drawAll(); else move(performance.now()+MOVE+30); }
 
 const RISE = {hr:10, rr:4, spo2:2, temp:.5, sbp:10};
 function reasonOf(b){                                          // the second line: how the reading got here, and which part of the line shows it
-  if(b.status==="ENDED"||b.status==="WAITING") return {text:""}; const k=b.main, v=b.now[k], i=b.say.indexOf(": "), own=i>0?b.say.slice(i+2).replace(/\.$/,""):"", plain=byAI()&&b.status==="URGENT"&&!b.named?.length;
+  if(b.status==="ENDED"||b.status==="WAITING") return {text:""}; const k=b.main, v=b.now[k], i=b.say.indexOf(": "), own=whole(b)?b.odd||"":i>0?b.say.slice(i+2).replace(/\.$/,""):"", plain=byAI()&&b.status==="URGENT"&&!b.named?.length;
   if(plain) return {text:own?own[0].toUpperCase()+own.slice(1)+".":"The risk is high."};                  // no reason to give, so nothing is pointed at
   if(v==null){ const q=heldAt(b.t,b.f[k],R.hour,1e9)[1], last=q==null?null:heldAt(b.t,b.f[k],R.hour,1e9); return {text:last?.[0]!=null?`The last one was ${shown(k,last[0])}.`:""}; }
   const c=climb(b.t,b.f[k],outside(v,rangeOf(b,k),PV[k].d),RISE[k]), odd=own&&own[0].toUpperCase()+own.slice(1);
   const say=c?`${c.up?"Up":"Down"} from ${shown(k,c.from)}${c.hours<=1?isSim()&&c.hours<1?" in the last hour":" an hour ago":` in ${Math.round(c.hours)} hours`}`:"";
   return {text:[odd,say].filter(Boolean).join(". ")+(odd||say?".":""), at:c?c.t0:outside(v,rangeOf(b,k),PV[k].d)?heldAt(b.t,b.f[k],R.hour,1e9)[1]:null, from:c?.from, last:!c};
 }
-const wordOf = b => b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], sayOf = b => { const i=b.say.indexOf(": "); return i>0?b.say.slice(0,i)+".":b.say; };
+const wordOf = b => b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], whole = b => b.status==="NEWS2"||b.status==="SEPSIS", sayOf = b => { if(whole(b)) return b.say; const i=b.say.indexOf(": "); return i>0?b.say.slice(0,i)+".":b.say; };
 const markOf = b => `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[b.status]}</svg><span>${wordOf(b)}</span>`;
 function paintRows(first){
   const box=$("#rows"), j=R.cur, focus=document.activeElement?.dataset?.key; if(!j) return;
@@ -154,28 +173,28 @@ function paintRows(first){
   j.beds.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); }); if(R.pick&&!j.beds.some(b=>b.bed===R.pick)) R.pick=null;
   const auto=centreOf(j.beds,2), c=R.centre=R.pick?[R.pick]:auto, seq=[...c,...j.beds.map(b=>b.bed).filter(b=>!c.includes(b)).sort()];
   if(seq.some((b,i)=>box.children[i].dataset.bed!==b)){ seq.forEach(b=>box.append(rowOf(b))); if(focus) document.querySelector(`#rows [data-key="${CSS.escape(focus)}"]`)?.focus({preventScroll:true}); }      // the reading order follows the screen
-  const h=$("#nowHead"), head=headOf(j.beds); if(h.textContent!==head) h.textContent=head; h.classList.toggle("sr",!!c.length);
+  const h=$("#nowHead"), head=headOf(j.beds); if(h.textContent!==head) h.textContent=head; h.classList.toggle("top",!!c.length);
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=!(over>3&&over<j.beds.length); $("#backTop").hidden=!R.pick||auto.length===1&&auto[0]===R.pick; $("#backTop").textContent=auto.length?"Back to most urgent":"Back to everyone";
   const fresh=[];
   for(const b of j.beds){ const li=rowOf(b.bed), mid=c.includes(b.bed), v=b.now[b.main], m=PV[b.main], was=R.seen[b.bed], st=li.querySelector(".pst"), rng=rangeOf(b,b.main), q=reasonOf(b), gone=b.status==="ENDED";
     li.className=`prow ${b.status}${mid?" centre":" edge"}${R.open?" opened":""}${b.look?" look":""}`; const word=wordOf(b), tag=li.dataset.word;
     if(tag!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
-    if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) st.animate([{filter:"none",transform:"none"},{transform:"scale(1.16)",offset:.4},{transform:"none"}],{duration:400,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
-    const sy=li.querySelector(".psay"); sy.textContent=mid?sayOf(b):b.onset!=null?`Sepsis began, hour ${b.onset}`:b.status==="SENSOR"?`No ${m.name.toLowerCase()}`:b.look?b.say:"";
+    if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) st.animate([{filter:"none",transform:"none"},{transform:"scale(1.16)",offset:.4},{transform:"none"}],{duration:400,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
+    const sy=li.querySelector(".psay"); sy.textContent=mid?sayOf(b):b.status==="NEWS2"?/NEWS2 is/.test(b.say)?`NEWS2 is ${b.score}`:"One reading scores 3":b.onset!=null?`Sepsis hour ${b.onset}, ${/missed/.test(b.say)?"missed":"alerted"}`:b.status==="SENSOR"?`No ${m.name.toLowerCase()}`:b.look?b.say:"";
     sy.dataset.full=sy.textContent; li.querySelector(".pst span").dataset.long=word; li.querySelector(".preason").textContent=q.text; R.at[b.bed]=q.at==null?null:q.last?R.hour-q.at:q.at;
     const n=li.querySelector(".pnum b"); if(n.dataset.k!==b.main){ n.dataset.k=b.main; n._v=undefined; n.textContent=""; } num(n,v,m.d,"",first); li.style.setProperty("--c",m.c); n.dataset.len=v==null?"":String(v.toFixed(m.d)).length;
     const age=v==null?"":gone?b.age_h[b.main]?`at hour ${b.t.at(-1)-b.age_h[b.main]}`:"":ago(b.age_h[b.main]); li.querySelector(".pn").textContent=v==null?m.name:mid?"":b.main==="sbp"?"Pressure":m.name; li.querySelector(".pu").textContent=v==null||!mid?"":UNIT[b.main]; li.querySelector(".pa").textContent=age;
     li.querySelector(".pr").textContent=!mid||!rng?"":`${isSim()?"Normal":"Usual"}: ${rng.map(x=>+x.toFixed(m.d)).join(" to ")}`;
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}${mid?" Open the full chart.":" Bring to the centre."}`); const mb=li.querySelector(".moreBtn"); mb.textContent=R.open?"Hide the other readings":"Other readings and why"; mb.setAttribute("aria-expanded",!!R.open);
     li.querySelectorAll(".pmore dl>div").forEach(e=>{ const k=e.dataset.k, x=b.now[k], s=e.querySelector("b"); num(s,x,PV[k].d,PV[k].u,first); s.classList.toggle("out",isOut(b,k)); e.hidden=k===b.main; e.querySelector(".ag").textContent=isSim()?"":x==null?(b.age_h[k]==null?"none yet":"last "+ago(b.age_h[k])):ago(b.age_h[k]); });
-    li.querySelector(".pwhy").textContent=[b.age==null?"":`${personOf(b)}.`,b.onset!=null?`Sepsis began at hour ${b.onset}.`:"",b.why].filter(Boolean).join(" "); }
-  tell(fresh,c,first); layout();
+    li.querySelector(".pwhy").textContent=[b.age==null?"":`${personOf(b)}.`,b.onset!=null&&b.status!=="SEPSIS"?`Sepsis began at hour ${b.onset}.`:"",b.why].filter(Boolean).join(" "); }
+  tellWard(fresh,c,first); layout();
 }
 // A newly urgent patient is always announced: read out for screen readers, and as a red line across the top while they are not in the centre.
-function tell(fresh, centre, first){
+function tellWard(fresh, centre, first){
   const away=R.cur.beds.filter(b=>b.status==="URGENT"&&!centre.includes(b.bed)), bar=$("#wtell"); bar.hidden=!away.length;
   if(away.length){ const b=away[0], i=b.say.indexOf(": "); $("#wtell span").textContent=away.length>1?`${away.map(x=>x.bed).join(" and ")} need help now.`:`${b.bed} needs help now${i>0?": "+b.say.slice(i+2):"."}`; $("#wshow").textContent=`Show ${b.bed}`; $("#wshow").dataset.bed=b.bed; if(fresh.some(x=>x.bed===b.bed)) flash(bar); }
-  if(!fresh.length||first) return; const text=fresh.map(b=>`${b.bed} needs help now.`).join(" "); $("#announce").textContent=text; if(SET.sound) beep("ALERT"); if(SET.speak) say(text);
+  if(!fresh.length||first) return; const text=fresh.map(b=>b.status==="SEPSIS"?`${b.bed}: ${b.say}`:`${b.bed} needs help now.`).join(" "); $("#announce").textContent=text; if(!fresh.some(b=>b.status==="URGENT")) return; if(SET.sound) beep("ALERT"); if(SET.speak) say(text);
 }
 const personOf = b => `${b.sex?"Man":"Woman"}, ${b.age>=90?"90 or over":Math.round(b.age)}`;
 function drawAll(){
@@ -191,7 +210,7 @@ function line(g, b, k, X, Y, T, {lw=2, r=2.5, big=5, alpha=1, hollow=false, c=PV
   const parts=pieces(b.t,b.f[k]), end=tip(parts,T); g.save(); g.globalAlpha=alpha; g.strokeStyle=g.fillStyle=c; g.lineJoin=g.lineCap="round"; g.beginPath();
   for(const p of parts){ let on=false; for(let i=0;i<p.length;i++){ const [t,v]=p[i]; if(t>T){ if(on&&end&&end[0]===T) g.lineTo(X(T),Y(end[1])); break; } g[on?"lineTo":"moveTo"](X(t),Y(v)); on=true; } }
   if(hollow){ g.lineWidth=lw+14; g.globalAlpha=alpha*.1; g.stroke(); g.globalAlpha=alpha; } g.lineWidth=lw; g.stroke();
-  g.beginPath(); if(r) for(const p of parts) for(const [t,v] of p) if(t<=T){ g.moveTo(X(t)+r,Y(v)); g.arc(X(t),Y(v),r,0,7); } if(hollow){ g.fillStyle="#4d0810"; g.fill(); g.lineWidth=Math.max(1.5,lw*.4); g.stroke(); g.fillStyle=c; } else g.fill();
+  g.beginPath(); if(r) for(const p of parts) for(const [t,v] of p) if(t<=T){ g.moveTo(X(t)+r,Y(v)); g.arc(X(t),Y(v),r,0,7); } if(hollow){ g.fillStyle="#000"; g.fill(); g.lineWidth=Math.max(1.5,lw*.4); g.stroke(); g.fillStyle=c; } else g.fill();
   if(end&&big){ g.beginPath(); g.arc(X(end[0]),Y(end[1]),big,0,7); g.fill(); if(hollow){ g.fillStyle="#fff"; g.beginPath(); g.arc(X(end[0]),Y(end[1]),big*.42,0,7); g.fill(); } } g.restore(); return end;
 }
 // The shaded range: one band for everyone (NEWS2), or this patient's own normal as it was learned.
@@ -200,19 +219,19 @@ function band(g, b, k, X, Y, x0, x1, y0, y1, lo, hi){
   const n=b.bands[k], idx=n.map((r,i)=>r?i:-1).filter(i=>i>=0); g.beginPath(); idx.forEach((i,q)=>g[q?"lineTo":"moveTo"](X(b.t[i]),Y(n[i][1]))); for(const i of idx.reverse()) g.lineTo(X(b.t[i]),Y(n[i][0])); g.fill();
 }
 let LAND=null;                                                // the home page's line is on its way into Bed 4: show its heart rate until it lands
-function landed(){ if(!LAND) return; const v=R.view[LAND]; LAND=null; if(!v||!R.cur) return; v.was=v.main==="hr"?null:"hr"; const t0=performance.now(), f=t=>{ R.p=Math.min(1,Math.max(0,(t-t0)/MOVE)); drawAll(); if(R.p<1) R.raf=requestAnimationFrame(f); }; f(t0); setTimeout(()=>{ R.p=1; drawAll(); },MOVE+60); }
+function landed(){ if(!LAND) return; const v=R.view[LAND]; LAND=null; if(!v||!R.cur) return; v.was=v.main==="hr"?null:"hr"; const t0=performance.now(); R.p=0; R.glide={from:R.T,to:R.hour,t0,dur:MOVE}; move(t0+MOVE); setTimeout(()=>{ R.p=1; drawAll(); },MOVE+60); }
 function drawBed(g, b, now){
   const st=STAGE[b.bed]; if(!st) return; const B=boxAt(st,now), k0=B.big, d=longer(b.bed), T=Math.min(R.T,d.t.at(-1)), span=Math.max(4,Math.min(SPAN,T-1)), t0=T-span, pad=8+16*k0, foot=(phoneW()?0:24)*k0, x0=B.x, x1=B.x+B.w, y0=B.y, y1=B.y+B.h-foot, X=t=>x0+pad*.4+(t-t0)/span*(B.w-pad*1.4), v=R.view[b.bed], loud=!!LOUD[b.status], small=phoneW();
   const one=(k,alpha)=>{ if(alpha<=0) return; const A=scaleOf(k,d,t0,T), C=closeScale(k,d,t0,T), want=[A[0]+(C[0]-A[0])*k0,A[1]+(C[1]-A[1])*k0], s=v.sc?.k===k?v.sc:v.sc={k,at:want,t:now};
     const q=calm()?1:Math.min(1,(now-s.t)/140); s.t=now; s.at=s.at.map((x,i)=>Math.abs(want[i]-x)<.02?want[i]:x+(want[i]-x)*q); const [lo,hi]=R.p<1||now-st.t0<MOVE?s.at:s.at=want, Y=x=>y1-pad-(x-lo)/(hi-lo)*(y1-y0-2*pad);
-    g.save(); g.beginPath(); g.rect(x0,y0-2,B.w,y1-y0+4); g.clip(); g.globalAlpha=alpha; g.fillStyle=k0>.5?"#7c2029":"#6e1a22"; band(g,d,k,X,Y,x0,x1,y0,y1,lo,hi); g.globalAlpha=1;
+    g.save(); g.beginPath(); g.rect(x0,y0-2,B.w,y1-y0+4); g.clip(); g.globalAlpha=alpha; g.fillStyle=k0>.5?"#222":"#1c1c1c"; band(g,d,k,X,Y,x0,x1,y0,y1,lo,hi); g.globalAlpha=1;
     if(R.fly!==b.bed&&S.growBed!==b.bed&&LAND!==b.bed){ const lw=(loud?5:3)*(1-k0)+(small?6:9)*k0, sim=isSim(); line(g,d,k,X,Y,T,{lw:sim?lw*(1-.45*k0):lw,r:sim?0:(loud?3.5:2.5)*(1-k0)+(small?5:7.5)*k0,big:(loud?7:5)*(1-k0)+(small?11:16)*k0,alpha:alpha*(b.status==="ENDED"?.55:1),hollow:k0>.6}); }
     if(b.onset!=null&&b.onset>=t0){ g.strokeStyle="#fff"; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(b.onset),y0); g.lineTo(X(b.onset),y1); g.stroke(); g.setLineDash([]); } g.restore();
     if(alpha===1||k===v.main||LAND) v.map={X,Y:isSim()?{[SIMKEY[k]]:Y}:Y,t0,T,t1:T,k,main:SIMKEY[k],L:x0,y0,y1}; };
   if(LAND===b.bed) one("hr",1); else if(v.was&&R.p<1) { const s=v.sc; one(v.was,1-R.p); v.sc=null; one(v.main,R.p); } else one(v.main,1);
-  if(k0<1||CHARTING()) return; const m=v.map, F=FONT(16); g.font=F; g.fillStyle="#f0d6d4";
+  if(k0<1||CHARTING()) return; const m=v.map, F=FONT(16); g.font=F; g.fillStyle="#d0d0d0";
   if(foot){ const y=y1+20, n="Now", nx=x1-pad-14, items=[]; g.textBaseline="alphabetic"; if(!d.t||T>=R.T-.01){ g.fillText(n,Math.min(nx,x1-34),y); items.push([nx-8,x1]); }
-    if(b.onset!=null&&b.onset>=t0){ const s="Sepsis began", w=g.measureText(s).width; let x=Math.max(x0+4,X(b.onset)-w/2); if(items.length) x=Math.min(x,items[0][0]-w-6); g.fillStyle="#fff"; g.fillText(s,x,y); items.push([x-10,x+w+10]); g.fillStyle="#f0d6d4"; }
+    if(b.onset!=null&&b.onset>=t0){ const s="Sepsis began", w=g.measureText(s).width; let x=Math.max(x0+4,X(b.onset)-w/2); if(items.length) x=Math.min(x,items[0][0]-w-6); g.fillStyle="#fff"; g.fillText(s,x,y); items.push([x-10,x+w+10]); g.fillStyle="#d0d0d0"; }
     const s=`${Math.round(span)} hours ago`, w=g.measureText(s).width; if(!items.some(([a])=>a<x0+PADX+w)) g.fillText(s,x0+PADX,y); }
   // the reason points at the exact stretch of line it is about: along the clear strip above the line, then straight down
   const li=rowOf(b.bed), e=li.querySelector(".preason"), at=R.at[b.bed]; R.ptr=null; if(at==null||!e.textContent||R.p<1||at<t0) return; const val=tip(pieces(d.t,d.f[v.main]),at); if(!val||val[0]!==at) return;
@@ -252,23 +271,23 @@ function drawPast(others=1){
   const m=pastMap(), {cv,w,h,b,T,X,lanes,side,foot,W,L,main,first}=m; if(!w) return; const dpr=Math.min(2,devicePixelRatio||1), g=cv.getContext("2d"), cw=Math.round(w*dpr), ch=Math.round(h*dpr); if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const hv=R.hover==null?null:Math.max(first,Math.min(Math.floor(T),R.hover)), at=hv??Math.floor(T), i=b.t.indexOf(at), end=Math.max(...LANE.map(k=>lanes[k].y1)); R.map=m; g.textBaseline="alphabetic";
   LANE.forEach(k=>{ const l=lanes[k], big=k===main, c=(PV[k]||ODD[k]).c;
-    if(k==="risk"){ const y=l.Y(b.level*100), v=oddV(b,k); g.strokeStyle="#d3a0a0"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,y); g.lineTo(X(m.end),y); g.stroke(); g.setLineDash([]); g.globalAlpha=others; g.lineWidth=2.5; g.lineJoin="round";
+    if(k==="risk"){ const y=l.Y(b.level*100), v=oddV(b,k); g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,y); g.lineTo(X(m.end),y); g.stroke(); g.setLineDash([]); g.globalAlpha=others; g.lineWidth=2.5; g.lineJoin="round";
       for(const hot of [false,true]){ g.strokeStyle=hot?"#ff6a5e":c; g.save(); g.beginPath(); g.rect(L-4,hot?l.top-4:y,X(m.end)-L+8,hot?y-l.top+4:l.bot-y+4); g.clip(); g.beginPath(); let on=false; b.t.forEach((t,q)=>{ if(t>T||v[q]==null){ on=false; return; } g[on?"lineTo":"moveTo"](X(t),l.Y(v[q])); on=true; }); g.stroke(); g.restore(); } g.globalAlpha=1; }
-    else if(k!=="score"){ const u=R.cur.usual[k], a=l.Y(Math.min(l.hi,u[1])), q=l.Y(Math.max(l.lo,u[0])); g.fillStyle="#6e1a22"; g.fillRect(p?0:L,a,p?w:X(m.end)-L,q-a);
+    else if(k!=="score"){ const u=R.cur.usual[k], a=l.Y(Math.min(l.hi,u[1])), q=l.Y(Math.max(l.lo,u[0])); g.fillStyle="#1f1f1f"; g.fillRect(p?0:L,a,p?w:X(m.end)-L,q-a);
       if(!(R.fly===R.bed&&big)) line(g,b,k,X,l.Y,T,{lw:big?p?5:7:2.5,r:big?p?4:5.5:2.5,big:big?p?9:12:5,alpha:(R.fly===R.bed?others:1)*(b.status==="ENDED"?.7:1),hollow:big}); }
-    else { g.strokeStyle="#d3a0a0"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,l.Y(NEWS_LIMIT())); g.lineTo(X(m.end),l.Y(NEWS_LIMIT())); g.stroke(); g.setLineDash([]); g.globalAlpha=others; b.t.forEach((t,q)=>{ if(t<=T){ const x=X(t), y=l.Y(b.scores[q]), bw=Math.min(14,Math.max(3,W/(m.end-first)*.55)); g.fillStyle=b.scores[q]>=NEWS_LIMIT()?"#ff6a5e":c; g.fillRect(Math.max(L,Math.min(x-bw/2,X(m.end)-bw)),y,bw,l.bot-3-y); } }); g.globalAlpha=1; } });
+    else { g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,l.Y(NEWS_LIMIT())); g.lineTo(X(m.end),l.Y(NEWS_LIMIT())); g.stroke(); g.setLineDash([]); g.globalAlpha=others; b.t.forEach((t,q)=>{ if(t<=T){ const x=X(t), y=l.Y(b.scores[q]), bw=Math.min(14,Math.max(3,W/(m.end-first)*.55)); g.fillStyle=b.scores[q]>=NEWS_LIMIT()?"#ff6a5e":c; g.fillRect(Math.max(L,Math.min(x-bw/2,X(m.end)-bw)),y,bw,l.bot-3-y); } }); g.globalAlpha=1; } });
   // one line for now, and one for the moment being pointed at
   const nx=X(T), tag=(x,s,on)=>{ g.font=`${on?"600 ":""}16px "IBM Plex Sans", Arial, sans-serif`; const sw=g.measureText(s).width, tx=Math.max(L,Math.min(x-sw/2,p?w-16-sw:X(m.end)+14-sw)); return [tx,sw]; };
   g.strokeStyle="#fff"; g.lineWidth=hv==null||hv===Math.floor(T)?2:1; g.beginPath(); const over=lanes[main].top-4; if(p) for(const l of Object.values(lanes)){ g.moveTo(nx,l.top-2); g.lineTo(nx,l.bot+2); } else { g.moveTo(nx,over); g.lineTo(nx,end); } g.stroke();
   if(b.onset!=null&&b.onset<=T){ const x=X(b.onset); g.lineWidth=2; g.setLineDash([6,5]); g.beginPath(); for(const l of Object.values(lanes)){ g.moveTo(x,l.top-2); g.lineTo(x,l.bot+2); } g.stroke(); g.setLineDash([]); }
-  const same=hv==null||hv===Math.floor(T); if(!same){ const x=X(hv); g.lineWidth=2; g.beginPath(); for(const l of Object.values(lanes)){ g.moveTo(x,l.top-2); g.lineTo(x,l.bot+2); } g.stroke(); for(const k of PKEYS){ const v=b.f[k][i]; if(v==null) continue; g.fillStyle="#4d0810"; g.strokeStyle=PV[k].c; g.lineWidth=2.5; g.beginPath(); g.arc(x,lanes[k].Y(v),6,0,7); g.fill(); g.stroke(); } g.strokeStyle="#fff"; }
+  const same=hv==null||hv===Math.floor(T); if(!same){ const x=X(hv); g.lineWidth=2; g.beginPath(); for(const l of Object.values(lanes)){ g.moveTo(x,l.top-2); g.lineTo(x,l.bot+2); } g.stroke(); for(const k of PKEYS){ const v=b.f[k][i]; if(v==null) continue; g.fillStyle="#000"; g.strokeStyle=PV[k].c; g.lineWidth=2.5; g.beginPath(); g.arc(x,lanes[k].Y(v),6,0,7); g.fill(); g.stroke(); } g.strokeStyle="#fff"; }
   // the time scale under everything: labels only where they fit
-  const ty=end+24, busy=[], put=(x,s,on)=>{ const [tx,sw]=tag(x,s,on); if(busy.some(([a,c])=>tx<c+12&&tx+sw>a-12)) return; busy.push([tx,tx+sw]); g.fillStyle=on?"#fff":"#f0d6d4"; g.fillText(s,tx,ty); };
+  const ty=end+24, busy=[], put=(x,s,on)=>{ const [tx,sw]=tag(x,s,on); if(busy.some(([a,c])=>tx<c+12&&tx+sw>a-12)) return; busy.push([tx,tx+sw]); g.fillStyle=on?"#fff":"#d0d0d0"; g.fillText(s,tx,ty); };
   if(!same) put(X(hv),`Hour ${hv}`,true); put(nx,b.status==="ENDED"?`Left, hour ${Math.floor(T)}`:"Now",true); if(b.onset!=null&&b.onset<=T) put(X(b.onset),"Sepsis began",true); put(X(first),`Hour ${first}`); const span=m.end-first, st=span>48?12:span>20?6:span>9?3:1; for(let t=Math.ceil(first/st)*st;t<=T;t+=st) put(X(t),String(t));
-  LANE.forEach(k=>{ const l=lanes[k], big=k===main, odd=ODD[k], c=(PV[k]||odd).c, [v,old]=odd?[oddV(b,k)[i],0]:heldAt(b.t,b.f[k],at,R.cur.hold[k]), u=R.cur.usual[k], name=(PV[k]||odd).name, lim=k==="score"?`urgent from ${NEWS_LIMIT()}`:k==="risk"?`alerts from ${(b.level*100).toFixed(1)}%`:"", txt=v==null?odd?"none yet":"no reading":odd?oddT(k,v):shown(k,v), age=old?v==null?"last "+ago(old):ago(old):"";
+  LANE.forEach(k=>{ const l=lanes[k], big=k===main, odd=ODD[k], c=(PV[k]||odd).c, [v,old]=odd?[oddV(b,k)[i],0]:heldAt(b.t,b.f[k],at,R.cur.hold[k]), u=R.cur.usual[k], name=(PV[k]||odd).name, lim=k==="score"?`urgent from ${NEWS_LIMIT()}`:k==="risk"?`alerts from ${(b.level*100).toFixed(1)}%`:"", txt=v==null?odd?b.status==="SEPSIS"?"none":"none yet":"no reading":odd?oddT(k,v):shown(k,v), age=old?v==null?"last "+ago(old):ago(old):"";
     g.fillStyle=c; if(p){ const y=l.y0+20; g.font=FONT(16); g.fillText(name+(v==null&&old?", "+age:old?", "+age:big?`, usual ${u[0]} to ${u[1]}`:lim?", "+lim:""),16,y); g.textAlign="right"; g.font=`600 ${v==null?16:big?26:20}px "IBM Plex Sans", Arial, sans-serif`; g.fillText(txt,w-16,y+1); g.textAlign="left"; return; }
     const x=w-side+2, half=(l.y1-l.y0)/2; if(big&&v!=null){ const px=Math.min(92,(l.y1-l.y0)*.62); g.save(); g.font=wideFont(px); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g) g.letterSpacing="-3px"; g.fillText(txt,x-3,l.mid+px*.2); g.restore(); g.fillStyle=c; g.font=FONT(16); g.fillText(`${name}. ${age?age[0].toUpperCase()+age.slice(1):`Usual: ${u[0]} to ${u[1]}`}`,x,l.mid+px*.2+24); }
-    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle="#f0d6d4"; g.fillText(note,x,y+21); } } });
+    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle="#d0d0d0"; g.fillText(note,x,y+21); } } });
   // the reason points at the reading it is about
   const spot=R.at[R.bed], val=spot==null||R.fly||others<1?null:tip(pieces(b.t,b.f[main]),spot); R.ptr2=null; if(same&&val&&val[0]===spot&&!m.moving&&R.p===1&&!(p&&X(spot)>w-110)&&pointTo(g,$("#pastReason"),cv,X(spot),lanes[main].Y(val[1])-(p?7:10))) R.ptr2={t:spot,v:val[1]};
   $("#pastAt").textContent=same?"":`Showing hour ${hv}`; if(m.moving&&!R.laneRaf) R.laneRaf=requestAnimationFrame(()=>{ R.laneRaf=0; drawPast(); });
@@ -292,11 +311,11 @@ function chartSpot(k){ const m=pastMap(); if(!m.w) return null; const r=place(m.
 function strip(cv, b, mini){
   const w=cv.clientWidth, h=cv.clientHeight, dpr=Math.min(2,devicePixelRatio||1); if(!w||!b?.t.length) return cv._map=null; const g=cv.getContext("2d"), W=Math.round(w*dpr), H=Math.round(h*dpr); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const k=b.main, T=Math.min(R.T,b.t.at(-1)), span=Math.max(4,Math.min(SPAN,T-b.t[0])), t0=T-span, side=mini?0:phoneW()?0:300, pad=mini?6:phoneW()?16:24, X=t=>(mini?pad:0)+(t-t0)/span*(w-side-pad*(mini?2:1)), [lo,hi]=closeScale(k,b,t0,T), top=mini?5:phoneW()?34:16, Y=v=>h-(mini?5:14)-(v-lo)/(hi-lo)*(h-top-(mini?5:14)), lw=mini?2:phoneW()?4:5;
-  g.fillStyle="#6e1a22"; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini,c:mini&&!darkNow()?DAY[k]:PV[k].c}); cv._map={k,t0,X,Y,lw,cv};
+  g.fillStyle="#1f1f1f"; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini,c:mini&&!darkNow()?DAY[k]:PV[k].c}); cv._map={k,t0,X,Y,lw,cv};
   if(!mini){ const v=b.now[k], txt=v==null?"no reading":shown(k,v); g.fillStyle=PV[k].c; if(phoneW()){ g.font=FONT(16); g.fillText(`${PV[k].name} ${txt}`,16,18); } else { const x=w-side+18; g.save(); g.font=v==null?FONT(20):wideFont(60); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g&&v!=null) g.letterSpacing="-2px"; g.fillText(txt,x,h/2+16); g.restore(); g.fillStyle=PV[k].c; g.font=FONT(16); g.fillText(PV[k].name,x+2,h/2+42); } }
   return cv._map;
 }
-const DAY = {hr:"#b3151c", rr:"#7a6500", spo2:"#0b6f86", temp:"#b02a68", sbp:"#2b0508"}, darkNow = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");      // readable on the light pages
+const DAY = {hr:"#0f7a35", rr:"#7a6500", spo2:"#0b6f86", temp:"#b02a68", sbp:"#111412"}, darkNow = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");      // readable on the light pages
 const boardBed = () => R.cur?.beds.find(b=>b.bed===(isSim()?S.name:R.bed));                 // the open patient, if they are on the board
 function chosen(){ const a=R.cur.beds.map(b=>b.bed); return R.pick||(a.includes(R.bed)&&R.centre.includes(R.bed)?R.bed:null)||R.centre[0]||(a.includes(R.bed)?R.bed:a[0]); }
 function drawCare(){ const b=S.wardView==="real"?null:boardBed(), cv=$("#careCv"); cv.hidden=!b; if(b) strip(cv,b); }

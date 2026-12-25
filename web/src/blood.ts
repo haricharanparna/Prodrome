@@ -28,7 +28,7 @@ export class Blood {
   private hero: InstancedMesh; private reds: InstancedMesh; private germs: InstancedMesh; private whites: InstancedMesh; private wall: Mesh;
   private drops: Drop[]; private rods: Drop[]; private guards: Drop[]; private route: { x: number; y: number }[] = [];
   private w = 1; private h = 1; private flow = 0; private pulse = 0; /** How loud its heartbeat is, 0 to 1. */ loud = 1; private tip = { x: 0, y: 0 }; private finger = { x: 0, y: 0, on: 0 }; private waves: { x: number; y: number; t: number }[] = []; /** How far the first cell has been held, 0 to 1. */ hold = 0; private ill = 0;
-  private u = { uClock: { value: 0 }, uLine: { value: 0 }, uHarm: { value: 0 }, uBeat: { value: 0 }, uFog: { value: 0.0012 }, uGreen: { value: new Color().setStyle("#ff4d52", "") }, uWall: { value: new Vector2() }, uPost: { value: 1 }, uOpen: { value: 0 }, uShow: { value: 0 }, uSign: { value: 0 }, uTip: { value: new Vector2() }, uName: { value: null as CanvasTexture | null }, uDpr: { value: 1 }, uSpell: { value: 0 }, uNoise: { value: noise() }, uTile: { value: null as DataTexture | null } };
+  private u = { uClock: { value: 0 }, uLine: { value: 0 }, uHarm: { value: 0 }, uBeat: { value: 0 }, uFog: { value: 0.0012 }, uGreen: { value: new Color().setStyle("#4be07a", "") }, uWall: { value: new Vector2() }, uPost: { value: 1 }, uOpen: { value: 0 }, uShow: { value: 0 }, uSign: { value: 0 }, uTip: { value: new Vector2() }, uName: { value: null as CanvasTexture | null }, uDpr: { value: 1 }, uSpell: { value: 0 }, uNoise: { value: noise() }, uTile: { value: null as DataTexture | null } };
 
   constructor(readonly canvas: HTMLCanvasElement, phone: boolean) {
     this.gl = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" }); this.gl.setClearColor(DEEP_RED, 1); this.lens = new Lens(this.gl); const info = this.gl.getContext().getExtension("WEBGL_debug_renderer_info"), card = info ? String(this.gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)) : ""; this.best = !phone && /NVIDIA|Radeon RX|Apple M/.test(card) ? 2 : 1; /* it steps down by itself on a slow computer */ this.u.uTile.value = lining(this.gl);
@@ -54,6 +54,7 @@ export class Blood {
   }
 
   fit(w: number, h: number) {
+    if (w < 2 || h < 2) return;   // hidden: keep the last size
     this.w = w; this.h = h; const d = Math.min(devicePixelRatio || 1, [1, 1.15, 1.6][this.best]); this.gl.setPixelRatio(d); this.gl.setSize(w, h, false); this.lens.fit(w * d, h * d, [0, 2, 4][this.best]); this.lens.taps = [14, 24, 40][this.best]; this.u.uDpr.value = d * h; this.gl.domElement.dataset.quality = String(this.best); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.spell();
     // places along the heartbeat line, evenly spaced along the line itself so its steep parts have no gaps
@@ -138,7 +139,7 @@ float lump(vec3 x){ vec3 i = floor(x), f = fract(x); return texture(uNoise, (i +
 /** Lumps for every surface, worked out once instead of for every point of every picture. */
 export function noise() { const rnd = dice(23), n = 32 ** 3, d = new Uint16Array(n); for (let i = 0; i < n; i++) d[i] = DataUtils.toHalfFloat(rnd()); const t = new Data3DTexture(d, 32, 32, 32); t.format = RedFormat; t.type = HalfFloatType; t.minFilter = t.magFilter = LinearFilter; t.wrapS = t.wrapT = t.wrapR = RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
 /** Soft and slightly see-through: a finely pebbled skin, a wide wet highlight, and light from down the vessel bleeding through the thin middle and the edge. */
-export const CELL_F = `#define NIGHT vec3(.156, .0046, .0138)
+export const CELL_F = `#define NIGHT vec3(0.)
 precision highp float; in vec3 vN, vP, vTint, vL; uniform float uLine, uHarm, uFog, uKind, uPost, uSpell; uniform vec3 uGreen; out vec4 o;
 ` + GRAIN + `float box(vec3 r, vec3 d, vec2 s){ d = normalize(d); vec3 x = normalize(cross(vec3(0., 1., 0.), d)), y = cross(d, x); float f = dot(r, d); if (f <= 0.) return 0.; vec2 q = abs(vec2(dot(r, x), dot(r, y)) / f); return (1. - smoothstep(s.x * .15, s.x * 1.25, q.x)) * (1. - smoothstep(s.y * .15, s.y * 1.25, q.y)); }
 void main(){ float far = -vP.z; vec3 n = normalize(vN), v = normalize(-vP); if (dot(n, v) < 0.) n = -n;
@@ -152,19 +153,19 @@ void main(){ float far = -vP.z; vec3 n = normalize(vN), v = normalize(-vP); if (
   c *= mix(1., .55, smoothstep(3.6, 7., length(vP.xy)) * step(uKind, .5) * step(.5, uPost));   // darker where the wall shades them
   c *= mix(vec3(1.), vec3(.62, .5, .85), uHarm * (uKind < .5 ? 1. : 0.));
   float fog = exp(-far * far * uFog); c = mix(NIGHT, c, fog);
-  if (uKind < .5) c = mix(c, c * 2.1 + vec3(.52, .065, .06), uSpell);
+  if (uKind < .5) c = mix(c, c * 1.5 + vec3(.20, .03, .03), uSpell);
   float k = smoothstep(.55, .95, uLine) * (uKind < .5 ? 1. : 0.);
   if (uPost > .5) { o = vec4(mix(c, pow(uGreen, vec3(1.55)) * 1.2, k), 1.); return; }
   c = c / (1. + max(0., max(c.r, max(c.g, c.b)) - .8) * .5); o = vec4(pow(c, vec3(1. / 1.55)), 1.); }`;
 const WALL_V = `precision highp float; in vec3 position; in vec2 uv; uniform mat4 viewMatrix, projectionMatrix; out vec3 vP, vW; out float vA; void main(){ vW = position; vA = uv.x; vec4 w = viewMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * w; }`;
 /** The lining of a blood vessel: flat, damp cells, longer along the flow, each bulging a little over its nucleus. uTile holds slope, height and a shade for each cell. */
-const WALL_F = `#define NIGHT vec3(.156, .0046, .0138)
+const WALL_F = `#define NIGHT vec3(0.)
 precision highp float; in vec3 vP, vW; in float vA; uniform sampler2D uTile; uniform vec2 uWall; uniform float uBeat, uHarm; out vec4 o;
 ` + GRAIN + `float bulk(vec3 p){ return lump(p * vec3(.42, .42, .20)) * .7 + lump(p * vec3(1.1, 1.1, .5)) * .3; }
 void main(){ vec3 p = vec3(vW.xy, vW.z - mod(uWall.x, 640.)); vec4 t = texture(uTile, vec2(vA * 4., p.z / 20.)); float m = bulk(p), e = .25; vec3 inward = normalize(vec3(-vW.xy, 0.)), side = vec3(inward.y, -inward.x, 0.), g = vec3(bulk(p + vec3(e, 0, 0)) - m, bulk(p + vec3(0, e, 0)) - m, bulk(p + vec3(0, 0, e)) - m) / e; vec2 slope = (t.xy - .5) * 2.;
   vec3 N = normalize(inward - g * 1.7 - side * slope.x * .58 - vec3(0., 0., slope.y * .58)), v = normalize(-vP), L = normalize(vec3(0., 1.5, 3.) - vP), B = normalize(vec3(0., 0., -34.) - vP);
   float far = -vP.z, d = max(0., dot(N, L)), b = max(0., dot(N, B)), wet = pow(max(0., dot(N, normalize(v + B))), 42.) + .45 * pow(max(0., dot(N, normalize(v + L))), 60.), fog = exp(-far * far * .0011) * smoothstep(-3., 7., far), seam = smoothstep(.02, .30, t.z);
-  vec3 base = mix(vec3(.20, .008, .018), vec3(.60, .055, .055), .35 * m + .65 * t.z) * (.72 + .56 * t.w) * mix(.55, 1., seam); vec3 c = base * (.07 + .60 * d + 1.5 * b) * (.7 + .5 * uBeat) * (.55 + .75 * m) + vec3(1., .40, .32) * wet * .30 * seam; c = mix(c, c * vec3(1.35, .5, 1.25), uHarm); o = vec4(mix(NIGHT, c, fog * uWall.y), 1.); }`;
+  vec3 base = mix(vec3(.20, .008, .018), vec3(.60, .055, .055), .35 * m + .65 * t.z) * (.72 + .56 * t.w) * mix(.55, 1., seam); vec3 c = base * (.07 + .60 * d + 1.5 * b) * (.7 + .5 * uBeat) * (.55 + .75 * m) + vec3(1., .40, .32) * wet * .30 * seam; c = mix(vec3(dot(c, vec3(.4, .3, .3))), c, .30) * .55; o = vec4(mix(NIGHT, c, fog * uWall.y), 1.); }`;
 /** Draws that lining once: 12 by 8 cells that repeat without a join. */
 function lining(gl: WebGLRenderer) {
   const W = 384, H = 256, nx = 12, ny = 8, rnd = dice(31), at = Array.from({ length: nx * ny }, () => [rnd() * 0.8 + 0.1, rnd() * 0.8 + 0.1, rnd()]), high = new Float32Array(W * H), shade = new Float32Array(W * H), out = new Uint8Array(W * H * 4);
@@ -178,13 +179,13 @@ vec3 leaf(float u, float v, float l){ float w = 1.0472, mid = l * 2. * w + .5236
   vec3 p = mix(hem, mix(shut, wide, o), v); p.z += sin(v * 3.1416) * (1. - u * u) * mix(1.9, -.5, o); float flap = sin(u * 8. + uClock * 5.) * .10 * v * o + sin(u * 3. - uClock * 2.3) * .10 * v; p.xy *= 1. - flap * .10; p.z += flap; return p; }
 void main(){ vec3 p = leaf(position.x, position.y, position.z), du = leaf(position.x + .01, position.y, position.z) - leaf(position.x - .01, position.y, position.z), dv = leaf(position.x, position.y + .01, position.z) - leaf(position.x, position.y - .01, position.z);
   vec4 w = modelViewMatrix * vec4(p, 1.); vP = w.xyz; vN = mat3(modelViewMatrix) * normalize(cross(du, dv) + 1e-6); vU = vec2(position.x + position.z * 7., position.y); gl_Position = projectionMatrix * w; }`;
-const VALVE_F = `#define NIGHT vec3(.156, .0046, .0138)
+const VALVE_F = `#define NIGHT vec3(0.)
 precision highp float; in vec3 vP, vN; in vec2 vU; uniform float uShow, uBeat; out vec4 o;
 ` + GRAIN + `void main(){ vec3 v = normalize(-vP), n = normalize(vN); if (dot(n, v) < 0.) n = -n; float bow = vU.y + .16 * sin(vU.x * 2.), thread = lump(vec3(vU.x * 3., bow * 46., 1.)) * .6 + lump(vec3(vU.x * 9., bow * 110., 4.)) * .4, m = lump(vec3(vU.x * 5., vU.y * 7., 9.)), vein = smoothstep(.52, .60, m) * (1. - smoothstep(.60, .70, m));
   n = normalize(n + vec3(0., (thread - .5) * .5, 0.)); float d = max(0., dot(n, normalize(vec3(-.35, .7, .6)))), edge = pow(1. - abs(dot(n, v)), 2.5), lip = smoothstep(.955, .985, vU.y), thinness = mix(.35, 1., vU.y); float far = -vP.z;
   vec3 c = vec3(.58, .15, .12) * (.16 + .95 * d) * (.72 + .5 * thread); c += vec3(1.15, .16, .08) * thinness * (.30 + .5 * uBeat) * (.55 + .7 * thread); c -= vec3(.10, .09, .06) * vein; c += vec3(1., .50, .38) * (edge * .55 + lip * .55) + vec3(1., .8, .7) * pow(max(0., dot(n, normalize(v + normalize(vec3(-.35, .7, .6))))), 40.) * .5;
-  o = vec4(mix(NIGHT, c, uShow * exp(-far * far * .0018) * smoothstep(.6, 3.5, far)), 1.); }`;
+  c = mix(vec3(dot(c, vec3(.4, .3, .3))), c, .45) * .7; o = vec4(mix(NIGHT, c, uShow * exp(-far * far * .0018) * smoothstep(.6, 3.5, far)), 1.); }`;
 const SIGN_V = "precision highp float; in vec3 position; in vec2 uv; uniform mat4 modelMatrix, modelViewMatrix, projectionMatrix; out vec2 vU; out vec3 vW; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
-const SIGN_F = "precision highp float; in vec2 vU; in vec3 vW; uniform sampler2D uName; uniform float uSign, uBeat; uniform vec2 uTip; out vec4 o; void main(){ float a = texture(uName, vU).a * smoothstep(0., .25, uSign * 1.6 - abs(vU.x - .5) * 1.2); if (a * uSign < .01) discard; float l = exp(-dot(vW.xy - uTip, vW.xy - uTip) * .35), core = exp(-dot(vW.xy, vW.xy) * .5); o = vec4(mix(vec3(1.02, .80, .76), vec3(1.1, .30, .24), core * .75) + l * .16, a * uSign); }";
+const SIGN_F = "precision highp float; in vec2 vU; in vec3 vW; uniform sampler2D uName; uniform float uSign, uBeat; uniform vec2 uTip; out vec4 o; void main(){ float a = texture(uName, vU).a * smoothstep(0., .25, uSign * 1.6 - abs(vU.x - .5) * 1.2); if (a * uSign < .01) discard; float l = exp(-dot(vW.xy - uTip, vW.xy - uTip) * .35), core = exp(-dot(vW.xy, vW.xy) * .5); o = vec4(vec3(1.) + l * .16, a * uSign); }";
 const DUST_V = "precision highp float; in vec3 position; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec2 uWall; uniform float uClock, uDpr; out float vA; void main(){ vec3 p = position; float s = fract(p.x * 91.7); p.z = -mod(position.z - uWall.x * .9, 34.); p.xy += .22 * vec2(sin(uClock * .5 + s * 40.), cos(uClock * .4 + s * 70.)); vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vA = (.25 + .75 * s) * smoothstep(.8, 3., -v.z) * (1. - smoothstep(18., 33., -v.z)) * uWall.y; gl_PointSize = max(1.2, uDpr * .022 * (.5 + s) / -v.z); }";
 const DUST_F = "precision highp float; in float vA; out vec4 o; void main(){ float d = length(gl_PointCoord - .5); o = vec4(vec3(2.2, .85, .6), (1. - smoothstep(.12, .5, d)) * vA * .8); }";

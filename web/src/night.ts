@@ -4,16 +4,14 @@ import type { Seen } from "./hand";
 
 export type Vital = "hr" | "spo2" | "resp_rate" | "t_core";
 export const LANES: { f: Vital; name: string; unit: string; color: string; d: number; from: string }[] = [
-  { f: "hr", name: "Heart rate", unit: "/min", color: "#ff9d97", d: 0, from: "Fingertip" },
+  { f: "hr", name: "Heart rate", unit: "/min", color: "#4be07a", d: 0, from: "Fingertip" },
   { f: "spo2", name: "Oxygen", unit: "%", color: "#45d6ee", d: 0, from: "Fingertip" },
   { f: "resp_rate", name: "Breathing", unit: "/min", color: "#f5e663", d: 0, from: "Camera" },
-  { f: "t_core", name: "Temperature", unit: "°C", color: "#e3b1ff", d: 1, from: "Chest" },
+  { f: "t_core", name: "Temperature", unit: "°C", color: "#ff93be", d: 1, from: "Chest" },
 ];
-/** The first heartbeat line. */
-const PULSE = "#ff4d52";
 export const START_HR = bed.v.hr[0] as number;
 /** How many screens of scrolling the scene takes, and how far into the hand's camera path it goes. */
-export const SCENE = 6.4;
+export const SCENE = 3.7;
 const REST = 0.05, END = 0.895;
 /** Where the scene is, 0 to 1: p is the share of the scroll. `inScene` is the way back. */
 export const step = (p: number) => part(p, [REST, 1]) * END, inScene = (s: number) => REST + (s / END) * (1 - REST);
@@ -40,8 +38,8 @@ export function paint(g: CanvasRenderingContext2D, w: number, h: number, p: numb
   g.clearRect(0, 0, w, h); g.lineJoin = g.lineCap = "round"; const phone = w < 760, s = step(p), thick = phone ? 2.25 : 3;
   // from its left end the line comes apart into the points of the hand
   if (s < 0.19) {
-    const b = heartbeat(w, h, p), gone = s <= 0 ? 0 : ((part(s, [0, 0.19]) - 0.07) / 0.56 / 0.94 - 0.03 / 0.94) * w, left = Math.max(0, gone); g.strokeStyle = PULSE;
-    if (left < w) { g.beginPath(); for (let x = left; x <= w + 2; x += 2) { const X = Math.min(x, w); g.lineTo(X, b.mid - b.amp * beat(((X + b.phase) / b.pace) % 1)); } g.globalAlpha = 0.1; g.lineWidth = thick * 3.4; g.stroke(); g.globalAlpha = 1; g.lineWidth = thick; g.stroke(); dot(g, w, b.mid - b.amp * beat(((w + b.phase) / b.pace) % 1), PULSE, phone); }
+    const b = heartbeat(w, h, p), gone = s <= 0 ? 0 : ((part(s, [0, 0.19]) - 0.07) / 0.56 / 0.94 - 0.03 / 0.94) * w, left = Math.max(0, gone); g.strokeStyle = LANES[0].color;
+    if (left < w) { g.beginPath(); for (let x = left; x <= w + 2; x += 2) { const X = Math.min(x, w); g.lineTo(X, b.mid - b.amp * beat(((X + b.phase) / b.pace) % 1)); } g.globalAlpha = 0.1; g.lineWidth = thick * 3.4; g.stroke(); g.globalAlpha = 1; g.lineWidth = thick; g.stroke(); dot(g, w, b.mid - b.amp * beat(((w + b.phase) / b.pace) % 1), LANES[0].color, phone); }
   }
   if (seen && s > 0.4) sensors(g, { w, h, phone, margin: phone ? 20 : 48 }, s, seen);
 }
@@ -73,7 +71,7 @@ function sensors(g: CanvasRenderingContext2D, c: { w: number; h: number; phone: 
     const a = part(s, [on, on + 0.02]) * (1 - part(s, [off, off + 0.02])); if (a <= 0) return; const px = c.phone ? 14 : 16, lh = px + 7; g.font = `400 ${px}px "IBM Plex Sans", Arial, sans-serif`; g.textAlign = "left";
     const tw = Math.max(...rows.map((r) => g.measureText(r[0]).width)), left = dx < 0, x = Math.max(c.margin, Math.min(c.w - c.margin - tw - 16, q.x + dx * u - (left ? tw + 16 : 0))), y = q.y + dy * u, k = ease(a);
     g.globalAlpha = a; g.strokeStyle = rows[rows.length - 1][1]; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(mix(q.x, left ? x + tw + 16 : x, k), mix(q.y, y + 0.5, k)); g.stroke();
-    g.fillStyle = "#1f0306"; g.beginPath(); g.roundRect(x, y - lh / 2 - 6, tw + 16, lh * rows.length + 12, 8); g.fill(); g.beginPath(); g.arc(q.x, q.y, 4, 0, 7); g.fillStyle = rows[rows.length - 1][1]; g.fill(); rows.forEach((r, i) => { g.fillStyle = r[1]; g.fillText(r[0], x + 8, y + i * lh + px * 0.36); }); g.globalAlpha = 1; };
+    g.fillStyle = "#141414"; g.beginPath(); g.roundRect(x, y - lh / 2 - 6, tw + 16, lh * rows.length + 12, 8); g.fill(); g.beginPath(); g.arc(q.x, q.y, 4, 0, 7); g.fillStyle = rows[rows.length - 1][1]; g.fill(); rows.forEach((r, i) => { g.fillStyle = r[1]; g.fillText(r[0], x + 8, y + i * lh + px * 0.36); }); g.globalAlpha = 1; };
   const v0 = (f: Vital) => (bed.v[f][0] as number).toFixed(f === "t_core" ? 1 : 0), [G, C, Y, P] = LANES.map((l) => l.color);
   say(at.tip, -150, 70, [[`Heart rate ${v0("hr")} /min`, G], [`Oxygen ${v0("spo2")} %`, C]], 0.525, 0.61);
   say(at.chest, 170, -110, [["Goes on the chest", "#fff"], [`Temperature ${v0("t_core")} °C`, P]], 0.68, 0.76); say(at.motion, -130, 72, [["Goes on the chest", "#fff"], ["Movement", "#fff"]], 0.725, 0.76);

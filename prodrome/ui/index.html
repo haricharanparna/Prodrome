@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prodrome · sepsis early warning</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%234d0810'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#4d0810">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%23000000'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#000000">
 <link rel="preload" href="fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
@@ -30,7 +30,6 @@
     <button role="tab" data-tab="evidence">Evidence</button>
     <button role="tab" data-tab="settings">Settings</button>
   </nav>
-  <button id="findBtn" type="button">Search <kbd>Ctrl K</kbd></button>
   <a id="labLink" href="/lab">Research</a>
   <button id="carry" type="button" hidden><canvas aria-hidden="true"></canvas><span></span></button>
   <button id="helpBtn" title="How to use Prodrome (?)">Help</button>
@@ -46,10 +45,9 @@
   </div>
   <p id="noReal" class="pad" hidden></p>
   <div id="board">
-    <div id="wtell" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 23 21.5H1z" fill="currentColor"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="var(--alert)"/></svg><span></span><button type="button" class="lk" id="wshow"></button></div>
-    <h1 id="nowHead" role="status">Loading the patients…</h1>
-    <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol>
-      <div id="stageBtns"><button class="lk" type="button" id="backTop" hidden>Back to most urgent</button><button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div></div>
+    <div id="wtell" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="var(--alert)"/></svg><span></span><button type="button" class="lk" id="wshow"></button></div>
+    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="stageBtns"><button class="lk" type="button" id="backTop" hidden>Back to most urgent</button><button class="lk" type="button" id="skip" hidden>Skip 6 hours</button></div><button class="lk" type="button" id="toolsBtn" aria-haspopup="dialog">Tools</button></div>
+    <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol></div>
     <p id="nowNote"></p>
     <div id="simTools" hidden><button class="lk" type="button" id="wardNew">New patients</button><button class="lk demoBtn" type="button">Make your own patient</button></div>
   </div>
@@ -275,12 +273,12 @@
 <section id="settings" hidden>
   <h1 class="huge">Settings</h1>
   <div class="setgrid">
-      <div class="setrow wide"><div><b>Theme</b><span class="hint">For Evidence, Settings and Research. The other pages are always red.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
+      <div class="setrow wide"><div><b>Theme</b><span class="hint">For Evidence and Settings. The other pages are always black.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
         <button type="button" data-v="auto" role="radio">Automatic</button>
         <button type="button" data-v="light" role="radio">Light</button>
-        <button type="button" data-v="dark" role="radio">Red</button>
+        <button type="button" data-v="dark" role="radio">Black</button>
       </div>
-      <select id="setTheme" class="sr" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Red</option></select></div></div>
+      <select id="setTheme" class="sr" aria-hidden="true" tabindex="-1"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Black</option></select></div></div>
       <div class="setrow wide"><div><b>Text size</b></div><div><div class="choices" id="zoomChoices" role="radiogroup" aria-label="Text size">
         <button type="button" data-v="1" role="radio"><span style="font-size:14px">Aa</span>Normal</button>
         <button type="button" data-v="1.15" role="radio"><span style="font-size:18px">Aa</span>Large</button>
@@ -300,9 +298,16 @@
       <div class="setrow"><div><b>Late checklist</b></div><label class="switch"><input type="checkbox" id="setNLate" aria-label="Notify for a late checklist"><span></span></label></div>
       <div class="setrow"><div><b>Computer notifications</b><span class="hint">Also when this tab is in the background</span></div><label class="switch"><input type="checkbox" id="setNDesk" aria-label="Computer notifications"><span></span></label></div>
       <div class="setrow"><div><b>Try it</b></div><button class="b" id="setTest">Test alert</button></div>
-      <div class="setrow"><div><b>Your settings</b><span class="hint">They stay in this browser. Ticks and medicines stay in this tab.</span><span class="hint" id="resetMsg"></span></div><div class="row"><button class="b" id="setSave">Save to a file</button><label class="b" tabindex="0" id="setLoadBox">Load<input type="file" id="setLoad" accept=".json" class="sr"></label><button class="b" id="setReset">Reset all settings</button></div></div>
+      <div class="setrow"><div><b>Start again</b><span class="hint">Settings stay in this browser. Ticks and medicines stay in this tab.</span><span class="hint" id="resetMsg"></span></div><button class="b" id="setReset">Reset all settings</button></div>
+      <div class="setrow"><div><b>Move your settings</b><span class="hint">To another computer or browser</span></div><span class="row"><button class="b" id="setSave">Save to a file</button><label class="b" tabindex="0" id="setLoadBox">Load a file<input type="file" id="setLoad" accept=".json" class="sr"></label></span></div>
   </div>
-  <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden style="margin-top:12px">Sign out</button></details>
+  <div class="setgrid" id="setMore">
+      <div class="setrow"><div><b>Safety</b><span class="hint">What protects people and data, and what isn't proved</span></div><a class="b" href="/lab#safety">Open</a></div>
+      <div class="setrow"><div><b>Access</b><span class="hint">Accounts, an encrypted connection and encrypted files are off by default. Not reviewed by a security expert.</span></div><a class="b" href="/lab#safety/access">Open</a></div>
+      <div class="setrow"><div><b>Backup</b><span class="hint">Saved experiments and the notebook, in one file. No patient records.</span><span class="hint" id="bakMsg" role="status"></span></div><button class="b" id="setBackup" type="button">Save a backup</button></div>
+      <div class="setrow"><div><b>Help</b><span class="hint">A two-minute walk through every page</span></div><button class="b" id="setTour" type="button">Start the tour</button></div>
+  </div>
+  <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>
 </section>
 </main>
 <footer id="dataLabel">Research prototype · simulated patients and simulated data · not a medical device · not tested on real sensors · not for clinical use</footer>
@@ -406,15 +411,30 @@
     <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
   </tbody></table></details>
   <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p>
-  <div style="text-align:right"><button class="b primary" id="helpClose">Close</button></div>
+  <div class="row" style="justify-content:flex-end"><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
+</dialog>
+<dialog id="tools" aria-labelledby="toolsH">
+  <div class="toph"><h2 id="toolsH">Tools</h2><button class="lk" type="button" id="toolsX">Close</button></div>
+  <p class="hint" id="toolsWhich"></p>
+  <dl id="totals"></dl>
+  <h3>Find a patient</h3>
+  <div class="row"><input id="toolQ" type="search" placeholder="Bed, status or reading" aria-label="Search patients"><select id="toolF" aria-label="Show"></select></div>
+  <ul id="toolList"></ul>
+  <h3>Compare two patients</h3>
+  <div class="row"><select id="cmpA" aria-label="First patient"></select><span>and</span><select id="cmpB" aria-label="Second patient"></select></div>
+  <div id="cmp"></div>
+  <h3>What has happened so far</h3>
+  <ol id="events"></ol>
 </dialog>
 <div class="tip" id="tip"></div>
+<div id="tour" role="dialog" aria-labelledby="tourT" aria-describedby="tourP" hidden><p id="tourN"></p><h2 id="tourT" tabindex="-1"></h2><p id="tourP"></p><div class="row"><button class="b" id="tourB" type="button">Back</button><button class="b primary" id="tourGo" type="button">Next</button><button class="lk" id="tourX" type="button">Close</button></div></div>
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
-  <input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour">
-  <span id="barNote"></span><select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
+  <div id="hourBox"><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
+  <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
 <script src="replay.js"></script>
-<script src="live.js"></script>
+<script src="tools.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>

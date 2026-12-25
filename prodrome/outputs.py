@@ -297,8 +297,8 @@ def bed_file(bed=None):
 
 
 def build_outputs(chosen, outdir=None, results="results", patient=None, period_s=None,
-                  simulated=False, sensors=None, bed=None, laptop=None, pair=None):
-    """bed: name of an extra live bed; its records go to gateway-NAME.jsonl. laptop: (address, port) for "send"; pair: the file with the pairing code.
+                  simulated=False, sensors=None, laptop=None, pair=None, bed=None):
+    """laptop: (address, port) for "send"; pair: the file with the pairing code. bed: name of an extra live bed; its records go to gateway-NAME.jsonl.
     sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
     chosen, outdir = chosen or ["features"], outdir or recordings_dir()
     if "record" in chosen or "model" in chosen:

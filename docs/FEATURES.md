@@ -1,10 +1,12 @@
 # Feature specification: what is built
 
 This lists every part of the team's feature specification and says plainly what works, what works partly and what isn't built.
-Open the research pages with **Research** in the app, or go to `/lab`. Everything there uses simulated patients unless it says otherwise.
+Open the research pages with **Research** in the app, or go to `/lab`. Every page says whether its numbers come from simulated or real past patients.
+The [feature checklist](FEATURE_CHECKLIST.md) goes through them one by one, with how each was tested.
 
 | Module | Built | Partly built or not built |
 |---|---|---|
+| Real-patient results | ROC, precision-recall and calibration charts, patients caught beside the luck check, fairness by age and sex, model card | Validation results. The final test is not opened yet. The records hold no skin tone or race |
 | Command Center | Census, statuses, urgency order, search, filter, sort, compare, rising risk, disagreement, missing readings, events, charts | Live beds beyond the first need `--bed NAME` on their recorder. Tested with simulated beds only |
 | Patient Intelligence | The Patient page, personal and usual ranges, distance from normal, history, baseline restart on a live bed | A restart is refused during ALERT or REVIEW |
 | SI Intelligence Engine | Step diagram, each network alone, disagreement, conformal limits, unfamiliar inputs, horizon, quiet time, ablations | These ablations hide an input. The Research Laboratory can train again without it |
@@ -18,8 +20,8 @@ Open the research pages with **Research** in the app, or go to `/lab`. Everythin
 | Safety and Governance | Measures with their state, model fingerprint, failure list, generated safety report, delete everything, accounts with four roles, managed in the app, access record, encrypted connection and files, automatic deletion, model versions, linked live records | **All the protections are off until you turn them on. No security expert has reviewed them** |
 | Model Monitoring | Input, missing-data and risk shifts, before and after, advice, a check on each live bed. It never retrains | The live check runs by itself every 10 minutes, once a bed has 6 hours of readings |
 | SI Innovation Center | Checked references, comparison, question, gap, method cards | A first look, not a full literature review |
-| Publication Center | Reports, notebook, guided demonstration, full screen, Markdown, CSV, JSON, charts as SVG, PDF through Print | |
-| Settings | Saving and loading settings, system state, log, separate choices for ALERT, REVIEW, lost sensors, late checklist and computer notifications | |
+| Publication Center | Reports, model cards, notebook, guided demonstration, guided tour, full screen, Markdown, CSV, JSON, charts as SVG, PDF through Print | |
+| Settings | Saving and loading settings, research backup, system state, log, separate choices for ALERT, REVIEW, lost sensors, late checklist and computer notifications | |
 | Developer Tools | `prodrome-lab`: run, reproduce, export, check data, check settings, doctor, tests | |
 
 ## Rules it follows

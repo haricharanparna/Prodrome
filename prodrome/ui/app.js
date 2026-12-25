@@ -4,8 +4,8 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const S = {wardView:"now", data:null, meta:null, now:0, hover:null, playing:false, timer:null, vsel:["hr","resp_rate","spo2","t_core"], vmode:"raw", filter:"all"};
 const KEY = ["hr","resp_rate","spo2","t_core"];                // the four vital signs most people know; the rest are in the charts
 const GROUP_OF = {hr:"pulse",rmssd:"pulse",sdnn:"pulse",spo2:"pulse",perf_index:"pulse",pulse_amp_var:"pulse",t_core:"temp",t_periph:"temp",t_gradient:"temp",resp_rate:"breath",activity:"breath",temp_trend:"derived",rr_var:"derived",rel_tachy:"derived"};
-// Every graph is a dark red monitor panel, the same in light and red mode. Trace colours name the vital sign and never mean good or bad.
-const M = {bg:"#4d0810", ink:"#ffffff", dim:"#ecccca", grid:"#702028", band:"#7c2029", idle:"#a8666a", hr:"#ff9d97", spo2:"#45d6ee", breath:"#f5e663", temp:"#e3b1ff", get alert(){return css("--alertline")}, get review(){return css("--review")}};
+// Every graph is a black monitor panel, the same in light and dark mode. Trace colours name the vital sign and never mean good or bad.
+const M = {bg:"#000000", ink:"#f5f5f5", dim:"#b8b8b8", grid:"#262626", band:"#333333", idle:"#5e5e5e", hr:"#4be07a", spo2:"#45d6ee", breath:"#f5e663", temp:"#ff93be", get alert(){return css("--alertline")}, get review(){return css("--review")}};
 const GCOL = {pulse:M.hr, temp:M.temp, breath:M.breath, derived:M.ink}, VCOL = f => f==="spo2"?M.spo2:GCOL[GROUP_OF[f]]||M.ink;
 const FONT = px => `${px}px "IBM Plex Sans", Arial, sans-serif`;
 const phone = () => matchMedia("(max-width:880px)").matches;
@@ -252,7 +252,7 @@ function chart(cv, {series, ymin, ymax, tmax, vlines=[], hlines=[], yfmt=v=>fmt(
   if(!cv.clientWidth) return;                                 // folded away
   tmax=Math.max(tmax,1/12); const named=series.some(s=>s.name), {g,w,h}=setup(cv); pad=pad||{l:50,r:named?(w<500?82:130):18,t:26,b:32};
   const X=t=>pad.l+t/tmax*(w-pad.l-pad.r), Y=v=>h-pad.b-(Math.max(ymin,Math.min(ymax,v))-ymin)/(ymax-ymin||1)*(h-pad.t-pad.b), top=pad.t, bot=h-pad.b, dots=[], names=[];
-  if(!darkNow()){ g.fillStyle=M.bg; g.fillRect(0,0,w,h); } g.lineJoin="round"; g.font=FONT(14); g.fillStyle=M.dim; g.strokeStyle=M.grid; g.lineWidth=1;
+  g.fillStyle=M.bg; g.fillRect(0,0,w,h); g.lineJoin="round"; g.font=FONT(14); g.fillStyle=M.dim; g.strokeStyle=M.grid; g.lineWidth=1;
   if(axes){ for(let k=0;k<=2;k++){ const v=ymin+(ymax-ymin)*k/2, y=Math.round(Y(v))+.5; g.beginPath(); g.moveTo(pad.l,y); g.lineTo(w-pad.r,y); g.stroke(); g.textAlign="right"; g.fillText(yfmt(v),pad.l-8,y+5); }
     g.textAlign="center"; const step=tmax>48||w<500?12:6; for(let t=0;t<=tmax;t+=step) g.fillText(t+" h",X(t),h-9); }
   for(const l of hlines){ const y=Math.round(Y(l.v))+.5; g.strokeStyle=M.dim; g.setLineDash([2,5]); g.beginPath(); g.moveTo(pad.l,y); g.lineTo(w-pad.r,y); g.stroke(); g.setLineDash([]);
@@ -289,6 +289,10 @@ const outside = (v, r, d=0) => { if(v==null||!Number.isFinite(+v)||!r) return 0;
 const lowOxygen = (k, v, n, copd) => { if(k!=="ok"||v==null||!Number.isFinite(+v)) return null; const x=+(+v).toFixed(0), below=outside(v,n)<0;
   if(!below&&x>(copd?83:91)) return null; const by=below?n[0]-x:0;
   return `Check the oxygen reading. ${x}% is ${below?`${by} point${by===1?"":"s"} below this patient's normal`:"low"}.`; };
+// Prodrome has no ALERT, but NEWS2 (5 or more, or one reading that scores 3) says to look at the patient. With COPD, low oxygen has its own rule above.
+const newsFlag = (f, news2, copd) => { const three={hr:v=>v<=40||v>=131, resp_rate:v=>v<=8||v>=25, spo2:v=>!copd&&v<=91, t_core:v=>v<=35}, key={hr:"hr",resp_rate:"rr",spo2:"spo2",t_core:"temp"}, name={hr:"Heart rate",resp_rate:"Breathing",spo2:"Oxygen",t_core:"Temperature"};
+  const k=Object.keys(three).find(k=>f[k]!=null&&three[k](+(+f[k]).toFixed(k==="t_core"?1:0))); if(!(news2>=5)&&!k) return null;
+  return {key:k&&key[k], say:`Prodrome: no sepsis alert. ${news2>=5?`NEWS2 is ${news2}`:`${name[k]} alone scores 3 in NEWS2`}: check this patient.`}; };
 // Places event labels beside their lines, on up to three levels, so that no label covers another label or a line.
 // items: [{x, w}]; returns [{level, side}] with side 1 = right of the line, -1 = left.
 const placeLabels = (items, width, gap=7) => { let best=null; const n=items.length, opts=[]; for(let l=0;l<3;l++) for(const s of [1,-1]) opts.push([l,s]);
@@ -403,7 +407,7 @@ function num(el, v, d, unit="", now, none="no reading"){
   el._g=setTimeout(()=>{ cancelAnimationFrame(el._f); put(to); },380);      // the true number, even if the browser stops drawing frames
 }
 function renderAll(){
-  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||PATIENT_TABS.includes(tab)&&S.wardView==="now"; if(past) useBoard(); paintCarry(tab); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur; $("#barNote").hidden=tab!=="ward";
+  const tab=tabNow(); if(!tab) return; const past=tab==="ward"&&S.wardView!=="real"||PATIENT_TABS.includes(tab)&&S.wardView==="now"; if(past) useBoard(); paintCarry(tab); document.documentElement.classList.toggle("past",past); $("#replay").hidden=!past||!R.cur;
   if(past){ paintDataLabel(tab); if(tab==="ward") renderWard(); else if(!R.cur) return; else if(tab==="care") showCare(); else showPast(); return; } $("#pastBody").hidden=true; if(R.playing) runPlay(false);
   paintDataLabel(tab); renderBundleBar(tab); paintPill();
   const has=!!S.data; autoOpen(tab); $("#noPatient").hidden=$("#noCare").hidden=has; $("#patientBody").hidden=$("#careBody").hidden=!has;
@@ -433,8 +437,8 @@ function paintDataLabel(tab){
   const st={patientTab:PATIENT_TABS.includes(tab), isLive:!!S.isLive, wardTab:tab==="ward", realRecords:S.wardView==="real",
     hasLive:!!(j&&j.records.length), liveSimulated:!!live?.info?.simulated, trainedOnReal:!!S.meta?.results.config.data};
   $("#dataLabel").textContent=$("#ptLabel").textContent=dataLabel(st); const [b,why]=dataBadge(st), short=b==="simulated data"?"simulated":b;
-  const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#ptBadge").hidden=short==="simulated"&&!st.isLive;      // said in the small print; beside the bed only for live sensors
-  $("#ptName").textContent=S.name||"Your patient"; $("#baseReset").hidden=!S.isLive||!!S.data?.info?.usual;      // a paired bed has no restart
+  const past=st.wardTab&&st.realRecords, el=st.wardTab?$("#dataBadge"):$("#ptBadge"); el.textContent=short; el.title=why; $("#baseReset").hidden=!S.isLive||!!S.data?.info?.usual; $("#ptBadge").hidden=short==="simulated"&&!st.isLive;      // said in the small print; beside the bed only for live sensors
+   $("#ptName").textContent=S.name||"Your patient";
 }
 // The left side: what to do, then why.
 const NOW = {
@@ -445,14 +449,16 @@ const NOW = {
   UNKNOWN:["Check the patient","Status not recognised. Don't treat this as OK."],
   ok:["Carry on with routine checks","No warning right now."]};
 const list = a => a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a.at(-1), low1 = x => /^[A-Z]{2}/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1);
+const flagNow = () => { const c=S.data?.records[S.now]; return c&&nowKind(c.status,stale())==="ok"?newsFlag(c.f,latestObs()?.news2,(S.data.info.conditions||[]).includes("copd")||S.data.info.copd):null; };
 function renderNow(cur,k,thr,recs){
-  const i=S.data.info, old=stale()&&S.now>=recs.length-1, fa=recs.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1), o2=lowOxygen(k,cur.f.spo2,cur.normal?.spo2,i.copd);
+  const i=S.data.info, old=stale()&&S.now>=recs.length-1, fa=recs.slice(0,S.now+1).filter(r=>kind(r.status)==="ALERT").at(-1), o2=lowOxygen(k,cur.f.spo2,cur.normal?.spo2,i.copd), flag=flagNow();
   let [head,why]=NOW[k]; const usual=i.usual, within=usual?"in the usual range":"within this patient's normal";
   if(usual&&k==="LOST") [head,why]=["No recent reading: check the sensors and the patient","Without a recent heart rate and breathing rate there is no risk estimate."];
   if(usual&&k==="warm") why="Prodrome needs an hour of readings before it can estimate a risk.";
   const c=k==="REVIEW"?cur.check:null;
   const sil=silent(k,cur.f);
   if(sil){ head=sil[0]; why=`${cur.stuck||`No ${sil[1]} reading right now.`}${outside4(cur)?" "+cur.changed:` The rest are ${within}.`}`+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:""); }
+  else if(flag){ head="Check this patient"; why=flag.say.replace(": check this patient","")+(fa?` There was an ALERT at ${fa.t.toFixed(1)} h.`:"")+(outside4(cur)?" "+cur.changed:""); }
   else if(o2){ [head,why]=o2.split(". "); }
   else if(c){ head=(c.kind==="bp"||S.bpAnyway?"Take a blood pressure":c.ask.split(":")[0]).replace(/\.$/,""); why=c.why; }
   else if(k==="ALERT") why=old?"There has been no signal since the alert. Check the sensors too.":outside4(cur)?cur.changed:`The risk is high, though each reading is ${within}.`+(usual?" "+cur.changed.split(". ").slice(1).join(". "):"");
@@ -514,7 +520,7 @@ function drawMon(){
   const recs=S.data.records, n=recs.length, tmax=Math.max(recs[n-1].t,1/12), ci=monIndex(), thr=S.data.policy.threshold, on=S.data.info.onset_hours, small=phone();
   const lane=small?74:Math.max(50,Math.min(130,(innerHeight/(+SET.zoom||1)-$("header").offsetHeight-$("#monitor .now").offsetHeight-78-38-44)/5-12)), head=small?50:12, top=small?66:78, H=Math.round(top+5*(lane+head)+(small?34:38));
   if(+cv.dataset.h!==H){ cv.dataset.h=H; } const {g,w}=setup(cv), L=small?16:28, R=small?16:$("#rd").clientWidth+44, X=t=>L+t/tmax*(w-L-R), Yt=i=>top+i*(lane+head)+(small?head:0), bot=Yt(4)+lane;
-  g.lineJoin="round";                                         // the red page shows through
+  g.fillStyle=M.bg; g.fillRect(0,0,w,H); g.lineJoin="round";
   g.strokeStyle=M.grid; g.lineWidth=1; const step=tmax>48?12:6; for(let t=step;t<tmax;t+=step){ g.beginPath(); g.moveTo(Math.round(X(t))+.5,top); g.lineTo(Math.round(X(t))+.5,bot); g.stroke(); }
   const evx=[spans(recs,"ALERT")[0]?.t0,spans(recs,"REVIEW")[0]?.t0,on].filter(t=>t!=null).map(X), clear=(a,b)=>a>=L&&b<=w-R&&!evx.some(x=>x>a-4&&x<b+4);      // small labels keep off the event lines
   const live=S.now, xs=recs.map(r=>X(r.t)), wipe=S.wipe==null?w:L+(xs[n-1]-L)*S.wipe, Y=[];
@@ -861,7 +867,7 @@ const markCell = (n,w) => n>4000?(w<500?4:6):n>800?(w<500?6:9):(w<500?9:13);
 /* evidence:end */
 function renderEvidence(){
   const V=evidenceView(S.meta.evidence), box=$("#evMarks"); $("#evHead").textContent=V.head; $("#evSub").textContent=V.sub; $("#evSource").textContent=V.source;
-  const key=JSON.stringify(V.groups); if(box.dataset.k!==key){ box.dataset.k=key; box.innerHTML=V.groups.map(g=>`<div class="evg"><canvas class="${g.k}" role="img" aria-label="${g.n} marks: ${g.name}"></canvas><div class="evn">${g.k==="wait"?EV.slice(0,3).map(([,name])=>`<div class="evw"><b class="num">–</b><span>${name}</span></div>`).join("")+`<span class="hint">${g.note}</span>`:`<b class="num">${g.n.toLocaleString("en")}</b><span>${g.name}</span>${g.range?`<span class="hint">${esc(g.range)}</span>`:""}<span class="hint">${g.note}</span>`}</div></div>`).join(""); }
+  const key=JSON.stringify(V.groups); if(box.dataset.k!==key){ box.dataset.k=key; box.innerHTML=V.groups.map(g=>`<div class="evg"><canvas role="img" aria-label="${g.n} marks: ${g.name}"></canvas><div class="evn">${g.k==="wait"?EV.slice(0,3).map(([,name])=>`<div class="evw"><b class="num">–</b><span>${name}</span></div>`).join("")+`<span class="hint">${g.note}</span>`:`<b class="num">${g.n.toLocaleString("en")}</b><span>${g.name}</span>${g.range?`<span class="hint">${esc(g.range)}</span>`:""}<span class="hint">${g.note}</span>`}</div></div>`).join(""); }
   drawMarks(V);
 }
 function drawMarks(V){
@@ -963,7 +969,7 @@ function renderProg(){
 }
 
 /* ---------------- live bed (Jetson recordings) */
-const liveName=(key,j)=>(j.info.simulated?"Sim bed":"Live bed")+(key?" "+key:"");
+const liveName=(key,j)=>(j.info.simulated?"Simulated live bed":"Live bed")+(key?" "+key:"");
 async function checkLive(){
   try{ const get=async k=>{ const r=await fetch("/api/live"+(k?"?bed="+encodeURIComponent(k):"")); if(r.status===401){ location.href="/login"; throw 0; } if(!r.ok) throw 0; return r.json(); };
     const first=await get(""), L={"":first}, more=(first.beds||[]).filter(Boolean), got=await Promise.allSettled(more.map(get)); more.forEach((k,i)=>{ const v=got[i].value||S.lives?.[k]; if(v) L[k]=v; });
@@ -987,7 +993,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.
 const SET_DEF = {v:3, theme:"dark", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
 const SWITCHES = [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"],["setNAlert","nAlert"],["setNReview","nReview"],["setNLost","nLost"],["setNLate","nLate"],["setNDesk","nDesk"]];
 let SET = {...SET_DEF};
-// Before version 3 the starting theme was saved without being chosen, so everyone starts on red once. Light stays a choice.
+// Before version 3 the starting theme was saved without being chosen, so everyone starts on black once. Light stays a choice.
 try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old, v:3}; if((old.v||0)<3) SET.theme="dark"; }catch{}
 function applySettings(){
   const r = document.documentElement;
@@ -1109,14 +1115,16 @@ const nextStep = (list, st, need) => list.find(b=>st.done[b.id]==null&&!st.skip[
 function renderCare(){
   const past=pastCare(), st=CARE(), t=careNow(), fa=firstAlertT(), o=latestObs(), k=past?null:nowKind(S.data.records[S.now].status,stale()), pb=past?pastBed():null, info=past?{}:S.data.info;
   const hypot=o.sbp!=null&&o.sbp<90, lac4=o.lactate!=null&&o.lactate>=4, need={fluids:hypot||lac4, pressors:hypot&&st.done.fluids!=null};
-  const urgent=past?pb.status==="URGENT":k==="ALERT", on=urgent||fa!=null||st.go||Object.keys(st.done).length>0, name=past?R.bed:S.name||"Your patient"; if(on&&!st.opened) st.opened=Date.now();
+  const urgent=past?pb.status==="URGENT"||pb.status==="SEPSIS":k==="ALERT", on=urgent||fa!=null||st.go||Object.keys(st.done).length>0, name=past?R.bed:S.name||"Your patient"; if(on&&!st.opened) st.opened=Date.now();
   $("#careName").textContent=name; $("#careLabel").textContent=past?"For practice only. This is a past patient, so nothing you do here changes their care.":S.isLive&&!info.simulated?"Live bed. Research prototype, not a medical device.":"For practice only. This patient is simulated. Research prototype, not a medical device.";
   if(past){ const h=`<span class="${pb.status}"><span class="pst">${markOf(pb)}</span></span>`, p=$("#carePill"); if(p.dataset.h!==h){ p.dataset.h=h; p.innerHTML=h; } } else paintPill();
   const warn=k==="LOST"||k==="UNKNOWN"; $("#careBanner").hidden=!warn; $("#careBanner").textContent=warn?`${KTEXT[k]}: check the sensors and the patient.`:"";
   const next=nextStep(BUNDLE,st,need), done=BUNDLE.filter(b=>st.done[b.id]!=null).length, left=BUNDLE.filter(b=>st.done[b.id]==null&&!st.skip[b.id]&&(!b.cond||need[b.cond])).length;
   paintClock(); $("#bundlePct").textContent=!on?"First-hour sepsis checklist":next?`Step ${done+1} of ${done+left}`:`${done} of ${BUNDLE.length} steps done`; $("#bundleClock").hidden=!on||!next;
-  const what=!on?"No checklist needed now.":next?next.what+".":"Checklist finished.", h2=$("#stepWhat"); if(h2.textContent!==what){ h2.textContent=what; if(st.moved&&!calm()) h2.animate([{transform:"translateX(28px)",opacity:.2},{transform:"none",opacity:1}],{duration:220,easing:"cubic-bezier(.215,.61,.355,1)"}); } st.moved=false;
-  $("#stepWhy").textContent=!on?`${name} has no urgent warning. You can still practise the steps.`:next?next.why:Object.keys(st.skip).length?"Some steps were skipped. They are listed below.":"Keep watching, and check the vital signs again.";
+  const flag=past?pb.status==="NEWS2"&&pb.say:flagNow()?.say;
+  const what=!on?flag?"Check this patient.":"No checklist needed now.":next?next.what+".":"Checklist finished.", h2=$("#stepWhat"); if(h2.textContent!==what){ h2.textContent=what; if(st.moved&&!calm()) h2.animate([{transform:"translateX(28px)",opacity:.2},{transform:"none",opacity:1}],{duration:220,easing:"cubic-bezier(.215,.61,.355,1)"}); } st.moved=false;
+  $("#stepWhy").textContent=!on?flag?`${flag.replace(": check this patient","")} The sepsis checklist is only for an ALERT, but you can practise it.`:`${name} has no urgent warning. You can still practise the steps.`:next?next.why:Object.keys(st.skip).length?"Some steps were skipped. They are listed below.":"Keep watching, and check the vital signs again.";
+  $("#evCsv").parentElement.hidden=past;                          // a real patient's readings are never saved to a file from here
   const btns=!on?'<button class="b primary" data-key="st-go">Practise the checklist</button>':next?`<button class="b primary" data-key="st-done">Done</button><button class="lk" data-key="st-skip">Skip</button>`:"", bx=$("#stepBtns"), wasIn=bx.contains(document.activeElement);
   if(bx.dataset.h!==btns){ bx.dataset.h=btns; bx.innerHTML=btns; }
   const act=(key,f)=>{ const e=bx.querySelector(`[data-key=${key}]`); if(e) e.onclick=()=>{ f(); st.moved=true; renderCare(); (bx.querySelector("button")||h2).focus({preventScroll:true}); }; };
@@ -1160,14 +1168,12 @@ $("#evCsv").onclick=()=>{ if(!S.data) return; csvSave("prodrome_alert_history.cs
 $("#rdCsv").onclick=()=>{ if(!S.data) return; csvSave("prodrome_readings.csv",[["bed","hour","status","risk","heart_rate","breathing","oxygen","temperature"],...S.data.records.slice(0,S.now+1).map(r=>[S.name,+r.t.toFixed(3),r.status,r.risk,r.f.hr,r.f.resp_rate,r.f.spo2,r.f.t_core])]); };
 $("#signOut").onclick=async()=>{ await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); location.href="/login"; };
 $("#medCsv").onclick=()=>{ if(!S.data&&!pastCare()) return; const st=CARE();
-  const rows=[["time_h","medicine","dose","route"],...st.meds.map(m=>[m.t.toFixed(2),m.name,m.dose,m.route])];
-  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"}));
-  a.download="prodrome_medications.csv"; a.click(); };
+  csvSave("prodrome_medications.csv",[["time_h","medicine","dose","route"],...st.meds.map(m=>[m.t.toFixed(2),m.name,m.dose,m.route])]); };
 function sbar(){
   const st=CARE(), doneL=BUNDLE.filter(b=>st.done[b.id]!=null).map(b=>`${b.what.toLowerCase()} (${hourAt(st.done[b.id])})`), log=`   Checklist: ${doneL.length?doneL.join("; "):"nothing ticked yet"}. Medicines logged: ${st.meds.length?st.meds.map(m=>`${m.name}${m.dose?" "+m.dose:""} ${m.route} (${hourAt(m.t)})`).join("; "):"none"}.`;
   if(pastCare()){ const b=pastBed(), rd=PKEYS.map(k=>`${PV[k].name.toLowerCase()} ${shown(k,b.now[k])}${b.now[k]!=null&&b.age_h?.[k]?` (${ago(b.age_h[k])})`:""}`).join(", ");
     return [`S  ${b.bed}: ${wordOf(b).toLowerCase()} at hour ${Math.floor(R.hour)}. ${sayOf(b)}`,`B  ${personOf(b)}. A past ICU patient. This dataset doesn't list conditions or medicines.${b.onset!=null?` Sepsis began at hour ${b.onset}.`:""}`,
-      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="CHECK"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":`Continue routine monitoring. ${byAI()?"Prodrome":"NEWS2"} can miss sepsis, so check again if you are worried.`}`,``,
+      `A  ${rd[0].toUpperCase()+rd.slice(1)}. ${b.why}`,log,`R  ${b.status==="URGENT"?"Urgent review by a clinician now. Screen for sepsis.":b.status==="SEPSIS"?"Sepsis has begun. Urgent review by a clinician now.":b.status==="CHECK"||b.status==="NEWS2"?"Ask a clinician to review soon, and repeat a full set of readings.":b.status==="SENSOR"?"Take a full set of readings now.":b.status==="ENDED"?"The record has ended.":`Continue routine monitoring. ${byAI()?"Prodrome":"NEWS2"} can miss sepsis, so check again if you are worried.`}`,``,
       `Practice only: a real past patient, replayed. ${byAI()?"Status from Prodrome, trained on past ICU records.":"Status from NEWS2, not from Prodrome."} Made with Prodrome, a research prototype. Not for clinical decisions.`].join("\n"); }
   const i=S.data.info, cur=S.data.records[S.now], k=nowKind(cur.status,stale()), o=latestObs(), fa=firstAlertT(), f=cur.f, bp=st.bp.filter(b=>b.t<=cur.t+1e-9).sort((a,b)=>a.t-b.t).at(-1);
   const ctx=[...(i.conditions||[]),...(i.medications||[])].map(c=>CONDN[c]||c).join(", ")||"none recorded";

@@ -1,0 +1,145 @@
+"""The final app: what the research pages may and may not touch, and what every page must say."""
+import ast
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from prodrome import server
+from prodrome.phase3 import split
+from prodrome.research import lab
+
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "prodrome" / "ui"
+lab_js = (UI / "lab.js").read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def folder(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRODROME_LAB", str(tmp_path / "lab"))
+
+
+# ------------------------------------------------------------------ the Lab can't open the final test
+def test_no_research_code_can_reach_the_final_test():
+    for p in (ROOT / "prodrome" / "research").glob("*.py"):
+        tree = ast.parse(p.read_text(encoding="utf-8"))
+        names = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
+        names += ["%s.%s" % (n.module or "", a.name) for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names]
+        assert not [n for n in names if "phase3" in n or n.endswith((".icu", ".past_ward")) or n in ("icu", "past_ward")], p.name
+        assert "read_part" not in p.read_text(encoding="utf-8") and "open_final_test" not in p.read_text(encoding="utf-8"), p.name
+
+
+def test_every_lab_read_leaves_the_final_test_shut(monkeypatch):
+    def never(*a, **k):
+        raise AssertionError("the final test was asked for")
+    monkeypatch.setattr(split, "read_part", never)
+    opened = []
+    real_open = open
+    monkeypatch.setattr("builtins.open", lambda f, *a, **k: (opened.append(str(f)), real_open(f, *a, **k))[1])
+    done = 0
+    for path, f in lab.ROUTES.items():
+        if path.startswith("get "):
+            try:
+                f({})
+            except Exception as e:                       # many need an id: refusing is fine
+                assert not isinstance(e, AssertionError), path
+            done += 1
+    assert done > 8 and not [o for o in opened if "final_test" in o or "phase3_split" in o]
+
+
+def test_the_final_test_still_needs_its_flag(tmp_path):
+    with pytest.raises(PermissionError):
+        split.read_part(tmp_path, "final_test")
+
+
+# ------------------------------------------------------------------ or change the chosen model
+def test_switching_networks_leaves_the_real_patient_model_alone(monkeypatch, tmp_path):
+    fake = tmp_path / "icu_models.joblib"
+    fake.write_bytes(b"the chosen model")
+    monkeypatch.setenv("PRODROME_ICU_MODELS", str(fake))
+    before = server.RESULTS
+    try:
+        s = lab.ROUTES["post model_save"]({"note": "test"})
+        lab.ROUTES["post model_use"]({"id": s.get("id") or s.get("in_use")})
+        lab.ROUTES["post model_use"]({"id": "start"})
+    finally:
+        server.RESULTS = before
+    assert fake.read_bytes() == b"the chosen model"
+
+
+def test_nothing_in_the_lab_names_the_real_patient_model():
+    for p in (ROOT / "prodrome" / "research").glob("*.py"):
+        assert "icu_models" not in p.read_text(encoding="utf-8") and "PRODROME_ICU_MODELS" not in p.read_text(encoding="utf-8"), p.name
+
+
+def test_real_past_patients_never_use_the_networks():
+    s = (ROOT / "prodrome" / "past_ward.py").read_text(encoding="utf-8") + (ROOT / "prodrome" / "icu.py").read_text(encoding="utf-8")
+    assert "load_ensemble" not in s and "_state" not in s and "PersonalBaseline" not in s
+
+
+# ------------------------------------------------------------------ real and simulated are labelled
+def test_every_research_page_says_where_its_numbers_come_from():
+    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js, re.M))
+    kinds = set(re.findall(r"(\w+):", re.search(r"const KIND=\{(.*?)\};", lab_js).group(1)))
+    assert pages and pages <= kinds
+    assert lab_js.count("${srcNote()}") >= 2                 # both kinds of chart
+
+
+def test_tested_ideas_and_security_are_stated():
+    t = json.dumps(lab.CONTENT["tried"])
+    assert "23%" in t and "47%" in t and "didn't help" in t and "no valid result on real patients" in t
+    assert "no security expert has reviewed them" in lab_js.lower()
+    assert "Not reviewed by a security expert" in (UI / "index.html").read_text(encoding="utf-8")
+
+
+def test_roadmap_has_no_buttons():
+    page = lab_js[lab_js.index("P.roadmap="):lab_js.index("/* ---------------- real patients")]
+    assert "<button" not in page and "Not built yet" in page and len(lab.CONTENT["roadmap"]) >= 4
+
+
+# ------------------------------------------------------------------ the real-patient page
+def test_real_results_are_totals_that_match_the_saved_ones():
+    r = lab.real()
+    c, l = r["curves"], r["luck"]
+    assert c["patients"] == 6175 and c["septic"] == 230
+    assert sum(g["patients"] for g in c["groups"] if g["kind"] == "Sex") <= 6175
+    saved = json.loads((ROOT / "results_v2_validation" / "results.json").read_text(encoding="utf-8"))["validation"]["ranking"]["A and B"]
+    assert c["ranking"]["Version 1"]["auroc"]["value"] == pytest.approx(saved["Version 1"]["auroc"]["value"], abs=1e-6)
+    for m in l["0.5"].values():
+        if "caught" in m:
+            assert "same_hours_without_sepsis" in m and m["beyond_luck"]["value"] == pytest.approx(m["caught"]["value"] - m["same_hours_without_sepsis"]["value"], abs=1e-6)
+    for g in c["groups"]:                                    # no group small enough to point at a person
+        assert g["patients"] >= 10
+    assert not re.search(r"\bp[01]\d{5}\b", json.dumps(r))
+
+
+def test_model_card_for_real_patients():
+    t = lab.report({"kind": "model_card_real"})["markdown"]
+    assert "Not a medical device" in t and "final test is not opened yet" in t and "same hours" in t.lower() and "alarming on more patients" in t or "alarms on more patients" in t
+
+
+def test_backup_holds_research_only():
+    lab.note({"title": "Kept"})
+    b = lab.backup()
+    assert b["notes"][0]["title"] == "Kept" and b["experiments"] == []
+    assert not re.search(r"password|secret|salt", json.dumps(b), re.I)
+
+
+def test_tour_points_at_things_that_exist():
+    t, h = (UI / "tour.js").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
+    for page, where in re.findall(r'\["(\w+)","#([\w-]+)', t):
+        assert 'id="%s"' % page in h and 'id="%s"' % where in h
+
+
+def test_no_name_is_defined_twice_across_the_page_scripts():
+    """The scripts share one page, so a second definition silently replaces the first. That once stopped a bed's ALERT from being announced."""
+    page = (ROOT / "prodrome" / "ui" / "index.html").read_text(encoding="utf-8")
+    where = {}
+    for f in re.findall(r'<script src="([^"]+)"', page):
+        for line in (ROOT / "prodrome" / "ui" / f).read_text(encoding="utf-8").splitlines():
+            m = re.match(r"(?:async\s+)?(?:function\*?|const|let|var|class)\s+([\w$]+)", line)
+            if m:
+                where.setdefault(m.group(1), []).append(f)
+    assert len(where) > 200
+    assert {k: v for k, v in where.items() if len(v) > 1} == {}

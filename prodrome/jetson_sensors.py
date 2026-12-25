@@ -315,7 +315,7 @@ def main(argv=None):
     if a.simulate:
         fitted = ["camera", "t_core", "imu"] + (["ppg"] if a.pulse_board else [])
         try:
-            run_simulated(build_outputs(a.sink, a.outdir, a.results, simulated=True, sensors=fitted, bed=a.bed, laptop=laptop, pair=a.pair),
+            run_simulated(build_outputs(a.sink, a.outdir, a.results, simulated=True, sensors=fitted, laptop=laptop, pair=a.pair, bed=a.bed),
                           hours=a.hours, speed=a.speed, pulse_board=a.pulse_board, septic=not a.well, faults=a.fault)
         except KeyboardInterrupt:
             log("stopped")
@@ -365,8 +365,7 @@ def main(argv=None):
 
     period = WINDOW_S if a.continuous else 300
     sinks = build_outputs(a.sink, a.outdir, a.results,
-                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period, sensors=connected, bed=a.bed,
-                          laptop=laptop, pair=a.pair)
+                          patient={"skin_tone": a.skin_tone} if a.skin_tone else None, period_s=period, sensors=connected, laptop=laptop, pair=a.pair, bed=a.bed)
     n = 0
     try:
         while not a.windows or n < a.windows:

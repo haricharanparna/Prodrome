@@ -217,33 +217,14 @@ def test_text_colours_are_readable_in_both_themes():
                 assert _ratio(t[a], t[b]) >= 4.5, (a, b, t[a], t[b])
 
 
-def test_pages_are_red_with_only_monitor_and_status_colours():
+def test_pages_are_black_and_white_with_only_monitor_and_status_colours():
     css = (UI / "app.css").read_text(encoding="utf-8").lower()
     m = re.findall(r"#[0-9a-f]{6}", re.search(r"const M = \{.*", HTML).group(0))
     status = [v for k, v in _tokens(css, ":root{--bg").items() if k in ("alert", "review", "alertline")] + \
         [v for v in _tokens(css, "html[data-cb=on]:root{").values()]
-    assert _tokens(css, "html.screen:root{")["bg"] == "#4d0810"                    # the same red as the home page
     for c in set(re.findall(r"#[0-9a-f]{6}\b", css)) - set(m) - set(status):
-        r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
-        assert max(r, g, b) - min(r, g, b) <= 7 or (r >= g and r >= b and abs(g - b) <= 16), c + " isn't red or grey"
-
-
-def test_alert_stands_out_on_red():
-    css = (UI / "app.css").read_text(encoding="utf-8")
-    for start in ("html.screen:root{", "html[data-cb=on]:is(.screen,[data-theme=dark]):root{"):
-        t = dict(_tokens(css, "html.screen:root{"), **_tokens(css, start))
-        assert _ratio(t["alert"], t["bg"]) >= 7 and _ratio(t["alertline"], t["bg"]) >= 7                       # never red on red
-        assert _ratio(t["onalert"], t["alert"]) >= 4.5 and _ratio(t["onreviewbg"], t["reviewbg"]) >= 4.5
-        assert _ratio(t["alert"], t["reviewbg"]) >= 3                                                          # ALERT and REVIEW differ in brightness too
-
-
-def test_shared_script_only_decorates_and_finds():
-    live = (UI / "live.js").read_text(encoding="utf-8")
-    assert not re.search(r"fetch\(|https?:|localStorage|XMLHttpRequest", live)       # it can't read, send or change patient data
-    for page in ("index.html", "lab.html"):
-        t = (UI / page).read_text(encoding="utf-8")
-        assert '<script src="live.js"></script>' in t and 'id="findBtn"' in t
-    assert '"/live.js"' in (UI.parent / "server.py").read_text(encoding="utf-8")
+        rgb = [int(c[i:i + 2], 16) for i in (1, 3, 5)]                             # the morning pages are a very slightly cool white
+        assert max(rgb) - min(rgb) <= 7, c + " isn't grey"
 
 
 def test_the_monitor_is_readable():
@@ -445,7 +426,7 @@ def test_the_bed_in_the_centre_always_has_the_biggest_name():
 @needs_node
 @pytest.mark.parametrize("saved, theme", [(None, "dark"), ({"v": 2, "theme": "light"}, "dark"), ({"theme": "auto"}, "dark"),
                                           ({"v": 3, "theme": "light"}, "light"), ({"v": 3, "theme": "auto"}, "auto")])
-def test_every_page_starts_red_and_light_stays_a_choice(saved, theme):
+def test_every_page_starts_black_and_light_stays_a_choice(saved, theme):
     app = (UI / "app.js").read_text(encoding="utf-8")
     part = app[app.index("const SET_DEF = "):]
     part = part[:part.index("\n", part.index("try{ const old=JSON.parse(localStorage"))]
