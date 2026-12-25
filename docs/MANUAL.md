@@ -105,7 +105,7 @@ readers, and by sound or voice if you turned those on in Settings.
 **See more.** **Other readings and why** shows the other vital signs and the reason. A box means the number is outside the grey band's range.
 **Full chart**, or a click in the centre, opens the Patient page. On the keyboard, use Tab or the up and down arrows to choose a patient, then Enter.
 
-**Move through time.** Press play, choose a speed, or drag the slider. On the keyboard, use the left and right arrows and the space bar.
+**Move through time.** Press play, choose a speed, or drag the slider. Red triangles on it are ALERTs so far, and a white bar is when sepsis began. Click one to go there. On the keyboard, use the left and right arrows and the space bar.
 
 **Skipping ahead.** When fewer than 3 past patients are left, **Skip 6 hours** moves ahead faster.
 
@@ -287,7 +287,7 @@ On the Ward page, choose **All past records** to see how sepsis looked in real i
 research datasets, with names and dates removed. Filter by who got sepsis, then open a patient to see vital signs, blood tests, when sepsis
 began, and the NEWS2 score hour by hour.
 
-- **No Prodrome risk is shown here.** This list shows the records and NEWS2 only. Prodrome's real-record model runs on the six patients under **Real patients, replayed**.
+- **No Prodrome risk is shown here.** This list shows the records and NEWS2 only. Prodrome's real-record model runs on the six patients under **Real patients**.
 - **Some patients are locked.** They are kept for the final test, and nobody should look at them before then.
 - **The data isn't included with the app.** Without it this page says so, and the rest of the app still works.
 

@@ -41,7 +41,7 @@
   <div class="wbar">
     <p class="rlabel" id="boardLabel"></p>
     <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">simulated</span>
-    <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="now" aria-pressed="true">Real patients, replayed</button><button class="lk" type="button" data-v="sim" aria-pressed="false">Practice patients</button><button class="lk" type="button" data-v="real" aria-pressed="false">All past records</button></div>
+    <div id="wardView" role="group" aria-label="Which patients"><button class="lk on" type="button" data-v="now" aria-pressed="true">Real patients</button><button class="lk" type="button" data-v="sim" aria-pressed="false">Practice patients</button><button class="lk" type="button" data-v="real" aria-pressed="false">All past records</button></div>
   </div>
   <p id="noReal" class="pad" hidden></p>
   <div id="board">
@@ -430,7 +430,7 @@
 <div id="tour" role="dialog" aria-labelledby="tourT" aria-describedby="tourP" hidden><p id="tourN"></p><h2 id="tourT" tabindex="-1"></h2><p id="tourP"></p><div class="row"><button class="b" id="tourB" type="button">Back</button><button class="b primary" id="tourGo" type="button">Next</button><button class="lk" id="tourX" type="button">Close</button></div></div>
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
-  <div id="hourBox"><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
+  <div id="hourBox"><div id="ticks" aria-hidden="true"></div><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
   <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
 <script src="replay.js"></script>

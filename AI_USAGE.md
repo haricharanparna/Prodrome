@@ -309,6 +309,8 @@ Claude Code did this on the branch `final-app`, to the team's written instructio
   red backgrounds, and sound off until someone turns it on.
 - **Hari's newest home page** (heart valve, blood vessel, cells you can push, new kit and scenes) was merged in by hand. Claude made its dark red
   backgrounds and vessel walls black and grey, kept the four vital-sign colours, cut its opening from 9 screens to 4, and kept the corrected claims.
+- **Ward, second pass (25 December 2026):** ALERT and REVIEW are solid labels, all six patients fit on a phone, the time slider shows hours, an ALERT
+  that rests on old readings shows when the last one was, and the patients are read when the server starts, so the Ward opens at once.
 - **Bug found and fixed:** two scripts used the same function name, so a live bed's change to ALERT wasn't announced by sound, voice or screen
   reader. A test now stops any name from being used twice.
 

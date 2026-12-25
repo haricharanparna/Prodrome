@@ -177,7 +177,7 @@ def why(r):
             more = " The readings that raised it most: %s." % " and ".join(NAME[k] for k in r["named"]) if r["named"] else \
                 " It rests on old readings: %s." % " and ".join(NAME[k] for k in r["old"]) if r["old"] else \
                 "" if r["reasons"] else " It gives no reasons, because they didn't pass our check."
-        text = "Prodrome's risk is %.1f%%. It alerts from %.1f%%.%s %s" % (100 * r["risk"], 100 * r["level"], more, text)
+        text = "Prodrome's risk is %.1f%%. It alerts from %.1f%%.%s %s" % (100 * round(r["risk"], 4), 100 * round(r["level"], 4), more, text)      # rounded as in the answer, so the page never shows two different risks
     if r["status"] == "SEPSIS":
         text += " Prodrome predicts sepsis before it begins, so it gives no risk after that." + (" ALERTs before it: hour%s %s." % (
             "" if len(r["before"]) == 1 else "s", ", ".join("%d" % h for h in r["before"])) if r["before"] else "")

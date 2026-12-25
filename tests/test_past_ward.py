@@ -165,8 +165,8 @@ def test_the_top_line_counts_checks_and_names_sepsis():
       const o={status:"OK",bed:"Bed 1"}, n={status:"NEWS2",bed:"Bed 2"}, u={status:"URGENT",bed:"Bed 3"}, s={status:"SEPSIS",bed:"Bed 6",say:"Sepsis began at hour 23. Prodrome missed it."};
       console.log(JSON.stringify([headline([o,n]),headline([u,n]),headline([s,n,o]),headline([s,o]),centreOf([o,n],2),centreOf([n,u],2),centreOf([u,s],2),worse("OK","NEWS2"),worse("NEWS2","URGENT"),worse("URGENT","SEPSIS")]))"""],
                          capture_output=True, text=True, check=True).stdout
-    assert json.loads(out) == ["1 patient needs a check.", "1 patient needs help now. 1 more needs a check.", "Bed 6: sepsis began at hour 23, Prodrome missed it. 1 more needs a check.",
-                               "Bed 6: sepsis began at hour 23, Prodrome missed it.", ["Bed 2"], ["Bed 3"], ["Bed 3", "Bed 6"], True, True, True]
+    assert json.loads(out) == ["1 patient needs a check.", "1 patient needs help now. 1 more needs a check.", "Sepsis began in Bed 6, missed by Prodrome. 1 more needs a check.",
+                               "Sepsis began in Bed 6, missed by Prodrome.", ["Bed 2"], ["Bed 3"], ["Bed 3", "Bed 6"], True, True, True]
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
@@ -183,3 +183,16 @@ def test_tools_never_hide_a_bed_on_the_board():
     tools = (JS.parent / "tools.js").read_text(encoding="utf-8")
     assert "R.cur" in tools and "fetch(" not in tools and "getJSON" not in tools                    # only the hour on screen
     assert "#stage" not in tools and "#rows" not in tools and "layout" not in tools
+
+
+def test_the_page_never_shows_two_different_risks():
+    r = {"points": {"hr": 0}, "o2": 0, "score": 0, "risk": .01549999, "level": .014, "status": "OK", "missing": []}
+    assert "risk is %.1f%%" % (100 * round(r["risk"], 4)) in past_ward.why(r)
+
+
+def test_the_server_reads_the_patients_early_and_survives_without_them(monkeypatch):
+    from prodrome import server
+    asked = []
+    monkeypatch.setattr(past_ward, "state", lambda h: asked.append(h) or (_ for _ in ()).throw(past_ward.Unavailable("not here")))
+    server._warm()
+    assert asked == [past_ward.START_H]

@@ -410,6 +410,14 @@ def record_one(q):
         raise BadRequest("no such record, or it isn't one this app may open")
 
 
+def _warm():
+    """Read the six past patients as soon as the server starts, so the Ward doesn't wait for them when it opens."""
+    try:
+        past_ward.state(past_ward.START_H)
+    except Exception:                                       # no dataset here: the Ward asks again and says why
+        pass
+
+
 def replay_at(q):
     """Six real past patients at one hour: ?hour=. Nothing later than that hour is sent."""
     try:
@@ -712,6 +720,7 @@ def main(argv=None):
     tls = bool(getattr(srv, "tls", None))
     web, _state["https"] = "https" if tls else "http", tls
     threading.Thread(target=_tidy, args=(locked,), daemon=True).start()
+    threading.Thread(target=_warm, daemon=True).start()
     if a.host in ("127.0.0.1", "localhost", "::1"):
         print("Prodrome app running at %s://localhost:%d  (Ctrl+C to stop)" % (web, port), flush=True)
     else:
