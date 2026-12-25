@@ -267,6 +267,9 @@ sensors can be less accurate on darker skin, so this matters.
 **System** (press to open) shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back. You can also save your
 settings to a file and load them on another computer.
 
+**Backup** saves your experiments and research notebook in one file. **Restore a backup** puts them back. It checks the whole file first, never replaces
+anything already saved, and marks restored results so you know to repeat them. If you turned on encryption, the backup file itself is **not** encrypted.
+
 Status changes are announced to screen readers, and every page works without a mouse.
 
 ## 9. Keyboard shortcuts

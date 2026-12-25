@@ -19,5 +19,10 @@ function endTour(){ AT=-1; light(); $("#tour").hidden=true; PUT?.focus?.({preven
 $("#tourGo").onclick=()=>tour(AT+1); $("#tourB").onclick=()=>tour(AT-1); $("#tourX").onclick=endTour; $("#helpTour").onclick=$("#setTour").onclick=()=>tour(0);
 addEventListener("keydown",e=>{ if(AT>=0&&e.key==="Escape"){ e.stopImmediatePropagation(); endTour(); } },true);
 $("#setBackup").onclick=async()=>{ const m=$("#bakMsg"); m.textContent=""; try{ const j=await getJSON("/api/lab/backup"), a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:"application/json"})); a.download="prodrome-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  m.textContent=`Saved ${j.experiments.length} experiment${j.experiments.length===1?"":"s"} and ${j.notes.length} note${j.notes.length===1?"":"s"}. Putting a backup back isn't built yet.`; }catch(e){ m.textContent="The backup couldn't be made. Try again."; } };
+  m.textContent=`Saved ${j.experiments.length} experiment${j.experiments.length===1?"":"s"} and ${j.notes.length} note${j.notes.length===1?"":"s"}.`; }catch(e){ m.textContent="The backup couldn't be made. Try again."; } };
+$("#bakBox").onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("#bakFile").click(); } };
+$("#bakFile").onchange=async e=>{ const f=e.target.files[0], m=$("#bakMsg"), many=(n,w)=>`${n} ${w}${n===1?"":"s"}`; e.target.value=""; if(!f) return; m.textContent="Checking the file.";
+  try{ let body; try{ body=JSON.stringify(JSON.parse(await f.text())); }catch{ throw new Error("This isn't a Prodrome backup, or it is damaged. Nothing was changed."); }
+    const r=await fetch("/api/lab/restore",{method:"POST",headers:{"Content-Type":"application/json"},body}), j=await r.json(); if(!r.ok) throw new Error(j.error);
+    m.textContent=`Restored ${many(j.experiments,"experiment")} and ${many(j.notes,"note")}.${j.already_here?` ${j.already_here} already here, left as they were.`:""}`; }catch(x){ m.textContent=x instanceof TypeError?"The backup couldn't be restored. Try again.":x.message; } };
 if(location.search==="?tour"){ const w=setInterval(()=>{ if(RR.now?.cur||$("#ward").textContent.includes("isn't on this computer")){ clearInterval(w); tour(0); } },200); }

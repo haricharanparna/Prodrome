@@ -54,6 +54,7 @@ _state = {}
 _cache = OrderedDict()                      # recent simulations, so opening a ward bed is instant
 CACHE_SIZE = 16
 MAX_BODY = 10000
+MAX_BACKUP = 50000000                       # a research backup being put back
 MAX_TABLE = 5000000                         # a vital-signs table checked on the research pages
 LINGER_S = 5.0                              # how long to keep reading a refused request, so its answer arrives
 
@@ -601,8 +602,8 @@ class Handler(BaseHTTPRequestHandler):
             access.sign_out(self._cookie("prodrome_session"))
             return self._send(200, {"ok": True}, headers=[("Set-Cookie", "prodrome_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/")])
         if url.path.startswith("/api/lab/"):
-            big = url.path in ("/api/lab/check", "/api/lab/evaluate")
-            return self._answer(lambda: _lab("post " + url.path[9:], self._body(MAX_TABLE if big else MAX_BODY), self.user))
+            limit = {"/api/lab/check": MAX_TABLE, "/api/lab/evaluate": MAX_TABLE, "/api/lab/restore": MAX_BACKUP}.get(url.path, MAX_BODY)
+            return self._answer(lambda: _lab("post " + url.path[9:], self._body(limit), self.user))
         if url.path not in self.POST:
             return self._send(404, {"error": "not found"})
         if not access.may(self.user, self.NEEDS.get(url.path)):
