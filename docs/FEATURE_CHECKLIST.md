@@ -203,7 +203,7 @@ compare this page with the outline before calling it complete.
 | Sound, voice and computer notifications | The triggers work. **Nobody has listened to them yet** | B | None |
 | Save, load and reset settings | Works | B | None |
 | System status | Works | B, `test_status_and_page_files` | None |
-| Backup | Saves. **Putting it back is by hand** | B, `test_backup_holds_research_only` | S |
+| Backup and restore | Works. Nothing already saved is replaced, and restored results are marked | B, `test_final_app` | S |
 | Help and word list | Works | B | None |
 
 ## Developer Tools
@@ -218,5 +218,5 @@ compare this page with the outline before calling it complete.
 ## Not built yet
 
 These are on the **Roadmap** page in the app, with no buttons: the final test, networks trained on real patients, fairness by skin tone on real
-patients, running on the Jetson, real sensors, power on the Jetson, tests on people, restoring a backup in the app, a link to hospital records,
+patients, running on the Jetson, real sensors, power on the Jetson, tests on people, a link to hospital records,
 alerts on a closed phone, other languages, and reviews by a security expert and a clinician.

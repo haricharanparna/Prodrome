@@ -564,6 +564,8 @@ METRIC = {"auroc": "AUROC", "auprc": "AUPRC", "fpr": "false-positive rate", "fnr
 def experiment_report(e):
     r = e["results"]
     L = ["# " + e["name"], "", "**Simulated patients only. These results say nothing about real patients.**", ""]
+    if e.get("restored"):
+        L += ["Restored from a backup file. Repeat the experiment to check its results.", ""]
     for k in ("question", "hypothesis", "notes"):
         if e.get(k):
             L += ["**%s:** %s" % (k.capitalize(), e[k]), ""]
@@ -653,6 +655,49 @@ def model_card_real():
 def backup(_b=None):
     """Every saved experiment, the notebook and the settings for keeping files, in one download."""
     return {"what": "Prodrome research backup", "made": time.time(), "versions": versions(), "experiments": [load(e["id"]) for e in listing()["experiments"]], "notes": notes()["entries"], "retention": {k: retention()[k] for k in ("experiments", "live")}}
+
+
+
+def _plain(v):
+    """Results hold numbers and short labels. Markup in them would mean the file was changed by hand."""
+    if isinstance(v, dict):
+        return all(_plain(k) and _plain(x) for k, x in v.items())
+    if isinstance(v, list):
+        return all(_plain(x) for x in v)
+    return not (isinstance(v, str) and "<" in v)
+
+
+def _when(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < time.time() + 86400
+
+
+def restore(b):
+    """Put a backup back. The whole file is checked before anything is written, and nothing already here is replaced.
+    A result could have been changed in the file, so every restored experiment says that it was restored."""
+    es, ns, bad = b.get("experiments"), b.get("notes"), Problem("This isn't a Prodrome backup, or it is damaged. Nothing was changed.")
+    if b.get("what") != "Prodrome research backup" or not isinstance(es, list) or not isinstance(ns, list):
+        raise bad
+    for e in es:
+        if not (isinstance(e, dict) and re.match(r"^[0-9a-f]{8}$", str(e.get("id"))) and e.get("kind") in KINDS and isinstance(e.get("name"), str) and _when(e.get("created"))
+                and (e.get("config", 0) is None or isinstance(e.get("config"), dict)) and all(isinstance(e.get(k), dict) for k in ("versions", "results")) and "model" in e["versions"] and _plain([e[k] for k in ("config", "versions", "results")])):
+            raise bad
+        try:
+            experiment_report(e)                            # every page that shows it reads the same parts
+        except Exception:
+            raise bad from None
+    if not all(isinstance(n, dict) and re.match(r"^[0-9a-f]{8}$", str(n.get("id"))) and _when(n.get("created")) and all(isinstance(n.get(k), str) for k in NOTE) for n in ns):
+        raise bad
+    with _lock:
+        new = [e for e in {e["id"]: e for e in es}.values() if not _path(e["id"]).exists()]
+        for e in new:
+            _write(_path(e["id"]), dict(e, restored=time.time()))
+        old = notes()["entries"]
+        have = {n["id"] for n in old}
+        more = [dict({k: n[k][:3000] for k in NOTE}, id=n["id"], created=n["created"], changed=n["changed"] if _when(n.get("changed")) else n["created"]) for n in {n["id"]: n for n in ns}.values() if n["id"] not in have]
+        if more:
+            _write(folder() / "notebook.json", sorted(old + more, key=lambda n: -n["created"]))
+    log("Backup restored", "%d experiments, %d notes" % (len(new), len(more)))
+    return {"experiments": len(new), "notes": len(more), "already_here": len(es) + len(ns) - len(new) - len(more)}
 
 
 def safety_report():
@@ -933,14 +978,14 @@ def evaluate(b):
 
 
 # what each request needs; everything else only looks
-NEEDS = dict({"post " + k: "research" for k in ("run", "stop", "edit", "delete", "note", "note_delete", "evaluate")}, **{"post baseline_reset": "care", "get backup": "research"})
+NEEDS = dict({"post " + k: "research" for k in ("run", "stop", "edit", "delete", "note", "note_delete", "evaluate", "restore")}, **{"post baseline_reset": "care", "get backup": "research"})
 NEEDS.update({"post " + k: "admin" for k in ("delete_all", "retention", "model_save", "model_use", "account")})
-SAID = {"get backup": "saved a backup", "post run": "started a run", "post stop": "stopped a run", "post edit": "edited an experiment", "post delete": "deleted an experiment", "post note": "wrote in the notebook",
+SAID = {"get backup": "saved a backup", "post restore": "restored a backup", "post run": "started a run", "post stop": "stopped a run", "post edit": "edited an experiment", "post delete": "deleted an experiment", "post note": "wrote in the notebook",
         "post note_delete": "deleted a notebook entry", "post evaluate": "tested models on a table", "post baseline_reset": "asked for a baseline restart", "post delete_all": "deleted all saved research",
         "post retention": "changed how long files are kept", "post model_save": "saved a model version", "post model_use": "changed the model in use"}
 
 ROUTES = {"get overview": overview, "get jobs": jobs, "get experiments": listing, "get experiment": lambda b: load(b.get("id")), "get system": system, "get notes": notes, "get log": lambda b: {"events": read_log(300)},
-          "get real": real, "get backup": backup, "get report": report, "get reports": lambda b: {"reports": [{"kind": k, "name": n} for k, (n, _) in REPORTS.items()]},
+          "get real": real, "get backup": backup, "post restore": restore, "get report": report, "get reports": lambda b: {"reports": [{"kind": k, "name": n} for k, (n, _) in REPORTS.items()]},
           "post run": run, "post stop": stop, "post edit": edit, "post delete": delete, "post delete_all": delete_all, "post note": note, "post note_delete": note_delete,
           "post simulate": simulate, "post investigate": investigate, "post command": command, "post check": check,
           "get live_beds": live_beds, "get live_drift": live_drift, "get live_check": live_check, "post baseline_reset": baseline_reset, "post evaluate": evaluate,

@@ -6,6 +6,7 @@ Serves the page in ui/ and a small JSON API. Listens on localhost only by defaul
 other devices on the network can connect, but only with the access key printed at start-up (traffic is
 not encrypted, so use a trusted network). Details entered in the form are never written to disk.
 """
+import hashlib
 import hmac
 import json
 import math
@@ -55,6 +56,7 @@ _cache = OrderedDict()                      # recent simulations, so opening a w
 CACHE_SIZE = 16
 MAX_BODY = 10000
 MAX_TABLE = 5000000                         # a vital-signs table checked on the research pages
+MAX_BACKUP = 50000000                       # a research backup being put back
 LINGER_S = 5.0                              # how long to keep reading a refused request, so its answer arrives
 
 
@@ -493,12 +495,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": str(e)})
         self._send(200, {"ok": True}, headers=[("Set-Cookie", "prodrome_session=%s; HttpOnly; SameSite=Strict; Path=/%s" % (token, "; Secure" if getattr(self.server, "tls", None) else ""))])
 
-    def _send(self, code, body, ctype="application/json", headers=()):
+    def _send(self, code, body, ctype="application/json", headers=(), keep="no-store"):
         data = body if isinstance(body, bytes) else json.dumps(_clean(body)).encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        if code != 304:
+            self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", keep)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -555,7 +558,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if url.path in PAGES:
             name, ctype = PAGES[url.path]
-            return self._send(200, (UI / name).read_bytes(), ctype + "; charset=utf-8")
+            data = (UI / name).read_bytes()
+            if ctype == "text/html":                        # never kept, so Back shows nothing after signing out
+                return self._send(200, data, ctype + "; charset=utf-8")
+            tag = '"%s"' % hashlib.sha256(data).hexdigest()[:20]     # fonts, code and drawings: kept, and checked each time
+            same = tag in self.headers.get("If-None-Match", "")
+            return self._send(304 if same else 200, b"" if same else data, ctype + "; charset=utf-8", [("ETag", tag)], "no-cache")
         if url.path in self.GET:
             return self._answer(self.GET[url.path])
         if url.path in self.QUERY:
@@ -620,8 +628,8 @@ class Handler(BaseHTTPRequestHandler):
             access.sign_out(self._cookie("prodrome_session"))
             return self._send(200, {"ok": True}, headers=[("Set-Cookie", "prodrome_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/")])
         if url.path.startswith("/api/lab/"):
-            big = url.path in ("/api/lab/check", "/api/lab/evaluate")
-            return self._answer(lambda: _lab("post " + url.path[9:], self._body(MAX_TABLE if big else MAX_BODY), self.user))
+            limit = {"/api/lab/check": MAX_TABLE, "/api/lab/evaluate": MAX_TABLE, "/api/lab/restore": MAX_BACKUP}.get(url.path, MAX_BODY)
+            return self._answer(lambda: _lab("post " + url.path[9:], self._body(limit), self.user))
         if url.path not in self.POST:
             return self._send(404, {"error": "not found"})
         if not access.may(self.user, self.NEEDS.get(url.path)):

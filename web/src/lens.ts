@@ -23,7 +23,7 @@ float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43
 float shade(vec2 p){ return (texture(uShade, p + uPx * vec2(1.5, .5)).r + texture(uShade, p + uPx * vec2(-.5, 1.5)).r + texture(uShade, p + uPx * vec2(-1.5, -.5)).r + texture(uShade, p + uPx * vec2(.5, -1.5)).r) * .25; }
 vec3 look(vec2 at){ vec4 b = texture(uBlur, at); float s = mix(1., shade(at), step(.001, uFx)); return mix(texture(uPic, at).rgb * vec3(s, s * s, s * s), b.rgb, smoothstep(.06, .30, b.a) * step(.001, uFx)); }
 void main(){ vec2 q = uv - .5, m = q * vec2(uSize.x / uSize.y, 1.); float far = dot(m, m), split = uFx * (.0022 + .005 * uHurt) * far * 3.; vec3 c = vec3(look(uv + q * split).r, look(uv).g, look(uv - q * split).b);
-  float d = texture(uDepth, uv).r, z = uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d); vec2 e = m - uEnd; c += uLight * vec3(.62, .40, .37) * exp(-dot(e, e) * 11.) * (1. - exp(-z * z * .0016));   // light far down the vessel
+  float d = texture(uDepth, uv).r, z = uRange.x * uRange.y / (uRange.y - (uRange.y - uRange.x) * d); vec2 e = m - uEnd; c += uLight * vec3(1.30, .25, .11) * exp(-dot(e, e) * 11.) * (1. - exp(-z * z * .0016));   // light far down the vessel
   vec2 hop = (uEnd * vec2(uSize.y / uSize.x, 1.) + .5 - uv) / 14.; vec3 ray = vec3(0.); float jig = hash(floor(uv * uSize)); for (int i = 0; i < 9; i++) ray += texture(uGlowMap, uv + hop * (float(i) + jig)).rgb * (1. - float(i) / 9.); c += ray * .055 * uFx * min(1., uLight * 2.);   // shafts of light between the cells
   c += texture(uGlowMap, uv).rgb * .70 * uFx; c *= 1. - uFx * .62 * smoothstep(.12, 1.05, far);
   c = c / (1. + max(0., max(c.r, max(c.g, c.b)) - .8) * .5); c = mix(c, c * c * (3. - 2. * min(c, vec3(1.))), .22 * uFx); c = pow(c, vec3(1. / 1.55)); c += (hash(floor(uv * uSize)) - .5) * .035 * uFx; o = vec4(c, 1.); }`;
@@ -50,4 +50,4 @@ export class Lens {
   private drop() { if (this.made) for (const t of [this.pic, this.a, this.b, this.c, this.d, this.e]) { t.depthTexture?.dispose(); t.dispose(); } }
   dispose() { this.drop(); this.quad.geometry.dispose(); Object.values(this.pass).forEach((m) => m.dispose()); }
 }
-export const NIGHT = new Color(0, 0, 0);
+export const NIGHT = new Color(0.156, 0.0046, 0.0138);

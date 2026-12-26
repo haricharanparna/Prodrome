@@ -8,6 +8,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - tests/test_phase3.py tests/test_v2.py
+          - tests/test_lab.py tests/test_past_ward.py tests/test_live_bed.py tests/test_icu.py
+          - tests --ignore=tests/test_phase3.py --ignore=tests/test_v2.py --ignore=tests/test_lab.py --ignore=tests/test_past_ward.py --ignore=tests/test_live_bed.py --ignore=tests/test_icu.py
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,10 +25,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy scipy scikit-learn pandas matplotlib onnx onnxruntime pytest pyflakes
+          pip install numpy scipy scikit-learn pandas matplotlib onnx onnxruntime pyarrow cryptography pytest pyflakes
       - name: Lint
         run: pyflakes prodrome tests
       - name: Jetson code still runs on Python 3.6
         run: python tools/check_py36.py
       - name: Tests
-        run: python -m pytest -q
+        run: python -m pytest -q ${{ matrix.part }}

@@ -19,10 +19,11 @@
   </div>
   <div class="sp-foot">by FutureMinds SI. Research prototype, not a medical device.</div>
 </div>
+<script>/* coming back in the same tab: no loading screen again */ try{ if(sessionStorage.getItem("prodrome-place")) document.getElementById("splash").remove(); }catch{}</script>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
 <header>
-  <span class="brand">Prodrome</span>
+  <a class="brand" href="/" title="Back to the opening">Prodrome</a>
   <nav role="tablist" id="tabs" aria-label="Pages">
     <button role="tab" data-tab="ward">Ward</button>
     <button role="tab" data-tab="patient">Patient</button>
@@ -293,7 +294,7 @@
   <div class="setgrid" id="setMore">
       <div class="setrow"><div><b>Safety</b><span class="hint">What protects people and data, and what isn't proved</span></div><a class="b" href="/lab#safety">Open</a></div>
       <div class="setrow"><div><b>Access</b><span class="hint">Accounts, an encrypted connection and encrypted files are off by default. Not reviewed by a security expert.</span></div><a class="b" href="/lab#safety/access">Open</a></div>
-      <div class="setrow"><div><b>Backup</b><span class="hint">Saved experiments and the notebook, in one file. No patient records.</span><span class="hint" id="bakMsg" role="status"></span></div><button class="b" id="setBackup" type="button">Save a backup</button></div>
+      <div class="setrow"><div><b>Backup</b><span class="hint">Saved experiments and the notebook, in one file. No patient records.</span><span class="hint" id="bakMsg" role="status"></span></div><span class="row"><button class="b" id="setBackup" type="button">Save a backup</button><label class="b" tabindex="0" id="bakBox">Restore a backup<input type="file" id="bakFile" accept=".json" class="sr"></label></span></div>
       <div class="setrow"><div><b>Help</b><span class="hint">A two-minute walk through every page</span></div><button class="b" id="setTour" type="button">Start the tour</button></div>
   </div>
   <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>

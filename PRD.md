@@ -268,7 +268,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 | Simulated pipeline, model, alert policy, fairness audit | Done |
 | Dashboard (all tabs, accessibility, care tools, calculator, branding) | Done |
 | Signal check on real recordings (BIDMC) | Done |
-| Real-data sepsis evaluation under the corrected rules (Phase 3) | To do |
+| Real-data sepsis evaluation under the corrected rules (Phase 3) | Validation done. The final test is still locked |
 | Drivers for the purchased boards, Python 3.6 compatibility | Done |
 | Experiment plan, replay tool | Done |
 | Hardware day: wiring, `--check`, live dashboard | Next |

@@ -2,6 +2,7 @@
 import ast
 import json
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -126,10 +127,85 @@ def test_backup_holds_research_only():
     assert not re.search(r"password|secret|salt", json.dumps(b), re.I)
 
 
+def _saved(i="0a1b2c3d", **more):
+    e = dict({"id": i, "kind": "stress", "name": "Kept", "created": 1.7e9, "seconds": 1, "config": {}, "versions": {"model": "m"}, "results": {"rows": []}, "notes": "", "history": []}, **more)
+    lab._write(lab._path(i), e)
+    return e
+
+
+@pytest.fixture
+def readable(monkeypatch):
+    monkeypatch.setattr(lab, "experiment_report", lambda e: e["results"]["rows"])      # the reports have their own tests
+
+
+def test_a_backup_goes_back_and_never_replaces_anything(readable):
+    _saved()
+    n = lab.note({"title": "First"})
+    b = json.loads(json.dumps(lab.backup()))
+    lab.delete({"id": "0a1b2c3d"})
+    lab.note_delete({"id": n["id"]})
+    assert lab.restore(b) == {"experiments": 1, "notes": 1, "already_here": 0}
+    assert lab.load("0a1b2c3d")["restored"] and lab.notes()["entries"][0]["title"] == "First"
+    lab.edit({"id": "0a1b2c3d", "name": "Changed since"})
+    lab.note({"id": n["id"], "title": "Changed too"})
+    assert lab.restore(b) == {"experiments": 0, "notes": 0, "already_here": 2}
+    assert lab.load("0a1b2c3d")["name"] == "Changed since" and lab.notes()["entries"][0]["title"] == "Changed too"
+
+
+@pytest.mark.parametrize("harm", [
+    {"id": "../../secret"}, {"id": 5}, {"kind": "other"}, {"name": None}, {"created": "today"}, {"created": True}, {"created": 9e12}, {"versions": {}}, {"results": None}, {"results": {}},
+    {"results": {"rows": ["<img src=x onerror=alert(1)>"]}}, {"config": {"<b>": 1}}])
+def test_a_damaged_backup_changes_nothing(harm, readable):
+    good, bad = _saved(), _saved("ffffffff")
+    b = {"what": "Prodrome research backup", "notes": [], "experiments": [good, dict(bad, **harm)]}
+    for i in ("0a1b2c3d", "ffffffff"):
+        lab.delete({"id": i})
+    with pytest.raises(lab.Problem):
+        lab.restore(b)
+    assert lab.listing()["experiments"] == []
+
+
+@pytest.mark.parametrize("b", [{}, {"what": "Prodrome research backup"}, {"what": "x", "experiments": [], "notes": []}, {"what": "Prodrome research backup", "experiments": [], "notes": [{"id": "0a1b2c3d", "created": 1.7e9}]}])
+def test_other_files_are_not_backups(b):
+    with pytest.raises(lab.Problem):
+        lab.restore(b)
+
+
+def test_a_backup_of_real_runs_goes_back_the_same():
+    """A speed test has no settings and a comparison has many. Both must survive, whatever the reports read."""
+    lab.run({"kind": "benchmark", "name": "Speed"})
+    lab.run({"kind": "compare", "name": "Small", "patients": 20, "models": ["prodrome", "news2"]})
+    end = time.time() + 90
+    while time.time() < end and any(j["state"] in ("waiting", "running") for j in lab.jobs()["jobs"]):
+        time.sleep(.2)
+    b = json.loads(json.dumps(server._clean(lab.backup())))
+    assert {e["kind"] for e in b["experiments"]} == {"benchmark", "compare"}
+    for e in b["experiments"]:
+        lab.delete({"id": e["id"]})
+    assert lab.restore(b)["experiments"] == 2
+    for e in b["experiments"]:
+        back = lab.load(e["id"])
+        assert back.pop("restored") and back == e and "Restored from a backup" in lab.experiment_report(dict(back, restored=1))
+
+
+def test_restoring_needs_a_research_role():
+    assert lab.NEEDS["post restore"] == "research" and "post restore" in lab.SAID
+
+
 def test_tour_points_at_things_that_exist():
     t, h = (UI / "tour.js").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
     for page, where in re.findall(r'\["(\w+)","#([\w-]+)', t):
         assert 'id="%s"' % page in h and 'id="%s"' % where in h
+
+
+def test_the_place_kept_between_pages_holds_no_readings():
+    js = (UI / "app.js").read_text(encoding="utf-8")
+    kept = re.search(r'setItem\("prodrome-place",JSON.stringify\(\{(.*?)\}\)\)', js).group(1)
+    assert re.findall(r"(?:^|,)(\w+):", kept) == ["t", "bed"] and js.count("prodrome-place") == 2 and 'localStorage.setItem("prodrome-place' not in js
+    assert "askHour(PLACE?.t??12)" in (UI / "replay.js").read_text(encoding="utf-8")
+    for page in ("index.html", "lab.html"):                 # one header everywhere: home, five pages, Research, Help
+        h = (UI / page).read_text(encoding="utf-8")
+        assert '<a class="brand" href="/"' in h and 'id="labLink"' in h and 'id="helpBtn"' in h
 
 
 def test_no_name_is_defined_twice_across_the_page_scripts():

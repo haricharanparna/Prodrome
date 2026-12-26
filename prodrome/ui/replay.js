@@ -335,7 +335,7 @@ $("#skip").onclick=()=>{ runPlay(false); askHour(R.hour+6); };
 addEventListener("resize",()=>{ layout(); drawAll(); }); PHONE.addEventListener("change",()=>paintRows());
 // Starts the Ward. Without the records on this computer it says so. It never fills the beds with invented patients.
 async function startWard(){
-  try{ await askHour(12); S.wardMsg=""; $("#noReal").hidden=true; renderAll(); }
+  try{ if(PLACE) RR.now.bed=PLACE.bed; await askHour(PLACE?.t??12); S.wardMsg=""; $("#noReal").hidden=true; renderAll(); }
   catch(err){ S.wardMsg="No patient records on this computer"; $("#toolsBtn").hidden=true; $("#noReal").hidden=false; $("#noReal").textContent=`${err.message} The Ward needs the open Challenge 2019 records. The user guide says how to add them.`; renderAll(); }
   hideSplash();
 }

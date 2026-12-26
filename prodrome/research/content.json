@@ -595,10 +595,6 @@
    "title": "Software",
    "items": [
     {
-     "what": "Restore a backup from the app",
-     "missing": "You can save one. Putting it back means copying files by hand."
-    },
-    {
      "what": "Connection to a hospital's records system",
      "missing": "Staff type in oxygen, temperature and blood pressure instead."
     },

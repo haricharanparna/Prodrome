@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import inputs as I
-from . import metrics as M, simple as S, v2 as V, v2_sensors as V9
+from . import simple as S, v2 as V, v2_sensors as V9
 from .store import Store, _save
 
 LIVE = {"heart rate and breathing": ("temp", "spo2"), "heart rate, breathing and temperature": ("spo2",),

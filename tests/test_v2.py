@@ -9,7 +9,9 @@ pytest.importorskip("torch")
 from prodrome import inputs as I                                                      # noqa: E402
 from prodrome.datasets.challenge2019 import read_stay                                 # noqa: E402
 from prodrome.phase3 import metrics as M, run as R, split as S, store as St, v2 as V, v2_checks as VC, v2_live as VL, v2_sensors as V9    # noqa: E402
-from test_phase3 import world                                                         # noqa: E402,F401
+import test_phase3                                                                    # noqa: E402
+
+world = test_phase3.world                                                             # the same made-up patients
 
 HOURS = np.arange(1.0, 31)
 

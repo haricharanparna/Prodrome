@@ -93,6 +93,9 @@ cards, explains it in four steps.
 began. Click one to go there. On the keyboard, use the left and right arrows and the space bar. When fewer than 3 patients are left, **Skip 6
 hours** moves ahead faster.
 
+**Coming back.** Open Research or any other page and return: the Ward is at the same hour, with the same bed open. This lasts until you close the
+tab. Press **Prodrome** at the top left to see the opening again.
+
 **Find or compare** opens a panel with totals, a search, two patients side by side, and everything that has happened so far.
 
 **Who the patients are.** Six past ICU patients from an open research dataset, one reading an hour. Prodrome's status comes from a simpler
@@ -259,6 +262,9 @@ Prodrome caught more patients, mostly because it flagged more people. Beyond luc
 
 **System** (press to open) shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back. You can also save your
 settings to a file and load them on another computer.
+
+**Backup** saves your experiments and research notebook in one file. **Restore a backup** puts them back. It checks the whole file first, never replaces
+anything already saved, and marks restored results so you know to repeat them. If you turned on encryption, the backup file itself is **not** encrypted.
 
 Status changes are announced to screen readers, and every page works without a mouse.
 

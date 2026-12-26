@@ -21,7 +21,7 @@ The [feature checklist](FEATURE_CHECKLIST.md) goes through them one by one, with
 | Model Monitoring | Input, missing-data and risk shifts, before and after, advice, a check on each live bed. It never retrains | The live check runs by itself every 10 minutes, once a bed has 6 hours of readings |
 | SI Innovation Center | Checked references, comparison, question, gap, method cards | A first look, not a full literature review |
 | Publication Center | Reports, model cards, notebook, guided demonstration, guided tour, full screen, Markdown, CSV, JSON, charts as SVG, PDF through Print | |
-| Settings | Saving and loading settings, research backup, system state, log, separate choices for ALERT, REVIEW, lost sensors, late checklist and computer notifications | |
+| Settings | Saving and loading settings, research backup and restore, system state, log, separate choices for ALERT, REVIEW, lost sensors, late checklist and computer notifications | |
 | Developer Tools | `prodrome-lab`: run, reproduce, export, check data, check settings, doctor, tests | |
 
 ## Rules it follows

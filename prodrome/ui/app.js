@@ -21,6 +21,10 @@ const fmt = (v,d=1) => v==null||!isFinite(v) ? "–" : (+v).toFixed(d);
 const setHH=()=>document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");
 setHH(); addEventListener("resize",setHH);
 
+// Where this tab last was in the Ward: the hour and the open bed. No readings.
+const PLACE = (()=>{ try{ const p=JSON.parse(sessionStorage.getItem("prodrome-place")); return p&&Number.isInteger(p.t)&&p.t>=1&&p.t<=72?p:null; }catch{ return null; } })();
+addEventListener("pagehide",()=>{ const now=RR.now; if(!now.cur) return; try{ sessionStorage.setItem("prodrome-place",JSON.stringify({t:Math.round(now.hour),bed:now.bed})); }catch{ /* it opens at the start instead */ } });
+
 /* ---------------- opening screen: gone as soon as the ward is ready */
 function hideSplash(){ const sp=$("#splash"); if(!sp||sp.classList.contains("gone")) return; sp.classList.add("gone"); setTimeout(()=>sp.remove(),400); }
 setTimeout(hideSplash,8000);                                 // never block the app for long
@@ -1011,5 +1015,5 @@ $("#sbarPrint").onclick=()=>{ document.body.classList.add("print-sbar"); print()
 document.fonts?.ready.then(()=>renderAll());
 Promise.all([document.fonts?.load(FONT(16))]).then(()=>renderAll()).catch(()=>{});
 const boot = () => fetch("/api/meta").then(r=>r.json())      // called at the end of replay.js, once both scripts are here
-  .then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]?h:"ward"); if(!tabNow()) showTab("ward"); startWard();})
+  .then(m=>{S.meta=m; const h=location.hash.slice(1); showTab(TABS.includes(h)||PART_OF[h]?h:"ward"); if(!tabNow()) showTab("ward"); startWard(); if(location.search==="?help"){ history.replaceState(null,"",location.pathname+location.hash); $("#help").showModal(); }})
   .catch(()=>{ hideSplash(); showTab("ward"); $("#nowHead").textContent="Can't reach the Prodrome server. Start it, then reload this page."; });
