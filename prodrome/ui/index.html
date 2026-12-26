@@ -31,8 +31,8 @@
     <button role="tab" data-tab="evidence">Evidence</button>
     <button role="tab" data-tab="settings">Settings</button>
   </nav>
+  <a id="labLink" href="/lab" title="Research (6)">Research</a>
   <button id="findBtn" type="button" title="Search (Ctrl K)">Search</button>
-  <a id="labLink" href="/lab">Research</a>
   <button id="carry" type="button" hidden><canvas aria-hidden="true"></canvas><span></span></button>
   <button id="helpBtn" title="How to use Prodrome (?)">Help</button>
 </header>
@@ -335,17 +335,22 @@
   </div>
   <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>
 </section>
+<aside id="deeper" aria-label="Research on this page"></aside>
 </main>
 <footer id="dataLabel">Research prototype · real, de-identified records of past ICU patients · not a medical device · not tested on real sensors · not for clinical use</footer>
 <dialog id="help" aria-labelledby="helpTitle">
-  <h2 id="helpTitle">How to use Prodrome</h2>
+  <h2 id="helpTitle" tabindex="-1" autofocus>Help</h2>
+  <h3>How to use Prodrome</h3>
   <ol class="steps"><li><b>Ward:</b> each row is one bed. Red means ALERT, so see that patient first. Click a row to see that patient's chart.</li><li><b>Patient:</b> press Open full chart to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
   <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">CHECK PATIENT</span></dt><dd>NEWS2, a score hospitals already use, says this patient needs a check.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
+  <h3>Common questions</h3><div id="helpFaq" class="faq"></div>
+  <h3>More help</h3>
   <details class="more"><summary>What do the words mean?</summary>
     <dl class="words"><dt>Sepsis</dt><dd>The body's reaction to an infection starts to damage its own organs.</dd><dt>Sepsis risk</dt><dd>Prodrome's estimate, from 0 to 100%, that sepsis is about to start.</dd><dt>This patient's normal</dt><dd>What Prodrome learned from this patient's own earlier readings.</dd><dt>Oxygen (SpO₂)</dt><dd>How much oxygen the blood carries.</dd><dt>Onset</dt><dd>The moment sepsis starts.</dd><dt>NEWS2, qSOFA, SIRS</dt><dd>Scores hospitals already use to spot very ill patients.</dd><dt>Lactate</dt><dd>A blood test. A high value can mean organs aren't getting enough oxygen.</dd></dl></details>
   <details class="more"><summary>Keyboard shortcuts</summary>
   <table class="keys"><tbody>
     <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Open Ward, Patient, Care, Evidence or Settings</td></tr>
+    <tr><td><kbd>6</kbd></td><td>Open Research</td></tr>
     <tr><td><kbd>Space</kbd></td><td>Play or pause the replay</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step back or forward 1 hour (hold <kbd>Shift</kbd> for 6 hours). With the monitor selected, step one reading</td></tr>
     <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Jump to the start or the latest reading</td></tr>
@@ -354,7 +359,7 @@
     <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
   </tbody></table></details>
   <p class="hint">Setting up a computer or the hardware: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">full manual</a>.</p>
-  <div class="row" style="justify-content:flex-end"><a class="b" href="/lab#guide">Open the user guide</a><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
+  <div class="row" style="justify-content:flex-end"><a class="b" href="/lab">Research</a><a class="b" href="/lab#guide">User guide</a><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
 <dialog id="aiHow" aria-labelledby="aiHowH">
   <div class="toph"><h2 id="aiHowH">How the SI works</h2><button class="lk" type="button" id="aiHowX">Close</button></div>

@@ -73,6 +73,9 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
+**Research is in the menu on every page** (or press 6). The foot of each page links to the research behind it. **Help** has common questions you
+can search, and the same list is in Research under Questions and answers.
+
 **One list, one row per bed, always in the same order.** The line at the top says how many patients need help. Each row shows the status, the
 main reason, the latest vital signs, NEWS2 and the SI's sepsis risk. An arrow marks a reading that is too high or too low for a usual adult, and
 a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a colour. On a phone, the vital signs are in the chart below.

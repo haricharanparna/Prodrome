@@ -221,7 +221,7 @@ def test_the_place_kept_between_pages_holds_no_readings():
 def test_research_has_its_own_sidebar_with_every_page_in_one_group():
     h = (UI / "lab.html").read_text(encoding="utf-8")
     assert 'id="side"' in h and 'href="/app#ward"' in h and "/app#patient" not in h and "<header" not in h      # none of the Ward's tabs
-    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js, re.M)) - {"home", "guide"}
+    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js, re.M)) - {"home", "guide", "faq"}
     assert 'href="#guide"' in lab_js and 'href="/lab#guide"' in (UI / "index.html").read_text(encoding="utf-8")      # the user guide, from both sites
     menu = re.search(r"const MENU=(.*);", lab_js).group(1)
     listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
@@ -286,3 +286,24 @@ def test_care_has_the_bed_buttons_and_a_first_visit_gets_one_line_of_help():
     page, replay, tour = ((UI / f).read_text(encoding="utf-8") for f in ("index.html", "replay.js", "tour.js"))
     assert 'id="carePick" class="bedpick"' in page and 'paintPick("carePick")' in replay
     assert 'id="hello" hidden' in page and 'href="/lab#guide"' in page and 'localStorage.setItem("prodrome-hello","1")' in tour
+
+
+def test_research_and_the_questions_can_be_reached_from_everywhere():
+    h, app, live = ((UI / f).read_text(encoding="utf-8") for f in ("index.html", "app.js", "live.js"))
+    assert h.index('id="tabs"') < h.index('id="labLink"') < h.index('id="findBtn"') and 'id="helpFaq"' in h        # beside the tabs, and in Help
+    deeper = re.search(r"const DEEPER = \{(.*)\};", app).group(1)
+    tabs = re.findall(r'"(\w+)"', re.search(r"const TABS = \[(.*?)\]", app).group(1))
+    assert set(re.findall(r"(\w+):\[\[", deeper)) == set(tabs)
+    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js, re.M))
+    asks = live[live.index("const ASK=["):live.index("const askHtml")]
+    links = re.findall(r',"(\w+)"\]', deeper) + re.findall(r'\.","(\w+)"\]', asks)
+    assert len(links) > 15 and set(links) <= pages
+    home = (UI / "home" / "home.js").read_text(encoding="utf-8")
+    assert home.count("/lab") >= 3
+
+
+def test_numbers_in_the_questions_match_the_final_report():
+    live = (UI / "live.js").read_text(encoding="utf-8")
+    report = (UI.parent.parent / "results_final" / "report.md").read_text(encoding="utf-8")
+    assert "it missed 42% of the patients" in live and "**missed 42%**" in report
+    assert "about 3 in 10 patients who never got sepsis" in live and "4,154 of 14,097" in report and round(10 * 4154 / 14097) == 3

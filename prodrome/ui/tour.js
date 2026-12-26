@@ -7,7 +7,7 @@ const TOUR = [
   ["care","#care","Do one step at a time","Care shows the next step, a medicine log, scores and a handover note. For a past patient it is only practice."],
   ["evidence","#evidence .huge","See what is proved","These are results from real past patients. They come from one final test on patients we had locked away."],
   ["settings","#settings h1","Make it yours","Change the text size, colors, sounds and what you're told about."],
-  ["settings","#labLink","Go deeper","Research has a user guide, NEWS2 explained, the results, and things to try."]];
+  ["settings","#labLink","Go deeper","Research is always in the menu. It has a user guide, common questions, NEWS2 explained, the results, and things to try."]];
 let AT = -1, PUT = null;
 function light(){ const e=$(TOUR[AT]?.[1]||"#none"); $$(".spot").forEach(x=>x.classList.remove("spot")); e?.classList.add("spot"); }
 async function tour(i){
