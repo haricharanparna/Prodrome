@@ -69,7 +69,7 @@ Reports: [the final test](results_final/report.md), [earlier validation](results
 
 | Tab | What it's for |
 |---|---|
-| **Ward** | Who needs help first, and why, at a glance, with one patient's readings beside them. It replays real past ICU patients, once you have added the open dataset |
+| **Ward** | Who needs help first, and why, in one list, with the chosen patient's chart below. It replays real past ICU patients, once you have added the open dataset |
 | **Patient** | One patient's full chart, with the SI's risk and reasons, the NEWS2 breakdown and a timeline |
 | **Care** | What to do after an alert: checklist, medicines given, handover note and score calculator |
 | **Evidence** | How well it works on real past patients, fairness, limits and how it works |

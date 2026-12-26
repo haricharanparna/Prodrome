@@ -73,17 +73,18 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
-**Six tiles, one per bed, always in the same place.** The line at the top says how many patients need help. A tile turns red for an ALERT and
-amber for a check. Status is shown by a shape and a word as well as a colour.
+**One list, one row per bed, always in the same order.** The line at the top says how many patients need help. Each row shows the status, the
+main reason, the latest vital signs, NEWS2 and the SI's sepsis risk. An arrow marks a reading that is too high or too low for a usual adult, and
+a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a colour. On a phone, the vital signs are in the chart below.
 
-**Click a tile** to see that patient in the large panel. Until you choose, the panel shows the most urgent patient. On the keyboard, use Tab or
-the up and down arrows, then Enter.
+**Click a row** to see that patient's chart under the list. Until you choose, it shows the most urgent patient. On the keyboard, use Tab or the
+up and down arrows, then Enter.
 
-| In the large panel | Meaning |
+| In the chart | Meaning |
 |---|---|
 | Large sentence | What to do. The line under it is the main reason |
 | One row per vital sign | The line over up to 12 hours, with the usual range shaded, and the latest number. **High** or **Low** is written beside it. "2 h ago" means that reading is 2 hours old, and **no reading** means there is none |
-| Navy band marked SI | The SI's sepsis risk, whether it is rising, the level where it alerts (the dashed line), what raises it most, and how many of its five models are at that level. The navy strip on each tile is the same risk (white in the black theme) |
+| Navy panel marked SI | The SI's sepsis risk, whether it is rising, the level where it alerts (the dashed line), what raises it most, and how many of its five models are at that level. The navy column in the list is the same risk (white in the black theme) |
 | NEWS2 | The hospital score, and what it asks for |
 
 The risk numbers look small because sepsis is rare in any one hour. What matters is whether the risk passes the alert line. **How the SI works**

@@ -55,7 +55,7 @@
       <section class="panel"><h2>What works now</h2><ul><li><a href="#evidence">Evidence</a>: how well it did on 14,933 real past patients</li><li><a href="/lab#real">Real-patient results</a>: curves, false alarms, age and sex</li><li><a href="/">The introduction</a>: what sepsis is and how Prodrome works</li></ul></section>
     </div>
     <div id="stage">
-      <ol id="beds" aria-label="Patients"></ol>
+      <div id="list"><div id="bhead" class="bgrid" aria-hidden="true"></div><ol id="beds" aria-label="Patients"></ol></div>
       <section id="focus" aria-labelledby="fName" hidden>
         <div class="fhead"><div><p class="fwho"><b id="fName"></b><span id="fWho"></span><span class="pst" id="fTag"></span></p><h2 id="fSay"></h2><p id="fWhy"></p></div>
           <div class="fbtn"><button class="b primary" type="button" id="fOpen">Open full chart</button><button class="b" type="button" id="fCare">Sepsis checklist</button></div></div>
@@ -339,7 +339,7 @@
 <footer id="dataLabel">Research prototype · real, de-identified records of past ICU patients · not a medical device · not tested on real sensors · not for clinical use</footer>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use Prodrome</h2>
-  <ol class="steps"><li><b>Ward:</b> each tile is one bed. Red means ALERT, so see that patient first. Click a tile to see its readings.</li><li><b>Patient:</b> press Open full chart to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
+  <ol class="steps"><li><b>Ward:</b> each row is one bed. Red means ALERT, so see that patient first. Click a row to see that patient's chart.</li><li><b>Patient:</b> press Open full chart to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
   <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">CHECK PATIENT</span></dt><dd>NEWS2, a score hospitals already use, says this patient needs a check.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
   <details class="more"><summary>What do the words mean?</summary>
     <dl class="words"><dt>Sepsis</dt><dd>The body's reaction to an infection starts to damage its own organs.</dd><dt>Sepsis risk</dt><dd>Prodrome's estimate, from 0 to 100%, that sepsis is about to start.</dd><dt>This patient's normal</dt><dd>What Prodrome learned from this patient's own earlier readings.</dd><dt>Oxygen (SpO₂)</dt><dd>How much oxygen the blood carries.</dd><dt>Onset</dt><dd>The moment sepsis starts.</dd><dt>NEWS2, qSOFA, SIRS</dt><dd>Scores hospitals already use to spot very ill patients.</dd><dt>Lactate</dt><dd>A blood test. A high value can mean organs aren't getting enough oxygen.</dd></dl></details>

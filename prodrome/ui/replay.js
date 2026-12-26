@@ -96,7 +96,7 @@ function runPlay(on){
   if(R.hour>=R.cur.end||R.cur.beds.every(b=>b.status==="ENDED")) askHour(1).then(()=>{ R.timer=setTimeout(step,+$("#pace").value); }); else step();
 }
 
-/* ---------------- the board: six bed tiles, and one large panel for the chosen bed.
+/* ---------------- the board: a patient list, one row per bed, and the chosen patient's chart under it.
    Every bed keeps its place, so only its status and numbers change. */
 const PHONE = matchMedia("(max-width:880px)"), phoneW = () => PHONE.matches;
 const shown = (k,v) => v==null?"no reading":v.toFixed(PV[k].d)+PV[k].u;
@@ -105,8 +105,8 @@ const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 
   NEWS2:'<circle cx="12" cy="12" r="11" fill="#0a0a0a"/><path d="M10.6 5h2.8v8.6h-2.8zM10.6 16h2.8v2.8h-2.8z" fill="#ffb000"/>', SEPSIS:'<path d="M2 2h20v20H2z" fill="#fff"/><path d="M10.4 5.5h3.2v13h-3.2z" fill="#000"/><path d="M5.5 10.4h13v3.2h-13z" fill="#000"/>',
   SENSOR:'<path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 10.5h10v3H7z" fill="currentColor"/>', OK:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5"/>', WAITING:'<circle cx="12" cy="12" r="3" fill="currentColor"/>', ENDED:'<path d="M3 10.7h18v2.6H3z" fill="currentColor"/>'};
 function makeBed(b){
-  const li=document.createElement("li"); li.className="bt"; li.dataset.bed=b.bed;
-  li.innerHTML=`<p class="btop"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button><span class="pst"></span></p><p class="bwho"></p><p class="bsay"></p><p class="brisk"></p>`;
+  const li=document.createElement("li"); li.className="bt bgrid"; li.dataset.bed=b.bed;
+  li.innerHTML=`<p class="bid"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button></p><p class="bwho"></p><p class="pst"></p><p class="bsay"></p>${R.keys.map(k=>`<p class="bv" data-k="${k}" aria-hidden="true"></p>`).join("")}<p class="bn"></p><p class="brisk"></p>`;
   li.onclick=()=>pickBed(b.bed);
   return li;
 }
@@ -133,16 +133,17 @@ function paintRows(first){
   const box=$("#beds"), j=R.cur; if(!j) return;
   for(const e of [...box.children]) if(!j.beds.some(b=>b.bed===e.dataset.bed)) e.remove();
   const seq=[...j.beds].sort((a,b)=>a.bed<b.bed?-1:1); seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); });
-  R.centre=centreOf(j.beds,2);
+  R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<span class="bid">Bed</span><span class="bwho">Patient</span><span class="pst">Status</span><span class="bsay">Main reason</span>${R.keys.map(k=>`<span class="bv">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<span class="bn">NEWS2</span><span class="brisk"><b class="aimark">SI</b> sepsis risk</span>`; }
   const h=$("#nowHead"), head=headOf(j.beds).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=isSim()||!(over>3&&over<j.beds.length);
   const fresh=[];
   for(const b of seq){ const li=rowOf(b.bed), was=R.seen[b.bed], st=li.querySelector(".pst"), word=wordOf(b), r=reasonOf(b), q=r.text, quiet=["OK","WAITING","ENDED"].includes(b.status);
-    R.at[b.bed]=r.at==null?null:r.last?R.hour-r.at:r.at; li.className=`bt ${b.status}${b.look?" look":""}`; if(li.dataset.word!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
-    if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) li.animate([{transform:"none"},{transform:"scale(1.05)",offset:.4},{transform:"none"}],{duration:420,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
+    R.at[b.bed]=r.at==null?null:r.last?R.hour-r.at:r.at; li.className=`bt bgrid ${b.status}${b.look?" look":""}`; if(li.dataset.word!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
+    if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) li.animate([{transform:"none"},{transform:"scale(1.012)",offset:.4},{transform:"none"}],{duration:420,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
     li.querySelector(".bwho").textContent=b.age==null?"":personOf(b); li.querySelector(".bsay").textContent=b.status==="ENDED"?"Record ended.":b.status==="SEPSIS"?b.say.slice(b.say.indexOf(". ")+2)||b.say:quiet?sayOf(b):q.split(". ")[0].replace(/\.$/,"")+(q?".":"")||sayOf(b);
-    li.querySelector(".brisk").innerHTML=b.status==="ENDED"||b.status==="WAITING"?"":b.risk!=null&&b.level&&b.status!=="SEPSIS"?`<b class="aimark">SI</b><b>${pc1(b.risk)}</b><span>${justOver(b)?"just over":"risk"}</span>${aiMeter(b.risk,b.level)}`:b.score==null?"":`<b>${b.score}</b><span>NEWS2</span>`;
-    li.querySelector(".brisk").classList.toggle("si",!!li.querySelector(".brisk .aimark"));
+    for(const e of li.querySelectorAll(".bv")){ const k=e.dataset.k, v=b.status==="ENDED"?null:b.now[k], out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; e.className="bv"+(out?" out":""); e.innerHTML=v==null?"–":`${v.toFixed(PV[k].d)}${out?`<i>${out>0?"↑":"↓"}</i>`:""}${age>=1?`<small>${age} h</small>`:""}`; }
+    const n=li.querySelector(".bn"), has=b.score!=null&&b.status!=="ENDED"; n.innerHTML=has?`<b>${b.score}</b><small>NEWS2</small>`:"–"; n.classList.toggle("hi",has&&b.score>=5);
+    const risk=b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status); li.querySelector(".brisk").innerHTML=`<b class="aimark">SI</b>${risk?`<b>${pc1(b.risk)}</b>${aiMeter(b.risk,b.level)}`:"<span>–</span>"}`;
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}`); }
   paintFocus(first); window.aiWard?.(); tellWard(fresh,first); layout();
 }
@@ -153,7 +154,7 @@ function paintFocus(first){
   F.className=b.status; $("#fName").textContent=b.bed; $("#fWho").textContent=b.age==null?"":personOf(b); $("#fTag").innerHTML=markOf(b);
   $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"NEWS2 asks for a check.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
   const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small></p></div>`).join("")+`<p class="maxis"><span></span><span>Shaded: usual range</span><span>Now</span></p>`; }
-  for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"none"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
+  for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
     e.querySelector(".mn small").textContent=MUNIT[k]; e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
   const T=Math.min(R.hour,b.t.at(-1)??0); $("#fMon .maxis span").textContent=`${Math.round(spanOf(b,T))} hours ago`;
   const on=byAI()&&b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status), tr=on?trendOf(b.risks||[]):""; $("#aiBar").classList.toggle("over",!!on&&b.risk>=b.level); $("#fTrend").hidden=!on; $("#aiBar").hidden=isSim()&&b.risk==null;
@@ -164,6 +165,7 @@ function paintFocus(first){
   layout();
 }
 const VSHORT = {hr:["Heart rate","a minute"],rr:["Breathing","a minute"],spo2:["Oxygen","%"],temp:["Temperature","°C"],sbp:["Blood pressure","mmHg"]};
+const LHEAD = {hr:["Heart rate","/min"],rr:["Breathing","/min"],spo2:["Oxygen","%"],temp:["Temp","°C"],sbp:["Systolic BP","mmHg"]};
 const MUNIT = {hr:"beats a minute",rr:"breaths a minute",spo2:"%",temp:"°C",sbp:"mmHg"}, spanOf = (b, T) => Math.max(4,Math.min(SPAN,T-(isSim()?b.t[0]??0:1)));
 // What the Royal College of Physicians' NEWS2 chart asks for at each score. -> [short name, what to do]
 function newsBand(b){ const n=b.score, three=Object.values(b.points||{}).some(p=>p>=3); return n>=7?["High","Emergency assessment. Watch the vital signs all the time."]:n>=5?["Medium","Urgent review. Check at least every hour."]:three?["Low-med","One reading scores 3: urgent ward review. Check at least every hour."]:n>=1?["Low","Nurse review. Check at least every 4 to 6 hours."]:["Low","Routine checks, at least every 12 hours."]; }

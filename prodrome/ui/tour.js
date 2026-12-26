@@ -1,7 +1,7 @@
 "use strict";
 /* The guided tour: seven short steps on the real pages. It moves between pages and points at one thing; it changes no data. */
 const TOUR = [
-  ["ward","#stage","Start with the Ward","Each tile is one bed. The strip marked SI is its sepsis risk from the SI. Red means the SI thinks sepsis may be starting. Click a tile to see that patient in the large panel. These are real past patients."],
+  ["ward","#stage","Start with the Ward","Each row is one bed. The navy column is the SI's sepsis risk. Red means the SI thinks sepsis may be starting. Click a row to see that patient's chart below. These are real past patients."],
   ["ward","#replay","Move through time","Press play or drag the bar. Marks show each ALERT, and when sepsis began. Nothing from later is ever shown."],
   ["patient","#patient","Look closer at one patient","Press a bed button to change patient. The SI's risk is beside the chart, with the NEWS2 score and a timeline. Press See how it decided for its reasons, its five votes, and sliders to test it yourself."],
   ["care","#care","Do one step at a time","Care shows the next step, a medicine log, scores and a handover note. For a past patient it is only practice."],
