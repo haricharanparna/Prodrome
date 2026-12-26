@@ -55,9 +55,10 @@
       <section class="panel"><h2>What works now</h2><ul><li><a href="#evidence">Evidence</a>: how well it did on 14,933 real past patients</li><li><a href="/lab#real">Real-patient results</a>: curves, false alarms, age and sex</li><li><a href="/">The introduction</a>: what sepsis is and how Prodrome works</li></ul></section>
     </div>
     <div id="stage">
-      <div id="list"><div id="bhead" class="bgrid" aria-hidden="true"></div><ol id="beds" aria-label="Patients"></ol></div>
+      <div id="list"><div id="bhead" class="bgrid" role="group" aria-label="Sort the patients"></div><ol id="beds" aria-label="Patients"></ol></div>
       <section id="focus" aria-labelledby="fName" hidden>
         <div class="fhead"><div><p class="fwho"><b id="fName"></b><span id="fWho"></span><span class="pst" id="fTag"></span></p><h2 id="fSay"></h2><p id="fWhy"></p></div>
+          <div id="fTabs" role="group" aria-label="What the chart shows"><button type="button" data-v="vitals">Vital signs</button><button type="button" data-v="scores">SI and NEWS2</button></div>
           <div class="fbtn"><button class="b primary" type="button" id="fOpen">Open full chart</button><button class="b" type="button" id="fCare">Sepsis checklist</button></div></div>
         <div id="aiBar"><b class="aimark" title="Super Intelligence">SI</b>
           <div id="fRisk"></div>
@@ -65,6 +66,7 @@
           <div class="sivote"><div id="fVotes"></div><div class="flinks"><button type="button" id="aiBtn" hidden>How the SI works</button><a class="watch" id="aiWatch" href="/lab#ai" data-boom="24" hidden>Watch it think</a></div></div>
           <p class="fnote"><span id="nowNote"></span> <span id="aiCount"></span></p></div>
         <div id="fMon"></div>
+        <div id="fCmp" hidden></div>
         <div id="fNews"></div>
       </section>
     </div>
@@ -341,7 +343,7 @@
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle" tabindex="-1" autofocus>Help</h2>
   <h3>How to use Prodrome</h3>
-  <ol class="steps"><li><b>Ward:</b> each row is one bed. Red means ALERT, so see that patient first. Click a row to see that patient's chart.</li><li><b>Patient:</b> press Open full chart to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
+  <ol class="steps"><li><b>Ward:</b> each row is one bed. Red means ALERT, so see that patient first. Click a row to see that patient's chart. Click its NEWS2 or SI number to see what is behind it.</li><li><b>Patient:</b> press Open full chart to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
   <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">CHECK PATIENT</span></dt><dd>NEWS2, a score hospitals already use, says this patient needs a check.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
   <h3>Common questions</h3><div id="helpFaq" class="faq"></div>
   <h3>More help</h3>

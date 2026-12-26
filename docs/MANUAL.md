@@ -76,7 +76,7 @@ whatever the screen says.
 **Research is in the menu on every page** (or press 6). The foot of each page links to the research behind it. **Help** has common questions you
 can search, and the same list is in Research under Questions and answers.
 
-**One list, one row per bed, always in the same order.** The line at the top says how many patients need help. Each row shows the status, the
+**One list, one row per bed, in bed order.** Click **NEWS2** or **SI sepsis risk** at the top of the list to put the highest first, or **Bed** to go back. The line at the top says how many patients need help. Each row shows the status, the
 main reason, the latest vital signs, NEWS2 and the SI's sepsis risk. An arrow marks a reading that is too high or too low for a usual adult, and
 a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a colour. On a phone, the vital signs are in the chart below.
 
@@ -86,6 +86,10 @@ last 12 hours, and the dashed line is its alert line.
 **Click a row** to see that patient's chart under the list. Point at the chart to read every
 vital sign at the same hour. Until you choose, it shows the most urgent patient. On the keyboard, use Tab or the
 up and down arrows, then Enter.
+
+**Click a bed's NEWS2 or SI number** (or the "SI and NEWS2" button on the chart) to see both scores over the same hours, each with its alert line.
+Beside each one is what is behind it now: the points that make up NEWS2, and how many times each reading raises the SI's risk. Click a vital sign
+there to see its line.
 
 | In the chart | Meaning |
 |---|---|

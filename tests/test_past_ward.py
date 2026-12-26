@@ -223,3 +223,38 @@ def test_short_reasons_in_the_list_keep_their_meaning():
             "Prodrome missed it: its last ALERT was 23 hours earlier, too early to count.", ""]
     out = subprocess.run(["node", "-e", line + "\nconsole.log(JSON.stringify(" + json.dumps(said) + ".map(shortWhy)))"], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ["Mostly temperature.", "Mostly urea.", "Fast breathing.", "The risk is high.", "Prodrome missed it.", ""]
+
+
+def test_the_pages_scripts_load_together():
+    """The browser shares one set of names between all of a page's files. A name used twice stops a whole file, or silently replaces a function."""
+    import re, subprocess
+    from pathlib import Path
+    ui = Path(__file__).parent.parent / "prodrome" / "ui"
+    for page in ("index.html", "lab.html"):
+        files = re.findall(r'<script src="([\w.]+)"', (ui / page).read_text(encoding="utf-8"))
+        code = {f: (ui / f).read_text(encoding="utf-8") for f in files}
+        r = subprocess.run(["node", "--check", "-"], input="\n".join(code.values()), capture_output=True, text=True, encoding="utf-8")
+        assert r.returncode == 0, r.stderr[:500]
+        made = [n for s in code.values() for n in re.findall(r"^(?:async )?function (\w+)", s, re.M)]
+        assert len(made) == len(set(made)), sorted(n for n in set(made) if made.count(n) > 1)
+
+
+def test_the_list_sorts_by_score_and_the_two_scores_are_compared_from_the_record():
+    import json, subprocess
+    from pathlib import Path
+    js = (Path(__file__).parent.parent / "prodrome" / "ui" / "replay.js").read_text(encoding="utf-8")
+    pick = lambda start: next(x for x in js.splitlines() if x.startswith(start))
+    say = js[js.index("function compareSay"):js.index("function paintScores")]
+    out = subprocess.run(["node", "-e", "const R={hour:12};" + pick("const orderOf") + pick("const pointsOf") + say + """
+      const beds=[{bed:"Bed 1",status:"OK",score:4,risk:.004},{bed:"Bed 2",status:"URGENT",score:3,risk:.03},{bed:"Bed 3",status:"ENDED",score:9,risk:null},{bed:"Bed 4",status:"OK",score:null,risk:.001},{bed:"Bed 5",status:"SEPSIS",score:7,risk:.2}];
+      const c=x=>compareSay({status:"OK",t:[10,11,12,13],scores:[3,5,4,9],score:4,risk:.02,level:.01,alerts:[],...x},5);
+      console.log(JSON.stringify([orderOf(beds,"bed"),orderOf(beds,"news2"),orderOf(beds,"risk"),pointsOf({score:5,points:{hr:0,rr:3,spo2:0}}),pointsOf({score:4,points:{hr:1,rr:3}}),
+        c({}),c({alerts:[11],score:6}),c({alerts:[13],scores:[1,1,1,9],risk:.001,score:1}),c({status:"SEPSIS",alerts:[11],risk:null})]))"""], capture_output=True, text=True, check=True).stdout
+    a = json.loads(out)
+    assert a[0] == ["Bed 1", "Bed 2", "Bed 3", "Bed 4", "Bed 5"]
+    assert a[1] == ["Bed 5", "Bed 1", "Bed 2", "Bed 3", "Bed 4"] and a[2] == ["Bed 2", "Bed 1", "Bed 4", "Bed 3", "Bed 5"]      # no score goes last
+    assert a[3] == [["rr", 3], ["o2", 2]] and a[4] == [["rr", 3], ["hr", 1]]
+    assert a[5] == "Only the SI is over its line now. NEWS2 first reached 5 at hour 11. The SI has raised no ALERT."
+    assert a[6] == "Both are over their lines now. The SI first raised an ALERT at hour 11. NEWS2 first reached 5 at hour 11."
+    assert a[7] == "Both are under their lines now. Neither has called for help so far."                                       # nothing from a later hour
+    assert a[8].startswith("The SI first raised")

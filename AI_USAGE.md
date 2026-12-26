@@ -382,3 +382,5 @@ The team asked for the look of a real nurse or doctor app. Claude changed the ti
 The team asked for Research to be reachable everywhere, with common questions in Help and Research. Claude added the menu tab, the page links and the questions, using the numbers in results_final/report.md.
 
 The team asked for a more professional Ward. Claude added when each warning was raised, a small line of the SI's recent risk, the usual ranges in numbers, and a pointer that reads every vital sign at one hour.
+
+The team liked NEWS2 and the SI risk most and asked for a more interactive Ward. Claude added sorting by either score and a view that compares the two over time, with what is behind each one.

@@ -364,7 +364,7 @@ function autoOpen(tab){
 function paintParts(all){
   if(HOLD&&!all) return;                                     // mid-click: redrawing would swallow the click
   const tab=tabNow(), a=document.activeElement, key=a&&a.dataset&&a.dataset.key, id=a&&a.id;
-  for(const p of [...DIRTY]){ const part=document.getElementById(p), r=part.getBoundingClientRect(); if(part.tagName==="DETAILS"&&!part.open) continue;
+  for(const p of [...DIRTY]){ if(!PARTS[tab]?.[p]){ DIRTY.delete(p); continue; } const part=document.getElementById(p), r=part.getBoundingClientRect(); if(part.tagName==="DETAILS"&&!part.open) continue;
     if(!all&&PAINTED.has(p)&&(r.top>innerHeight+300||r.bottom<-300)) continue;
     DIRTY.delete(p); PAINTED.add(p); PARTS[tab][p](); }
   if((key||id)&&document.activeElement!==a){ const e=key?document.querySelector(`[data-key="${CSS.escape(key)}"]`):document.getElementById(id); if(e) e.focus({preventScroll:true}); }
