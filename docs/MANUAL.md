@@ -80,7 +80,11 @@ can search, and the same list is in Research under Questions and answers.
 main reason, the latest vital signs, NEWS2 and the SI's sepsis risk. An arrow marks a reading that is too high or too low for a usual adult, and
 a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a colour. On a phone, the vital signs are in the chart below.
 
-**Click a row** to see that patient's chart under the list. Until you choose, it shows the most urgent patient. On the keyboard, use Tab or the
+Under the reason, "Raised at hour 10" says when the warning began. On a laptop, the small line in the navy column is the SI's risk over the
+last 12 hours, and the dashed line is its alert line.
+
+**Click a row** to see that patient's chart under the list. Point at the chart to read every
+vital sign at the same hour. Until you choose, it shows the most urgent patient. On the keyboard, use Tab or the
 up and down arrows, then Enter.
 
 | In the chart | Meaning |

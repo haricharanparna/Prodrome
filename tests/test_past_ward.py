@@ -196,3 +196,19 @@ def test_the_server_reads_the_patients_early_and_survives_without_them(monkeypat
     monkeypatch.setattr(past_ward, "state", lambda h: asked.append(h) or (_ for _ in ()).throw(past_ward.Unavailable("not here")))
     server._warm()
     assert asked == [past_ward.START_H]
+
+
+def test_the_list_shows_only_what_the_record_holds_up_to_now():
+    """When a warning was raised and the small risk line come from the bed's own record: never a later hour, never a filled gap."""
+    import json, subprocess
+    from pathlib import Path
+    js = (Path(__file__).parent.parent / "prodrome" / "ui" / "replay.js").read_text(encoding="utf-8")
+    part = js[js.index("function whenOf"):js.index("function paintRows(first)")]
+    out = subprocess.run(["node", "-e", "const R={hour:12};" + part + """
+      const b=(x)=>({status:"URGENT",alerts:[3,10,15],checks:[4],t:[9,10,11,12],risks:[.002,null,.02,.03],risk:.03,level:.0099,...x});
+      console.log(JSON.stringify([whenOf(b()),whenOf(b({status:"NEWS2"})),whenOf(b({status:"OK"})),whenOf(b({alerts:[]})),riskLine(b()),riskLine(b({risks:[null,null,null,.03]})),riskLine(b({risk:.002}))]))"""],
+        capture_output=True, text=True, check=True).stdout
+    a = json.loads(out)
+    assert a[:4] == ["Raised at hour 10", "Raised at hour 4", "", ""]
+    assert a[4].split('<path d="M')[1].split('"')[0].count("L") == 2 and "rl over" in a[4] and "NaN" not in a[4]
+    assert a[5] == "" and "over" not in a[6]

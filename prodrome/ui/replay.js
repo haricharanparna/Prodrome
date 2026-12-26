@@ -106,7 +106,7 @@ const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 
   SENSOR:'<path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 10.5h10v3H7z" fill="currentColor"/>', OK:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5"/>', WAITING:'<circle cx="12" cy="12" r="3" fill="currentColor"/>', ENDED:'<path d="M3 10.7h18v2.6H3z" fill="currentColor"/>'};
 function makeBed(b){
   const li=document.createElement("li"); li.className="bt bgrid"; li.dataset.bed=b.bed;
-  li.innerHTML=`<p class="bid"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button></p><p class="bwho"></p><p class="pst"></p><p class="bsay"></p>${R.keys.map(k=>`<p class="bv" data-k="${k}" aria-hidden="true"></p>`).join("")}<p class="bn"></p><p class="brisk"></p>`;
+  li.innerHTML=`<p class="bid"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button></p><p class="bwho"></p><p class="pst"></p><div class="bmain"><p class="bsay"></p><p class="bwhen"></p></div>${R.keys.map(k=>`<p class="bv" data-k="${k}" aria-hidden="true"></p>`).join("")}<p class="bn"></p><p class="brisk"></p>`;
   li.onclick=()=>pickBed(b.bed);
   return li;
 }
@@ -129,11 +129,16 @@ function reasonOf(b){                                          // the second lin
 }
 const wordOf = b => b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], whole = b => b.status==="NEWS2"||b.status==="SEPSIS", sayOf = b => { if(whole(b)) return b.say; const i=b.say.indexOf(": "); return i>0?b.say.slice(0,i)+".":b.say; };
 const markOf = b => `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[b.status]}</svg><span>${wordOf(b)}</span>`;
+// When the warning on this row was raised, from the record itself.
+function whenOf(b){ const l=b.status==="URGENT"?b.alerts:b.status==="NEWS2"?b.checks:null, t=l?.filter(x=>x<=R.hour).at(-1); return t==null?"":`Raised at hour ${Math.round(t)}`; }
+// The SI's risk over the last 12 hours, with its alert line dashed: a small picture of what the number has been doing.
+function riskLine(b){ const T=b.t.at(-1), p=b.t.map((t,i)=>[t,b.risks?.[i]]).filter(([t,v])=>v!=null&&t>=T-12); if(p.length<2) return ""; const top=Math.max(b.level*2,...p.map(q=>q[1]))*1.08, X=t=>(2+(t-T+12)/12*92).toFixed(1), Y=v=>(26-v/top*24).toFixed(1);
+  return `<svg class="rl${b.risk>=b.level?" over":""}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path class="lim" d="M0 ${Y(b.level)}H100"/><path d="M${p.map(([t,v])=>X(t)+" "+Y(v)).join("L")}"/></svg>`; }
 function paintRows(first){
   const box=$("#beds"), j=R.cur; if(!j) return;
   for(const e of [...box.children]) if(!j.beds.some(b=>b.bed===e.dataset.bed)) e.remove();
   const seq=[...j.beds].sort((a,b)=>a.bed<b.bed?-1:1); seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); });
-  R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<span class="bid">Bed</span><span class="bwho">Patient</span><span class="pst">Status</span><span class="bsay">Main reason</span>${R.keys.map(k=>`<span class="bv">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<span class="bn">NEWS2</span><span class="brisk"><b class="aimark">SI</b> sepsis risk</span>`; }
+  R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<span class="bid">Bed</span><span class="bwho">Patient</span><span class="pst">Status</span><span class="bmain">Main reason</span>${R.keys.map(k=>`<span class="bv">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<span class="bn">NEWS2</span><span class="brisk"><b class="aimark">SI</b> sepsis risk</span>`; }
   const h=$("#nowHead"), head=headOf(j.beds).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=isSim()||!(over>3&&over<j.beds.length);
   const fresh=[];
@@ -141,9 +146,10 @@ function paintRows(first){
     R.at[b.bed]=r.at==null?null:r.last?R.hour-r.at:r.at; li.className=`bt bgrid ${b.status}${b.look?" look":""}`; if(li.dataset.word!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) li.animate([{transform:"none"},{transform:"scale(1.012)",offset:.4},{transform:"none"}],{duration:420,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
     li.querySelector(".bwho").textContent=b.age==null?"":personOf(b); li.querySelector(".bsay").textContent=b.status==="ENDED"?"Record ended.":b.status==="SEPSIS"?b.say.slice(b.say.indexOf(". ")+2)||b.say:quiet?sayOf(b):q.split(". ")[0].replace(/\.$/,"")+(q?".":"")||sayOf(b);
+    li.querySelector(".bwhen").textContent=whenOf(b);
     for(const e of li.querySelectorAll(".bv")){ const k=e.dataset.k, v=b.status==="ENDED"?null:b.now[k], out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; e.className="bv"+(out?" out":""); e.innerHTML=v==null?"–":`${v.toFixed(PV[k].d)}${out?`<i>${out>0?"↑":"↓"}</i>`:""}${age>=1?`<small>${age} h</small>`:""}`; }
     const n=li.querySelector(".bn"), has=b.score!=null&&b.status!=="ENDED"; n.innerHTML=has?`<b>${b.score}</b><small>NEWS2</small>`:"–"; n.classList.toggle("hi",has&&b.score>=5);
-    const risk=b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status); li.querySelector(".brisk").innerHTML=`<b class="aimark">SI</b>${risk?`<b>${pc1(b.risk)}</b>${aiMeter(b.risk,b.level)}`:"<span>–</span>"}`;
+    const risk=b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status); li.querySelector(".brisk").innerHTML=`<b class="aimark">SI</b>${risk?`<b>${pc1(b.risk)}</b>${aiMeter(b.risk,b.level)}${riskLine(b)}`:"<span>–</span>"}`;
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}`); }
   paintFocus(first); window.aiWard?.(); tellWard(fresh,first); layout();
 }
@@ -155,7 +161,7 @@ function paintFocus(first){
   $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"NEWS2 asks for a check.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
   const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small></p></div>`).join("")+`<p class="maxis"><span></span><span>Shaded: usual range</span><span>Now</span></p>`; }
   for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
-    e.querySelector(".mn small").textContent=MUNIT[k]; e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
+    e.querySelector(".mn small").textContent=usualText(k,r); e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
   const T=Math.min(R.hour,b.t.at(-1)??0); $("#fMon .maxis span").textContent=`${Math.round(spanOf(b,T))} hours ago`;
   const on=byAI()&&b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status), tr=on?trendOf(b.risks||[]):""; $("#aiBar").classList.toggle("over",!!on&&b.risk>=b.level); $("#fTrend").hidden=!on; $("#aiBar").hidden=isSim()&&b.risk==null;
   $("#fRisk").innerHTML=on?`<p class="fbig"><b>${pc1(b.risk)}</b></p><p class="flim">sepsis risk${tr?", "+tr:""}</p>`:`<p class="flim">${b.status==="SEPSIS"?"The SI predicts sepsis before it begins, so it gives no risk after that.":b.status==="ENDED"?"This patient's record has ended.":"No risk from the SI for this hour."}</p>`;
@@ -166,6 +172,7 @@ function paintFocus(first){
 }
 const VSHORT = {hr:["Heart rate","a minute"],rr:["Breathing","a minute"],spo2:["Oxygen","%"],temp:["Temperature","°C"],sbp:["Blood pressure","mmHg"]};
 const LHEAD = {hr:["Heart rate","/min"],rr:["Breathing","/min"],spo2:["Oxygen","%"],temp:["Temp","°C"],sbp:["Systolic BP","mmHg"]};
+const usualText = (k,r) => { if(!r) return MUNIT[k]; const d=PV[k].d, u=k==="spo2"?"%":k==="temp"?" °C":""; return k==="spo2"&&r[1]>=100?`usual ${r[0].toFixed(d)}% or more`:`usual ${r[0].toFixed(d)} to ${r[1].toFixed(d)}${u}`; };
 const MUNIT = {hr:"beats a minute",rr:"breaths a minute",spo2:"%",temp:"°C",sbp:"mmHg"}, spanOf = (b, T) => Math.max(4,Math.min(SPAN,T-(isSim()?b.t[0]??0:1)));
 // What the Royal College of Physicians' NEWS2 chart asks for at each score. -> [short name, what to do]
 function newsBand(b){ const n=b.score, three=Object.values(b.points||{}).some(p=>p>=3); return n>=7?["High","Emergency assessment. Watch the vital signs all the time."]:n>=5?["Medium","Urgent review. Check at least every hour."]:three?["Low-med","One reading scores 3: urgent ward review. Check at least every hour."]:n>=1?["Low","Nurse review. Check at least every 4 to 6 hours."]:["Low","Routine checks, at least every 12 hours."]; }
@@ -201,10 +208,19 @@ function pointTo(g, e, box, tx, ty){
   if(tx>ex+6){ g.moveTo(ex,ey); g.lineTo(tx,ey); } else g.moveTo(tx,below); g.lineTo(tx,ty); g.stroke(); g.fillStyle="#fff"; g.beginPath(); g.arc(tx,ty,4,0,7); g.fill(); return true;
 }
 const sheet = cv => { const w=cv.clientWidth, h=cv.clientHeight; if(!w) return null; const d=Math.min(2,devicePixelRatio||1), g=cv.getContext("2d"), a=Math.round(w*d), b=Math.round(h*d); if(cv.width!==a||cv.height!==b){ cv.width=a; cv.height=b; } g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h); return [g,w,h]; };
+// Point at the chart: one line through every vital sign, with what each one was at that hour.
+function peek(g, b, k, X, Y, w, h, t0, T){
+  if(R.peek==null) return; const at=t0+R.peek*(T-t0); let i=-1; b.t.forEach((t,q)=>{ if(t>=t0-1e-6&&t<=T+1e-6&&(i<0||Math.abs(t-at)<Math.abs(b.t[i]-at))) i=q; }); if(i<0) return;
+  const v=b.f[k][i], x=X(b.t[i]), s=v==null?"no reading":v.toFixed(PV[k].d); R.peekAt=b.t[i]; g.fillStyle=M.ink; g.fillRect(Math.round(x),0,1,h); if(v!=null){ g.beginPath(); g.arc(x,Y(v),4,0,7); g.fill(); }
+  g.font='600 14px "IBM Plex Sans",Arial,sans-serif'; const q=g.measureText(s).width+10, l=x+8+q>w?x-8-q:x+8; g.fillStyle=M.ink; g.fillRect(l,h/2-10,q,20); g.fillStyle=M.bg; g.textBaseline="middle"; g.fillText(s,l+5,h/2+1);
+}
+function peekTo(e){ const cv=$("#fMon canvas"), r=cv?.getBoundingClientRect(), was=R.peek; R.peek=e&&r?.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.pointerType!=="touch"?Math.min(1,Math.max(0,(e.clientX-r.left-6)/(r.width-14))):null; if(R.peek===was) return; drawFocus(); axisSay(); }
+const axisSay = () => { const m=$("#fMon .maxis span:nth-child(2)"); if(m) m.textContent=R.peek==null?"Shaded: usual range":hourText(R.peekAt); };
+$("#fMon").addEventListener("pointermove",peekTo); $("#fMon").addEventListener("pointerleave",()=>peekTo(null));
 function drawFocus(){
   const bed=R.painted, b=R.cur.beds.find(x=>x.bed===bed); if(!b||$("#focus").hidden||!b.t.length) return; const d=longer(bed), T=Math.min(R.T,d.t.at(-1)), span=spanOf(d,T), t0=T-span, onset=(g,X,h)=>{ if(b.onset==null||b.onset<t0||b.onset>T) return; g.save(); g.strokeStyle=M.ink; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(b.onset),0); g.lineTo(X(b.onset),h); g.stroke(); g.restore(); };
   for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, cv=e.querySelector("canvas"), q=sheet(cv); if(!q) continue; const [g,w,h]=q, [lo,hi]=closeScale(k,d,t0,T), X=t=>6+(t-t0)/span*(w-14), Y=v=>h-7-(v-lo)/(hi-lo)*(h-14), main=k===b.main;
-    g.save(); g.beginPath(); g.rect(0,0,w,h); g.clip(); g.fillStyle=M.band; band(g,d,k,X,Y,0,w,0,h,lo,hi); if(!main||R.fly!==bed) line(g,d,k,X,Y,T,{lw:main?3.5:2.5,r:isSim()?0:main?3:2.2,big:main?6.5:5,alpha:b.status==="ENDED"?.55:1}); onset(g,X,h); g.restore(); cv._map={X,Y,k,t0}; }
+    g.save(); g.beginPath(); g.rect(0,0,w,h); g.clip(); g.fillStyle=M.band; band(g,d,k,X,Y,0,w,0,h,lo,hi); g.fillStyle=M.ink; g.globalAlpha=.13; for(let t=Math.ceil(t0/4)*4;t<T;t+=4) g.fillRect(Math.round(X(t)),0,1,h); g.globalAlpha=1; if(!main||R.fly!==bed) line(g,d,k,X,Y,T,{lw:main?3.5:2.5,r:isSim()?0:main?3:2.2,big:main?6.5:5,alpha:b.status==="ENDED"?.55:1}); onset(g,X,h); peek(g,d,k,X,Y,w,h,t0,T); g.restore(); cv._map={X,Y,k,t0,span}; }
   const cv=$("#fTrend"), q=!cv.hidden&&sheet(cv); if(!q) return; const [g,w,h]=q, ink=getComputedStyle($("#aiBar")).color, r=d.risks||[], top=Math.max(b.level*2,...r.filter((v,i)=>v!=null&&d.t[i]>=t0-1&&d.t[i]<=T))*1.1, X=t=>3+(t-t0)/span*(w-10), Y=v=>h-5-v/top*(h-10);
   g.strokeStyle=g.fillStyle=ink; g.globalAlpha=.7; g.lineWidth=1.5; g.setLineDash([5,4]); g.beginPath(); g.moveTo(0,Y(b.level)); g.lineTo(w,Y(b.level)); g.stroke(); g.setLineDash([]); g.globalAlpha=1; const f={...d,f:{x:r}}; line(g,f,"x",X,Y,T,{lw:2.5,r:0,big:5,c:ink});
 }

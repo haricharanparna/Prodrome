@@ -380,3 +380,5 @@ A teammate wanted the SI to stand out more. Claude gave it a navy band with its 
 The team asked for the look of a real nurse or doctor app. Claude changed the tiles to a patient list with every vital sign in columns, and the chosen patient's chart under it.
 
 The team asked for Research to be reachable everywhere, with common questions in Help and Research. Claude added the menu tab, the page links and the questions, using the numbers in results_final/report.md.
+
+The team asked for a more professional Ward. Claude added when each warning was raised, a small line of the SI's recent risk, the usual ranges in numbers, and a pointer that reads every vital sign at one hour.
