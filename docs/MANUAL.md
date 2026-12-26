@@ -22,6 +22,7 @@ This guide explains what Prodrome shows and what to do with it. You don't need a
 13. [If something goes wrong](#13-if-something-goes-wrong)
 14. [Word list](#14-word-list)
 15. [Research pages](#15-research-pages)
+16. [The SI museum](#16-the-si-museum)
 
 ## 1. What Prodrome does
 
@@ -305,6 +306,8 @@ Status changes are announced to screen readers, and every page works without a m
 | Key | Action |
 |---|---|
 | `1` to `5` | Open Ward, Patient, Care, Evidence or Settings |
+| `6` | Open Research |
+| `7` | Open the SI museum |
 | `Tab`, then `Enter` | Move to a bed or button and open it |
 | `←` `→` | Go back or forward 1 hour. Hold `Shift` for 6 hours. With the monitor selected, one reading at a time |
 | `Space` | Play or pause |
@@ -417,17 +420,15 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 
 ## 15. Research pages
 
-Press **Research** at the top of the app. The Ward shows what the SI says. Research shows how it works and how well.
+Press **Research** at the top of the app. The Ward shows what the SI says. Research shows how well it works.
 
 **User guide**, near the top of the sidebar, is a short version of this manual that you can click through. It works without the internet. **Help** opens it too.
 
-**Why it matters** explains sepsis, shows the strongest results, and compares the SI with NEWS2. **The SI at work** also shows what the SI reads and how each version got better.
+**Why it matters** explains sepsis, shows the strongest results, and compares the SI with NEWS2.
 **Results** also has a page on how it does for each age group and sex.
 
 - **Sidebar:** press a group, such as **Lab bench** (made-up patients only), to see its pages. On a phone, press **Menu** first. **Back to the Ward** is at the bottom.
 - **What to do:** most pages start with the question they answer and one thing to try. **Take me there** goes to the right button.
-- **Watch the SI think:** the Ward's own SI reads one real past patient. Press **Run the SI**, then press a reading to see the risk if that reading had been usual. The Ward and Patient pages link here with **Watch it think**.
-- **Spot the sepsis:** guess which of the Ward's six patients got sepsis, then see what happened, including the SI's misses and false alarms.
 
 - **Search:** press **Search** or Ctrl+K on any page, on a computer, to jump to a page, a bed or a common action.
 - **Tables:** press a heading to sort by it.
@@ -443,15 +444,11 @@ Press **Research** at the top of the app. The Ward shows what the SI says. Resea
 | See the results of both | SI against the hospital score |
 | See how the SI does at hospitals it never learned from | At a new hospital |
 | See each claim, its range and what could prove it wrong | How sure are we? |
-| Watch the SI read a real past patient and decide | Watch the SI think |
-| Guess who gets sepsis | Spot the sepsis |
 | See how it did on real past patients | Real-patient results |
 | See the whole ward and what stands out | Command Center |
-| Follow a reading from sensor to answer | Inside the SI engine |
 | Compare Prodrome with other methods on new simulated patients | Research Laboratory |
 | Check whether it works equally well for different people | Fairness and Equity |
 | Make a patient, or break a sensor | Simulation Studio |
-| See why it gave one answer | Explainability |
 | Check whether new patients differ from the old ones | Model Monitoring |
 | Check your own table of vital signs, or test simple models on it | Dataset Explorer |
 | Compare a live bed with the patients the model learned from | Model Monitoring |
@@ -487,3 +484,24 @@ After 30 minutes without use a screen still shows its bed but can't change anyth
 
 Start each extra recorder with its own name, such as `prodrome-record --sink model --bed 2`. The bed appears on the Ward by itself.
 **Restart baseline**, beside the patient's name, makes Prodrome learn that patient's normal again. There is no risk for the next hour.
+
+## 16. The SI museum
+
+Press **SI** at the top of the app. Everything about how the SI works is here, in eleven rooms. Follow the doors, or press a room's number.
+Rooms 1 to 9 use real past patients. Rooms 10 and 11 are about the bedside SI, which learned from simulated patients.
+
+| Room | What you can do |
+|---|---|
+| 1. What it reads | Press a reading to see what it means and what it does to the risk |
+| 2. The wall of clues | See all 143 clues the SI makes from the readings |
+| 3. The forest | Turn the 4,000 decision trees, watch them add up, and open any tree |
+| 4. The vote | Run the five models on one patient, then take a reading away |
+| 5. The alert line | Draw a risk and see when the real rule calls an ALERT |
+| 6. The reasons | Change a reading and run the real model again |
+| 7. Its jobs in the app | Switch the SI off to see what it adds, and read what it never does |
+| 8. How it got better | Compare the versions and the ideas that were dropped |
+| 9. Beat the SI | Guess which of six patients got sepsis |
+| 10. The bedside SI | Follow a reading from sensor to answer |
+| 11. Question the bedside SI | See why it gave one answer |
+
+The patient and hour you pick stay with you from room to room. Changing a reading here never changes the Ward.

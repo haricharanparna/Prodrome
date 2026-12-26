@@ -230,7 +230,7 @@ def test_the_pages_scripts_load_together():
     import re, subprocess
     from pathlib import Path
     ui = Path(__file__).parent.parent / "prodrome" / "ui"
-    for page in ("index.html", "lab.html"):
+    for page in ("index.html", "lab.html", "si.html"):
         files = re.findall(r'<script src="([\w.]+)"', (ui / page).read_text(encoding="utf-8"))
         code = {f: (ui / f).read_text(encoding="utf-8") for f in files}
         r = subprocess.run(["node", "--check", "-"], input="\n".join(code.values()), capture_output=True, text=True, encoding="utf-8")

@@ -108,8 +108,8 @@ const PART_OF = {monitor:["patient"], vitals:["patient","vitals"], records:["pat
   medlog:["care","medlog"], handover:["care","handover"], scores:["care","scores"],
   model:["evidence","model"], fairness:["evidence","fairness"], limits:["evidence","limits"], about:["evidence","about"]};
 /* The research behind each page, linked at its foot. */
-const DEEPER = {ward:[["Watch the SI think","ai"],["NEWS2 and the SI","news2"],["What sepsis is","sepsis"]], patient:[["Watch the SI think","ai"],["What it reads","inputs"],["Spot the sepsis","spot"]], care:[["What sepsis is","sepsis"],["Safety and governance","safety"]], evidence:[["The final test","final"],["How sure are we?","proof"],["At a new hospital","hospitals"]], settings:[["User guide","guide"],["Safety and governance","safety"]]};
-function deeper(tab){ $("#deeper").innerHTML=`<b>Research behind this page</b>${[...(DEEPER[tab]||[]),["Questions and answers","faq"]].map(([n,h])=>`<a href="/lab#${h}">${n}</a>`).join("")}`; }
+const DEEPER = {ward:[["Watch the five models vote","ai"],["NEWS2 and the SI","news2"],["What sepsis is","sepsis"]], patient:[["Watch the five models vote","ai"],["What it reads","inputs"],["Beat the SI","spot"]], care:[["What sepsis is","sepsis"],["Safety and governance","safety"]], evidence:[["The final test","final"],["How sure are we?","proof"],["At a new hospital","hospitals"]], settings:[["User guide","guide"],["Safety and governance","safety"]]};
+function deeper(tab){ $("#deeper").innerHTML=`<b>Research behind this page</b>${[...(DEEPER[tab]||[]),["Questions and answers","faq"]].map(([n,h])=>`<a href="${pageOf(h)}">${n}</a>`).join("")}`; }
 const TABS = ["ward","patient","care","evidence","settings"];
 const tabNow = () => $$("main>section").find(x=>!x.hidden)?.id;
 function showTab(id){
@@ -881,6 +881,7 @@ document.addEventListener("keydown",e=>{
   if(e.target.matches("[role=button]")&&(e.key==="Enter"||e.code==="Space")){ e.preventDefault(); e.target.click(); return; }
   const tabs=$$("nav button[data-tab]");
   if(e.key==="6"){ $("#labLink").click(); return; }
+  if(e.key==="7"){ $("#siLink").click(); return; }
   if(/^[1-9]$/.test(e.key)){ const b=tabs[+e.key-1]; if(b){ go(b.dataset.tab); b.focus(); } return; }
   if(e.key==="?"){ e.preventDefault(); const d=$("#help"); d.open?d.close():d.showModal(); return; }
   if(e.key==="s"||e.key==="S"){ go("settings"); return; }

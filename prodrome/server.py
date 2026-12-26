@@ -44,6 +44,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
+         "/si": ("si.html", "text/html"), "/si.css": ("si.css", "text/css"), "/si.js": ("si.js", "text/javascript"),      # the SI museum
          "/login": ("login.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
@@ -444,6 +445,26 @@ def what_if(q):
         raise BadRequest(str(e))
 
 
+def _si(q, fn, *more):
+    """The SI page (museum.py): the real model's clues and trees for one past patient. Nothing is saved."""
+    try:
+        return fn(q.get("bed", ""), int(_num(q, "hour", 1, records.HOURS, past_ward.START_H)), *more)
+    except records.Unavailable as e:
+        return {"unavailable": str(e)}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
+def si_forest(q):
+    from . import museum
+    return _si(q, museum.forest)
+
+
+def si_tree(q):
+    from . import museum
+    return _si(q, museum.tree, int(_num(q, "n", 0, 99999, 0)))
+
+
 def _lab(name, body=None, user=None):
     """The research pages (research/lab.py), loaded when first used so the app itself starts as before."""
     from .research import lab
@@ -456,7 +477,7 @@ def _lab(name, body=None, user=None):
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
-    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at, "/api/whatif": what_if}     # these take ?name=value
+    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at, "/api/whatif": what_if, "/api/si/forest": si_forest, "/api/si/tree": si_tree}     # these take ?name=value
     NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
     POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
 
@@ -486,7 +507,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if url.path not in self.QUIET:
             access.touch(token)
-        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient", "/api/replay": "looked at the past patients"}.get(url.path)
+        what = {"/api/live": "looked at a live bed", "/api/record": "opened a past patient", "/api/replay": "looked at the past patients", "/api/si/forest": "looked at the past patients"}.get(url.path)
         if what:
             q = parse_qs(url.query)
             access.record(self.user["name"], what, (q.get("id") or q.get("bed") or [""])[0], every_s=600)

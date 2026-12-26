@@ -384,3 +384,5 @@ The team asked for Research to be reachable everywhere, with common questions in
 The team asked for a more professional Ward. Claude added when each warning was raised, a small line of the SI's recent risk, the usual ranges in numbers, and a pointer that reads every vital sign at one hour.
 
 The team liked NEWS2 and the SI risk most and asked for a more interactive Ward. Claude added sorting by either score and a view that compares the two over time, with what is behind each one.
+
+The team asked for everything about the SI on its own page, like a museum. Claude moved those pages out of Research and added rooms for the clues, the 4,000 trees, the alert line, the reasons and the SI's jobs. The rooms run the Ward's own model, and tests check that the trees add up to the Ward's risk.

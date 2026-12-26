@@ -14,6 +14,7 @@ from prodrome.research import lab
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "prodrome" / "ui"
 lab_js = (UI / "lab.js").read_text(encoding="utf-8")
+si_js = (UI / "si.js").read_text(encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -212,7 +213,7 @@ def test_the_place_kept_between_pages_holds_no_readings():
     kept = re.search(r'setItem\("prodrome-place",JSON.stringify\(\{(.*?)\}\)\)', js).group(1)
     assert re.findall(r"(?:^|,)(\w+):", kept) == ["t", "bed"] and js.count("prodrome-place") == 2 and 'localStorage.setItem("prodrome-place' not in js
     assert "askHour(PLACE?.t??12)" in (UI / "replay.js").read_text(encoding="utf-8")
-    for page in ("index.html", "lab.html"):                 # home and Help are on both sites
+    for page in ("index.html", "lab.html", "si.html"):                 # home and Help are on both sites
         h = (UI / page).read_text(encoding="utf-8")
         assert '<a class="brand" href="/"' in h and 'id="helpBtn"' in h
     assert 'id="labLink"' in (UI / "index.html").read_text(encoding="utf-8")
@@ -227,19 +228,19 @@ def test_research_has_its_own_sidebar_with_every_page_in_one_group():
     listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
     assert sorted(listed) == sorted(pages)                                                 # each page once
     guides = set(re.findall(r"(\w+):\[\"", re.search(r"const GUIDE=\{(.*?)\};", lab_js, re.S).group(1)))
-    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people", "proof", "final", "hospitals"}      # those explain themselves
+    assert guides == pages - {"sepsis", "strengths", "news2", "versus", "people", "proof", "final", "hospitals"}      # those explain themselves
 
 
 def test_moving_parts_make_up_no_numbers_and_respect_reduced_motion():
     fx = (UI / "fx.js").read_text(encoding="utf-8")
     assert "fetch(" not in fx and "localStorage" not in fx and fx.count("still()") >= 4
-    for page in ("index.html", "lab.html"):
+    for page in ("index.html", "lab.html", "si.html"):
         assert '<script src="fx.js"></script>' in (UI / page).read_text(encoding="utf-8")
     assert '"/fx.js"' in (UI.parent / "server.py").read_text(encoding="utf-8")
 
 
 def test_the_guessing_game_shows_the_ais_mistakes():
-    game = lab_js[lab_js.index("P.spot="):lab_js.index("P.roadmap=")]
+    game = si_js[si_js.index("P.spot="):si_js.index("P.engine=")]
     for words in ("The SI missed this one.", "false ALERT", "too early to count as a catch", "far too few to judge"):
         assert words in game
 
@@ -267,9 +268,10 @@ def test_the_patient_tab_opens_a_patient_even_from_all_records():
 def test_new_research_pages_work_out_their_results_and_link_to_the_limits():
     lab_js = (UI / "lab.js").read_text(encoding="utf-8")
     for page in ("strengths", "news2", "versus", "versions", "people"):
-        part = lab_js[lab_js.index("P.%s={" % page):].split("\n}};")[0]
+        code = si_js if page == "versions" else lab_js
+        part = code[code.index("P.%s={" % page):].split("\n}};")[0]
         assert 'real("%s"' % page in part and "${CHECKED}" in part, page
-    assert 'href="#proof"' in lab_js[lab_js.index("CHECKED="):][:500] and 'href="#safety"' in lab_js[lab_js.index("P.proof={"):lab_js.index("P.versions={")]
+    assert 'href="#proof"' in lab_js[lab_js.index("CHECKED="):][:500] and 'href="#safety"' in lab_js[lab_js.index("P.proof={"):lab_js.index("P.people={")]
 
 
 def test_the_news2_page_scores_like_the_app_and_shows_both_sides():
@@ -294,7 +296,7 @@ def test_research_and_the_questions_can_be_reached_from_everywhere():
     deeper = re.search(r"const DEEPER = \{(.*)\};", app).group(1)
     tabs = re.findall(r'"(\w+)"', re.search(r"const TABS = \[(.*?)\]", app).group(1))
     assert set(re.findall(r"(\w+):\[\[", deeper)) == set(tabs)
-    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js, re.M))
+    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js + "\n" + si_js, re.M))
     asks = live[live.index("const ASK=["):live.index("const askHtml")]
     links = re.findall(r',"(\w+)"\]', deeper) + re.findall(r'\.","(\w+)"\]', asks)
     assert len(links) > 15 and set(links) <= pages

@@ -49,13 +49,14 @@ def test_we_call_a_result_clear_only_when_its_range_leaves_out_zero():
 @pytest.mark.parametrize("page", ["strengths", "news2", "versus", "versions", "people"])
 def test_pages_with_results_say_how_sure_they_are(page):
     js = (UI / "lab.js").read_text(encoding="utf-8")
-    assert "${CHECKED}" in js[js.index("P.%s={" % page):].split("\n}};")[0]
+    code = (UI / "si.js").read_text(encoding="utf-8") if page == "versions" else js
+    assert "${CHECKED}" in code[code.index("P.%s={" % page):].split("\n}};")[0]
     note = js[js.index("CHECKED="):][:700]
     assert "final test" in note and f"{CURVES['patients']:,}" in note and f"{CURVES['septic']} with sepsis" in note and 'href="#proof"' in note
 
 
 def test_no_page_claims_a_new_hospital_or_a_proven_benefit():
-    for name in ("lab.js", "index.html", "app.js", "replay.js", "ai.js"):
+    for name in ("lab.js", "si.js", "index.html", "app.js", "replay.js", "ai.js"):
         text = (UI / name).read_text(encoding="utf-8")
         assert not re.search(r"none of them were used to train it|clinically proven|saves lives|never misses|state.of.the.art", text, re.I), name
 

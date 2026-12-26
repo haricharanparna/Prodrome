@@ -444,7 +444,7 @@ def test_every_page_starts_white_and_black_stays_a_choice(saved, theme):
 def test_shared_script_only_finds_and_sorts():
     live = (UI / "live.js").read_text(encoding="utf-8")
     assert not re.search(r"fetch\(|https?:|localStorage|XMLHttpRequest", live)       # it can't read, send or change patient data
-    for page in ("index.html", "lab.html"):
+    for page in ("index.html", "lab.html", "si.html"):
         p = (UI / page).read_text(encoding="utf-8")
         assert '<script src="live.js"></script>' in p and 'id="findBtn"' in p
     assert '"/live.js"' in (UI.parent / "server.py").read_text(encoding="utf-8")
@@ -474,7 +474,7 @@ def test_the_large_panel_shows_your_bed_or_the_most_urgent_one():
 
 def test_every_id_is_used_once():
     """Two elements with one id left "What has happened so far" blank: the list was written into a hidden page instead."""
-    for page in ("index.html", "lab.html", "login.html"):
+    for page in ("index.html", "lab.html", "si.html", "login.html"):
         ids = re.findall(r'\bid="([^"$]+)"', (UI / page).read_text(encoding="utf-8"))
         assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
 

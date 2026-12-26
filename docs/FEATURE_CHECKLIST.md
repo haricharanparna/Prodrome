@@ -48,9 +48,9 @@ compare this page with the outline before calling it complete.
 | Restart the baseline on a live bed | Works | `test_restarted_baseline_equals_a_fresh_one` | S |
 | Play, pause, speed and time slider | Works | B | R and S |
 
-## Inside the SI engine
+## The bedside SI
 
-**Where:** Research › Inside the SI engine
+**Where:** SI › The bedside SI (room 10)
 
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|
@@ -128,9 +128,9 @@ compare this page with the outline before calling it complete.
 | Unplugged sensor, lost Wi-Fi, restart | Works with a pretend Jetson only | `test_pretend_jetson_with_everything_going_wrong` | S |
 | Power use | Built. **Never measured.** It needs a power chip or a USB meter | `test_power_reading` | None |
 
-## Explainability
+## Question the bedside SI
 
-**Where:** Research › Explainability
+**Where:** SI › Question the bedside SI (room 11)
 
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|

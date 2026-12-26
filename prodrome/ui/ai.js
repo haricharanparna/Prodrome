@@ -32,8 +32,8 @@ const verdictOf = (b, name) => { const top=movesOf(b).filter(m=>m.times>=1.05).s
 const aiOn = b => byAI()&&b&&b.risk!=null&&!["SEPSIS","ENDED","WAITING"].includes(b.status);
 const aiMeter = (v, level, cls="") => `<i class="aim ${cls}${v>=level?" over":""}" aria-hidden="true"><i style="width:${Math.min(100,100*v/(level*3)).toFixed(1)}%"></i><u></u></i>`;
 
-// Research shows the same model reading this patient at this hour
-const watchLink = b => b?`/lab#ai/${b.bed.replace(/\D/g,"")}-${R.hour}`:"/lab#ai";
+// The SI museum shows the same model reading this patient at this hour
+const watchLink = b => b?`/si#ai/${b.bed.replace(/\D/g,"")}-${R.hour}`:"/si#ai";
 
 /* ---------------- the Ward */
 function aiWard(){
