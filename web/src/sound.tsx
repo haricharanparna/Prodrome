@@ -6,7 +6,7 @@ import type { MotionValue } from "motion/react";
 
 const KEY = "prodrome-sound";
 let wanted = (() => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } })(), allowed = true;
-let ctx: AudioContext | null = null, out: GainNode, room: GainNode, hiss: AudioBuffer, blood: GainNode, dread: GainNode, dreadTone: BiquadFilterNode, pad: { o: OscillatorNode[]; g: GainNode; f: BiquadFilterNode }, rise: { g: GainNode; o: OscillatorNode[]; f: BiquadFilterNode }, warm: WaveShaperNode;
+let ctx: AudioContext | null = null, out: GainNode, room: GainNode, hiss: AudioBuffer, blood: GainNode, dread: GainNode, dreadTone: BiquadFilterNode, deep: OscillatorNode, pad: { o: OscillatorNode[]; g: GainNode; f: BiquadFilterNode }, rise: { g: GainNode; o: OscillatorNode[]; f: BiquadFilterNode }, warm: WaveShaperNode;
 const heard = new Set<() => void>(), tell = () => heard.forEach((f) => f());
 const live = () => (ctx && wanted && allowed && ctx.state === "running" ? ctx : null);
 
@@ -25,21 +25,22 @@ function build() {
   // a large, dark space with a long tail that loses its brightness as it fades
   const tail = c.createBuffer(2, rate * 3.6, rate); for (let ch = 0; ch < 2; ch++) { const t = tail.getChannelData(ch); let was = 0; for (let i = 0; i < t.length; i++) { const k = i / t.length; was += (Math.random() * 2 - 1 - was) * (0.45 * (1 - k) ** 2 + 0.03); t[i] = was * (1 - k) ** 2.6 * Math.min(1, i / (rate * 0.012)); } } const verb = c.createConvolver(); verb.buffer = tail; verb.connect(gain(0.8, out)); room = gain(0.7, verb);
   warm = c.createWaveShaper(); warm.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.2) / Math.tanh(2.2)); warm.connect(out); warm.connect(gain(0.22, room));
-  // the chord: soft, slightly out of tune with itself, breathing slowly
-  { const g = gain(0, out), f = low(400, g, 0.8), o: OscillatorNode[] = []; g.connect(gain(0.5, room)); for (const n of MOODS["s-top"].notes) { const v = gain(0.2, f); o.push(osc("sawtooth", n, v, -7), osc("sawtooth", n, v, 6)); } osc("sine", 0.09, lfo(110, f.frequency)); pad = { o, g, f }; }
+  // the chord: a string section spread across the room, a choir singing "oo" above it, and one deep note underneath
+  { const g = gain(0, out), f = low(400, g, 0.4), o: OscillatorNode[] = [], choir = gain(0.12, g); g.connect(gain(0.75, room)); const mouth = [[380, 5, 1], [820, 7, 0.45], [2500, 9, 0.1]].map(([at, q, v]) => { const b = c.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = at; b.Q.value = q; b.connect(gain(v, choir)); return b; }), sway = c.createGain(); sway.gain.value = 5; osc("sine", 4.6, sway);
+    MOODS["s-top"].notes.forEach((n, i) => { for (const [k, tune] of [[-1, -9], [0, 0], [1, 8]]) { const p = c.createStereoPanner(), v = gain(0.13, p); p.pan.value = k * 0.75; p.connect(f); const x = osc("sawtooth", n, v, tune); sway.connect(x.detune); if (!k && i) mouth.forEach((b) => x.connect(b)); o.push(x); } }); osc("sine", 0.07, lfo(90, f.frequency)); osc("sine", 0.11, lfo(0.05, choir.gain)); deep = osc("sine", 36.7, gain(0.5, g)); pad = { o, g, f }; }
   // blood moving past: two bands of air, left and right
   blood = gain(0, out); blood.connect(gain(0.3, room)); { const s = c.createBufferSource(); s.buffer = hiss; s.loop = true; s.connect(low(240, blood, 0.4)); const b = c.createBiquadFilter(); b.type = "bandpass"; b.frequency.value = 520; b.Q.value = 1.4; s.connect(b).connect(gain(0.35, blood)); osc("sine", 0.23, lfo(220, b.frequency)); s.start(); }
   // unease: notes that rub against the chord, trembling
-  dread = gain(0, out); dread.connect(gain(0.6, room)); dreadTone = low(260, dread, 3); { const shake = gain(0.6, dreadTone); osc("sine", 5.3, lfo(0.35, shake.gain)); for (const f of [77.8, 82.4, 155.6, 233.1]) osc("sawtooth", f, gain(0.28, shake), 5); }
+  dread = gain(0, out); dread.connect(gain(0.6, room)); dreadTone = low(260, dread, 3); { const shake = gain(0.6, dreadTone); osc("sine", 1.7, lfo(0.3, shake.gain)); for (const f of [36.7, 38.9, 73.4, 77.8, 110, 116.5]) { osc("sawtooth", f, gain(0.17, shake), -6); osc("sawtooth", f, gain(0.17, shake), 7); } }
   // holding the cell: everything climbs
-  { const g = gain(0, out), f = low(300, g, 4); g.connect(gain(0.6, room)); rise = { g, f, o: [73.4, 110, 146.8, 147.9].map((n) => osc("sawtooth", n, gain(0.25, f))) }; const s = c.createBufferSource(); s.buffer = hiss; s.loop = true; s.connect(gain(0.12, f)); s.start(); }
+  { const g = gain(0, out), f = low(300, g, 4); g.connect(gain(0.6, room)); rise = { g, f, o: [36.7, 73.4, 110, 110.6].map((n) => osc("sawtooth", n, gain(0.25, f))) }; const s = c.createBufferSource(); s.buffer = hiss; s.loop = true; s.connect(gain(0.12, f)); s.start(); }
   setMood(place, 0.01);
 }
 let place = "s-top";
-function setMood(id: string, slow = 1.1) { place = id; const m = MOODS[id]; if (!ctx || !m) return; const t = ctx.currentTime; pad.o.forEach((o, i) => o.frequency.setTargetAtTime(m.notes[i >> 1], t, slow * 0.4)); pad.f.frequency.setTargetAtTime(m.bright, t, slow); pad.g.gain.setTargetAtTime(0.13 * m.loud, t, slow); }
+function setMood(id: string, slow = 1.1) { place = id; const m = MOODS[id]; if (!ctx || !m) return; const t = ctx.currentTime; pad.o.forEach((o, i) => o.frequency.setTargetAtTime(m.notes[Math.floor(i / 3)], t, slow * 0.4)); deep.frequency.setTargetAtTime(m.notes[0] / 2, t, slow * 0.4); pad.f.frequency.setTargetAtTime(m.bright, t, slow); pad.g.gain.setTargetAtTime(0.13 * m.loud, t, slow); }
 function level() { if (ctx) { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(wanted && allowed ? 0.9 : 0, t, 0.08); } }
 /** Must be called from a click, tap or key press. */
-export function startSound() { if (!wanted || !allowed) return; if (!ctx) { try { build(); } catch { ctx = null; allowed = false; tell(); return; } ctx!.onstatechange = tell; } if (ctx!.state !== "running" && !document.hidden) void ctx!.resume(); level(); tell(); }
+export function startSound() { if (!wanted || !allowed) return; if (!ctx) { try { build(); } catch { ctx = null; allowed = false; tell(); return; } ctx!.onstatechange = tell; if (place === "s-top") setTimeout(() => sound.wake(), 200); } if (ctx!.state !== "running" && !document.hidden) void ctx!.resume(); level(); tell(); }
 function toggle() { const on = !!live(); wanted = !on; try { localStorage.setItem(KEY, wanted ? "on" : "off"); } catch { /* it is only remembered for this visit */ } if (wanted) startSound(); level(); tell(); }
 
 const to = (pan: number, wet: number) => { const c = ctx!, p = c.createStereoPanner(), g = c.createGain(); p.pan.value = Math.max(-0.9, Math.min(0.9, pan)); p.connect(out); g.gain.value = wet; p.connect(g).connect(room); return p; };
@@ -48,10 +49,18 @@ function tone(f: number, at: number, long: number, loud: number, o: { end?: numb
   const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), g = c.createGain(); s.type = o.type ?? "sine"; s.frequency.setValueAtTime(f, t); if (o.end) s.frequency.exponentialRampToValueAtTime(o.end, t + long * 0.55);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + (o.rise ?? 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + long); s.connect(g).connect(o.into ?? to(o.pan ?? 0, o.wet ?? 0.4)); s.start(t); s.stop(t + long + 0.02);
 }
-/** A struck note, between glass and a bell: one wave bends another, and the bend dies away faster than the note. */
-function glass(f: number, at: number, long: number, loud: number, pan = 0, bend = 2.6, ratio = 3.01, wet = 1) {
-  const c = live(); if (!c) return; const t = c.currentTime + at, s = c.createOscillator(), m = c.createOscillator(), d = c.createGain(), g = c.createGain(); s.frequency.value = f; m.frequency.value = f * ratio; d.gain.setValueAtTime(f * bend, t); d.gain.exponentialRampToValueAtTime(f * 0.02, t + long * 0.35);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + long); m.connect(d).connect(s.frequency); s.connect(g).connect(to(pan, wet)); for (const x of [s, m]) { x.start(t); x.stop(t + long + 0.02); }
+/** A struck note, like a soft piano in a large hall: each overtone is quieter and dies sooner. bend: how bright. ratio: 2 for a string, anything uneven for metal. */
+function glass(f: number, at: number, long: number, loud: number, pan = 0, bend = 2.6, ratio = 2, wet = 1) {
+  const c = live(); if (!c) return; const t = c.currentTime + at, p = to(pan, wet), metal = Math.abs(ratio - Math.round(ratio)) > 0.05;
+  [1, 2, 3, 4].forEach((n, i) => { const s = c.createOscillator(), g = c.createGain(), end = long / (1 + i * 0.7); s.frequency.value = metal ? f * ratio ** i : f * n * (1 + 0.0004 * n * n); if (s.frequency.value > 9000) return; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud * [1, 0.17, 0.08, 0.035][i] * bend ** (i ? 0.7 : 0), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + end); s.connect(g).connect(p); s.start(t); s.stop(t + end + 0.02); });
+  air(900, 300, at, 0.05, loud * 0.35, { type: "lowpass", peak: 0.1, left: pan, wet });
+}
+/** A big skin drum: the pitch falls as the skin settles, with the slap of the stick on top. */
+function drum(loud = 1, at = 0, pan = 0) { tone(104, at, 1.5, 0.6 * loud, { end: 43, rise: 0.004, into: warm }); tone(163, at, 0.5, 0.2 * loud, { end: 88, rise: 0.004, wet: 0.9, pan }); air(1500, 160, at, 0.2, 0.3 * loud, { type: "lowpass", peak: 0.03, left: pan, wet: 1 }); }
+/** Low brass: it opens up after the first moment, as a player's breath does. */
+function brass(notes: number[], at: number, long: number, loud: number) {
+  const c = live(); if (!c) return; const t = c.currentTime + at, f = c.createBiquadFilter(), g = c.createGain(); f.type = "lowpass"; f.Q.value = 0.6; f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(1300, t + 0.22); f.frequency.exponentialRampToValueAtTime(180, t + long);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + long); f.connect(g).connect(to(0, 0.9)); for (const n of notes) for (const d of [-8, 0, 7]) { const s = c.createOscillator(); s.type = "sawtooth"; s.frequency.value = n; s.detune.value = d; s.connect(f); s.start(t); s.stop(t + long + 0.02); }
 }
 /** Air: noise through a filter that slides from one pitch to another, and from one side to the other. */
 function air(from: number, end: number, at: number, long: number, loud: number, o: { type?: BiquadFilterType; peak?: number; q?: number; left?: number; right?: number; wet?: number } = {}) {
@@ -64,6 +73,16 @@ let lastAir = 0, side = 1, step = 0;
 const swell = (g: GainNode, v: number) => { const c = live(); if (!c) return; const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, 0.06); g.gain.setTargetAtTime(0, t + 0.3, 0.2); };   // fades by itself when the picture stops
 
 export const sound = {
+  /** The first light: one far drum and a low breath. */
+  wake() { drum(0.7); air(120, 420, 0.1, 3.4, 0.1, { type: "lowpass", peak: 0.6, left: -0.6, right: 0.6, wet: 1 }); },
+  /** Through the valve: the drum that throws you into the stream. */
+  plunge() { drum(1); drum(0.55, 0.19, 0.4); air(160, 2400, 0, 1.5, 0.22, { left: -0.9, right: 0.9, peak: 0.25, q: 0.6, wet: 0.9 }); brass([36.7, 73.4], 0.02, 2.2, 0.07); },
+  /** Something is wrong: two low strings slide apart by a half step. */
+  omen(loud = 1) { drum(0.6 * loud); for (const [a, b, pan] of [[73.4, 77.8, -0.5], [73.4, 69.3, 0.5], [146.8, 155.6, 0]]) tone(a, 0.05, 3.2, 0.05 * loud, { end: b, type: "sawtooth", rise: 0.7, wet: 0.9, pan }); },
+  /** The body answers: drums, closing in. */
+  march() { [0, 0.42, 0.84, 1.05, 1.26].forEach((t, i) => drum(0.34 + 0.08 * i, t, i % 2 ? 0.5 : -0.5)); },
+  /** Everything stops. Only the heartbeat is left. */
+  hush() { const c = live(); if (!c) return; const t = c.currentTime; air(3000, 90, 0, 0.7, 0.16, { type: "lowpass", peak: 0.04, wet: 1 }); pad.g.gain.cancelScheduledValues(t); pad.g.gain.setTargetAtTime(0.0001, t, 0.12); pad.g.gain.setTargetAtTime(0.13 * MOODS["s-top"].loud, t + 6, 1.5); },
   /** Two valves closing, heard through the chest: a deep push with a little warmth so small speakers carry it too. */
   lub(loud = 1) { if (loud < 0.03) return; tone(92, 0, 0.42, 0.62 * loud, { end: 41, rise: 0.012, into: warm }); tone(168, 0, 0.13, 0.2 * loud, { end: 80, type: "triangle", into: warm }); air(300, 90, 0, 0.12, 0.3 * loud, { type: "lowpass", peak: 0.12, wet: 0.5 }); },
   dub(loud = 1) { if (loud < 0.03) return; tone(118, 0, 0.26, 0.38 * loud, { end: 56, rise: 0.008, into: warm }); tone(215, 0, 0.08, 0.12 * loud, { end: 120, type: "triangle", into: warm }); air(420, 140, 0, 0.08, 0.16 * loud, { type: "lowpass", peak: 0.12, wet: 0.5 }); },
@@ -71,9 +90,9 @@ export const sound = {
   beat(was: number, now: number, one: number, two: number, loud = 1) { if (passed(was, now, one)) sound.lub(loud); if (passed(was, now, two)) sound.dub(loud); },
   flow(v: number) { swell(blood, 0.32 * v); }, dread(v: number) { swell(dread, 0.12 * v); if (live()) dreadTone.frequency.setTargetAtTime(200 + 700 * v * v, ctx!.currentTime, 0.2); },
   /** The first cell is being held, 0 to 1. */
-  hold(v: number) { if (!live()) return; const t = ctx!.currentTime; swell(rise.g, 0.2 * v * v); rise.f.frequency.setTargetAtTime(260 + 2600 * v * v, t, 0.05); [73.4, 110, 146.8, 147.9].forEach((n, i) => rise.o[i].frequency.setTargetAtTime(n * (1 + v), t, 0.05)); },
+  hold(v: number) { if (!live()) return; const t = ctx!.currentTime; swell(rise.g, 0.2 * v * v); rise.f.frequency.setTargetAtTime(260 + 2600 * v * v, t, 0.05); [36.7, 73.4, 110, 110.6].forEach((n, i) => rise.o[i].frequency.setTargetAtTime(n * (1 + v), t, 0.05)); },
   /** It lets go: a deep hit, then glass falling through a long space. */
-  burst() { tone(120, 0, 2.6, 0.75, { end: 29, rise: 0.006, into: warm }); air(1800, 70, 0, 1.6, 0.34, { type: "lowpass", peak: 0.03, wet: 1 }); [7, 5, 4, 2, 1].forEach((n, i) => glass(NOTES[n], 0.12 + i * 0.11, 2.4, 0.055, i % 2 ? 0.6 : -0.6)); air(200, 1400, 0.3, 2.4, 0.12, { left: -0.8, right: 0.8, wet: 0.8 }); },
+  burst() { drum(1.1); tone(70, 0, 3, 0.45, { end: 28, rise: 0.01, into: warm }); air(1800, 70, 0, 1.6, 0.34, { type: "lowpass", peak: 0.03, wet: 1 }); [7, 5, 4, 2, 1].forEach((n, i) => glass(NOTES[n], 0.12 + i * 0.11, 2.4, 0.055, i % 2 ? 0.6 : -0.6)); air(200, 1400, 0.3, 2.4, 0.12, { left: -0.8, right: 0.8, wet: 0.8 }); },
   /** A tap in the bloodstream pushes the cells away. */
   push(pan = 0) { if (!tapped()) return; tone(150, 0, 0.7, 0.34, { end: 48, pan, wet: 0.8 }); air(500, 1500, 0, 0.5, 0.09, { left: pan, right: -pan, wet: 0.9 }); },
   /** A germ bursts. Each one plays the next note up. */
@@ -92,13 +111,13 @@ export const sound = {
   /** The ward's one tone for a REVIEW, with two notes that can't agree behind it. */
   review() { tone(660, 0, 0.34, 0.14, { rise: 0.02, wet: 0.9 }); glass(311, 0.25, 2.4, 0.05, -0.7); glass(329.6, 0.25, 2.4, 0.05, 0.7); },
   /** Before a cut: air and a string that climb together, and stop dead. */
-  riser(long = 1.6) { air(240, 5200, 0, long, 0.15, { peak: 0.97, q: 0.6, left: -0.5, right: 0.5, wet: 0.5 }); for (const f of [146.8, 147.9]) tone(f, 0, long, 0.05, { end: f * 2, type: "sawtooth", rise: long * 0.94, wet: 0.7 }); },
+  riser(long = 1.6) { air(200, 3200, 0, long, 0.16, { peak: 0.97, q: 0.5, left: -0.5, right: 0.5, wet: 0.6 }); for (const f of [73.4, 74, 110]) tone(f, 0, long, 0.035, { type: "sawtooth", rise: long * 0.94, wet: 0.8 }); [0.55, 0.72, 0.85, 0.93].forEach((k, i) => drum(0.16 + 0.08 * i, long * k, i % 2 ? 0.4 : -0.4)); },
   /** The cut itself: brass and a deep drum in a very large room. */
-  braam(low = 36.7) { tone(110, 0, 2.4, 0.72, { end: 27, rise: 0.005, into: warm }); air(900, 60, 0, 1.3, 0.3, { type: "lowpass", peak: 0.03, wet: 1 }); [1, 1.5, 2, 2.014, 3].forEach((n, i) => tone(low * n, 0.01, 3, 0.085, { type: "sawtooth", rise: 0.07, wet: 0.9, pan: (i - 2) * 0.35, into: i < 2 ? warm : undefined })); },
+  braam(low = 36.7) { drum(1.1); drum(0.5, 0.05, 0.5); tone(low * 1.5, 0, 3.2, 0.4, { end: low * 0.75, rise: 0.02, into: warm }); brass([low, low * 1.5, low * 2, low * 3], 0, 3.2, 0.1); },
   /** A lamp is switched on. */
   lamp() { air(2600, 900, 0, 0.05, 0.3, { peak: 0.06, wet: 0.9 }); tone(61.7, 0.02, 1.6, 0.16, { rise: 0.05, wet: 0.8 }); tone(123.5, 0.02, 1.1, 0.03, { type: "sawtooth", rise: 0.04, wet: 0.8 }); },
   /** The cells have spelled the name. */
-  name() { tone(73.4, 0, 3, 0.5, { end: 36.7, rise: 0.01, into: warm }); [0, 2, 4, 6].forEach((n, i) => glass(NOTES[n], i * 0.05, 3.2, 0.06, i * 0.4 - 0.6, 1.6, 2)); },
+  name() { if (live()) { const t = ctx!.currentTime; pad.g.gain.cancelScheduledValues(t); pad.g.gain.setTargetAtTime(0.16, t, 0.5); pad.f.frequency.setTargetAtTime(1500, t, 0.25); pad.f.frequency.setTargetAtTime(MOODS[place].bright, t + 2.5, 1.5); } drum(1.1); drum(0.6, 0.03, -0.6); tone(58, 0, 4.5, 0.5, { end: 27, rise: 0.02, into: warm }); brass([73.4, 110, 146.8, 220], 0, 4, 0.085); [0, 2, 4, 6].forEach((n, i) => glass(NOTES[n], 0.35 + i * 0.16, 4, 0.05, i * 0.4 - 0.6, 1.6)); },
   sink() { tone(146.8, 0, 2.8, 0.42, { end: 36.7, rise: 0.05, into: warm }); [220, 207.7, 174.6].forEach((f, i) => tone(f, i * 0.09, 2.4, 0.05, { end: f / 2, type: "sawtooth", rise: 0.1, wet: 0.9, pan: i - 1 })); },
 };
 const passed = (was: number, now: number, at: number) => (now >= was ? was < at && now >= at : was < at || now >= at);

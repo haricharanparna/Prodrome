@@ -10,6 +10,8 @@ const span = (q: number, a: number, b: number) => ease(clamp((q - a) / (b - a)))
 /** What happens when, as a share of the opening's scroll. */
 export const WHEN = { swept: [0.03, 0.15], valve: [0.07, 0.24], germs: [0.26, 0.36], fight: [0.42, 0.52], harm: [0.57, 0.66], word: [0.7, 0.81], line: [0.875, 0.965], hand: [0.965, 0.997] } as const;
 
+/** Just before the name: 1 when everything has gone dark. */
+export const dark = (q: number) => span(q, 0.645, 0.668) * (1 - span(q, 0.7, 0.722));
 const LONG = 70, DEEP = 11;                                               // how much of the vessel exists at once, and how far away the finished line is
 /** The same numbers every visit. */
 function dice(seed: number) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -27,7 +29,7 @@ export class Blood {
   private lens: Lens; private valve: Mesh; private sign: Mesh; private dust: Points; private word: { x: number; y: number }[] = []; private dot = 4; private best = 2; private slow = 0; private count = 0;
   private hero: InstancedMesh; private reds: InstancedMesh; private germs: InstancedMesh; private whites: InstancedMesh; private wall: Mesh;
   private drops: Drop[]; private rods: Drop[]; private guards: Drop[]; private route: { x: number; y: number }[] = [];
-  private w = 1; private h = 1; private flow = 0; private pulse = 0; /** How loud its heartbeat is, 0 to 1. */ loud = 1; private tip = { x: 0, y: 0 }; private finger = { x: 0, y: 0, on: 0 }; private waves: { x: number; y: number; t: number }[] = []; /** How far the first cell has been held, 0 to 1. */ hold = 0; private ill = 0;
+  private w = 1; private h = 1; private flow = 0; private pulse = 0; /** The flash and jolt of a big moment, dying away. */ private shock = 0; private last = 0; /** How loud its heartbeat is, 0 to 1. */ loud = 1; private tip = { x: 0, y: 0 }; private finger = { x: 0, y: 0, on: 0 }; private waves: { x: number; y: number; t: number }[] = []; /** How far the first cell has been held, 0 to 1. */ hold = 0; private ill = 0;
   private u = { uClock: { value: 0 }, uLine: { value: 0 }, uHarm: { value: 0 }, uBeat: { value: 0 }, uFog: { value: 0.0012 }, uGreen: { value: new Color().setStyle("#ff4d52", "") }, uWall: { value: new Vector2() }, uPost: { value: 1 }, uOpen: { value: 0 }, uShow: { value: 0 }, uSign: { value: 0 }, uTip: { value: new Vector2() }, uName: { value: null as CanvasTexture | null }, uDpr: { value: 1 }, uSpell: { value: 0 }, uNoise: { value: noise() }, uTile: { value: null as DataTexture | null } };
 
   constructor(readonly canvas: HTMLCanvasElement, phone: boolean) {
@@ -77,13 +79,14 @@ export class Blood {
   frame(q: number, wake: number, dt: number, pointer: { x: number; y: number; on?: number }) {
     if (dt) { this.count++; this.slow += (dt - this.slow) * 0.06; if (this.count > 40 && this.slow > 0.021 && this.best > 0) { this.best--; this.count = 0; this.slow = 0; this.fit(this.w, this.h); } }
     const swept = span(q, ...WHEN.swept), through = clamp((q - WHEN.valve[0]) / (WHEN.valve[1] - WHEN.valve[0])), named = clamp((q - WHEN.word[0]) / (WHEN.word[1] - WHEN.word[0])), ill = span(q, ...WHEN.germs), fight = span(q, ...WHEN.fight), harm = span(q, ...WHEN.harm), join = clamp((q - WHEN.line[0]) / (WHEN.line[1] - WHEN.line[0])), calm = span(named, 0, 0.35), empty = 1 - span(named, 0, 0.5);
+    const hush = dark(q); if (dt) this.shock = q > this.last ? Math.max(this.shock * Math.exp(-dt * 2.1), this.last < 0.15 && q >= 0.15 ? 0.7 : 0, this.last < WHEN.word[1] - 0.01 && q >= WHEN.word[1] - 0.01 ? 1 : 0) : this.shock * Math.exp(-dt * 2.1); this.last = q; const jar = this.shock * this.shock;
     // the heart speeds up as the body fights, then settles back to where the patient's night begins
-    const was = this.pulse; this.pulse = (this.pulse + (dt * START_HR * mix(1, 1.75, (0.4 * fight + 0.6 * harm) * (1 - calm)) * (1 + 1.5 * this.hold)) / 60) % 1; const f = this.pulse, thump = Math.exp(-(((f - 0.12) / 0.07) ** 2)) + 0.55 * Math.exp(-(((f - 0.36) / 0.08) ** 2));
-    if (dt) { sound.beat(was, f, 0.12, 0.36, this.loud * wake * (0.75 + 0.25 * harm)); sound.flow(this.loud * swept * (1 - calm) * (0.45 + 0.55 * Math.min(1, thump))); sound.dread(this.loud * Math.max(0.35 * ill, harm) * (1 - calm)); }
+    const was = this.pulse; this.pulse = (this.pulse + (dt * START_HR * mix(1, 1.75, (0.4 * fight + 0.6 * harm) * (1 - calm)) * (1 + 1.5 * this.hold) * (1 - 0.35 * hush)) / 60) % 1; const f = this.pulse, thump = Math.exp(-(((f - 0.12) / 0.07) ** 2)) + 0.55 * Math.exp(-(((f - 0.36) / 0.08) ** 2));
+    if (dt) { sound.beat(was, f, 0.12, 0.36, this.loud * wake * (0.75 + 0.25 * harm + 0.3 * hush)); sound.flow(this.loud * swept * (1 - calm) * (0.45 + 0.55 * Math.min(1, thump)) * (1 - hush)); sound.dread(this.loud * Math.max(0.35 * ill, harm) * (1 - calm) * (1 - hush)); }
     const pull = this.hold * (1 - swept); this.ill = ill * (1 - calm); if (dt && pull > 0) sound.hold(pull); this.finger.x += (pointer.x - this.finger.x) * Math.min(1, dt * 14); this.finger.y += (pointer.y - this.finger.y) * Math.min(1, dt * 14); this.finger.on += ((pointer.on ?? 0) - this.finger.on) * Math.min(1, dt * 6);
     this.flow += dt * pull * pull * 26; this.flow += dt * (0.7 + 3.4 * thump) * mix(1, 0.45, harm); this.u.uClock.value += dt; this.u.uBeat.value = thump; this.u.uHarm.value = harm * (1 - calm); this.tip.x += (pointer.x - this.tip.x) * Math.min(1, dt * 5); this.tip.y += (pointer.y - this.tip.y) * Math.min(1, dt * 5);
     const fov = 50 + 16 * Math.sin(Math.PI * clamp((q - 0.05) / 0.19)) + 5 * pull * pull; if (Math.abs(fov - this.cam.fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
-    const slim = clamp(this.cam.aspect / 1.1, 0.5, 1), sway = 1 - span(named, 0.3, 1); this.cam.position.set(this.tip.x * 0.35 * sway, -this.tip.y * 0.25 * sway, 0); this.cam.rotation.set(0, 0, (Math.sin(q * 9) * 0.16 * swept + Math.sin(this.u.uClock.value * 0.31) * 0.02) * (1 - calm)); this.cam.updateMatrixWorld();
+    const slim = clamp(this.cam.aspect / 1.1, 0.5, 1), sway = 1 - span(named, 0.3, 1); const rock = (0.05 * harm * thump * (1 - calm) + 0.16 * jar), clock = this.u.uClock.value; this.cam.position.set(this.tip.x * 0.35 * sway + rock * Math.sin(clock * 47), -this.tip.y * 0.25 * sway + rock * Math.cos(clock * 41), 0); this.cam.rotation.set(0, 0, (Math.sin(q * 9) * 0.16 * swept + Math.sin(this.u.uClock.value * 0.31) * 0.02) * (1 - calm)); this.cam.updateMatrixWorld();
 
     // the first cell: it beats, turns toward the pointer, and is carried away down the vessel
     const size = slim * 0.76 * (0.72 + 0.28 * ease(wake)) * (1 + (0.045 + 0.05 * pull) * thump - 0.2 * pull * pull); const jolt = pull * pull * 0.035; P.set(this.cam.position.x * (1 - swept) + swept * swept * 1.6 + jolt * Math.sin(this.u.uClock.value * 57), this.cam.position.y * (1 - swept) + jolt * Math.cos(this.u.uClock.value * 49) - swept * 0.5 + Math.sin(this.u.uClock.value * 0.7) * 0.015, mix(-3.3, -46, swept * swept)); E.set(0.86 + this.tip.y * 0.32 + swept * 3.2, swept * 2, -0.34 - this.tip.x * 0.38 + (1 - ease(wake)) * 1.1); Q.setFromEuler(E);
@@ -114,7 +117,7 @@ export class Blood {
     this.valve.position.z = mix(-15, 9, Math.pow(through, 1.35)); this.valve.visible = through < 1 && lit > 0.004; this.u.uOpen.value = clamp(Math.max(ease(clamp(through / 0.42)), 0.42 * thump * (0.35 + 0.65 * pull) + 0.03, 0.5 * pull * pull));
     const name = ease(clamp((wake - 0.25) / 0.6)) * (1 - span(q, 0.02, 0.09)) * (1 - 0.92 * span(pull, 0.2, 0.9)), signW = 2 * 4.5 * ty * this.cam.aspect * 0.93, low = this.w < 760 ? 1.08 : 0; this.sign.visible = name > 0.004; this.sign.position.set(0, low, -4.5); this.sign.scale.set(signW, (signW * 400) / 2048, 1); this.u.uTip.value.set(fx * 4.5 * this.finger.on, fy * 4.5); this.u.uSign.value = name;
     this.dust.position.z = 0; this.dust.visible = lit > 0.004;
-    const lens = this.lens; lens.at = mix(3.95, 8.5, span(q, 0.05, 0.2)); lens.soft = (1 - span(named, 0.35, 0.8)); lens.fx = 1 - span(join, 0.45, 0.9); lens.light = (0.3 * wake + 0.35 * swept + 0.45 * pull + 0.22 * Math.min(1, thump)) * empty * (1 - 0.45 * harm); lens.hurt = harm * (1 - calm); lens.end.set(-this.tip.x * 0.05, this.tip.y * 0.04);
+    const lens = this.lens; lens.at = mix(3.95, 8.5, span(q, 0.05, 0.2)); lens.soft = (1 - span(named, 0.35, 0.8)); lens.fx = 1 - span(join, 0.45, 0.9); lens.light = (0.3 * wake + 0.35 * swept + 0.45 * pull + (0.22 + 0.5 * wake * (1 - wake) * 4) * Math.min(1, thump)) * empty * (1 - 0.45 * harm) + 0.75 * jar; lens.hurt = harm * (1 - calm); lens.end.set(-this.tip.x * 0.05, this.tip.y * 0.04);
     lens.shoot(this.scene, this.cam);
   }
   /** A tap at x, y (-1 to 1). It pushes the cells away, and bursts the nearest germ if one is close enough. Says whether it did. */

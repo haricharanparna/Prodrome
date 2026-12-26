@@ -61,3 +61,11 @@ def test_the_film_stops_at_the_end_and_offers_the_ward_or_another_watch():
     code, source = (HOME / "home.js").read_text(encoding="utf-8"), (ROOT / "web" / "src" / "Home.tsx").read_text(encoding="utf-8")
     assert "Click here to open the live ward" in code and "Watch again" in code and "Six simulated beds" not in code
     assert "% scenes.length" not in source                                                       # it used to start over by itself
+
+
+def test_the_opening_goes_dark_before_the_name_and_respects_reduced_motion():
+    source, blood = ((ROOT / "web" / "src" / n).read_text(encoding="utf-8") for n in ("Home.tsx", "blood.ts"))
+    a, b = map(float, re.search(r"dark = \(q: number\) => span\(q, ([\d.]+), ([\d.]+)\)", blood).groups())
+    word = float(re.search(r"word: \[([\d.]+)", blood).group(1))
+    assert a < b < word and "sound.hush" in source
+    assert "reduce ? <Stills />" in source                                                      # no flashes or shaking for readers who asked for less motion

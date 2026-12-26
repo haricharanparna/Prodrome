@@ -366,3 +366,5 @@ Chosen by the AI, for the team to check:
 - **Corrected:** "beats NEWS2 in 6 of 6 groups" left out that the ranges overlap in most of them. It now says the gaps could be luck.
 - New page: How sure are we? It decides "clear" or "not clear" from each saved range. New tests compare the numbers in the README and the demonstration with the result files.
 - The server refuses deeply nested data cleanly, and pages tell the browser not to load or send anything outside this computer.
+
+The team also asked for a more dramatic opening and better sound. Claude rewrote the sounds (drums, strings, a soft choir and piano-like notes, still made in the browser with no files) and added the dark start, the film bars and the blackout before the name. Claude can't hear, so it checked loudness by measurement; the team should listen.

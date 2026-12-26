@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion,
 import { LANES, LIT, SCENE, WARD_HR, heartbeat, inScene, paint, part, rows, step } from "./night";
 import { BEAT_S, Hand, roomAt } from "./hand";
 import { SoundButton, sound, startSound, useCues, useSound } from "./sound";
-import { Blood, WHEN } from "./blood";
+import { Blood, WHEN, dark } from "./blood";
 import { FiveCells, Morph, Picture, Stream } from "./scenes";
 import { Kit, daylight, type Part } from "./kit";
 import { Timeline, clock, type Chapter } from "./timeline";
@@ -27,7 +27,7 @@ export function Home() {
   useMotionValueEvent(q, "change", (v) => { if (!reduce) arrive(v); });
   const plain = useCallback(() => { if (flat.current) return; flat.current = true; setNo3d(true); setOpening(false); }, []);
   useEffect(() => { if (!opening) return; const key = (e: KeyboardEvent) => { const el = before.current; if (e.key !== "Escape" || !el) return; scrollTo({ top: el.offsetHeight, behavior: "instant" }); q.jump(1); arrive(1); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [opening, q, arrive]);
-  useSound(!reduce); useCues(q, [[0.15, () => sound.whoosh(1.3)], [WHEN.word[0] + 0.02, () => sound.whoosh(1.2)], [WHEN.word[1] - 0.01, sound.name], [WHEN.line[0], () => sound.whoosh()], [WHEN.line[1], () => sound.beep(1.4)]], !reduce);
+  useSound(!reduce); useCues(q, [[0.04, () => sound.whoosh(1.1)], [0.15, sound.plunge], [WHEN.germs[0] + 0.02, () => sound.omen(0.8)], [WHEN.fight[0], sound.march], [WHEN.harm[0], () => sound.omen(1.1)], [0.648, sound.hush], [WHEN.word[0] + 0.035, () => sound.riser(1.3)], [WHEN.word[1] - 0.01, sound.name], [WHEN.line[0], () => sound.whoosh()], [WHEN.line[1], () => sound.beep(1.4)]], !reduce);
   const [exit, setExit] = useState(false), [playing, setPlaying] = useState(false);
   useEffect(() => { const back = () => setExit(false); addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
   const toWard = useCallback((e: MouseEvent) => { if (reduce || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); sound.whoosh(1.2); setExit(true); }, [reduce]);
@@ -72,7 +72,7 @@ function Menu({ shown, toWard, reduce, playing }: { shown: boolean; toWard: (e: 
   return (
     <>
       <header className={`fixed inset-x-0 top-0 z-30 px-5 pt-4 transition-opacity duration-300 md:px-12 md:pt-5 ${top && !playing ? "" : "pointer-events-none opacity-0"}`} inert={!top || playing}>
-        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Skip and open the ward</a></span></div>
+        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold max-md:hidden">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Skip and open the ward</a></span></div>
         <p className={`m-0 text-balance text-[15px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}><span className={`inline-block rounded-full transition-colors ${shown ? "bg-[#1f0306] px-3 py-0.5 max-md:rounded-lg" : ""}`}>Simulated patient, research prototype. Not a medical device.</span></p>
       </header>
       <nav aria-label="Parts of this page" inert={!shown || playing} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#8a3038] bg-[#1f0306] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown && !playing ? "" : "-translate-y-20 opacity-0"}`}>
@@ -319,7 +319,7 @@ const OPENING: Words[] = [
   { show: [0.115, 0.14, 0.19, 0.215], title: "It starts with a beat.", text: "The heart's valve opens, and blood rushes out." },
   { show: [0.275, 0.3, 0.375, 0.4], title: "Then something gets in.", text: "An infection. It is small, and easy to miss. Tap the yellow germs." },
   { show: [0.425, 0.45, 0.525, 0.55], title: "The body fights back.", text: "The heart speeds up, and white cells rush in. Move, and they follow you." },
-  { show: [0.575, 0.6, 0.665, 0.69], title: "Sometimes too hard.", text: "In sepsis, the body's own reaction harms its organs." },
+  { show: [0.57, 0.59, 0.638, 0.655], title: "Sometimes too hard.", text: "In sepsis, the body's own reaction harms its organs." },
 ];
 /** Before the night: one red blood cell, the bloodstream, and the cells that become the first heartbeat. */
 function Opening({ q, failed }: { q: P; failed: () => void }) {
@@ -334,17 +334,20 @@ function Opening({ q, failed }: { q: P; failed: () => void }) {
     const tap = (e: globalThis.MouseEvent) => { const v = q.get(); if (v > 0.06 && v < WHEN.line[0] && blood.tap((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)) setGerms((n) => n + 1); }, leave = () => { pointer.on = 0; }; el.addEventListener("click", tap); document.documentElement.addEventListener("pointerleave", leave);
     const drop = () => { lost = true; failed(); };
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", move, { passive: true }); c.addEventListener("webglcontextlost", drop); const off = q.on("change", go);
-    let gone = false, up: { stop(): void } | null = null; document.fonts.load('780 40px "Archivo"').finally(() => { if (gone) return; blood.type(); up = animate(wake, 1, { duration: 3, ease: [0.3, 0, 0.1, 1] }); });
+    let gone = false, up: { stop(): void } | null = null; document.fonts.load('780 40px "Archivo"').finally(() => { if (gone) return; blood.type(); up = animate(wake, 1, { duration: 5, ease: [0.45, 0, 0.25, 1] }); });
     return () => { gone = true; up?.stop(); cancelAnimationFrame(id); ro.disconnect(); off(); removeEventListener("pointermove", move); removeEventListener("pointerdown", move); el.removeEventListener("click", tap); document.documentElement.removeEventListener("pointerleave", leave); clearTimeout(calm); show3d.current = null; c.removeEventListener("webglcontextlost", drop); blood.dispose(); };
   }, [q, wake, held, failed]);
   const over = useTransform(q, [0.05, 0.1, 0.7, 0.76], [0, 1, 1, 0]);                                              // keeps the bar at the top readable over the cells
   const under = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.75, 1]), 1 - part(v, [0.02, 0.07])));
   const shade = useTransform(q, [0.09, 0.14, 0.66, 0.72], [0, 1, 1, 0]);
+  const night = useTransform([wake, q], ([a, v]: number[]) => Math.max(1 - part(a, [0, 0.55]), 0.985 * dark(v))), bars = useTransform(q, (v) => 1 - part(v, [0.8, 0.9]));
   return (
     <motion.div ref={box} style={{ opacity, visibility }} className="absolute inset-0 bg-night">
       <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full" />
       <motion.div aria-hidden="true" style={{ opacity: shade }} className="absolute inset-0 bg-[linear-gradient(to_top,rgba(58,5,11,.92),rgba(58,5,11,.55)_28%,transparent_58%)]" />
       <motion.div aria-hidden="true" style={{ opacity: over }} className="absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(58,5,11,.88),rgba(58,5,11,.66)_50%,transparent)]" />
+      <motion.div aria-hidden="true" style={{ opacity: night }} className="pointer-events-none absolute inset-0 bg-[#080001]" />
+      <motion.div aria-hidden="true" style={{ scaleY: bars }} className="pointer-events-none absolute inset-x-0 top-0 h-[max(7vh,76px)] origin-top max-md:h-[108px] bg-black" /><motion.div aria-hidden="true" style={{ scaleY: bars }} className="pointer-events-none absolute inset-x-0 bottom-0 h-[max(7vh,76px)] origin-bottom bg-black" />
       <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[max(7vh,84px)] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 text-right md:text-[19px]"><b className="font-semibold">Hold the cell</b><br />or scroll</p></motion.div>
       <motion.p style={{ opacity: useTransform(q, [0.79, 0.82, 0.865, 0.885], [0, 1, 1, 0]) }} className="absolute inset-x-6 top-[63%] m-0 text-balance text-center text-[clamp(20px,2.1vw,36px)] leading-[1.3]">Sepsis shows small signs before it strikes.<br />Prodrome is built to catch them.</motion.p>
       <Hold held={held} q={q} wake={wake} />
