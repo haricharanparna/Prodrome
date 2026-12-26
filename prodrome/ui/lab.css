@@ -97,3 +97,5 @@ html[data-motion=reduce] :is(.here,.copen,#tGo){animation:none}@media (prefers-r
 .lab .g3>p{margin:0}.lab .three+p{margin-bottom:22px}
 .ncalc{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}.ncalc label{display:grid;grid-template-columns:230px minmax(0,1fr) 72px;gap:14px;align-items:center;padding:8px 0;font-size:16px}.ncalc input[type=range]{width:100%;accent-color:var(--ai)}.ncalc input[type=checkbox]{width:22px;height:22px;accent-color:var(--ai)}.ncalc i{font-style:normal;color:var(--mute);text-align:right}.ncalc i.on{color:var(--ink);font-weight:600}.readout .nsum{display:block;font-size:52px;line-height:1.1}.lab .same section{margin:0}.lab .contrast td{vertical-align:top}.contrast{margin-top:0}
 @media (max-width:640px){.ncalc{grid-template-columns:minmax(0,1fr)}.ncalc label{grid-template-columns:minmax(0,1fr) 72px;gap:4px 10px}.ncalc input[type=range]{grid-row:2;grid-column:1/-1}.ncalc .nc{grid-template-columns:minmax(0,1fr) 30px 72px}}
+/* a row of cards lines up until one is opened */
+:is(.wins,.chips):not(:has([open])){align-items:stretch}

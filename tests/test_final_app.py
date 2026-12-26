@@ -277,3 +277,9 @@ def test_the_news2_page_scores_like_the_app_and_shows_both_sides():
                              ("[35,36,38,39],[3,1,0,1,2]", "[35.0, 36.0, 38.0, 39.0], [3, 1, 0, 1, 2]")):
         assert js_rule in page and py_rule in scores
     assert "Compare: what is the same" in page and "Contrast: what is different" in page and "student research prototype" in page
+
+
+def test_care_has_the_bed_buttons_and_a_first_visit_gets_one_line_of_help():
+    page, replay, tour = ((UI / f).read_text(encoding="utf-8") for f in ("index.html", "replay.js", "tour.js"))
+    assert 'id="carePick" class="bedpick"' in page and 'paintPick("carePick")' in replay
+    assert 'id="hello" hidden' in page and 'href="/lab#guide"' in page and 'localStorage.setItem("prodrome-hello","1")' in tour

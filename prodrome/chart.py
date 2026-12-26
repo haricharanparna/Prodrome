@@ -6,7 +6,7 @@ import numpy as np
 
 VITALS = {"HR": "Heart rate", "Resp": "Breathing", "O2Sat": "Oxygen", "Temp": "Temperature", "SBP": "Systolic pressure", "MAP": "Mean pressure", "DBP": "Diastolic pressure"}
 TESTS = {"WBC": "White cells", "Platelets": "Platelets", "Creatinine": "Creatinine", "BUN": "Urea", "Bilirubin_total": "Bilirubin", "Lactate": "Lactate",
-         "Glucose": "Glucose", "HCO3": "Bicarbonate", "pH": "pH", "PaCO2": "Carbon dioxide", "Hgb": "Haemoglobin", "Potassium": "Potassium", "FiO2": "Inspired oxygen"}
+         "Glucose": "Glucose", "HCO3": "Bicarbonate", "pH": "pH", "PaCO2": "Carbon dioxide", "Hgb": "Hemoglobin", "Potassium": "Potassium", "FiO2": "Inspired oxygen"}
 RANGE = {"HR": (20, 300), "Resp": (3, 80), "O2Sat": (50, 100), "Temp": (25, 45), "SBP": (30, 300), "MAP": (20, 250), "DBP": (10, 200)}      # outside: never used
 FRESH_V, FRESH_T, BACK = 8, 24, 12
 PARTS = ("now", "change3", "change6", "change12", "low", "high", "mean")

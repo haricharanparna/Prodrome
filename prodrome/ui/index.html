@@ -40,6 +40,7 @@
 <main id="main" tabindex="-1">
 <!-- ============================== WARD: one strip per bed, most urgent first -->
 <section id="ward" hidden>
+  <div id="hello" hidden><p><b>First time here?</b> Press play at the bottom, then open a red card.</p><button class="b primary small" type="button" id="helloTour">Take the tour</button><a class="lk" href="/lab#guide">User guide</a><button class="lk" type="button" id="helloNo">Got it</button></div>
   <div class="wbar">
     <p class="rlabel" id="boardLabel"></p>
     <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">real ICU records</span>
@@ -85,7 +86,7 @@
 <section id="patient" hidden>
   <div class="none" id="noPatient"><h1>No patient open</h1><p>The patients are still loading. You can also choose a bed in the Ward.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
   <div id="pastBody" hidden>
-    <div id="bedPick" role="group" aria-label="Choose a patient"></div>
+    <div id="bedPick" class="bedpick" role="group" aria-label="Choose a patient"></div>
     <div class="pgrid">
     <div id="pastChart">
     <canvas id="pastCv" role="img" tabindex="0"></canvas>
@@ -186,6 +187,7 @@
 <section id="care" hidden>
   <div class="none" id="noCare"><h1>No patient open</h1><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
   <div id="careBody" hidden>
+  <div id="carePick" class="bedpick" role="group" aria-label="Choose a patient"></div>
   <div class="phd"><div class="ptop"><p class="rlabel" id="careLabel"></p><button class="lk" type="button" onclick="go('ward')">Back to the ward</button></div>
     <div class="bhead"><h1 class="huge" id="careName"></h1><span id="carePill"></span></div></div>
   <canvas id="careCv" aria-hidden="true"></canvas>
@@ -294,7 +296,7 @@
       </div>
       <select id="setZoom" class="sr" aria-hidden="true" tabindex="-1"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select></div></div>
       <div class="setrow"><div><b>High contrast</b></div><label class="switch"><input type="checkbox" id="setContrast" aria-label="High contrast"><span></span></label></div>
-      <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">A darker ALERT and a lighter REVIEW</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
+      <div class="setrow"><div><b>Color-blind-safe colors</b><span class="hint">A darker ALERT and a lighter REVIEW</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Color-blind-safe colors"><span></span></label></div>
       <div class="setrow"><div><b>Wider text spacing</b><span class="hint">Can help with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Wider text spacing"><span></span></label></div>
       <div class="setrow"><div><b>Reduce motion</b></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
   </div>

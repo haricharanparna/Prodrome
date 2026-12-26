@@ -95,6 +95,8 @@ cards, explains it in four steps.
 began. Click one to go there. On the keyboard, use the left and right arrows and the space bar. When fewer than 3 patients are left, **Skip 6
 hours** moves ahead faster.
 
+**First visit.** One line at the top offers the tour and the user guide. Press **Got it** to hide it for good.
+
 **Coming back.** Open Research or any other page and return: the Ward is at the same hour, with the same bed open. This lasts until you close the
 tab. Press **Prodrome** at the top left to see the opening again.
 
@@ -211,6 +213,8 @@ means zero.
 
 ## 6. Care: what to do after an alert
 
+The bed buttons at the top change patient, as on the Patient page.
+
 > Always follow your hospital's own protocol. Prodrome never chooses a medicine or a dose. The only amount it works out is the published
 > fluid guide of 30 mL per kg.
 
@@ -218,7 +222,7 @@ This page always shows the patient chosen in the Ward. For past patients it is *
 
 **First-hour sepsis checklist.** It shows one step at a time. Press **Done** or **Skip** to see the next one. The other steps are in the quiet
 list beside it, with the hour each was done, and **Undo** brings a step back. Fluids and blood pressure medicines appear as a step only when the
-readings call for them. If the patient has no urgent warning, you can still press **Practise the checklist**.
+readings call for them. If the patient has no urgent warning, you can still press **Practice the checklist**.
 
 For past patients, the clock starts when you open the checklist. For a live bed, it starts at the first ALERT.
 
@@ -271,7 +275,7 @@ missed, false alarm or left alone, with the exact numbers, ranges and source bes
 | Theme | Light, black, or the same as your computer, for every page. It starts light: white with red headings |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
-| Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |
+| Color-blind-safe colors | A darker ALERT and a lighter REVIEW. The word is always there too |
 | Wider text spacing | More room between letters and lines, which can help with dyslexia |
 | Reduce motion | Turns off all animations |
 | Alert sound | A short tone for ALERT, REVIEW and an overdue checklist |
@@ -431,7 +435,7 @@ Press **Research** at the top of the app. The Ward shows what the SI says. Resea
 | Guess who gets sepsis | Spot the sepsis |
 | See how it did on real past patients | Real-patient results |
 | See the whole ward and what stands out | Command Center |
-| Follow a reading from sensor to answer | SI Intelligence Engine |
+| Follow a reading from sensor to answer | Inside the SI engine |
 | Compare Prodrome with other methods on new simulated patients | Research Laboratory |
 | Check whether it works equally well for different people | Fairness and Equity |
 | Make a patient, or break a sensor | Simulation Studio |

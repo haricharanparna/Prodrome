@@ -6,9 +6,9 @@
 const AIREADS = ["hr","rr","spo2","temp"];                                   // version 1. The server says what the model on this computer reads
 // Blood tests on file: name, unit, decimals. Version 3 reads them; version 1 doesn't.
 const LAB = {lactate:["Lactate","mmol/L",1],creatinine:["Creatinine","mg/dL",1],wbc:["White cells","thousand/µL",1],platelets:["Platelets","thousand/µL",0],bilirubin:["Bilirubin","mg/dL",1],urea:["Urea (BUN)","mg/dL",0],
-  glucose:["Glucose","mg/dL",0],bicarbonate:["Bicarbonate","mmol/L",0],ph:["Blood pH","",2],co2:["Carbon dioxide","mmHg",0],haemoglobin:["Haemoglobin","g/dL",1],potassium:["Potassium","mmol/L",1],fio2:["Oxygen support","% oxygen",0],
+  glucose:["Glucose","mg/dL",0],bicarbonate:["Bicarbonate","mmol/L",0],ph:["Blood pH","",2],co2:["Carbon dioxide","mmHg",0],haemoglobin:["Hemoglobin","g/dL",1],potassium:["Potassium","mmol/L",1],fio2:["Oxygen support","% oxygen",0],
   ast:["AST","U/L",0],alp:["ALP","U/L",0],base:["Base excess","mmol/L",0],calcium:["Calcium","mg/dL",1],chloride:["Chloride","mmol/L",0],magnesium:["Magnesium","mg/dL",1],phosphate:["Phosphate","mg/dL",1],ptt:["Clotting time (PTT)","seconds",0],
-  haematocrit:["Haematocrit","%",0],sao2:["Blood gas oxygen","%",0],etco2:["Breathed-out CO₂","mmHg",0],bilirubin_direct:["Direct bilirubin","mg/dL",1],troponin:["Troponin","ng/mL",2],fibrinogen:["Fibrinogen","mg/dL",0]};
+  haematocrit:["Hematocrit","%",0],sao2:["Blood gas oxygen","%",0],etco2:["Breathed-out CO₂","mmHg",0],bilirubin_direct:["Direct bilirubin","mg/dL",1],troponin:["Troponin","ng/mL",2],fibrinogen:["Fibrinogen","mg/dL",0]};
 const labText = (k, v) => `${(k==="fio2"&&v<=1?v*100:v).toFixed(LAB[k][2])}${LAB[k][1]?(LAB[k][1][0]==="%"?"":" ")+LAB[k][1]:""}`;
 const agoText = h => h?`${h} hour${h===1?"":"s"} ago`:"this hour";
 // The readings that moved the risk, and a sentence for the rest, so thirty readings don't become thirty rows.

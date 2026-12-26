@@ -56,9 +56,9 @@ HOLD_H = {"hr": 2, "rr": 2, "spo2": 2, "temp": 8, "sbp": 4}      # after this ma
 USUAL = {"hr": (51, 90), "rr": (12, 20), "spo2": (96, 100), "temp": (36.1, 38.0), "sbp": (111, 219)}      # scores 0 in NEWS2
 NAME = {"hr": "heart rate", "rr": "breathing", "spo2": "oxygen", "temp": "temperature", "sbp": "blood pressure"}
 TESTS = {"wbc": "white cells", "platelets": "platelets", "creatinine": "creatinine", "urea": "urea", "bilirubin": "bilirubin", "lactate": "lactate", "glucose": "glucose",
-         "bicarbonate": "bicarbonate", "ph": "blood pH", "co2": "carbon dioxide", "haemoglobin": "haemoglobin", "potassium": "potassium", "fio2": "oxygen support",
+         "bicarbonate": "bicarbonate", "ph": "blood pH", "co2": "carbon dioxide", "haemoglobin": "hemoglobin", "potassium": "potassium", "fio2": "oxygen support",
          "ast": "the liver test AST", "alp": "the liver test ALP", "base": "base excess", "calcium": "calcium", "chloride": "chloride", "magnesium": "magnesium", "phosphate": "phosphate", "ptt": "clotting time",
-         "haematocrit": "haematocrit", "sao2": "blood gas oxygen", "etco2": "breathed-out carbon dioxide", "bilirubin_direct": "direct bilirubin", "troponin": "troponin", "fibrinogen": "fibrinogen"}
+         "haematocrit": "hematocrit", "sao2": "blood gas oxygen", "etco2": "breathed-out carbon dioxide", "bilirubin_direct": "direct bilirubin", "troponin": "troponin", "fibrinogen": "fibrinogen"}
 CALLED = {**NAME, **TESTS}
 LOW_HIGH = {"hr": ("slow heart rate", "fast heart rate"), "rr": ("slow breathing", "fast breathing"), "spo2": ("low oxygen", "low oxygen"),
             "temp": ("low temperature", "high temperature"), "sbp": ("low blood pressure", "high blood pressure")}

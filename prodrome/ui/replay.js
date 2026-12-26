@@ -279,9 +279,9 @@ function paintRail(b){
   if(box.dataset.h!==h){ box.dataset.h=h; box.innerHTML=h; box.querySelectorAll("button").forEach(e=>e.onclick=()=>{ runPlay(false); askHour(+e.dataset.t); }); }
   const more=b.why.slice(Math.max(0,b.why.indexOf("NEWS2 score"))).replace(/^NEWS2 score [^.]*\.\s*/,"").replace(/ ?Not counted, no recent reading: [^.]*\.$/,""); $("#pastWhy").textContent=over?"This patient's record has ended.":byAI()?"":more;
 }
-// The six beds across the top of the Patient page, so changing patient never means going back.
-function paintPick(){ const box=$("#bedPick"), beds=[...R.cur.beds].sort((a,b)=>a.bed<b.bed?-1:1), h=beds.map(b=>`<button type="button" class="${b.status}${b.bed===R.bed?" on":""}" aria-pressed="${b.bed===R.bed}" data-bed="${b.bed}" title="${wordOf(b)}"><i aria-hidden="true"></i>${b.bed}<span class="sr">, ${wordOf(b)}</span></button>`).join("");
-  if(box.dataset.h===h) return; const at=document.activeElement?.closest?.("#bedPick button")?.dataset.bed; box.dataset.h=h; box.innerHTML=h; box.querySelectorAll("button").forEach(e=>e.onclick=()=>{ if(R.bed===e.dataset.bed) return; R.bed=e.dataset.bed; R.hover=null; showPast(); }); if(at) box.querySelector(`[data-bed="${at}"]`)?.focus({preventScroll:true}); }
+// The six beds across the top of the Patient and Care pages, so changing patient never means going back.
+function paintPick(id="bedPick"){ const box=$("#"+id), beds=[...R.cur.beds].sort((a,b)=>a.bed<b.bed?-1:1), h=beds.map(b=>`<button type="button" class="${b.status}${b.bed===R.bed?" on":""}" aria-pressed="${b.bed===R.bed}" data-bed="${b.bed}" title="${wordOf(b)}"><i aria-hidden="true"></i>${b.bed}<span class="sr">, ${wordOf(b)}</span></button>`).join("");
+  if(box.dataset.h===h) return; const at=document.activeElement?.closest?.(".bedpick button")?.dataset.bed; box.dataset.h=h; box.innerHTML=h; box.querySelectorAll("button").forEach(e=>e.onclick=()=>{ if(R.bed===e.dataset.bed) return; R.bed=e.dataset.bed; R.hover=null; id==="carePick"?showCare():showPast(); }); if(at) box.querySelector(`[data-bed="${at}"]`)?.focus({preventScroll:true}); }
 function paintPast(){
   paintPick();
   const b=R.cur.beds.find(x=>x.bed===R.bed); if(!b) return; window.aiPatient?.(b); $("#pastName").textContent=b.bed; const h=markOf(b), tg=$("#pastTag"); if(tg.dataset.h!==h){ tg.dataset.h=h; tg.innerHTML=h; } $("#pastBody").className=b.status;
@@ -309,7 +309,7 @@ function strip(cv, b, mini){
 const boardBed = () => R.cur?.beds.find(b=>b.bed===(isSim()?S.name:R.bed));                 // the open patient, if they are on the board
 function chosen(){ const a=R.cur.beds.map(b=>b.bed); return (a.includes(R.bed)&&R.centre.includes(R.bed)?R.bed:null)||R.centre[0]||(a.includes(R.bed)?R.bed:a[0]); }
 function drawCare(){ const b=S.wardView==="real"?null:boardBed(), cv=$("#careCv"); cv.hidden=!b; if(b) strip(cv,b); }
-function showCare(){ if(!R.cur.beds.some(b=>b.bed===R.bed)) R.bed=chosen(); $("#noCare").hidden=true; $("#careBody").hidden=false; renderCare(); renderScores(); }
+function showCare(){ if(!R.cur.beds.some(b=>b.bed===R.bed)) R.bed=chosen(); $("#noCare").hidden=true; $("#careBody").hidden=false; paintPick("carePick"); renderCare(); renderScores(); }
 function paintCarry(tab){ const b=["evidence","settings"].includes(tab)&&S.wardView!=="real"?boardBed():null, e=$("#carry"); e.hidden=!b; if(!b) return; e.querySelector("span").textContent=b.bed; e.title=`Back to ${b.bed}`; e.setAttribute("aria-label",`Back to ${b.bed}`); strip(e.querySelector("canvas"),b,true); }
 $("#carry").onclick=()=>go("patient");
 // Where the chosen patient's line is on each page, so it can travel from one page to the next.

@@ -48,9 +48,9 @@ compare this page with the outline before calling it complete.
 | Restart the baseline on a live bed | Works | `test_restarted_baseline_equals_a_fresh_one` | S |
 | Play, pause, speed and time slider | Works | B | R and S |
 
-## SI Intelligence Engine
+## Inside the SI engine
 
-**Where:** Research › SI Intelligence Engine
+**Where:** Research › Inside the SI engine
 
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|

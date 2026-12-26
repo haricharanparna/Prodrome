@@ -3,11 +3,11 @@
 const TOUR = [
   ["ward","#stage","Start with the Ward","Each card is one bed. The number beside the SI mark is its sepsis risk. A red ALERT means it thinks sepsis may be starting. These are real past patients."],
   ["ward","#replay","Move through time","Press play or drag the bar. Marks show each ALERT, and when sepsis began. Nothing from later is ever shown."],
-  ["patient","#patient","Look closer at one patient","The SI's risk is beside the chart, with the NEWS2 score and a timeline. Press See how it decided for its reasons, its five votes, and sliders to test it yourself."],
+  ["patient","#patient","Look closer at one patient","Press a bed button to change patient. The SI's risk is beside the chart, with the NEWS2 score and a timeline. Press See how it decided for its reasons, its five votes, and sliders to test it yourself."],
   ["care","#care","Do one step at a time","Care shows the next step, a medicine log, scores and a handover note. For a past patient it is only practice."],
   ["evidence","#evidence .huge","See what is proved","These are results from real past patients. The final test is still closed, so there is no final result yet."],
-  ["settings","#settings h1","Make it yours","Change the text size, colours, sounds and what you're told about."],
-  ["settings","#labLink","Go deeper","Research holds the real-patient results so far, the experiments, the limits and what isn't built yet."]];
+  ["settings","#settings h1","Make it yours","Change the text size, colors, sounds and what you're told about."],
+  ["settings","#labLink","Go deeper","Research has a user guide, NEWS2 explained, the results, and things to try."]];
 let AT = -1, PUT = null;
 function light(){ const e=$(TOUR[AT]?.[1]||"#none"); $$(".spot").forEach(x=>x.classList.remove("spot")); e?.classList.add("spot"); }
 async function tour(i){
@@ -26,3 +26,6 @@ $("#bakFile").onchange=async e=>{ const f=e.target.files[0], m=$("#bakMsg"), man
     const r=await fetch("/api/lab/restore",{method:"POST",headers:{"Content-Type":"application/json"},body}), j=await r.json(); if(!r.ok) throw new Error(j.error);
     m.textContent=`Restored ${many(j.experiments,"experiment")} and ${many(j.notes,"note")}.${j.already_here?` ${j.already_here} already here, left as they were.`:""}`; }catch(x){ m.textContent=x instanceof TypeError?"The backup couldn't be restored. Try again.":x.message; } };
 if(location.search==="?tour"){ const w=setInterval(()=>{ if(RR.now?.cur||$("#ward").textContent.includes("isn't on this computer")){ clearInterval(w); tour(0); } },200); }
+// A one-line welcome above the Ward, until it has been used once on this browser.
+{ const box=$("#hello"), done=()=>{ box.hidden=true; try{ localStorage.setItem("prodrome-hello","1"); }catch{} }; let seen=null; try{ seen=localStorage.getItem("prodrome-hello"); }catch{}
+  box.hidden=!!seen||location.search==="?tour"; $("#helloNo").onclick=done; $("#helloTour").onclick=()=>{ done(); tour(0); }; box.querySelector("a").onclick=done; }
