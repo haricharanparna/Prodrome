@@ -357,3 +357,12 @@ Chosen by the AI, for the team to check:
 - The team asked for the strengths first. The limits are still in Evidence, in Safety and Governance, and linked under the new results. Every result on these pages is worked out from the saved
   validation totals. No model was trained or changed, and the final test wasn't opened.
 - The Patient tab now opens a patient from All records too, and the second dataset loads about three times faster with the same output.
+
+## Checking our own claims (26 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team asked for the honesty and the software to be as good as they can be. Claude looked for mistakes, including its own.
+
+- **Corrected:** Claude had written that none of the patients from the two hospitals were used to train the model. The model learned from other patients at the same two hospitals, and the page now says so.
+- **Corrected:** "beats NEWS2 in 6 of 6 groups" left out that the ranges overlap in most of them. It now says the gaps could be luck.
+- New page: How sure are we? It decides "clear" or "not clear" from each saved range. New tests compare the numbers in the README and the demonstration with the result files.
+- The server refuses deeply nested data cleanly, and pages tell the browser not to load or send anything outside this computer.

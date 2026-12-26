@@ -432,6 +432,7 @@ Press **Research** at the top of the app. The Ward shows what the SI says. Resea
 | See the strongest results | What it does well |
 | Learn what NEWS2 is, try it, and compare it with the SI | NEWS2 and the SI |
 | See the results of both | SI against the hospital score |
+| See each claim, its range and what could prove it wrong | How sure are we? |
 | Watch the SI read a real past patient and decide | Watch the SI think |
 | Guess who gets sepsis | Spot the sepsis |
 | See how it did on real past patients | Real-patient results |

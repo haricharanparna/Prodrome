@@ -39,6 +39,22 @@ Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Ne
 
 The home page opens first. Scroll to see what sepsis is, how Prodrome works and one simulated patient's night. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
 
+## What we found so far
+
+On 6,175 past ICU patients, 230 of them with sepsis. The numbers in brackets are 95% ranges.
+
+| | Calls a day for each patient | Sepsis patients caught | Caught beyond luck |
+|---|---|---|---|
+| **Prodrome, the Ward's setting** | 0.48 | 63% (57 to 69) | 38% (32 to 44) |
+| NEWS2, tuned to the same number of calls | 0.48 | 50% (44 to 57) | 23% (16 to 31) |
+| **Prodrome, about one call a day** | 0.96 | 82% (77 to 87) | 33% (28 to 38) |
+| NEWS2 at 5 or more, the usual rule | 1.76 | 74% (69 to 80) | 19% (14 to 25) |
+
+"Caught" means an ALERT in the 12 hours before sepsis. "Beyond luck" takes away the alarms that would have landed in those hours by chance.
+
+**Read these with care.** They aren't the final test. These patients have been used four times to check our models, so the results may look slightly too good. About one patient in three is missed at the
+Ward's setting. The model reads blood tests, which our sensor kit can't take, and it has never been tried at a hospital it didn't learn from. [The full report](results_v4_validation/report.md).
+
 ## What you'll see
 
 **The Ward needs real records, which can't be shared in this repository.** Without them it says so, and the other pages still work.

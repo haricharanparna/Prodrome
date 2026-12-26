@@ -99,3 +99,4 @@ html[data-motion=reduce] :is(.here,.copen,#tGo){animation:none}@media (prefers-r
 @media (max-width:640px){.ncalc{grid-template-columns:minmax(0,1fr)}.ncalc label{grid-template-columns:minmax(0,1fr) 72px;gap:4px 10px}.ncalc input[type=range]{grid-row:2;grid-column:1/-1}.ncalc .nc{grid-template-columns:minmax(0,1fr) 30px 72px}}
 /* a row of cards lines up until one is opened */
 :is(.wins,.chips):not(:has([open])){align-items:stretch}
+.lab ul.plain{margin:0;padding-left:20px;line-height:1.5}.lab ul.plain li{margin:6px 0}.lab td .yes{color:var(--ink)}.lab td .mute{color:var(--mute);font-weight:400}

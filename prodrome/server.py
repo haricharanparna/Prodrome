@@ -54,6 +54,9 @@ _lock = threading.Lock()                    # one simulation at a time (it also 
 _state = {}
 _cache = OrderedDict()                      # recent simulations, so opening a ward bed is instant
 CACHE_SIZE = 16
+# The browser itself blocks a page from loading or sending anything outside this computer.
+ONLY_HERE = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; "
+             "font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 MAX_BODY = 10000
 MAX_TABLE = 5000000                         # a vital-signs table checked on the research pages
 MAX_BACKUP = 50000000                       # a research backup being put back
@@ -507,6 +510,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        if ctype.startswith("text/html"):
+            self.send_header("Content-Security-Policy", ONLY_HERE)
         for k, v in headers:
             self.send_header(k, v)
         self.end_headers()
@@ -587,7 +592,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
             self.taken = n
             body = json.loads(raw.decode("utf-8") or "{}")
-        except ValueError:
+        except (ValueError, RecursionError):               # broken JSON, or thousands of brackets inside each other
             raise BadRequest("the request is not valid JSON")
         if not isinstance(body, dict):
             raise BadRequest("the request must be a JSON object")

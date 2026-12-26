@@ -224,7 +224,7 @@ def test_research_has_its_own_sidebar_with_every_page_in_one_group():
     listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
     assert sorted(listed) == sorted(pages)                                                 # each page once
     guides = set(re.findall(r"(\w+):\[\"", re.search(r"const GUIDE=\{(.*?)\};", lab_js, re.S).group(1)))
-    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people"}      # those explain themselves
+    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people", "proof"}      # those explain themselves
 
 
 def test_moving_parts_make_up_no_numbers_and_respect_reduced_motion():
@@ -266,7 +266,7 @@ def test_new_research_pages_work_out_their_results_and_link_to_the_limits():
     for page in ("strengths", "news2", "versus", "versions", "people"):
         part = lab_js[lab_js.index("P.%s={" % page):].split("\n}};")[0]
         assert 'real("%s"' % page in part and "${CHECKED}" in part, page
-    assert 'href="#safety"' in lab_js[lab_js.index("CHECKED="):][:400]
+    assert 'href="#proof"' in lab_js[lab_js.index("CHECKED="):][:500] and 'href="#safety"' in lab_js[lab_js.index("P.proof={"):lab_js.index("P.versions={")]
 
 
 def test_the_news2_page_scores_like_the_app_and_shows_both_sides():

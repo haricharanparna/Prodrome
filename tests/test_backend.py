@@ -210,3 +210,17 @@ def test_model_clock_matches_real_time(tmp_path):
         s(dict(wired(i), received_at=1000 + 30.0 * i))
     lines = [json.loads(x) for x in out.read_text().splitlines()]
     assert s.gw.epoch == 2 and len(lines) == 20 and sum(not x.get("partial") for x in lines) == 2
+
+
+def test_deeply_nested_json_is_refused_cleanly_and_the_server_carries_on(start):
+    ask = start()
+    for path in ("/api/simulate", "/api/lab/check", "/api/lab/restore"):
+        assert ask("POST", path, "[" * 20000)[0] == 400, path
+    assert ask("GET", "/app")[0] == 200
+
+
+def test_pages_tell_the_browser_to_stay_on_this_computer(start):
+    ask = start()
+    for path in ("/", "/app", "/lab", "/login"):
+        policy = ask("GET", path)[2]["Content-Security-Policy"]
+        assert "default-src 'self'" in policy and "connect-src 'self'" in policy and "http" not in policy, path
