@@ -1,6 +1,7 @@
 """Version 4 at hospitals it has never seen (OUTSIDE_PLAN.md). Never opens the final test or the validation patients.
 
   python -m prodrome.phase3.outside swap --work <version 3 folder> --out <version 4 folder> --results <folder> --learn A|B
+  python -m prodrome.phase3.outside setup --results <folder> --learn A|B          with a set-up period at the new hospital
   python -m prodrome.phase3.outside eicu --root <eICU demo> --results <folder>          eicu2: with the temperatures in the nurses' notes
 
 The results folder gets group results only: no patient, no patient ID.
@@ -66,6 +67,35 @@ def swap(work, out, learn, log=print):
     res = compare(d, away, {"Version 4": fin["platt"][0] * s + fin["platt"][1], "Version 4, learned from both": pb[0] * both + pb[1]}, news,
                   {"Version 4": fin["settings"], "Version 4, learned from both": V.final_settings(d, both, np.ones(len(home), bool))["settings"], "NEWS2": n2})
     return {"learned_from": learn, "tested_on": "B" if learn == "A" else "A", "patients": int(away.sum()), "septic": int((away & (d.pts["onset"] >= 0)).sum()), **res}
+
+
+def setup(work, out, learn, log=print):
+    """Test 3: a random third of the new hospital sets the alerts up, or also teaches the trees. The other two thirds are the test."""
+    d, X = v4._data(work, out, "train")
+    home, news = d.pts["hosp"] == learn, d.rows["NEWS2"].astype(float)
+    part = np.random.default_rng(3).permutation(len(home)) % 9
+    local, test = ~home & (part < 3), ~home & (part >= 3)
+    usual_of = lambda m: v4.usual_values(np.asarray(X[np.flatnonzero(m[d.pid])[::4]]))
+
+    def put(s, train, to, seeds):
+        u, b = usual_of(train), np.flatnonzero(to[d.pid])
+        s[b] = v4.scores([v4.train(X, d, train[d.pid], seed, u) for seed in seeds], np.asarray(X[b]), u)
+
+    plain, taught = np.zeros(len(d.y)), np.zeros(len(d.y))
+    put(plain, home, ~home, SEEDS)
+    log("learned from %s" % learn)
+    for k in range(3):
+        put(taught, home | (local & (part != k)), local & (part == k), (0,))
+    put(taught, home | local, test, SEEDS)
+    log("taught")
+    a, b = V.final_settings(d, plain, local), V.final_settings(d, taught, local)
+    n2 = V.final_settings(d, news, local, V.whole_numbers, 2, False)["settings"]
+    res = {}
+    for name, s, fin in (("set up", plain, a), ("taught", taught, b)):
+        res[name] = compare(d, test, {"Version 4": fin["platt"][0] * s + fin["platt"][1]}, news, {"Version 4": fin["settings"], "NEWS2": n2})
+    gain = V.ranking(d, {"taught": taught, "set up": plain}, test, DRAWS, [("taught", "set up")])
+    return {"learned_from": learn, "tested_on": "B" if learn == "A" else "A", "patients": int(test.sum()), "septic": int((test & (d.pts["onset"] >= 0)).sum()),
+            "set_up_patients": int(local.sum()), "set_up_septic": int((local & (d.pts["onset"] >= 0)).sum()), "ways": res, "taught_minus_set_up": next(iter(gain.values()))["taught minus set up"]}
 
 
 # ------------------------------------------------------------------ the eICU demo
@@ -174,7 +204,7 @@ def verdict(q):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=("swap", "eicu", "eicu2"))
+    ap.add_argument("step", choices=("swap", "setup", "eicu", "eicu2"))
     ap.add_argument("--work", default="data/v3_work")
     ap.add_argument("--out", default="data/v4_work")
     ap.add_argument("--root", default="data/eicu-demo")
@@ -182,11 +212,17 @@ def main(argv=None):
     ap.add_argument("--results", required=True)
     a = ap.parse_args(argv)
     log = lambda s: print(s, flush=True)
-    f = Path(a.results, a.step + ".json" if a.step != "swap" else "swap_%s.json" % a.learn)
+    f = Path(a.results, a.step + ("_" + a.learn if a.step in ("swap", "setup") else "") + ".json")
     if f.exists():
         raise SystemExit("%s: this test has already been run" % f)
-    res = eicu(a.root, log, a.step == "eicu2") if a.step != "swap" else swap(a.work, a.out, a.learn, log)
-    res["verdict"] = verdict(res["ranking"]["Version 4 minus NEWS2"]["auroc"])
+    if a.step in ("swap", "setup"):
+        res = {"swap": swap, "setup": setup}[a.step](a.work, a.out, a.learn, log)
+    else:
+        res = eicu(a.root, log, a.step == "eicu2")
+    if a.step == "setup":
+        res["verdict"] = {w: {r: verdict(q["differences"]["Version 4 at %s minus NEWS2 %s" % (r, r)]) for r in ("0.5", "1.0")} for w, q in res["ways"].items()}
+    else:
+        res["verdict"] = verdict(res["ranking"]["Version 4 minus NEWS2"]["auroc"])
     f.parent.mkdir(parents=True, exist_ok=True)
     V.jsave(f, res)
     log("%s: %s" % (f.name, res["verdict"]))

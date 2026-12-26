@@ -30,3 +30,14 @@ The app's own version 4, frozen: same trees, usual values, calibration and alert
 - **26 December 2026, after the first eICU result, before the second.** The first run found no clear difference: AUROC 0.534 for version 4 and 0.553 for NEWS2. It had a temperature in only 7% of hours,
   because our loader reads the monitors and most eICU hospitals write temperature in the nurses' notes. **One correction:** add those temperatures (usable once written down) for both version 4 and
   NEWS2, and run once more. Nothing else changes. The first result stays in the report and stays the main one, because this was decided after seeing it.
+- **26 December 2026, after both swaps, before test 3.** In both swaps version 4 ranked patients better than NEWS2 (AUROC +0.065 and +0.024). Its **alert settings did not carry over**: caught beyond
+  luck was not clearly different at the 0.5 setting, and learned from B and tested on A it was clearly **worse** at the 1.0 setting (12 points). We also tried a logistic regression beside the trees
+  on the training folds (0.700 alone, 0.748 averaged with version 4's 0.749) and dropped it.
+
+  **Test 3: a set-up period.** A random third of the new hospital's training patients is the set-up group. Every number comes from the other two thirds. Three ways:
+  1. **As it comes:** nothing local, as in test 1.
+  2. **Set up:** the same trees. Calibration and alert settings are chosen again on the set-up group.
+  3. **Taught:** the trees are trained again with the set-up group added. Settings come from scores of set-up patients the trees didn't learn from (3 folds, 1 seed).
+
+  NEWS2's alert setting is chosen on the same set-up group. **Main number:** caught beyond luck minus NEWS2's, at 0.5 and 1.0, for ways 2 and 3. We say "after a set-up period it catches more than
+  NEWS2" only for a way whose range is above zero in both directions at the same setting. This idea came from seeing test 1 on the same patients, so it is weaker evidence than a test planned from the start.
