@@ -6,7 +6,7 @@ The [feature checklist](FEATURE_CHECKLIST.md) goes through them one by one, with
 
 | Module | Built | Partly built or not built |
 |---|---|---|
-| Real-patient results | ROC, precision-recall and calibration charts, patients caught beside the luck check, fairness by age and sex, model card | Validation results. The final test is not opened yet. The records hold no skin tone or race |
+| Real-patient results | ROC, precision-recall and calibration charts, patients caught beside the luck check, fairness by age and sex, model card | From the one [final test](../results_final/report.md). The records hold no skin tone or race |
 | Command Center | Census, statuses, urgency order, search, filter, sort, compare, rising risk, disagreement, missing readings, events, charts | Live beds beyond the first need `--bed NAME` on their recorder. Tested with simulated beds only |
 | Patient Intelligence | The Patient page, personal and usual ranges, distance from normal, history, baseline restart on a live bed | A restart is refused during ALERT or REVIEW |
 | Inside the SI engine | Step diagram, each network alone, disagreement, conformal limits, unfamiliar inputs, horizon, quiet time, ablations | These ablations hide an input. The Research Laboratory can train again without it |

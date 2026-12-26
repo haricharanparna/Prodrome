@@ -51,7 +51,7 @@ These are validation results on past ICU records ([report](results_v2_validation
 - **At the usual NEWS2 workload** the simpler model caught more sepsis patients than NEWS2 at 5 or more (92% and 74%), but it also raised an alarm in 92% of
   all patients against 70%. Beyond luck, it was no better there.
 - **Version 4** (26 December 2026, [report](results_v4_validation/report.md)) also reads blood pressure and blood tests. At about one call a day it caught 82%, against 74% for NEWS2 at
-  about 1.8 calls. It replaced [version 3](results_v3_validation/report.md). It needs a hospital record, so it isn't for the sensor kit. The next line is about the older model.
+  about 1.8 calls. In the [final test](results_final/report.md) it caught 78% and 74%. It replaced [version 3](results_v3_validation/report.md). It needs a hospital record, so it isn't for the sensor kit. The next line is about the older model.
 - **At about 0.5 calls** it did best: half the sepsis patients caught, with an alarm in 38% of all patients.
 - Only the simulated practice patients still use the personal baseline and REVIEW.
 
@@ -158,7 +158,7 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 | M7 | A progression estimate: chance of onset within 2/4/6/12/24 h and the likely time | P1 | Done |
 | M8 | An explanation of which signals drove the risk | P1 | Done |
 | M9 | A distilled small model and ONNX export for the edge | P1 | Done |
-| M10 | Training on several hospitals at once to improve transfer to new ones | P1 | Model trained; final test not yet run |
+| M10 | Training on several hospitals at once to improve transfer to new ones | P1 | Final test done on two hospitals. At a new hospital it does less well |
 
 ### 7.3 Dashboard
 | ID | Requirement | Priority | Status |
@@ -217,7 +217,7 @@ Full MIMIC-IV and eICU need credentialed access, which the team does not have.
 
 ### Key results (real data)
 
-**Sepsis prediction: validation results on past records for a simpler model (section 2.1). The network has no valid real-patient accuracy yet, and the final test hasn't been opened.** The early Challenge 2019 and eICU runs had data-handling
+**Sepsis prediction: a simpler model took one [final test](results_final/report.md) on past records. The network has no valid real-patient accuracy yet.** The early Challenge 2019 and eICU runs had data-handling
 mistakes (readings used up to an hour early, each one counted about 12 times), so their scores must not be quoted.
 [docs/DETAILS.md](docs/DETAILS.md) explains what went wrong, [DATA_RULES.md](DATA_RULES.md) has the corrected rules, and
 [PHASE3_PLAN.md](PHASE3_PLAN.md) describes the new test.
@@ -270,7 +270,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 | Simulated pipeline, model, alert policy, fairness audit | Done |
 | Dashboard (all tabs, accessibility, care tools, calculator, branding) | Done |
 | Signal check on real recordings (BIDMC) | Done |
-| Real-data sepsis evaluation under the corrected rules (Phase 3) | Validation done. The final test is still locked |
+| Real-data sepsis evaluation under the corrected rules (Phase 3) | Done. The [final test](results_final/report.md) was run once, on 26 December 2026 |
 | Drivers for the purchased boards, Python 3.6 compatibility | Done |
 | Experiment plan, replay tool | Done |
 | Hardware day: wiring, `--check`, live dashboard | Next |

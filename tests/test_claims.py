@@ -7,8 +7,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "prodrome" / "ui"
-LUCK = json.loads((ROOT / "results_v4_validation" / "luck_all.json").read_text(encoding="utf-8"))["validation"]
-CURVES = json.loads((ROOT / "results_v4_validation" / "curves.json").read_text(encoding="utf-8"))
+LUCK = json.loads((ROOT / "results_final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
+CURVES = json.loads((ROOT / "results_final" / "curves.json").read_text(encoding="utf-8"))
 V4, TUNED, USUAL = "Version 4", "NEWS2 tuned", "NEWS2 at 5 or more"
 
 
@@ -30,7 +30,8 @@ def test_the_readme_results_match_the_saved_files():
     for work, model in (("0.5", V4), ("0.5", TUNED), ("1.0", V4), ("NEWS2", USUAL)):
         assert table_row(work, model) in text, (work, model, table_row(work, model))
     assert f"{CURVES['patients']:,} past ICU patients" in text and f"{CURVES['septic']} of them" in text
-    assert "used four times" in text and "final test" in text and "one patient in three" in text             # the limits sit beside the numbers
+    missed = round(100 - 100 * LUCK["0.5"][V4]["caught"]["value"])
+    assert "final test" in text and "missed %d%%" % missed in text and "new hospital" in text              # the limits sit beside the numbers
 
 
 def test_the_words_in_the_demonstration_match_the_saved_files():
@@ -43,8 +44,6 @@ def test_the_words_in_the_demonstration_match_the_saved_files():
 def test_we_call_a_result_clear_only_when_its_range_leaves_out_zero():
     js = (UI / "lab.js").read_text(encoding="utf-8")
     assert "q.ci95[0]>0?" in js[js.index(" sure=q=>"):][:300]                                  # the page decides from the range, not from a typed word
-    for work in ("0.5", "1.0", "NEWS2"):
-        assert LUCK[work]["%s minus %s" % (V4, USUAL)]["beyond_luck"]["ci95"][0] > 0
 
 
 @pytest.mark.parametrize("page", ["strengths", "news2", "versus", "versions", "people"])
@@ -52,7 +51,7 @@ def test_pages_with_results_say_how_sure_they_are(page):
     js = (UI / "lab.js").read_text(encoding="utf-8")
     assert "${CHECKED}" in js[js.index("P.%s={" % page):].split("\n}};")[0]
     note = js[js.index("CHECKED="):][:700]
-    assert "four times" in note and "final test" in note and 'href="#proof"' in note
+    assert "final test" in note and f"{CURVES['patients']:,}" in note and f"{CURVES['septic']} with sepsis" in note and 'href="#proof"' in note
 
 
 def test_no_page_claims_a_new_hospital_or_a_proven_benefit():
@@ -70,3 +69,16 @@ def test_what_we_say_about_a_new_hospital_follows_the_saved_results():
     assert "but not on a small set from other US hospitals" in read("README.md")
     for n in out:                                                                               # group results only
         assert not re.search(r'"(id|ids|pid|stay_ids)"', json.dumps(out[n]))
+
+
+def test_the_final_test_is_told_the_same_way_everywhere():
+    f, e = (json.loads(read("results_final", n + ".json")) for n in ("final", "evidence"))
+    assert (f["patients"], f["septic"]) == (14933, 530) == (CURVES["patients"], CURVES["septic"])
+    assert f["alerts"][V4]["0.5"]["caught"]["value"] == pytest.approx(LUCK["0.5"][V4]["caught"]["value"])
+    assert {k: e[k]["n"] for k in ("caught", "missed", "false_alarm", "quiet")} == {k: v for k, v in f["marks"].items() if k != "late_left_out"}
+    assert sum(f["marks"].values()) == f["patients"]
+    for text in (read("README.md"), read("results_final", "report.md"), e["compare"]):
+        assert f["answer"] in " ".join(text.split()).lower().replace("news2", "NEWS2"), text[:80]
+    low, high = f["differences"]["main"]["beyond_luck"]["ci95"]                       # an unclear gap is never told as a win
+    assert low < 0 < high and "No clear gap" in read("prodrome", "ui", "app.js") and all("beyond luck" in t and "not clear" in t for t in (read("README.md"), read("results_final", "report.md"), e["compare"]))
+    assert not re.search(r"\bp[01]\d{5}\b", json.dumps(f) + json.dumps(e) + json.dumps(CURVES))

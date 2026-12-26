@@ -10,7 +10,7 @@ records, against 47% without it, so it is off for real patients. Comparing patie
 hourly records, and it is untested on 5-minute readings. Only live beds still use both.
 
 > **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
-> on real sensors, and its network has no valid real-patient result. A simpler model was checked on past ICU records: [validation results, not final](results_v4_validation/report.md).
+> on real sensors, and its network has no valid real-patient result. A simpler model took one [final test on past ICU records](results_final/report.md).
 
 ## Run it
 
@@ -41,24 +41,26 @@ The home page opens first. Scroll to see what sepsis is, how Prodrome works and 
 
 ## What we found so far
 
-On 6,175 past ICU patients, 230 of them with sepsis. The numbers in brackets are 95% ranges.
+**One final test, on 14,933 past ICU patients, 530 of them with sepsis.** They were locked away until every choice was made. The numbers in brackets are 95% ranges.
 
 | | Calls a day for each patient | Sepsis patients caught | Caught beyond luck |
 |---|---|---|---|
-| **Prodrome, the Ward's setting** | 0.48 | 63% (57 to 69) | 38% (32 to 44) |
-| NEWS2, tuned to the same number of calls | 0.48 | 50% (44 to 57) | 23% (16 to 31) |
-| **Prodrome, about one call a day** | 0.96 | 82% (77 to 87) | 33% (28 to 38) |
-| NEWS2 at 5 or more, the usual rule | 1.76 | 74% (69 to 80) | 19% (14 to 25) |
+| **Prodrome, the Ward's setting** | 0.44 | 58% (54 to 63) | 33% (28 to 36) |
+| NEWS2, tuned to the same number of calls | 0.44 | 40% (36 to 44) | 18% (13 to 22) |
+| **Prodrome, about one call a day** | 0.89 | 78% (75 to 82) | 32% (29 to 36) |
+| **Prodrome, about as many calls as NEWS2** | 1.60 | 87% (85 to 90) | 25% (23 to 28) |
+| NEWS2 at 5 or more, the usual rule | 1.65 | 74% (70 to 78) | 22% (18 to 26) |
 
 "Caught" means an ALERT in the 12 hours before sepsis. "Beyond luck" takes away the alarms that would have landed in those hours by chance.
 
-**Read these with care.** They aren't the final test. These patients have been used four times to check our models, so the results may look slightly too good. About one patient in three is missed at the
-Ward's setting. The model reads blood tests, which our sensor kit can't take, and at a new hospital it does less well.
+**The answer:** version 4 catches more sepsis patients than NEWS2 at about the same number of calls, but beyond luck that gap is not clear. At the Ward's quieter setting it is clearly ahead both ways.
+
+**Read these with care.** At the Ward's setting it missed 42% of the sepsis patients. The model reads blood tests, which our sensor kit can't take, and at a new hospital it does less well.
 
 **At a hospital it didn't learn from,** it still ranked patients better than NEWS2 in both directions of a swap between two hospitals, but not on a small set from other US hospitals. Its alert level must be set
 again at each hospital.
 
-Reports: [our main results](results_v4_validation/report.md) and [new hospitals](results_outside_hospitals/report.md).
+Reports: [the final test](results_final/report.md), [earlier validation](results_v4_validation/report.md) and [new hospitals](results_outside_hospitals/report.md).
 
 ## What you'll see
 
@@ -67,7 +69,7 @@ Reports: [our main results](results_v4_validation/report.md) and [new hospitals]
 
 | Tab | What it's for |
 |---|---|
-| **Ward** | Who needs help first, and why, as cards or a list. It replays real past ICU patients, once you have added the open dataset |
+| **Ward** | Who needs help first, and why, at a glance, with one patient's readings beside them. It replays real past ICU patients, once you have added the open dataset |
 | **Patient** | One patient's full chart, with the SI's risk and reasons, the NEWS2 breakdown and a timeline |
 | **Care** | What to do after an alert: checklist, medicines given, handover note and score calculator |
 | **Evidence** | How well it works on real past patients, fairness, limits and how it works |
@@ -84,7 +86,7 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 - [What is built and what isn't](docs/FEATURES.md)
 - [Every feature, and how it was tested](docs/FEATURE_CHECKLIST.md)
 - [Technical details](docs/DETAILS.md): commands, model, code map and data credits
-- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. Validation is done, the final test is still locked
+- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. [the final test](FINAL_TEST_PLAN.md) is done
 - [How AI tools were used](AI_USAGE.md)
 
 ## For developers

@@ -40,23 +40,32 @@
 <main id="main" tabindex="-1">
 <!-- ============================== WARD: one strip per bed, most urgent first -->
 <section id="ward" hidden>
-  <div id="hello" hidden><p><b>First time here?</b> Press play at the bottom, then open a red card.</p><button class="b primary small" type="button" id="helloTour">Take the tour</button><a class="lk" href="/lab#guide">User guide</a><button class="lk" type="button" id="helloNo">Got it</button></div>
-  <div class="wbar">
-    <p class="rlabel" id="boardLabel"></p>
-    <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">real ICU records</span>
-    <div id="stageBtns"><button class="b" type="button" id="skip" hidden>Skip 6 hours</button><div id="cardView" role="group" aria-label="Layout"><button type="button" data-l="cards">Cards</button><button type="button" data-l="list">List</button></div><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button></div>
+  <div id="hello" hidden><p><b>First time here?</b> Press play at the bottom, then pick a red bed.</p><button class="b primary small" type="button" id="helloTour">Take the tour</button><a class="lk" href="/lab#guide">User guide</a><button class="lk" type="button" id="helloNo">Got it</button></div>
+  <div class="wtop">
+    <div class="whead"><h1 id="nowHead" role="status">Loading the patients…</h1><p class="rlabel" id="boardLabel"></p></div>
+    <div class="rhead"><h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">real ICU records</span></div>
+    <button class="b" type="button" id="skip" hidden>Skip 6 hours</button><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button>
     <div id="wardView" role="group" aria-label="Which patients"><button class="on" type="button" data-v="now" aria-pressed="true">Ward</button><button type="button" data-v="real" aria-pressed="false">All records</button><button type="button" data-v="sim" id="liveBtn" aria-pressed="false" hidden>Live beds</button></div>
   </div>
   <div id="board">
-    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="jump" role="group" aria-label="Go to a bed that needs a check"></div></div>
-    <div id="aiBar"><b class="aimark">SI</b><p><span id="nowNote"></span> <span id="aiCount"></span></p><a class="watch" id="aiWatch" href="/lab#ai" data-boom="24" hidden>Watch it think</a><button type="button" id="aiBtn" hidden>How the SI works</button></div>
     <div id="noReal" hidden>
       <section class="panel"><h2>Add the six patients</h2><p>The Ward replays real past hospital records. They can't be put on GitHub, so each computer needs its own copy.</p>
         <ol><li>On a computer where the Ward works, run <code>python -m prodrome.demo_pack make &lt;file.zip&gt;</code></li><li>Carry the file here on a USB stick and run <code>python -m prodrome.demo_pack open &lt;file.zip&gt;</code></li><li>Start Prodrome again.</li></ol>
         <p class="hint">No demo pack? The <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md#add-the-real-patients" target="_blank" rel="noopener">user guide</a> shows how to use the full open dataset. <span id="noWhy"></span></p></section>
-      <section class="panel"><h2>What works now</h2><ul><li><a href="#evidence">Evidence</a>: how well it did on 6,175 real past patients</li><li><a href="/lab#real">Real-patient results</a>: curves, false alarms, age and sex</li><li><a href="/">The introduction</a>: what sepsis is and how Prodrome works</li></ul></section>
+      <section class="panel"><h2>What works now</h2><ul><li><a href="#evidence">Evidence</a>: how well it did on 14,933 real past patients</li><li><a href="/lab#real">Real-patient results</a>: curves, false alarms, age and sex</li><li><a href="/">The introduction</a>: what sepsis is and how Prodrome works</li></ul></section>
     </div>
-    <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol></div>
+    <div id="stage">
+      <ol id="beds" aria-label="Patients"></ol>
+      <section id="focus" aria-labelledby="fName" hidden>
+        <div class="fhead"><div><p class="fwho"><b id="fName"></b><span id="fWho"></span><span class="pst" id="fTag"></span></p><h2 id="fSay"></h2><p id="fWhy"></p></div>
+          <div class="fbtn"><button class="b primary" type="button" id="fOpen">Open full chart</button><button class="b" type="button" id="fCare">Sepsis checklist</button></div></div>
+        <div class="fbody">
+          <div id="fMon"></div>
+          <aside><div id="aiBar"><p class="ftitle"><b class="aimark">SI</b><span>sepsis risk</span></p><div id="fRisk"></div><canvas id="fTrend" aria-hidden="true"></canvas><p class="fnote"><span id="nowNote"></span> <span id="aiCount"></span></p><div class="flinks"><button type="button" id="aiBtn" hidden>How the SI works</button><a class="watch" id="aiWatch" href="/lab#ai" data-boom="24" hidden>Watch it think</a></div></div>
+            <div id="fNews"></div></aside>
+        </div>
+      </section>
+    </div>
   </div>
   <div id="recView" class="pad" hidden>
     <div id="recBrowse">
@@ -67,7 +76,7 @@
       <p class="hint" id="recLate"></p>
       <div class="recs" id="recList"></div>
       <div class="pager"><span class="hint" id="recPage" role="status"></span><div class="row"><button class="b" type="button" id="recPrev">Previous</button><button class="b" type="button" id="recNext">Next</button></div></div>
-      <p class="hint">These come from open research datasets on this computer. Names and dates were removed before release. Final test patients are locked. Some eICU sepsis labels rest on antibiotics alone, so they are weaker.</p>
+      <p class="hint">These come from open research datasets on this computer. Names and dates were removed before release. Final test patients are never shown. Some eICU sepsis labels rest on antibiotics alone, so they are weaker.</p>
     </div>
     <div id="recOne" hidden>
       <button class="lk" type="button" id="recBack">Back to all patients</button>
@@ -251,10 +260,10 @@
   <h2>What it can't do yet</h2>
   <ul>
     <li>It isn't a medical device. Never use it to make decisions about a real person.</li>
-    <li>It hasn't been shown to help real patients. The final test on past hospital records is still closed.</li>
+    <li>It hasn't been shown to help real patients. Every result looks back at past hospital records.</li>
     <li>It hasn't been tested on real sensors. The hardware is still being built.</li>
-    <li>Its SI network has no valid result on real patients. The Ward uses a simpler model. It still misses about one sepsis patient in three at the Ward's setting.</li>
-    <li>Its results come from patients we have already used four times to check our models, so they may look slightly too good.</li>
+    <li>Its SI network has no valid result on real patients. The Ward uses a simpler model. In the final test it missed 42% of sepsis patients at the Ward's setting.</li>
+    <li>It learned from the same two hospitals it was tested on. At a <a href="/lab#hospitals">new hospital</a> it does less well.</li>
     <li>It needs blood tests from a hospital record. Our sensor kit can't take blood tests.</li>
     <li>Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.</li>
   </ul>
@@ -328,7 +337,7 @@
 <footer id="dataLabel">Research prototype · real, de-identified records of past ICU patients · not a medical device · not tested on real sensors · not for clinical use</footer>
 <dialog id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to use Prodrome</h2>
-  <ol class="steps"><li><b>Ward:</b> each card is one bed. Red means ALERT, so see that patient first.</li><li><b>Patient:</b> open a card to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
+  <ol class="steps"><li><b>Ward:</b> each tile is one bed. Red means ALERT, so see that patient first. Click a tile to see its readings.</li><li><b>Patient:</b> press Open full chart to see every reading on one chart.</li><li><b>Care:</b> after an ALERT, work through the checklist and write the handover.</li></ol>
   <dl class="key"><div><dt><span class="tag ALERT">ALERT</span></dt><dd>Sepsis may be developing. A clinician should see the patient now.</dd></div><div><dt><span class="tag REVIEW">CHECK PATIENT</span></dt><dd>NEWS2, a score hospitals already use, says this patient needs a check.</dd></div><div><dt><span class="tag LOST">NO SIGNAL</span></dt><dd>The sensors aren't giving readings. Check them and the patient.</dd></div><div><dt><span class="tag ok">OK</span></dt><dd>No warning from Prodrome right now. Keep up the routine checks.</dd></div></dl>
   <details class="more"><summary>What do the words mean?</summary>
     <dl class="words"><dt>Sepsis</dt><dd>The body's reaction to an infection starts to damage its own organs.</dd><dt>Sepsis risk</dt><dd>Prodrome's estimate, from 0 to 100%, that sepsis is about to start.</dd><dt>This patient's normal</dt><dd>What Prodrome learned from this patient's own earlier readings.</dd><dt>Oxygen (SpO₂)</dt><dd>How much oxygen the blood carries.</dd><dt>Onset</dt><dd>The moment sepsis starts.</dd><dt>NEWS2, qSOFA, SIRS</dt><dd>Scores hospitals already use to spot very ill patients.</dd><dt>Lactate</dt><dd>A blood test. A high value can mean organs aren't getting enough oxygen.</dd></dl></details>

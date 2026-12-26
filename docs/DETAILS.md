@@ -37,11 +37,11 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
   group** where there's enough data, so abstention is equally reliable for every group.
 - **Explanations:** how much each sensor raised the risk, and the vital signs furthest from normal.
 
-## Phase 3: the real-data test (validation done, final test locked)
+## Phase 3: the real-data test (final test done)
 
 [PHASE3_PLAN.md](../PHASE3_PLAN.md) fixes the question, patients, comparisons and decision rules **before** any training. The code
 is in `prodrome/phase3/`, and [notebooks/phase3_colab.ipynb](../notebooks/phase3_colab.ipynb) trains on a free cloud GPU. The final
-test patients are locked.
+test was run once, on 26 December 2026: [the result](../results_final/report.md).
 
 On 24 December 2026 the simple models were trained and checked on validation patients:
 [validation results, not final results](../results_real_validation/report.md). No network was trained. The personal baseline

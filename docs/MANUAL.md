@@ -73,24 +73,23 @@ whatever the screen says.
 
 ## 4. Ward: who needs help first
 
-**One card per bed, always in the same place.** The line at the top says how many patients need help, with a button for each of those beds.
-Status is shown by a shape and a word as well as a colour.
+**Six tiles, one per bed, always in the same place.** The line at the top says how many patients need help. A tile turns red for an ALERT and
+amber for a check. Status is shown by a shape and a word as well as a colour.
 
-| On a card | Meaning |
+**Click a tile** to see that patient in the large panel. Until you choose, the panel shows the most urgent patient. On the keyboard, use Tab or
+the up and down arrows, then Enter.
+
+| In the large panel | Meaning |
 |---|---|
-| Coloured label | The status: see [section 3](#3-what-the-statuses-mean) |
-| Bold sentence | What to do. The line under it is the main reason |
-| Numbers | The reading to watch, any reading that is too **High** or **Low** for a usual adult, and the NEWS2 score. "2 h ago" means that reading is 2 hours old |
-| Others normal | The rest are inside the usual range. A missing one is named after **No reading**. **List** and the full chart show every number |
-| Line | The reading that matters most, over up to 12 hours. The grey band is the usual range |
-| SI mark and percentage | The SI's answer: the sepsis risk, and whether it is rising. The line across the bar is the level where it alerts |
+| Large sentence | What to do. The line under it is the main reason |
+| One row per vital sign | The line over up to 12 hours, with the usual range shaded, and the latest number. **High** or **Low** is written beside it. "2 h ago" means that reading is 2 hours old, and **no reading** means there is none |
+| SI and percentage | The SI's sepsis risk, whether it is rising, and the level where it alerts (the dashed line) |
+| NEWS2 | The hospital score, and what it asks for |
 
-The risk numbers look small because sepsis is rare in any one hour. What matters is whether the bar passes that line. **How the SI works**, above the
-cards, explains it in four steps.
+The risk numbers look small because sepsis is rare in any one hour. What matters is whether the risk passes the alert line. **How the SI works**
+explains it in four steps.
 
-**Cards or List.** List puts each bed on one row, so it is quicker to compare them. The beds stay in the same order.
-
-**Click a card** to open the full chart. On the keyboard, use Tab or the up and down arrows, then Enter.
+**Open full chart** shows everything about the patient. **Sepsis checklist** opens the steps to work through.
 
 **Move through time.** Press play, choose a speed, or drag the slider. Red triangles on it are ALERTs so far, and a black bar is when sepsis
 began. Click one to go there. On the keyboard, use the left and right arrows and the space bar. When fewer than 3 patients are left, **Skip 6
@@ -248,8 +247,8 @@ copies in the open patient's latest checks.
 
 ## 7. Evidence: how well does it work
 
-**What we know so far** compares Prodrome with **NEWS2**, a score that hospitals already use, on 6,175 real past ICU patients. This is not the
-final test.
+**What we know so far** compares Prodrome with **NEWS2**, a score that hospitals already use, on 14,933 real past ICU patients. This is our
+one final test.
 
 | Result | Meaning |
 |---|---|
@@ -258,14 +257,12 @@ final test.
 | Caught beyond luck | The first number minus the second |
 | Calls per patient per day | How often staff are called. Lower is better |
 
-Beyond luck, Prodrome caught 27% and NEWS2 19%. With about half of NEWS2's calls (1.0 a day against 1.8), Prodrome caught 82% and NEWS2 74%, and beyond luck
-33% against 19%. The full numbers are in the [version 4 report](../results_v4_validation/report.md).
+At about the same number of calls, Prodrome caught 87% and NEWS2 74%. Beyond luck that was 25% against 22%, which is not a clear gap. At the Ward's quieter
+setting Prodrome was clearly ahead: 33% against 18% beyond luck. The full numbers are in the [final test report](../results_final/report.md).
 
 **Fairness by age and sex** shows the same numbers for each group. These records don't hold skin tone, so fairness for it is unknown.
 
-**The final test**, at the bottom. There is no approved result for real patients yet, so the page doesn't claim one. It shows one hollow square for each of the 14,933 past
-ICU patients kept for the final test. When the test has been run and the team has approved the result, each patient is sorted into caught,
-missed, false alarm or left alone, with the exact numbers, ranges and source beside them.
+**The final test**, at the bottom, sorts each patient into caught, missed, false alarm or left alone at the Ward's setting. Each mark is one patient. Prodrome caught 310 of 530 sepsis patients.
 
 **What it can't do yet** lists the limits. It comes after the results and the fairness table.
 
@@ -310,7 +307,7 @@ research datasets, with names and dates removed. Filter by who got sepsis, then 
 began, and the NEWS2 score hour by hour.
 
 - **No Prodrome risk is shown here.** This list shows the records and NEWS2 only. Prodrome's real-record model runs on the six patients under **Real patients**.
-- **Some patients are locked.** They are kept for the final test, and nobody should look at them before then.
+- **Some patients are locked.** They were used once, for the final test, and are never shown.
 - **The data isn't included with the app.** Without it this page says so, and the rest of the app still works.
 
 **To add the data:** download each dataset from PhysioNet into `~/prodrome-local/data/raw`, or set `PRODROME_DATA` to another folder. It should

@@ -370,3 +370,7 @@ Chosen by the AI, for the team to check:
 The team also asked for a more dramatic opening and better sound. Claude rewrote the sounds (drums, strings, a soft choir and piano-like notes, still made in the browser with no files) and added the dark start, the film bars and the blackout before the name. Claude can't hear, so it checked loudness by measurement; the team should listen.
 
 The team asked for a stronger SI. Claude tested version 4 at hospitals it never learned from, wrote each plan before its test, found and corrected a loading mistake of its own (missing temperatures), and kept the results that went against us. A logistic regression was tried as an extra model and dropped. The app's model did not change.
+
+The team agreed to open the locked patients. Claude wrote the plan and the code first, rehearsed on the validation patients, and ran the final test once. The result is published in full, with the parts that aren't clear. Nothing about the model changed afterwards.
+
+The team said the Ward still looked bad. Claude replaced it with six bed tiles and one large panel, and removed the old cards, list and styles.

@@ -756,16 +756,16 @@ function drawMarks(V){
 }
 addEventListener("resize",()=>{ if(S.meta&&tabNow()==="evidence") drawMarks(evidenceView(S.meta.evidence)); });
 function renderModel(){ if(!S.meta) return; renderEvidence(); renderSoFar(); }
-/* ---------------- what is known so far: totals from real patients (validation), the same saved numbers as Research */
+/* ---------------- what is known so far: totals from real patients (the final test, or validation before it), the same saved numbers as Research */
 let SOFAR=null;
 async function renderSoFar(){
   if(!SOFAR) SOFAR=getJSON("/api/lab/real"); let d; try{ d=await SOFAR; }catch(e){ SOFAR=null; $("#sfSay").textContent="The results couldn't be loaded: "+e.message; return; }
   const c=d.curves, V=d.model, N="NEWS2 at 5 or more", A=d.luck.NEWS2[V], B=d.luck.NEWS2[N], p=x=>Math.round(100*x)+"%", n1=x=>x.toFixed(1);
-  $("#sfSay").textContent=`Checked on ${c.patients.toLocaleString("en")} real past ICU patients from two hospitals. ${c.septic} of them got sepsis. This isn't the final test. ${A.calls_per_day<.9*B.calls_per_day?"Prodrome makes fewer calls here.":"Both methods make about the same number of calls here."}`;
+  $("#sfSay").textContent=`Checked on ${c.patients.toLocaleString("en")} real past ICU patients from two hospitals. ${c.septic} of them got sepsis. ${d.final?"This was our one final test: they were locked away until every choice was made.":"This isn't the final test."} ${A.calls_per_day<.9*B.calls_per_day?"Prodrome makes fewer calls here.":"Both methods make about the same number of calls here."}`;
   const box=$("#evCrowd"); if(!box.children.length){ const view=(m,k,name)=>{ const a=d.luck[m][k], hit=Math.round(a.caught.value*c.septic); return {name,hit,yes:"warned in the 12 hours before sepsis",no:"no warning in those 12 hours",note:`${p(hit/c.septic)} caught. Some of that is luck: ${p(a.same_hours_without_sepsis.value)} of patients without sepsis also had an alarm in the same hours.`}; }; FX.crowd(box,{total:c.septic,ask:`${c.septic} real sepsis patients. Click to see who was caught`,views:[view("0.5",V,"The SI in the Ward"),view("NEWS2",V,"The SI, calling as often as NEWS2"),view("NEWS2",N,"NEWS2")]}); }
-  const row=(name,sub,a,b,f,up)=>{ const top=up?1:Math.max(a,b)||1, bar=(who,v,k)=>`<div class="vsb ${k}"><span>${who}</span><span><i style="width:${v/top*82}%"></i>${f(v)}</span></div>`; return `<div class="vsr"><div>${name}<span class="hint">${sub}</span></div><div class="bars">${bar("Prodrome",a,"")}${bar("NEWS2",b,"nw")}</div><div>${f(a)===f(b)?"Same":(a>b)===up?"Prodrome better":"NEWS2 better"}</div></div>`; };
+  const row=(name,sub,a,b,f,up,range)=>{ const top=up?1:Math.max(a,b)||1, bar=(who,v,k)=>`<div class="vsb ${k}"><span>${who}</span><span><i style="width:${v/top*82}%"></i>${f(v)}</span></div>`; return `<div class="vsr"><div>${name}<span class="hint">${sub}</span></div><div class="bars">${bar("Prodrome",a,"")}${bar("NEWS2",b,"nw")}</div><div>${f(a)===f(b)?"Same":range&&range[0]<=0&&range[1]>=0?"No clear gap":(a>b)===up?"Prodrome better":"NEWS2 better"}</div></div>`; };
   $("#kpis").innerHTML=row("Sepsis patients caught","ALERT in the 12 hours before",A.caught.value,B.caught.value,p,true)+row("Flagged by luck","patients without sepsis, same hours. Lower is better",A.same_hours_without_sepsis.value,B.same_hours_without_sepsis.value,p,false)
-    +row("Caught beyond luck","the first line minus the second",A.beyond_luck.value,B.beyond_luck.value,p,true)+row("Calls per patient per day","lower is better",A.calls_per_day,B.calls_per_day,n1,false);
+    +row("Caught beyond luck","the first line minus the second",A.beyond_luck.value,B.beyond_luck.value,p,true,d.final?.differences.main.beyond_luck.ci95)+row("Calls per patient per day","lower is better",A.calls_per_day,B.calls_per_day,n1,false);
   const H=d.luck["1.0"][V], more=H.caught.value>=B.caught.value?`With fewer calls (${n1(H.calls_per_day)} a day against ${n1(B.calls_per_day)}), Prodrome caught ${p(H.caught.value)} and NEWS2 ${p(B.caught.value)}. Beyond luck: ${p(H.beyond_luck.value)} against ${p(B.beyond_luck.value)}. `:"";
   $("#sfNote").textContent=more+"NEWS2 is a score hospitals already use, at its usual level of 5 or more. In the Ward, Prodrome is set to call less often: about once every two days for each patient.";
   const g=c.groups.filter(x=>x.alerts), ages=g.filter(x=>x.kind==="Age"), y=ages[0], o=ages.at(-1);
@@ -803,7 +803,7 @@ addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.data) paintScrub(); renderAll(); });
 
 /* ---------------- settings + accessibility */
-const SET_DEF = {v:4, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false, list:false};
+const SET_DEF = {v:4, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
 const SWITCHES = [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"],["setNAlert","nAlert"],["setNReview","nReview"],["setNLost","nLost"],["setNLate","nLate"],["setNDesk","nDesk"]];
 let SET = {...SET_DEF};
 // Before version 3 the starting theme was saved without being chosen, so everyone starts on black once. Light stays a choice.

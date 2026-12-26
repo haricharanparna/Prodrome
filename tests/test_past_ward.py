@@ -135,7 +135,7 @@ def test_who_fills_the_screen_and_why():
 def test_the_ward_never_hides_a_patient_or_an_urgent_one():
     js, page = JS.read_text(encoding="utf-8"), (JS.parent / "index.html").read_text(encoding="utf-8")
     assert "showLeft" not in js + page and "gone" not in re.search(r"function layout\(\).*?\n}", js, re.S).group(0)      # ended records stay on screen
-    assert "seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); })" in js and 'id="jump"' in page      # every bed gets a card
+    assert "seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); })" in js and 'id="nowHead"' in page      # every bed gets a tile
     assert "$(\"#announce\").textContent=text" in js and "NEWS2" in js
 
 
@@ -182,7 +182,7 @@ def test_slider_marks_stop_at_the_hour_on_screen():
 def test_tools_never_hide_a_bed_on_the_board():
     tools = (JS.parent / "tools.js").read_text(encoding="utf-8")
     assert "R.cur" in tools and "fetch(" not in tools and "getJSON" not in tools                    # only the hour on screen
-    assert "#stage" not in tools and "#rows" not in tools and "layout" not in tools
+    assert "#stage" not in tools and "#beds" not in tools and "layout" not in tools
 
 
 def test_the_page_never_shows_two_different_risks():

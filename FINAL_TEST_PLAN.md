@@ -1,5 +1,7 @@
 # The final test: version 4 on the locked patients
 
+**Done:** [the result](results_final/report.md). Nothing below changed after the test, only this line was added.
+
 Written on 26 December 2026, **before the locked patients were opened**. Both team members agreed to run it. It follows rule 3 of [PHASE3_PLAN.md](PHASE3_PLAN.md) and section 10 of
 [VERSION2_PLAN.md](VERSION2_PLAN.md), now with version 4, the model in the app.
 

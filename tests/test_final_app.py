@@ -103,10 +103,13 @@ def test_roadmap_has_no_buttons():
 def test_real_results_are_totals_that_match_the_saved_ones():
     r = lab.real()
     c, l = r["curves"], r["luck"]
-    assert c["patients"] == 6175 and c["septic"] == 230
-    assert sum(g["patients"] for g in c["groups"] if g["kind"] == "Sex") <= 6175
+    assert (c["patients"], c["septic"]) == (14933, 530) == (r["final"]["patients"], r["final"]["septic"])
+    assert sum(g["patients"] for g in c["groups"] if g["kind"] == "Sex") <= 14933
+    assert c["ranking"]["Version 4"]["auroc"]["value"] == pytest.approx(json.loads((ROOT / "results_final" / "final.json").read_text(encoding="utf-8"))["ranking"]["A and B"]["Version 4"]["auroc"]["value"], abs=1e-6)
+    old = r["before"]["curves"]                              # the validation results stay beside it
+    assert old["patients"] == 6175 and old["septic"] == 230
     saved = json.loads((ROOT / "results_v2_validation" / "results.json").read_text(encoding="utf-8"))["validation"]["ranking"]["A and B"]
-    assert c["ranking"]["Version 1"]["auroc"]["value"] == pytest.approx(saved["Version 1"]["auroc"]["value"], abs=1e-6)
+    assert old["ranking"]["Version 1"]["auroc"]["value"] == pytest.approx(saved["Version 1"]["auroc"]["value"], abs=1e-6)
     for m in l["0.5"].values():
         if "caught" in m:
             assert "same_hours_without_sepsis" in m and m["beyond_luck"]["value"] == pytest.approx(m["caught"]["value"] - m["same_hours_without_sepsis"]["value"], abs=1e-6)
@@ -123,7 +126,7 @@ def test_the_beyond_luck_sentence_follows_the_numbers():
 
 def test_model_card_for_real_patients():
     t = lab.report({"kind": "model_card_real"})["markdown"]
-    assert "Not a medical device" in t and "final test is not opened yet" in t and "same hours" in t.lower() and lab.beyond_say(lab._real()) in t and "Beyond luck" in t
+    assert "Not a medical device" in t and "used once" in t and lab._real()["final"]["answer"] in t and "same hours" in t.lower() and lab.beyond_say(lab._real()) in t and "Beyond luck" in t
 
 
 def test_backup_holds_research_only():
@@ -224,7 +227,7 @@ def test_research_has_its_own_sidebar_with_every_page_in_one_group():
     listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
     assert sorted(listed) == sorted(pages)                                                 # each page once
     guides = set(re.findall(r"(\w+):\[\"", re.search(r"const GUIDE=\{(.*?)\};", lab_js, re.S).group(1)))
-    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people", "proof", "hospitals"}      # those explain themselves
+    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people", "proof", "final", "hospitals"}      # those explain themselves
 
 
 def test_moving_parts_make_up_no_numbers_and_respect_reduced_motion():

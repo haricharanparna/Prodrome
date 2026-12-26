@@ -76,7 +76,7 @@ compare this page with the outline before calling it complete.
 | Reproduce, copy settings, notes, delete | Works | B | S |
 | Save as JSON, CSV or charts | Works | B | S |
 | Stop a run | Works | `test_a_run_can_be_stopped` | S |
-| The final test stays shut, and the chosen model can't be changed | Works | `test_final_app` | None |
+| The app can't open the locked patients, and the chosen model can't be changed | Works | `test_final_app` | None |
 
 ## Fairness and Equity
 
@@ -217,6 +217,6 @@ compare this page with the outline before calling it complete.
 
 ## Not built yet
 
-These are on the **Roadmap** page in the app, with no buttons: the final test, networks trained on real patients, fairness by skin tone on real
+These are on the **Roadmap** page in the app, with no buttons: networks trained on real patients, fairness by skin tone on real
 patients, running on the Jetson, real sensors, power on the Jetson, tests on people, a link to hospital records,
 alerts on a closed phone, other languages, and reviews by a security expert and a clinician.

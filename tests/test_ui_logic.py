@@ -312,7 +312,7 @@ def test_evidence_shows_where_news2_is_better():
     page = (UI / "index.html").read_text(encoding="utf-8")
     assert page.index('id="kpis"') < page.index('id="fairness"') < page.index('id="limits"') < page.index('id="evMarks"')     # results first, then what it can't do, always open
     part = HTML[HTML.index("async function renderSoFar("):HTML.index("when sepsis might start (Why)")]
-    assert "/api/lab/real" in part and "This isn't the final test." in part and '"NEWS2 better"' in part
+    assert "/api/lab/real" in part and "This isn't the final test." in part and "one final test" in part and '"NEWS2 better"' in part
     assert "same_hours_without_sepsis" in part and "beyond_luck" in part           # a catch is never shown without the luck beside it
 
 
@@ -425,9 +425,9 @@ def test_the_server_only_shows_an_approved_result(tmp_path):
 
 def test_every_bed_keeps_its_place_and_urgent_ones_are_named_at_the_top():
     replay = (UI / "replay.js").read_text(encoding="utf-8")
-    rows = replay[replay.index("function paintRows("):replay.index("function riskOf(")]
+    rows = replay[replay.index("function paintRows("):replay.index("/* The large panel")]
     assert "a.bed<b.bed?-1:1" in rows and "box.append(makeBed(b))" in rows and "insertBefore" not in rows
-    assert '$("#jump")' in rows and '["URGENT","CHECK","NEWS2"]' in rows
+    assert "headOf(j.beds)" in rows and "R.centre=centreOf(j.beds,2)" in rows          # the count at the top, and the panel opens on the most urgent bed
 
 
 @needs_node
@@ -459,10 +459,17 @@ def test_the_news2_advice_follows_the_published_chart():
     assert said == ["Low", "Low", "Low-med", "Low", "Medium", "Medium", "High", "High"]
 
 
-def test_the_list_shows_the_same_beds_as_the_cards():
+@needs_node
+def test_the_large_panel_shows_your_bed_or_the_most_urgent_one():
     replay = (UI / "replay.js").read_text(encoding="utf-8")
-    part = replay[replay.index("function paintLayout()"):]
-    assert "makeBed" not in part and 'classList.toggle("list"' in part            # only the layout changes, never which beds are shown
+    f = replay[replay.index("function focusOf()"):]
+    f = f[:f.index("\n")]
+    beds = "cur:{beds:[{bed:'Bed 2'},{bed:'Bed 1'},{bed:'Bed 3'}]}"
+    shown = lambda more: js("focusOf()", "const R={%s,%s};\n" % (beds, more) + f)
+    assert shown("centre:['Bed 3']") == "Bed 3" and shown("centre:[]") == "Bed 1"
+    assert shown("centre:['Bed 3'],sel:'Bed 2'") == "Bed 2"                              # your choice stays
+    assert shown("centre:['Bed 3'],sel:'Bed 9'") == "Bed 3"                              # a bed that left is not kept
+    assert shown("centre:['Bed 3','Bed 1'],foc:'Bed 1'") == "Bed 1"                      # it doesn't jump while its bed is still urgent
 
 
 def test_every_id_is_used_once():
@@ -472,17 +479,11 @@ def test_every_id_is_used_once():
         assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
 
 
-@needs_node
-def test_a_card_never_calls_a_missing_reading_normal():
+def test_the_large_panel_always_lists_every_reading():
+    """A missing reading is named as missing. It is never left out or called normal."""
     replay = (UI / "replay.js").read_text(encoding="utf-8")
-    f = replay[replay.index("function restOf("):replay.index("function paintRows(")]
-    run = lambda now, status, main, odd: js("restOf(['hr','rr','spo2','temp','sbp'],{now:%s,status:%s,main:%s},k=>%s.includes(k),k=>k)"
-                                            % tuple(json.dumps(x) for x in (now, status, main, odd)), f)
-    now = {"hr": 112, "rr": 26, "spo2": 98, "temp": 36.4, "sbp": None}
-    got = run(now, "URGENT", "rr", ["hr", "rr"])
-    assert got["quiet"] == ["spo2", "temp", "sbp"] and got["text"] == "Others normal. No reading: sbp."
-    assert run(now, "SENSOR", "sbp", [])["quiet"] == []                                  # a sensor problem: every reading stays in view
-    assert "sbp" not in run(now, "CHECK", "sbp", [])["quiet"]                             # the reading to watch is always shown
+    f = replay[replay.index("function paintFocus("):replay.index("const MUNIT")]
+    assert "R.keys.map(k=>`<div class=\"mrow\"" in f and '"no reading"' in f and "normal" not in f.lower()
 
 
 def test_every_page_script_can_be_read_by_a_browser():

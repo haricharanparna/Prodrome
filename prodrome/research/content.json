@@ -476,8 +476,8 @@
  "limits": [
   "The networks were trained and tested only on simulated patients.",
   "The networks have no valid result on real patients.",
-  "On real records, version 4 of a simpler model ranked patients better than NEWS2 (AUROC 0.76 against 0.68). It still misses about one sepsis patient in three at the Ward's setting.",
-  "At a hospital it didn't learn from it does less well. It ranked patients better than NEWS2 in a swap between two hospitals, but not on a small set from other US hospitals, and its alert level must be set again. The validation patients have been used four times, so their results may look slightly too good.",
+  "On real records, version 4 of a simpler model ranked patients better than NEWS2 in the final test (AUROC 0.77 against 0.67). It missed 42% of sepsis patients at the Ward's setting.",
+  "At a hospital it didn't learn from it does less well. It ranked patients better than NEWS2 in a swap between two hospitals, but not on a small set from other US hospitals, and its alert level must be set again.",
   "It uses blood tests and blood pressure, which are close to how sepsis is defined. Part of the gain may be seeing sepsis as it starts, not before.",
   "Not yet tested with our own sensors on people.",
   "The personal baseline did not improve detection on real hourly records.",
@@ -496,7 +496,6 @@
   "Each sensor against a reference device.",
   "Camera heart rate and breathing across skin tones and lighting.",
   "The networks on real 5-minute readings.",
-  "The final locked test on real records, once.",
   "Whether REVIEW helps nurses, or only adds work."
  ],
  "rubric": [
@@ -554,10 +553,6 @@
   {
    "title": "Real patients",
    "items": [
-    {
-     "what": "The final test",
-     "missing": "14,933 past patients are locked. The test is run once, when the team says so."
-    },
     {
      "what": "Networks on real patients",
      "missing": "Training them on hospital records takes days on a laptop, so it hasn't been done."

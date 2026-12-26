@@ -618,7 +618,7 @@ def model_card():
 
 
 def _real():
-    """Saved totals from the validation patients: version 4 or 3 if it was kept (phase3/v4.py, v3.py), or version 1. No patient is in them."""
+    """Saved totals: the final test (phase3/last.py), with the validation results beside it as `before`. Without a final test, validation alone. No patient is in them."""
     read = lambda d, n: json.loads((Path(app.ROOT) / d / n).read_text(encoding="utf-8"))
     d, model = "results_v2_validation", "Version 1"
     for k in (4, 3):
@@ -638,7 +638,13 @@ def _real():
             out[n] = read("results_outside_hospitals", n + ".json")
         except OSError:
             pass
-    return {"curves": c, "luck": l["validation"], "model": model, "outside": out}
+    old = {"curves": c, "luck": l["validation"], "model": model, "outside": out, "final": None}
+    try:
+        f, c2, l2 = (read("results_final", n + ".json") for n in ("final", "curves", "luck_all"))
+    except OSError:
+        return old
+    keep = ("answer", "differences", "by_hospital", "median_warning_h", "marks", "patients", "septic", "date")
+    return dict(old, curves=c2, luck=l2["final_test"], final={k: f[k] for k in keep}, before={"luck": old["luck"], "curves": {k: c[k] for k in ("patients", "septic", "ranking", "groups")}})
 
 
 def real(_b=None):
@@ -658,7 +664,7 @@ def beyond_say(r):
 def model_card_real():
     """The model behind the real past patients on the Ward."""
     r = _real()
-    c, l, V, new = r["curves"], r["luck"], r["model"], r["model"] != "Version 1"
+    c, l, V, new, last = r["curves"], r["luck"], r["model"], r["model"] != "Version 1", r["final"]
     pc = lambda q: "%.0f%% (%.0f to %.0f)" % tuple(100 * x for x in [q["value"]] + q["ci95"])
     row = lambda name, m: [name, pc(m["caught"]), pc(m["same_hours_without_sepsis"]), pc(m["beyond_luck"]), "%.2f" % m["calls_per_day"]]
     head = ["", "Caught", "Same hours, no sepsis (luck)", "Beyond luck", "Calls per patient per day"]
@@ -667,12 +673,13 @@ def model_card_real():
         "- **What it is:** gradient boosting, five models averaged. It is not a neural network.", "- **What it estimates:** the chance that sepsis starts within 6 hours, once an hour.",
         "- **Uses:** " + ("heart rate, breathing, oxygen, temperature, blood pressure, %d blood tests and oxygen settings, how they changed, and age. A missing reading counts as usual." % (25 if V == "Version 4" else 12) if new else "heart rate, breathing, oxygen and temperature, how they changed, and whether each was just taken."), "- **Trained on:** 16,890 past ICU patients from two US hospitals (PhysioNet Challenge 2019).",
         "- **When it alerts:** about 0.5 calls per patient per day, then 8 quiet hours. Chosen on training patients only.", "- **No personal baseline and no REVIEW.** Both were tested on real records and didn't help.", "",
-        "## Results on %s validation patients, %d with sepsis" % (format(c["patients"], ","), c["septic"]), "", "These are not final results. The final test is not opened yet.", "",
+        "## Results on %s %s patients, %d with sepsis" % (format(c["patients"], ","), "final test" if last else "validation", c["septic"]), "",
+        "These patients were locked until every choice was fixed, and were used once. The main answer: %s." % last["answer"] if last else "These are not final results. The final test is not opened yet.", "",
         "AUROC %.2f (%.2f to %.2f). NEWS2: %.2f (%.2f to %.2f)." % tuple([k[V]["auroc"]["value"]] + k[V]["auroc"]["ci95"] + [k["NEWS2"]["auroc"]["value"]] + k["NEWS2"]["auroc"]["ci95"]), ""]
         + _rows(head, [row(V + ", about 0.5 calls", l["0.5"][V]), row("NEWS2 tuned the same way", l["0.5"]["NEWS2 tuned"]), row(V + " at NEWS2's workload", l["NEWS2"][V]), row("NEWS2 at 5 or more", l["NEWS2"]["NEWS2 at 5 or more"])])
         + [beyond_say(r), "", "## By age and sex", ""]
         + _rows(["Group", "Patients", "With sepsis", "AUROC", "Caught", "Same hours, no sepsis"], [[g["group"], g["patients"], g["septic"], "%.2f" % g["auroc"][V]["value"], pc(g["alerts"][V]["caught"]), pc(g["alerts"][V]["same_hours_without_sepsis"])] for g in c["groups"] if "auroc" in g])
-        + ["Skin tone and race aren't in these records, so fairness for them is unknown.", "", "## Limits", "", "- Hourly records from intensive care, not our sensors or a normal ward.", "- It hasn't been tested at a hospital it never saw." if new else "- At a hospital it had never seen, it had no clear AUROC lead over NEWS2.",
+        + ["Skin tone and race aren't in these records, so fairness for them is unknown.", "", "## Limits", "", "- Hourly records from intensive care, not our sensors or a normal ward.", "- At a hospital it didn't learn from it does less well, and its alert level must be set again." if new else "- At a hospital it had never seen, it had no clear AUROC lead over NEWS2.",
            "- %.0f%% of sepsis patients got no ALERT in the 12 hours before." % (100 - 100 * l["0.5"][V]["caught"]["value"]), "- No clinician has reviewed it.", "", "## Not for", "", "- Diagnosis, treatment decisions or any use on a real person.", ""])
 
 
