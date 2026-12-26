@@ -310,7 +310,7 @@ def test_the_demo_checklist_never_says_hours_overdue():
 
 def test_evidence_shows_where_news2_is_better():
     page = (UI / "index.html").read_text(encoding="utf-8")
-    assert page.index('id="evMarks"') < page.index('id="limits"') < page.index('id="kpis"') < page.index('id="fairness"')
+    assert page.index('id="kpis"') < page.index('id="fairness"') < page.index('id="limits"') < page.index('id="evMarks"')     # results first, then what it can't do, always open
     part = HTML[HTML.index("async function renderSoFar("):HTML.index("when sepsis might start (Why)")]
     assert "/api/lab/real" in part and "This isn't the final test." in part and '"NEWS2 better"' in part
     assert "same_hours_without_sepsis" in part and "beyond_luck" in part           # a catch is never shown without the luck beside it
@@ -448,3 +448,25 @@ def test_shared_script_only_finds_and_sorts():
         p = (UI / page).read_text(encoding="utf-8")
         assert '<script src="live.js"></script>' in p and 'id="findBtn"' in p
     assert '"/live.js"' in (UI.parent / "server.py").read_text(encoding="utf-8")
+
+
+@needs_node
+def test_the_news2_advice_follows_the_published_chart():
+    replay = (UI / "replay.js").read_text(encoding="utf-8")
+    f = replay[replay.index("function newsBand(b)"):]
+    f = f[:f.index("\n")]
+    said = js("[[0,0],[2,1],[3,3],[4,2],[5,3],[6,2],[7,2],[12,3]].map(([score,most])=>newsBand({score,points:{hr:most}})[0])", f)
+    assert said == ["Low", "Low", "Low-med", "Low", "Medium", "Medium", "High", "High"]
+
+
+def test_the_list_shows_the_same_beds_as_the_cards():
+    replay = (UI / "replay.js").read_text(encoding="utf-8")
+    part = replay[replay.index("function paintLayout()"):]
+    assert "makeBed" not in part and 'classList.toggle("list"' in part            # only the layout changes, never which beds are shown
+
+
+def test_every_id_is_used_once():
+    """Two elements with one id left "What has happened so far" blank: the list was written into a hidden page instead."""
+    for page in ("index.html", "lab.html", "login.html"):
+        ids = re.findall(r'\bid="([^"$]+)"', (UI / page).read_text(encoding="utf-8"))
+        assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]

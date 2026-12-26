@@ -23,7 +23,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="assertive" id="announce"></div>
 <header>
-  <a class="brand" href="/" title="Back to the opening">Prodrome</a>
+  <a class="brand" href="/" title="Back to the opening"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="9"/><path d="M5 28h11l4-8 6 18 6-28 4 18h7"/></svg>Prodrome</a>
   <nav role="tablist" id="tabs" aria-label="Pages">
     <button role="tab" data-tab="ward">Ward</button>
     <button role="tab" data-tab="patient">Patient</button>
@@ -43,12 +43,18 @@
   <div class="wbar">
     <p class="rlabel" id="boardLabel"></p>
     <h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">real ICU records</span>
+    <div id="stageBtns"><button class="b" type="button" id="skip" hidden>Skip 6 hours</button><div id="cardView" role="group" aria-label="Layout"><button type="button" data-l="cards">Cards</button><button type="button" data-l="list">List</button></div><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button></div>
     <div id="wardView" role="group" aria-label="Which patients"><button class="on" type="button" data-v="now" aria-pressed="true">Ward</button><button type="button" data-v="real" aria-pressed="false">All records</button><button type="button" data-v="sim" id="liveBtn" aria-pressed="false" hidden>Live beds</button></div>
   </div>
-  <p id="noReal" class="pad" hidden></p>
   <div id="board">
-    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="jump" role="group" aria-label="Go to a bed that needs a check"></div><div id="stageBtns"><button class="b" type="button" id="skip" hidden>Skip 6 hours</button><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button></div></div>
-    <div id="aiBar"><b class="aimark">AI</b><p><span id="nowNote"></span> <span id="aiCount"></span></p><button type="button" id="aiBtn" hidden>How the AI works</button></div>
+    <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="jump" role="group" aria-label="Go to a bed that needs a check"></div></div>
+    <div id="aiBar"><b class="aimark">SI</b><p><span id="nowNote"></span> <span id="aiCount"></span></p><a class="watch" id="aiWatch" href="/lab#ai" data-boom="24" hidden>Watch it think</a><button type="button" id="aiBtn" hidden>How the SI works</button></div>
+    <div id="noReal" hidden>
+      <section class="panel"><h2>Add the six patients</h2><p>The Ward replays real past hospital records. They can't be put on GitHub, so each computer needs its own copy.</p>
+        <ol><li>On a computer where the Ward works, run <code>python -m prodrome.demo_pack make &lt;file.zip&gt;</code></li><li>Carry the file here on a USB stick and run <code>python -m prodrome.demo_pack open &lt;file.zip&gt;</code></li><li>Start Prodrome again.</li></ol>
+        <p class="hint">No demo pack? The <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md#add-the-real-patients" target="_blank" rel="noopener">user guide</a> shows how to use the full open dataset. <span id="noWhy"></span></p></section>
+      <section class="panel"><h2>What works now</h2><ul><li><a href="#evidence">Evidence</a>: how well it did on 6,175 real past patients</li><li><a href="/lab#real">Real-patient results</a>: curves, false alarms, age and sex</li><li><a href="/">The introduction</a>: what sepsis is and how Prodrome works</li></ul></section>
+    </div>
     <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol></div>
   </div>
   <div id="recView" class="pad" hidden>
@@ -77,20 +83,27 @@
 
 <!-- ============================== PATIENT: what to do on the left, the monitor on the right, details below -->
 <section id="patient" hidden>
-  <div class="none" id="noPatient"><h1>No patient open</h1><p>Choose a bed in the Ward.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
+  <div class="none" id="noPatient"><h1>No patient open</h1><p>The patients are still loading. You can also choose a bed in the Ward.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
   <div id="pastBody" hidden>
-    <div class="aiband" id="aiNow" hidden></div>
+    <div id="bedPick" role="group" aria-label="Choose a patient"></div>
+    <div class="pgrid">
     <div id="pastChart">
     <canvas id="pastCv" role="img" tabindex="0"></canvas>
-    <div class="phd" id="pastHead"><div class="ptop"><p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p><button class="lk" type="button" id="pastBack">Back to the ward</button></div>
-      <div class="bhead"><h1 class="huge" id="pastName"></h1><span class="pst" id="pastTag"></span></div><p class="psay" id="pastSay"></p><p class="preason" id="pastReason"></p></div>
-    <div class="paside" id="pastAside"><p id="pastWho"></p><p id="pastOnset"></p><p id="pastWhy"></p></div>
+    <div class="phd" id="pastHead"><div class="ptop"><p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p><span class="row"><button class="lk" type="button" id="pastBack">Back to the ward</button><button class="b primary" type="button" id="pastCare">Sepsis checklist</button></span></div>
+      <div class="bhead"><h1 class="huge" id="pastName"></h1><span id="pastWho"></span><span class="pst" id="pastTag"></span></div><p class="psay" id="pastSay"></p><p class="preason" id="pastReason"></p></div>
     <span class="sr" id="pastAt" role="status"></span>
     </div>
+    <aside class="rail" aria-label="Summary">
+      <div class="aiband" id="aiNow" hidden></div>
+      <section class="panel" id="newsBox"><h2>NEWS2 score</h2><p class="nwtop"><b id="nwScore"></b><span id="nwDo"></span></p><table id="nwRows"></table><p class="hint" id="nwNote"></p></section>
+    </aside>
+    <section class="panel" id="timeBox"><h2>Timeline</h2><ol id="pastEvents"></ol><p class="hint" id="pastWhy"></p></section>
+    <section class="panel" id="labBox" hidden><h2>Blood tests on file</h2><dl id="labRows"></dl><p class="hint">As recorded, up to 24 hours old. Not marked as high or low.</p></section>
+    </div>
     <div id="aiWhy" hidden>
-      <div class="part line"><h2>What moved the AI's risk</h2><div><p class="hint">For each reading, the AI worked out the risk again as if that reading had been usual all along.</p><ul id="aiMoves"></ul><p class="hint">The AI only reads these four. It doesn't use blood pressure, age or sex.</p></div></div>
+      <div class="part line"><h2>What moved the SI's risk</h2><div><p class="hint">For each reading, the SI worked out the risk again as if that reading had been usual all along.</p><ul id="aiMoves"></ul><p id="aiRest"></p><p class="hint" id="aiReadsSay">The SI only reads these four. It doesn't use blood pressure, age or sex.</p></div></div>
       <div class="part line"><h2>Five models vote</h2><div><p id="aiVoteSay"></p><ol id="aiVotes"></ol></div></div>
-      <div class="part line"><h2>Try it yourself</h2><div><p class="hint">What if this hour's readings had been different? Move one and the same AI answers. This is only a test. The patient's record doesn't change.</p><div id="aiSliders"></div><div id="aiTryOut" role="status"></div><div class="row"><button class="b" type="button" id="aiBack" hidden>Back to the real readings</button><button class="b" type="button" id="aiBtn2">How the AI works</button></div></div></div>
+      <div class="part line"><h2>Try it yourself</h2><div><p class="hint">What if this hour's readings had been different? Move one and the same SI answers. This is only a test. The patient's record doesn't change.</p><p class="hint" id="aiFlaw" hidden><b>A known fault:</b> a worse blood test can lower this SI's risk, and a doctor wouldn't expect that. We tried two corrections. Both made it less accurate, so they weren't used.</p><div id="aiSliders"></div><div id="aiTryOut" role="status"></div><div class="row"><button class="b" type="button" id="aiBack" hidden>Back to the real readings</button><button class="b" type="button" id="aiBtn2">How the SI works</button></div></div></div>
     </div>
   </div>
   <div id="patientBody" hidden>
@@ -218,25 +231,11 @@
 
 <!-- ============================== EVIDENCE -->
 <section id="evidence" hidden>
-<div class="part" id="model">
-  <h1 class="huge" id="evHead"></h1>
-  <p class="lead" id="evSub"></p>
-  <div id="evMarks"></div>
-  <p class="hint" id="evSource"></p>
-</div>
-<div class="part" id="limits">
-  <h2>What it can't do yet</h2>
-  <ul>
-    <li>It isn't a medical device. Never use it to make decisions about a real person.</li>
-    <li>It hasn't been shown to help real patients. The final test on past hospital records is still closed.</li>
-    <li>It hasn't been tested on real sensors. The hardware is still being built.</li>
-    <li>Its AI network has no valid result on real patients. A simpler model was checked on past hospital records, and it wasn't clearly better than NEWS2 at the same workload.</li>
-    <li>Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.</li>
-  </ul>
-</div>
+<h1 class="huge">Evidence</h1>
 <div class="part" id="soFar">
   <h2>What we know so far</h2>
   <p class="lead" id="sfSay">Loading the results…</p>
+  <div id="evCrowd"></div>
   <div class="vs" id="kpis"></div>
   <p class="hint" id="sfNote"></p>
 </div>
@@ -245,6 +244,24 @@
   <p class="lead" id="fairSay"></p>
   <div class="scroll"><table id="fTable"></table></div>
   <p class="hint">These records don't hold skin tone or race, so fairness for them is unknown. All the curves and tables are in <a href="/lab#real">Research</a>.</p>
+</div>
+<div class="part" id="limits">
+  <h2>What it can't do yet</h2>
+  <ul>
+    <li>It isn't a medical device. Never use it to make decisions about a real person.</li>
+    <li>It hasn't been shown to help real patients. The final test on past hospital records is still closed.</li>
+    <li>It hasn't been tested on real sensors. The hardware is still being built.</li>
+    <li>Its SI network has no valid result on real patients. The Ward uses a simpler model. It still misses about one sepsis patient in three at the Ward's setting.</li>
+    <li>Its results come from patients we have already used four times to check our models, so they may look slightly too good.</li>
+    <li>It needs blood tests from a hospital record. Our sensor kit can't take blood tests.</li>
+    <li>Comparing patients with their own normal didn't improve detection on real hourly records, and it is untested on 5-minute readings.</li>
+  </ul>
+</div>
+<div class="part" id="model">
+  <h2 id="evHead"></h2>
+  <p class="lead" id="evSub"></p>
+  <div id="evMarks"></div>
+  <p class="hint" id="evSource"></p>
 </div>
 <details class="part sec" id="about">
   <summary><span><b>How it works</b><small>Four steps</small></span></summary>
@@ -262,7 +279,8 @@
 <!-- ============================== SETTINGS -->
 <section id="settings" hidden>
   <h1 class="huge">Settings</h1>
-  <div class="setgrid">
+  <div class="sets">
+  <div class="setgrid"><h2>Display</h2>
       <div class="setrow wide"><div><b>Theme</b><span class="hint">For every page. It starts light: white with red headings.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
         <button type="button" data-v="auto" role="radio">Automatic</button>
         <button type="button" data-v="light" role="radio">Light</button>
@@ -279,6 +297,8 @@
       <div class="setrow"><div><b>Colour-blind-safe colours</b><span class="hint">A darker ALERT and a lighter REVIEW</span></div><label class="switch"><input type="checkbox" id="setCb" aria-label="Colour-blind-safe colours"><span></span></label></div>
       <div class="setrow"><div><b>Wider text spacing</b><span class="hint">Can help with dyslexia</span></div><label class="switch"><input type="checkbox" id="setFont" aria-label="Wider text spacing"><span></span></label></div>
       <div class="setrow"><div><b>Reduce motion</b></div><label class="switch"><input type="checkbox" id="setMotion" aria-label="Reduce motion"><span></span></label></div>
+  </div>
+  <div class="setgrid"><h2>Alerts</h2>
       <div class="setrow"><div><b>Alert sound</b><span class="hint">For ALERT, REVIEW and a late checklist</span></div><label class="switch"><input type="checkbox" id="setSound" aria-label="Alert sound"><span></span></label></div>
       <div class="setrow"><div><b>Spoken alerts</b></div><label class="switch"><input type="checkbox" id="setSpeak" aria-label="Spoken alerts"><span></span></label></div>
       <div class="setlabel"><b>Tell me about</b></div>
@@ -288,14 +308,17 @@
       <div class="setrow"><div><b>Late checklist</b></div><label class="switch"><input type="checkbox" id="setNLate" aria-label="Notify for a late checklist"><span></span></label></div>
       <div class="setrow"><div><b>Computer notifications</b><span class="hint">Also when this tab is in the background</span></div><label class="switch"><input type="checkbox" id="setNDesk" aria-label="Computer notifications"><span></span></label></div>
       <div class="setrow"><div><b>Try it</b></div><button class="b" id="setTest">Test alert</button></div>
+  </div>
+  <div class="setgrid"><h2>Your settings</h2>
       <div class="setrow"><div><b>Start again</b><span class="hint">Settings stay in this browser. Ticks and medicines stay in this tab.</span><span class="hint" id="resetMsg"></span></div><button class="b" id="setReset">Reset all settings</button></div>
       <div class="setrow"><div><b>Move your settings</b><span class="hint">To another computer or browser</span></div><span class="row"><button class="b" id="setSave">Save to a file</button><label class="b" tabindex="0" id="setLoadBox">Load a file<input type="file" id="setLoad" accept=".json" class="sr"></label></span></div>
   </div>
-  <div class="setgrid" id="setMore">
+  <div class="setgrid" id="setMore"><h2>Data and safety</h2>
       <div class="setrow"><div><b>Safety</b><span class="hint">What protects people and data, and what isn't proved</span></div><a class="b" href="/lab#safety">Open</a></div>
       <div class="setrow"><div><b>Access</b><span class="hint">Accounts, an encrypted connection and encrypted files are off by default. Not reviewed by a security expert.</span></div><a class="b" href="/lab#safety/access">Open</a></div>
       <div class="setrow"><div><b>Backup</b><span class="hint">Saved experiments and the notebook, in one file. No patient records.</span><span class="hint" id="bakMsg" role="status"></span></div><span class="row"><button class="b" id="setBackup" type="button">Save a backup</button><label class="b" tabindex="0" id="bakBox">Restore a backup<input type="file" id="bakFile" accept=".json" class="sr"></label></span></div>
       <div class="setrow"><div><b>Help</b><span class="hint">A two-minute walk through every page</span></div><button class="b" id="setTour" type="button">Start the tour</button></div>
+  </div>
   </div>
   <details class="part sec" id="sysCard"><summary><span><b>System</b><small>What this computer is running</small></span></summary><dl class="sys" id="sysRows"></dl><button class="b" type="button" id="signOut" hidden>Sign out</button></details>
 </section>
@@ -317,14 +340,14 @@
     <tr><td><kbd>?</kbd></td><td>This help</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Close this help</td></tr>
   </tbody></table></details>
-  <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p>
-  <div class="row" style="justify-content:flex-end"><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
+  <p class="hint">Setting up a computer or the hardware: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">full manual</a>.</p>
+  <div class="row" style="justify-content:flex-end"><a class="b" href="/lab#guide">Open the user guide</a><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
 <dialog id="aiHow" aria-labelledby="aiHowH">
-  <div class="toph"><h2 id="aiHowH">How the AI works</h2><button class="lk" type="button" id="aiHowX">Close</button></div>
+  <div class="toph"><h2 id="aiHowH">How the SI works</h2><button class="lk" type="button" id="aiHowX">Close</button></div>
   <ol class="aisteps">
     <li><b>It learned from past patients.</b> 16,890 real ICU patients. 647 of them got sepsis. The patients in the Ward were not among them.</li>
-    <li><b>It reads four things every hour.</b> Heart rate, breathing, oxygen and temperature, and how they have changed.</li>
+    <li id="aiStep2"><b>It reads four things every hour.</b> Heart rate, breathing, oxygen and temperature, and how they have changed.</li>
     <li><b>Five models vote.</b> Each is made of many small yes-or-no questions, called decision trees. Prodrome uses their average.</li>
     <li><b>It compares the risk with one fixed line.</b> At <span id="aiLevel">its alert level</span> or more, it raises an ALERT. That sounds low, but sepsis is rare in any one hour.</li>
   </ol>
@@ -342,14 +365,15 @@
   <div class="row"><select id="cmpA" aria-label="First patient"></select><span>and</span><select id="cmpB" aria-label="Second patient"></select></div>
   <div id="cmp"></div>
   <h3>What has happened so far</h3>
-  <ol id="events"></ol>
+  <ol id="wardEvents"></ol>
 </dialog>
 <div class="tip" id="tip"></div>
 <div id="tour" role="dialog" aria-labelledby="tourT" aria-describedby="tourP" hidden><p id="tourN"></p><h2 id="tourT" tabindex="-1"></h2><p id="tourP"></p><div class="row"><button class="b" id="tourB" type="button">Back</button><button class="b primary" id="tourGo" type="button">Next</button><button class="lk" id="tourX" type="button">Close</button></div></div>
 
 <div id="replay" role="group" aria-label="Replay" hidden><button id="go" type="button" aria-label="Play" title="Play or pause (space)"></button><b id="hourNow">Hour 12</b>
   <div id="hourBox"><div id="ticks" aria-hidden="true"></div><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
-  <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
+  <select id="pace" aria-label="Speed"><option value="2400">0.5x</option><option value="1200" selected>1x</option><option value="600">2x</option></select></div>
+<script src="fx.js"></script>
 <script src="app.js"></script>
 <script src="ai.js"></script>
 <script src="replay.js"></script>

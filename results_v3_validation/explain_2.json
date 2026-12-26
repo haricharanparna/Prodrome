@@ -1,0 +1,34 @@
+{
+ "alert_hours": 4969,
+ "named_beat_unnamed": 0.9569329845039243,
+ "median_fall_named": 1.4104208946228027,
+ "median_fall_unnamed": 0.36981964111328125,
+ "how_many_named": {
+  "0": 0,
+  "1": 0,
+  "2": 1474,
+  "3": 1023,
+  "4": 2472
+ },
+ "first_named": {
+  "hr": 419,
+  "rr": 879,
+  "spo2": 139,
+  "temp": 1966,
+  "sbp": 113,
+  "wbc": 158,
+  "platelets": 170,
+  "creatinine": 336,
+  "urea": 172,
+  "bilirubin": 73,
+  "lactate": 81,
+  "glucose": 19,
+  "bicarbonate": 116,
+  "ph": 30,
+  "co2": 54,
+  "haemoglobin": 33,
+  "potassium": 14,
+  "fio2": 197
+ },
+ "shown": true
+}

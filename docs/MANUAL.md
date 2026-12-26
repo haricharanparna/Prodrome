@@ -80,12 +80,14 @@ Status is shown by a shape and a word as well as a colour.
 |---|---|
 | Coloured label | The status: see [section 3](#3-what-the-statuses-mean) |
 | Bold sentence | What to do. The line under it is the main reason |
-| Five numbers | The latest readings. **High** or **Low** means outside the usual range for adults. "2 h ago" means that reading is 2 hours old |
+| Numbers | The latest readings: heart rate (HR), breathing rate (RR), oxygen (SpO₂), temperature, systolic blood pressure (SBP) and the NEWS2 score. **High** or **Low** means outside the usual range for adults. "2 h ago" means that reading is 2 hours old |
 | Line | The reading that matters most, over up to 12 hours. The grey band is the usual range |
-| Dark blue strip | The AI's answer: the sepsis risk, and whether it is rising. The white mark on the bar is the level where it alerts |
+| SI mark and percentage | The SI's answer: the sepsis risk, and whether it is rising. The line across the bar is the level where it alerts |
 
-The risk numbers look small because sepsis is rare in any one hour. What matters is whether the bar passes the white mark. **How the AI works**, above the
+The risk numbers look small because sepsis is rare in any one hour. What matters is whether the bar passes that line. **How the SI works**, above the
 cards, explains it in four steps.
+
+**Cards or List.** List puts each bed on one row, so it is quicker to compare them. The beds stay in the same order.
 
 **Click a card** to open the full chart. On the keyboard, use Tab or the up and down arrows, then Enter.
 
@@ -107,13 +109,22 @@ sensor kit is sending readings: see [Live bed](#live-bed).
 
 ### Add the real patients
 
+**The quick way: a demo pack.** It holds the six patients' records and the SI's file, without patient numbers.
+
+1. On a computer where the Ward works: `python -m prodrome.demo_pack make <file.zip>`. Save it outside the project folder.
+2. Carry it on a USB stick. **Never put it on GitHub.** Only open a pack your own team made.
+3. On the other computer: `python -m prodrome.demo_pack open <file.zip>`, then start Prodrome as usual.
+
+**All records** stays empty with a pack. For everything, add the full dataset:
+
 The records can't be shared in this project, so each computer needs its own copy.
 
 1. Download the open [Challenge 2019](https://physionet.org/content/challenge-2019/) training data into `data/challenge2019`.
 2. Make the patient lists: `python -m prodrome.phase3.split --root data/challenge2019 --used <list of used patients>`. It stops if they
    don't match the project's checksums.
 3. Make Prodrome's risk model: `python -m prodrome.icu --remake <an empty folder outside the project>`. This takes about 7 minutes. It saves
-   the model only if it matches the published result. Without it, the Ward uses NEWS2 and says so.
+   the model only if it matches the published result. This is version 1, which reads four vital signs. Version 4, which also reads blood
+   pressure and blood tests, comes with the demo pack. With neither, the Ward uses NEWS2 and says so.
 
 ## 5. Patient: how are they, and what should I do
 
@@ -130,11 +141,17 @@ All the vital signs share one time scale, with one "now" line through them.
 The vital sign that matters most is on top and larger. The grey bands are the usual adult range. The page shows when sepsis began only once the
 replay gets there.
 
-**The AI's answer** is the dark blue band at the top. Press **See how it decided** to see:
+**Beside the chart** are the SI's answer and the **NEWS2 score**, with the points for each reading and what the published chart asks staff to do.
+**Timeline**, under the chart, lists every ALERT and check so far. Press an hour to go there. **Sepsis checklist** opens Care.
 
-- **What moved the AI's risk:** what each reading does to it. The AI works out the risk again as if that reading had been usual.
-- **Five models vote:** the AI is five models. Their average is the risk.
-- **Try it yourself:** move a slider, and the same AI answers for that reading. It is only a test. The patient's record doesn't change.
+**The SI's answer** is the dark blue box. Press **See how it decided** to see:
+
+- **What moved the SI's risk:** what each reading does to it. The SI works out the risk again as if that reading had been usual.
+- **Five models vote:** the SI is five models. Their average is the risk.
+- **Try it yourself:** move a slider, and the same SI answers for that reading. It is only a test. The patient's record doesn't change.
+  A worse blood test, such as a higher lactate, can never lower the risk.
+
+**Blood tests on file**, under the timeline, lists the results from the last 24 hours. They are shown as recorded, not marked as high or low.
 
 The rest of this section is about live beds.
 
@@ -226,12 +243,6 @@ copies in the open patient's latest checks.
 
 ## 7. Evidence: how well does it work
 
-**There is no approved result for real patients yet, so the page doesn't claim one.** It shows one hollow square for each of the 14,933 past
-ICU patients kept for the final test. When the test has been run and the team has approved the result, each patient is sorted into caught,
-missed, false alarm or left alone, with the exact numbers, ranges and source beside them.
-
-**What it can't do yet** lists the limits.
-
 **What we know so far** compares Prodrome with **NEWS2**, a score that hospitals already use, on 6,175 real past ICU patients. This is not the
 final test.
 
@@ -242,9 +253,16 @@ final test.
 | Caught beyond luck | The first number minus the second |
 | Calls per patient per day | How often staff are called. Lower is better |
 
-Prodrome caught more patients, mostly because it flagged more people. Beyond luck, NEWS2 did slightly better.
+Beyond luck, Prodrome caught 27% and NEWS2 19%. With about half of NEWS2's calls (1.0 a day against 1.8), Prodrome caught 82% and NEWS2 74%, and beyond luck
+33% against 19%. The full numbers are in the [version 4 report](../results_v4_validation/report.md).
 
 **Fairness by age and sex** shows the same numbers for each group. These records don't hold skin tone, so fairness for it is unknown.
+
+**The final test**, at the bottom. There is no approved result for real patients yet, so the page doesn't claim one. It shows one hollow square for each of the 14,933 past
+ICU patients kept for the final test. When the test has been run and the team has approved the result, each patient is sorted into caught,
+missed, false alarm or left alone, with the exact numbers, ranges and source beside them.
+
+**What it can't do yet** lists the limits. It comes after the results and the fairness table.
 
 ## 8. Settings and accessibility
 
@@ -260,7 +278,7 @@ Prodrome caught more patients, mostly because it flagged more people. Beyond luc
 | Spoken alerts | Reads status changes out loud |
 | Test alert | Plays the tone and the voice once |
 
-**System** (press to open) shows whether the server, the AI model, the sensors and the datasets are ready. **Reset all settings** puts everything back. You can also save your
+**System** (press to open) shows whether the server, the SI model, the sensors and the datasets are ready. **Reset all settings** puts everything back. You can also save your
 settings to a file and load them on another computer.
 
 **Backup** saves your experiments and research notebook in one file. **Restore a backup** puts them back. It checks the whole file first, never replaces
@@ -308,7 +326,7 @@ hold `challenge2019/` and `eicu_demo/`. Challenge 2019 also needs the team's pri
 ### Live bed
 
 The Jetson only reads the sensors and sends vital signs, never pictures. The link is encrypted, and the Jetson checks that it is talking to the
-right laptop. The laptop runs the AI. In **Ward**, press **Live beds** to find it.
+right laptop. The laptop runs the SI. In **Ward**, press **Live beds** to find it.
 
 - **The model fits the sensors.** There are four, one for each set of readings: heart rate and breathing, with or without oxygen and temperature.
   The page names the one in use and says *Trained on ICU records. Not tested with our sensors.*
@@ -385,7 +403,17 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 
 ## 15. Research pages
 
-Press **Research** at the top of the app. These pages test Prodrome instead of watching a patient.
+Press **Research** at the top of the app. The Ward shows what the SI says. Research shows how it works and how well.
+
+**User guide**, near the top of the sidebar, is a short version of this manual that you can click through. It works without the internet. **Help** opens it too.
+
+**Why it matters** explains sepsis, shows the strongest results, and compares the SI with NEWS2. **The SI at work** also shows what the SI reads and how each version got better.
+**Results** also has a page on how it does for each age group and sex.
+
+- **Sidebar:** press a group, such as **Lab bench** (made-up patients only), to see its pages. On a phone, press **Menu** first. **Back to the Ward** is at the bottom.
+- **What to do:** most pages start with the question they answer and one thing to try. **Take me there** goes to the right button.
+- **Watch the SI think:** the Ward's own SI reads one real past patient. Press **Run the SI**, then press a reading to see the risk if that reading had been usual. The Ward and Patient pages link here with **Watch it think**.
+- **Spot the sepsis:** guess which of the Ward's six patients got sepsis, then see what happened, including the SI's misses and false alarms.
 
 - **Search:** press **Search** or Ctrl+K on any page, on a computer, to jump to a page, a bed or a common action.
 - **Tables:** press a heading to sort by it.
@@ -394,6 +422,13 @@ Press **Research** at the top of the app. These pages test Prodrome instead of w
 
 | To do this | Open |
 |---|---|
+| Learn how to use the app | User guide |
+| Learn about sepsis | What sepsis is |
+| See the strongest results | What it does well |
+| Learn what NEWS2 is, try it, and compare it with the SI | NEWS2 and the SI |
+| See the results of both | SI against the hospital score |
+| Watch the SI read a real past patient and decide | Watch the SI think |
+| Guess who gets sepsis | Spot the sepsis |
 | See how it did on real past patients | Real-patient results |
 | See the whole ward and what stands out | Command Center |
 | Follow a reading from sensor to answer | SI Intelligence Engine |

@@ -55,3 +55,9 @@ def test_home_page_works_offline_and_says_what_it_is():
     assert not re.search(r'(src|<link[^>]*href)="https?:', page) and "fetch(\"http" not in code
     assert "Simulated patient, research prototype. Not a medical device." in code
     assert "There is no valid accuracy figure for real patients yet." in code and "finger temperature sensor" in code
+
+
+def test_the_film_stops_at_the_end_and_offers_the_ward_or_another_watch():
+    code, source = (HOME / "home.js").read_text(encoding="utf-8"), (ROOT / "web" / "src" / "Home.tsx").read_text(encoding="utf-8")
+    assert "Click here to open the live ward" in code and "Watch again" in code and "Six simulated beds" not in code
+    assert "% scenes.length" not in source                                                       # it used to start over by itself

@@ -1,4 +1,4 @@
-"""Prodrome's AI model.
+"""Prodrome's SI model.
 
   inputs      per 5-min epoch and sensor group: [population-standardised value, personal z, observed?]
               + drift score; plus a long memory of 12 hourly summaries (previous 12 hours)

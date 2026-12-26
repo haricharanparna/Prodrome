@@ -1,6 +1,7 @@
 """The simple models trained on real past ICU records, as the app uses them (VERSION2_PLAN.md).
 
   past   version 1. It gives the status of the six real past patients in the Ward.
+  chart  version 4 or 3 (VERSION4_PLAN.md, VERSION3_PLAN.md), if this computer has it. It also reads blood pressure and blood tests, and then it gives that status.
   live   version 2's inputs, one model for each set of readings a live bed can have. Report only.
 
 Both use the alert setting for about 0.5 calls per patient per day, chosen on training patients only. REVIEW is off: on past
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import inputs as I
+from . import chart as C, inputs as I
 from .records import PROJECT_DATA, data_dir
 
 RATE = "0.5"
@@ -69,7 +70,57 @@ class Policy:
         return over, call
 
 
-# ------------------------------------------------------------------ past patients: version 1
+# ------------------------------------------------------------------ past patients: version 3 if it is here, or version 1
+def for_past(bundle):
+    return bundle.get("chart") or bundle["past"]
+
+
+def version(model):
+    return model.get("version", 3 if "every" in model else 1)
+
+
+def _kit(model):
+    """The code that makes the inputs of version 3 or 4."""
+    if version(model) == 3:
+        return C
+    from .phase3 import v4
+    return v4
+
+
+def reads(model):
+    """The readings the model uses, in the app's own names."""
+    if version(model) == 4:
+        return list(_kit(model).READS)
+    return [k for k, at in C.READS.items() if set(at) & set(np.asarray(model["cols"]).tolist())] if version(model) == 3 else list(I.VITALS)
+
+
+def _chart(paths, model, change=None):
+    """-> each row's patient and hour, and version 3's inputs. The hours are those of version 1's own code."""
+    from .phase3.store import ARMS, make_piece
+    index, _ = make_piece([str(p) for p in paths], {"off": ARMS["off"]})
+    X, K = [], _kit(model)
+    for p, path in enumerate(paths):
+        chart, age = K.rows(path)
+        hours = index["hour"][index["pid"] == p]
+        for k, (hour, v) in (change or {}).items():
+            for c in K.KEYS[k]:
+                chart[c][hour] = v
+        X.append(K.features(chart, age, hours))
+    return index["pid"], index["hour"], np.concatenate(X)
+
+
+def _votes(model, X):
+    X = X if version(model) == 4 else X[:, model["cols"]]
+    s = np.array([m.decision_function(C.fill(X, model["usual"])) for m in model["models"]])
+    return model["platt"][0] * s + model["platt"][1]
+
+
+def tests_on_file(paths, model):
+    """For each record: {hour: {blood test: (value, hours old, the one before)}}, or nothing for version 1, which doesn't read them."""
+    K = _kit(model) if version(model) > 1 else None
+    return [K.results(K.rows(p)[0], range(1, 73)) for p in paths] if K else [{} for _ in paths]
+
+
 def _past(paths, model, **kw):
     """-> each row's patient and hour, and each of the five models' own risk on the log-odds scale. Their mean is the risk Prodrome uses."""
     from .phase3.store import ARMS, make_piece
@@ -81,13 +132,19 @@ def _past(paths, model, **kw):
 def past_details(paths, model):
     """For each record: {hour: risk on the log-odds scale}, the vital signs that raised it if the model may give reasons, and
     {hour: {"votes": each model's risk, "usual": {vital sign: the risk if all its readings were usual}}}. All records go through together."""
-    pid, hours, each = _past(paths, model)
-    usual = {v: _past(paths, model, usual={v: float(u)})[2].mean(0) for v, u in zip(I.VITALS, I.USUAL)} if model.get("reasons") else {}
+    if version(model) > 1:
+        pid, hours, X = _chart(paths, model)
+        each, names, name = _votes(model, X), reads(model), C.named
+        usual = {v: _votes(model, _kit(model).without(X, model["every"], [v])).mean(0) for v in names} if model.get("reasons") else {}
+    else:
+        pid, hours, each = _past(paths, model)
+        names, name = I.VITALS, I.named
+        usual = {v: _past(paths, model, usual={v: float(u)})[2].mean(0) for v, u in zip(I.VITALS, I.USUAL)} if model.get("reasons") else {}
     z, out = each.mean(0), []
     for p in range(len(paths)):
         rows = [(int(hours[i]), i) for i in np.flatnonzero(pid == p)]
         out.append(({h: float(z[i]) for h, i in rows},
-                    {h: I.named({v: float(z[i] - usual[v][i]) for v in I.VITALS}) for h, i in rows} if usual else {},
+                    {h: name({v: float(z[i] - usual[v][i]) for v in names}) for h, i in rows} if usual else {},
                     {h: {"votes": [sigmoid(x) for x in each[:, i]], "usual": {v: sigmoid(q[i]) for v, q in usual.items()}} for h, i in rows}))
     return out
 
@@ -98,7 +155,12 @@ def past_scores(path, model):
 
 def what_if(path, model, hour, change):
     """The model's answer at one hour if these readings had been different then. {vital sign: value} -> (risk, the five votes)."""
-    _, hours, each = _past([path], model, change={k: (hour, v) for k, v in change.items()} or None)
+    change = {k: (hour, v) for k, v in change.items()} or None
+    if version(model) > 1:
+        _, hours, X = _chart([path], model, change)
+        each = _votes(model, X)
+    else:
+        _, hours, each = _past([path], model, change=change)
     i = hours.tolist().index(hour)
     return sigmoid(each.mean(0)[i]), [sigmoid(x) for x in each[:, i]]
 

@@ -10,7 +10,7 @@ records, against 47% without it, so it is off for real patients. Comparing patie
 hourly records, and it is untested on 5-minute readings. Only live beds still use both.
 
 > **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
-> on real sensors, and its network has no valid real-patient result. A simpler model was checked on past ICU records: [validation results, not final](results_v2_validation/report.md).
+> on real sensors, and its network has no valid real-patient result. A simpler model was checked on past ICU records: [validation results, not final](results_v4_validation/report.md).
 
 ## Run it
 
@@ -41,10 +41,13 @@ The home page opens first. Scroll to see what sepsis is, how Prodrome works and 
 
 ## What you'll see
 
+**The Ward needs real records, which can't be shared in this repository.** Without them it says so, and the other pages still work.
+[How to add them, or carry a demo pack on a USB stick](docs/MANUAL.md#add-the-real-patients).
+
 | Tab | What it's for |
 |---|---|
-| **Ward** | Who needs help first, and why. Also real past ICU patients, if you have the open datasets |
-| **Patient** | How one patient is doing, what to do next, and how the risk changed. Technical detail is folded away below |
+| **Ward** | Who needs help first, and why, as cards or a list. It replays real past ICU patients, once you have added the open dataset |
+| **Patient** | One patient's full chart, with the SI's risk and reasons, the NEWS2 breakdown and a timeline |
 | **Care** | What to do after an alert: checklist, medicines given, handover note and score calculator |
 | **Evidence** | How well it works on real past patients, fairness, limits and how it works |
 | **Settings** | Theme, text size, accessibility and sound |

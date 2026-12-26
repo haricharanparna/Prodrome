@@ -92,7 +92,7 @@ Saved data goes in `~/prodrome-recordings/`, outside the project folder (`--outd
 
 ## 7. Send vital signs to the laptop (recommended)
 
-The Nano only reads the sensors. The laptop runs the AI, so the Nano needs no PyTorch.
+The Nano only reads the sensors. The laptop runs the SI, so the Nano needs no PyTorch.
 
 1. On the laptop: `prodrome-app --receive`. Windows may ask to allow it through the firewall: allow **private networks** only.
 2. Save the pairing code it prints on the Nano:

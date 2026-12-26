@@ -19,7 +19,7 @@ The pipelines, the model, the code map and the data credits. To run the app, sta
 Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.server`). The old
 `run_experiment.py` / `run_fairness.py` scripts still work.
 
-## The AI model (`prodrome/model.py`)
+## The SI model (`prodrome/model.py`)
 
 - **Inputs:** every 5 minutes and for each sensor group: the value, how far it is from *this patient's*
   normal, and whether it was measured, plus derived signs (temperature trend, breathing variability,
@@ -63,7 +63,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `simulate.py` | Simulated patients and raw sensor/camera signals |
 | `signals.py`, `rppg.py`, `camera.py` | Signal quality and vital signs from raw signals; camera heart rate; camera breathing/movement |
 | `baseline.py` | Personal baseline, drift detector, derived vital signs. The baseline [didn't help on real hourly records](../results_real_validation/report.md#did-the-personal-baseline-help) and is untested on 5-minute readings |
-| `model.py`, `alerting.py` | AI model; alert policy (ALERT / REVIEW / quiet) |
+| `model.py`, `alerting.py` | SI model; alert policy (ALERT / REVIEW / quiet) |
 | `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
 | `fairness.py`, `audit.py` | Fairness audit |
 | `datasets/` | Challenge 2019, eICU demo and MIMIC-IV demo loaders; Sepsis-3 labels |

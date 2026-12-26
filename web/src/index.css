@@ -28,9 +28,14 @@ button { cursor: pointer; }
 .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .link:hover { text-decoration-thickness: 2px; }
 
-/* the timeline of the film */
-.film { appearance: none; height: 28px; margin: 0; background: transparent; cursor: pointer; --at: 0%; }
-.film::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #ff4d52 var(--at), #5a3034 var(--at)); }
-.film::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
-.film::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #ff4d52 var(--at), #5a3034 var(--at)); }
-.film::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+/* the timeline of the film: only the place to press. timeline.tsx draws the vessel and the cell under it */
+.film { appearance: none; height: 48px; margin: 0; background: transparent; cursor: pointer; border-radius: 12px; }
+.film::-webkit-slider-runnable-track { height: 48px; background: transparent; }
+.film::-webkit-slider-thumb { appearance: none; width: 28px; height: 48px; background: transparent; }
+.film::-moz-range-track { height: 48px; background: transparent; }
+.film::-moz-range-thumb { width: 28px; height: 48px; border: 0; background: transparent; }
+
+/* the ward's button at the end of the film: a slow ring, so it is the first thing seen */
+.call { animation: call 2s ease-out infinite; }
+@keyframes call { from { box-shadow: 0 0 0 0 rgba(255, 255, 255, .55); } 70%, to { box-shadow: 0 0 0 22px rgba(255, 255, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .call { animation: none; } }

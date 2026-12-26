@@ -115,9 +115,15 @@ def test_real_results_are_totals_that_match_the_saved_ones():
     assert not re.search(r"\bp[01]\d{5}\b", json.dumps(r))
 
 
+def test_the_beyond_luck_sentence_follows_the_numbers():
+    m = lambda b: {"beyond_luck": {"value": b}, "any_alarm": {"all patients": {"value": .5}}}
+    r = lambda a, b, lo: {"model": "Version 3", "luck": {"NEWS2": {"Version 3": m(a), "NEWS2 at 5 or more": m(b), "Version 3 minus NEWS2 at 5 or more": {"beyond_luck": {"value": a - b, "ci95": [lo, 1]}}}}}
+    assert "no better than" in lab.beyond_say(r(.15, .19, -.1)) and "clearly ahead of" in lab.beyond_say(r(.3, .19, .02)) and "not clearly" in lab.beyond_say(r(.2, .19, -.02))
+
+
 def test_model_card_for_real_patients():
     t = lab.report({"kind": "model_card_real"})["markdown"]
-    assert "Not a medical device" in t and "final test is not opened yet" in t and "same hours" in t.lower() and "alarming on more patients" in t or "alarms on more patients" in t
+    assert "Not a medical device" in t and "final test is not opened yet" in t and "same hours" in t.lower() and lab.beyond_say(lab._real()) in t and "Beyond luck" in t
 
 
 def test_backup_holds_research_only():
@@ -203,9 +209,36 @@ def test_the_place_kept_between_pages_holds_no_readings():
     kept = re.search(r'setItem\("prodrome-place",JSON.stringify\(\{(.*?)\}\)\)', js).group(1)
     assert re.findall(r"(?:^|,)(\w+):", kept) == ["t", "bed"] and js.count("prodrome-place") == 2 and 'localStorage.setItem("prodrome-place' not in js
     assert "askHour(PLACE?.t??12)" in (UI / "replay.js").read_text(encoding="utf-8")
-    for page in ("index.html", "lab.html"):                 # one header everywhere: home, five pages, Research, Help
+    for page in ("index.html", "lab.html"):                 # home and Help are on both sites
         h = (UI / page).read_text(encoding="utf-8")
-        assert '<a class="brand" href="/"' in h and 'id="labLink"' in h and 'id="helpBtn"' in h
+        assert '<a class="brand" href="/"' in h and 'id="helpBtn"' in h
+    assert 'id="labLink"' in (UI / "index.html").read_text(encoding="utf-8")
+
+
+def test_research_has_its_own_sidebar_with_every_page_in_one_group():
+    h = (UI / "lab.html").read_text(encoding="utf-8")
+    assert 'id="side"' in h and 'href="/app#ward"' in h and "/app#patient" not in h and "<header" not in h      # none of the Ward's tabs
+    pages = set(re.findall(r"^P\.(\w+)=\{", lab_js, re.M)) - {"home", "guide"}
+    assert 'href="#guide"' in lab_js and 'href="/lab#guide"' in (UI / "index.html").read_text(encoding="utf-8")      # the user guide, from both sites
+    menu = re.search(r"const MENU=(.*);", lab_js).group(1)
+    listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
+    assert sorted(listed) == sorted(pages)                                                 # each page once
+    guides = set(re.findall(r"(\w+):\[\"", re.search(r"const GUIDE=\{(.*?)\};", lab_js, re.S).group(1)))
+    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people"}      # those explain themselves
+
+
+def test_moving_parts_make_up_no_numbers_and_respect_reduced_motion():
+    fx = (UI / "fx.js").read_text(encoding="utf-8")
+    assert "fetch(" not in fx and "localStorage" not in fx and fx.count("still()") >= 4
+    for page in ("index.html", "lab.html"):
+        assert '<script src="fx.js"></script>' in (UI / page).read_text(encoding="utf-8")
+    assert '"/fx.js"' in (UI.parent / "server.py").read_text(encoding="utf-8")
+
+
+def test_the_guessing_game_shows_the_ais_mistakes():
+    game = lab_js[lab_js.index("P.spot="):lab_js.index("P.roadmap=")]
+    for words in ("The SI missed this one.", "false ALERT", "too early to count as a catch", "far too few to judge"):
+        assert words in game
 
 
 def test_no_name_is_defined_twice_across_the_page_scripts():
@@ -219,3 +252,28 @@ def test_no_name_is_defined_twice_across_the_page_scripts():
                 where.setdefault(m.group(1), []).append(f)
     assert len(where) > 200
     assert {k: v for k, v in where.items() if len(v) > 1} == {}
+
+
+def test_the_patient_tab_opens_a_patient_even_from_all_records():
+    app, replay = (UI / "app.js").read_text(encoding="utf-8"), (UI / "replay.js").read_text(encoding="utf-8")
+    go = app[app.index("const to=(PART_OF[id]"):][:500]
+    assert 'PATIENT_TABS.includes(to)&&S.wardView==="real"' in go and "R.bed=chosen()" in go and "startWard()" in go
+    assert 'id="bedPick"' in (UI / "index.html").read_text(encoding="utf-8") and "paintPick();" in replay        # and all six beds are one press away
+
+
+def test_new_research_pages_work_out_their_results_and_link_to_the_limits():
+    lab_js = (UI / "lab.js").read_text(encoding="utf-8")
+    for page in ("strengths", "news2", "versus", "versions", "people"):
+        part = lab_js[lab_js.index("P.%s={" % page):].split("\n}};")[0]
+        assert 'real("%s"' % page in part and "${CHECKED}" in part, page
+    assert 'href="#safety"' in lab_js[lab_js.index("CHECKED="):][:400]
+
+
+def test_the_news2_page_scores_like_the_app_and_shows_both_sides():
+    lab_js, scores = (UI / "lab.js").read_text(encoding="utf-8"), (UI.parent / "scores.py").read_text(encoding="utf-8")
+    page = lab_js[lab_js.index("P.news2={"):lab_js.index("P.versus={")]
+    for js_rule, py_rule in (("[8,11,20,24],[3,1,0,2,3]", "[8, 11, 20, 24], [3, 1, 0, 2, 3]"), ("[91,93,95],[3,2,1,0]", "[91, 93, 95], [3, 2, 1, 0]"),
+                             ("[90,100,110,219],[3,2,1,0,3]", "[90, 100, 110, 219], [3, 2, 1, 0, 3]"), ("[40,50,90,110,130],[3,1,0,1,2,3]", "[40, 50, 90, 110, 130], [3, 1, 0, 1, 2, 3]"),
+                             ("[35,36,38,39],[3,1,0,1,2]", "[35.0, 36.0, 38.0, 39.0], [3, 1, 0, 1, 2]")):
+        assert js_rule in page and py_rule in scores
+    assert "Compare: what is the same" in page and "Contrast: what is different" in page and "student research prototype" in page

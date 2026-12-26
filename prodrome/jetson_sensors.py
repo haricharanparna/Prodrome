@@ -24,7 +24,7 @@ No hardware yet? This runs a simulated patient through the same steps, as if onl
 and the motion board were connected. Add --pulse-board to include the pulse board. Open prodrome-app to watch it:
   python3 -m prodrome.jetson_sensors --simulate --sink model
 
-The recommended way to run a live bed: the Jetson only sends vital signs, and the laptop runs the AI (docs/JETSON_SETUP.md).
+The recommended way to run a live bed: the Jetson only sends vital signs, and the laptop runs the SI (docs/JETSON_SETUP.md).
   python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20
   python3 -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10
 

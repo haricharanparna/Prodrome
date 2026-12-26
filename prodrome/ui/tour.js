@@ -1,11 +1,11 @@
 "use strict";
 /* The guided tour: seven short steps on the real pages. It moves between pages and points at one thing; it changes no data. */
 const TOUR = [
-  ["ward","#stage","Start with the Ward","Each card is one bed. The dark blue strip is the AI's answer. A red ALERT means it thinks sepsis may be starting. These are real past patients."],
+  ["ward","#stage","Start with the Ward","Each card is one bed. The number beside the SI mark is its sepsis risk. A red ALERT means it thinks sepsis may be starting. These are real past patients."],
   ["ward","#replay","Move through time","Press play or drag the bar. Marks show each ALERT, and when sepsis began. Nothing from later is ever shown."],
-  ["patient","#patient","Look closer at one patient","The AI's risk is at the top. Press See how it decided for its reasons, its five votes, and sliders to test it yourself."],
+  ["patient","#patient","Look closer at one patient","The SI's risk is beside the chart, with the NEWS2 score and a timeline. Press See how it decided for its reasons, its five votes, and sliders to test it yourself."],
   ["care","#care","Do one step at a time","Care shows the next step, a medicine log, scores and a handover note. For a past patient it is only practice."],
-  ["evidence","#evHead","See what is proved","These are results from real past patients. The final test is still closed, so there is no final result yet."],
+  ["evidence","#evidence .huge","See what is proved","These are results from real past patients. The final test is still closed, so there is no final result yet."],
   ["settings","#settings h1","Make it yours","Change the text size, colours, sounds and what you're told about."],
   ["settings","#labLink","Go deeper","Research holds the real-patient results so far, the experiments, the limits and what isn't built yet."]];
 let AT = -1, PUT = null;

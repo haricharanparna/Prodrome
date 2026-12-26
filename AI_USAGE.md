@@ -322,3 +322,38 @@ Chosen by the AI, for the team to check:
 - An ALERT counts as "before sepsis" in the Ward only if it came in the 12 hours before, the same rule as the results.
 - Fairness age groups are under 50, 50 to 64, 65 to 79, and 80 or older.
 - The home page shows results at two settings: about 0.5 calls a day, and NEWS2's usual workload.
+
+## Version 3: blood pressure and blood tests (25 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team asked for a better AI. Claude wrote [the plan](VERSION3_PLAN.md) before training, then the code, the tests and [the report](results_v3_validation/report.md).
+
+- Trained on this laptop on the same training patients. Validation was run once. The final test wasn't opened.
+- **What didn't work:** the first check on the AI's reasons failed (86%, limit 90%), and a second rule passed on other patients (96%). Two corrections that make the AI react sensibly to blood tests
+  (sets S and T) lost too much accuracy, so the fault stays and the app says so.
+- **For the team to decide:** the final test plan still names version 1. No clinician has reviewed versions 3 and 4.
+- Claude also added the demo pack, the blood test panel, the tablet layout and [the tryout sheet](docs/TRYOUT.md), and fixed a list in Find or compare that was always blank.
+
+## Version 4: the blood test fault corrected (26 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team asked for a higher score. Claude wrote [the plan](VERSION4_PLAN.md) before training, then the code, the tests and [the report](results_v4_validation/report.md).
+
+- Eight models and seven averages were tried on the training patients, and all are listed. Validation was run once. The final test wasn't opened.
+- The first run of the comparison on the training folds stopped with a naming error before showing any result. It was fixed and run again. The model didn't change.
+- Claude also installed the project from scratch in an empty folder, and rewrote the Ward page shown when there are no patient records.
+
+## The intro's timeline, and a new Research section (26 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team chose the ideas: a blood-stream timeline, a film that stops at the end, a sidebar with groups, and more to click. Claude wrote the code and tests.
+
+- New pages: Watch the AI think, and Spot the sepsis. Both use the Ward's real past patients and the Ward's own model. No model was trained or changed.
+- Claude's first text said each of the five models learned from different patients. That was wrong, and was corrected before use: each used a different random sample of hours from the same patients.
+
+## A tidier Ward, a user guide and more Research pages (26 December 2026)
+
+**Tool:** Claude Code (Claude Opus 5.6). The team asked for each change. Claude wrote the code and the text.
+
+- The team asked for "SI" in place of "AI" in the app, as the Presidential SI Challenge does. This file keeps "AI" because it is about the tools we used.
+- New pages: User guide, What sepsis is, What it does well, NEWS2 and the SI, SI against the hospital score, What it reads, How it got better, and Works for different people.
+- The team asked for the strengths first. The limits are still in Evidence, in Safety and Governance, and linked under the new results. Every result on these pages is worked out from the saved
+  validation totals. No model was trained or changed, and the final test wasn't opened.
+- The Patient tab now opens a patient from All records too, and the second dataset loads about three times faster with the same output.

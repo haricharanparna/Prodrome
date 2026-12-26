@@ -46,7 +46,7 @@ function useBoard(){                                           // past patients 
 }
 // Where the status on this board comes from. Without the model file, NEWS2 stands in and the page says so.
 const byAI = () => !isSim()&&R.cur?.source==="Prodrome";
-const statusNote = () => isSim()?"Status from Prodrome.":!R.cur?"":byAI()?"This AI raises the ALERTs. It learned from 16,890 other ICU patients.":"Status from NEWS2, a score hospitals already use. Prodrome's own risk isn't on this computer.";
+const statusNote = () => isSim()?"Status from Prodrome.":!R.cur?"":byAI()?"This SI raises the ALERTs. It learned from 16,890 other ICU patients.":"Status from NEWS2, a score hospitals already use. Prodrome's own risk isn't on this computer.";
 // The live beds, in the same shape as the server's replay.
 function simState(){
   const hour=Math.max(0,...wardBeds().map(b=>b.trace.at(-1)?.t??0)), before=RR.sim.cur;
@@ -105,14 +105,14 @@ const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 
   NEWS2:'<circle cx="12" cy="12" r="11" fill="#0a0a0a"/><path d="M10.6 5h2.8v8.6h-2.8zM10.6 16h2.8v2.8h-2.8z" fill="#ffb000"/>', SEPSIS:'<path d="M2 2h20v20H2z" fill="#fff"/><path d="M10.4 5.5h3.2v13h-3.2z" fill="#000"/><path d="M5.5 10.4h13v3.2h-13z" fill="#000"/>',
   SENSOR:'<path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 10.5h10v3H7z" fill="currentColor"/>', OK:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5"/>', WAITING:'<circle cx="12" cy="12" r="3" fill="currentColor"/>', ENDED:'<path d="M3 10.7h18v2.6H3z" fill="currentColor"/>'};
 const CHARTING = () => R.fly;
-const VSHORT = {hr:["Heart","a minute"],rr:["Breathing","a minute"],spo2:["Oxygen","%"],temp:["Temp","°C"],sbp:["Pressure","mmHg"]};
+const VSHORT = {hr:["HR","/min"],rr:["RR","/min"],spo2:["SpO₂","%"],temp:["Temp","°C"],sbp:["SBP","mmHg"]};
 function makeBed(b){
   const li=document.createElement("li"); li.className="prow"; li.dataset.bed=b.bed;
   li.innerHTML=`<div class="ctop"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button><span class="cwho"></span><span class="pst"></span></div>
     <p class="psay"></p><p class="preason"></p>
-    <dl class="vit">${R.keys.map(k=>`<div data-k="${k}" style="--c:var(--${CV[k]})"><dt>${VSHORT[k][0]}</dt><dd><b></b><small></small></dd></div>`).join("")}</dl>
-    <div class="ln"></div><p class="cap"><span></span><span></span><span>Now</span></p>
-    <div class="cfoot"><b class="aimark">AI</b><p class="crisk"></p><span class="more" aria-hidden="true">Open chart</span></div>`;
+    <dl class="vit">${R.keys.map(k=>`<div data-k="${k}" style="--c:var(--${CV[k]})"><dt><abbr title="${PV[k].name}, ${VSHORT[k][1]}">${VSHORT[k][0]}</abbr></dt><dd><b></b><small></small></dd></div>`).join("")}<div class="nws"><dt><abbr title="National Early Warning Score 2">NEWS2</abbr></dt><dd><b></b><small></small></dd></div></dl>
+    <div class="ln"></div><p class="cap"><span></span><span></span><span class="more" aria-hidden="true">Open chart</span></p>
+    <div class="cfoot"><b class="aimark">SI</b><p class="crisk"></p></div>`;
   li.onclick=()=>isSim()?openBed(b.bed):openPast(b.bed);
   return li;
 }
@@ -139,7 +139,7 @@ function reasonOf(b){                                          // the second lin
 }
 const wordOf = b => b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], whole = b => b.status==="NEWS2"||b.status==="SEPSIS", sayOf = b => { if(whole(b)) return b.say; const i=b.say.indexOf(": "); return i>0?b.say.slice(0,i)+".":b.say; };
 // A card has room for one short sentence and one line under it. The full sentence is on the Patient page and read out by screen readers.
-const cardOf = (b, why) => { if(b.status==="NEWS2") return ["NEWS2 says: check this patient.",why]; if(b.status==="SEPSIS"){ const i=b.say.indexOf(". "); return i>0?[b.say.slice(0,i+1),b.say.slice(i+2)]:[b.say,why]; } return b.status==="ENDED"?["This patient's record has ended.",""]:[sayOf(b),why]; };
+const cardOf = (b, why) => { if(b.status==="NEWS2") return ["NEWS2 asks for a check.",why]; if(b.status==="SEPSIS"){ const i=b.say.indexOf(". "); return i>0?[b.say.slice(0,i+1),b.say.slice(i+2)]:[b.say,why]; } return b.status==="ENDED"?["Record ended.",""]:[sayOf(b),why]; };
 const markOf = b => `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[b.status]}</svg><span>${wordOf(b)}</span>`;
 function paintRows(first){
   const box=$("#rows"), j=R.cur; if(!j) return;
@@ -154,18 +154,21 @@ function paintRows(first){
     li.className=`prow ${b.status}${b.look?" look":""}`; if(li.dataset.word!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) st.animate([{transform:"none"},{transform:"scale(1.12)",offset:.4},{transform:"none"}],{duration:400,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
     li.querySelector(".cwho").textContent=b.age==null?"":personOf(b); const [head1,line2]=cardOf(b,q.text); li.querySelector(".psay").textContent=head1; li.querySelector(".preason").textContent=line2; R.at[b.bed]=q.at==null?null:q.last?R.hour-q.at:q.at;
-    li.querySelectorAll(".vit>div").forEach(e=>{ const k=e.dataset.k, v=b.now[k], n=e.querySelector("b"), out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; num(n,v,PV[k].d,"",first,"none"); e.className=(k===b.main?"main ":"")+(out?"out":"");
-      e.querySelector("small").textContent=v==null?(age==null?isSim()?"no reading":"none yet":`last ${age} h`):out?out>0?"High":"Low":age?`${age} h ago`:VSHORT[k][1]; });
-    const T=Math.min(R.hour,b.t.at(-1)??0), span=Math.max(4,Math.min(SPAN,T-1)), cap=li.querySelectorAll(".cap span"); cap[0].textContent=`${Math.round(span)} hours ago`; cap[1].textContent=m.name; cap[1].style.color=`var(--${CV[b.main]})`; cap[2].textContent=b.status==="ENDED"?"Left":"Now";
+    const nw=li.querySelector(".nws"); nw.querySelector("b").textContent=b.score==null||b.status==="ENDED"?"–":b.score; nw.querySelector("small").textContent=b.score==null||b.status==="ENDED"?"":newsBand(b)[0]; nw.classList.toggle("hi",b.score>=5&&b.status!=="ENDED");
+    li.querySelectorAll(".vit>div[data-k]").forEach(e=>{ const k=e.dataset.k, v=b.now[k], n=e.querySelector("b"), out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; num(n,v,PV[k].d,"",first,"none"); e.className=(k===b.main?"main ":"")+(out?"out":"");
+      e.querySelector("small").textContent=v==null?(age==null?isSim()?"no reading":"none yet":`last ${age} h`):out?out>0?"High":"Low":age?`${age} h ago`:""; });
+    const T=Math.min(R.hour,b.t.at(-1)??0), span=Math.max(4,Math.min(SPAN,T-1)), cap=li.querySelectorAll(".cap span"); cap[0].textContent=m.name; cap[0].style.color=`var(--${CV[b.main]})`; cap[1].textContent=`last ${Math.round(span)} hours`;
     li.querySelector(".cfoot").classList.toggle("ai",byAI()); li.querySelector(".crisk").innerHTML=riskOf(b);
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say} Open the full chart.`); }
   window.aiWard?.(); tellWard(fresh,first); layout();
 }
+// What the Royal College of Physicians' NEWS2 chart asks for at each score. -> [short name, what to do]
+function newsBand(b){ const n=b.score, three=Object.values(b.points||{}).some(p=>p>=3); return n>=7?["High","Emergency assessment. Watch the vital signs all the time."]:n>=5?["Medium","Urgent review. Check at least every hour."]:three?["Low-med","One reading scores 3: urgent ward review. Check at least every hour."]:n>=1?["Low","Nurse review. Check at least every 4 to 6 hours."]:["Low","Routine checks, at least every 12 hours."]; }
 // The bottom line of a card: Prodrome's risk against the level where it alerts, or the hospital score when that is what decides.
 function riskOf(b){
   const bar=(v,lim,top)=>`<i class="meter${v>=lim?" over":""}" aria-hidden="true"><i style="width:${Math.min(100,100*v/top).toFixed(1)}%"></i><u style="left:${(100*lim/top).toFixed(1)}%"></u></i>`;
   if(b.status==="ENDED"||b.status==="WAITING") return "";
-  if(b.status==="SEPSIS") return "No risk shown after sepsis begins.";
+  if(b.status==="SEPSIS") return "No risk shown now";
   if(b.risk!=null&&b.level) return `<b class="n">${pc1(b.risk)}</b><span>sepsis risk</span>${bar(b.risk,b.level,b.level*3)}<span class="tr">${trendOf(b.risks||[])}</span>`;
   return b.score==null?"":`${bar(b.score,5,15)}<span>NEWS2 score <b>${b.score}</b>, check at 5</span>`;
 }
@@ -225,14 +228,14 @@ const wardLine = bed => { const m=R.view[bed]?.map; return m&&{el:$("#stageCv"),
 
 /* ---------------- one patient's full chart: every vital sign over one time scale, with one "now" line through them all.
    The reading that matters most is on top and taller; when that changes, the lanes glide to their new places. */
-let LANE = [...PKEYS,"score"]; const NAMEH = 26, ODD = {score:{name:"NEWS2 score",get c(){return M.ink}}, risk:{name:"AI sepsis risk",get c(){return M.ink}}}, NEWS_LIMIT = () => byAI()?5:7;      // 5 or more is the usual rule Prodrome was compared with
+let LANE = [...PKEYS,"score"]; const NAMEH = 26, ODD = {score:{name:"NEWS2 score",get c(){return M.ink}}, risk:{name:"SI sepsis risk",get c(){return M.ink}}}, NEWS_LIMIT = () => byAI()?5:7;      // 5 or more is the usual rule Prodrome was compared with
 const oddV = (b, k) => k==="score"?b.scores:b.risks.map(x=>x==null?null:x*100), oddT = (k, v) => k==="score"?String(v):v.toFixed(1)+"%";
 function laneGoal(b){
   const p=phoneW(), top=$("#pastHead").offsetHeight+(p?4:0), foot=34, main=R.view[b.bed]?.main||b.main, h=$("#pastCv").clientHeight, rest=LANE.filter(k=>k!==main), out={}; let y=top;
   const mh=p?150:Math.max(108,(h-top-foot)*.29), rh=(h-top-foot-mh)/rest.length; for(const k of [main,...rest]){ const q=k===main?mh:rh; out[k]=[y,y+q]; y+=q; } return out;
 }
 function pastMap(){
-  const cv=$("#pastCv"), w=cv.clientWidth, h=cv.clientHeight, b=longer(R.bed), T=Math.min(R.T,b.t.at(-1)), p=phoneW(), pad=p?16:parseFloat(getComputedStyle($("#pastHead")).paddingLeft), side=p?0:$("#pastAside").offsetWidth+pad, W=w-side-pad-(p?16:22);
+  const cv=$("#pastCv"), w=cv.clientWidth, h=cv.clientHeight, b=longer(R.bed), T=Math.min(R.T,b.t.at(-1)), p=phoneW(), pad=p?16:parseFloat(getComputedStyle($("#pastHead")).paddingLeft), side=p?0:196+pad, W=w-side-pad-(p?16:22);
   const first=b.t[0], end=Math.max(first+4,R.T), X=t=>pad+(t-first)/(end-first)*W, main=R.view[R.bed].main, goal=laneGoal(b), key=main+w+"/"+h+"/"+goal[main][0], now=performance.now(), L=R.lanes&&R.lanes.bed===R.bed?R.lanes:null, lanes={};
   if(!L) R.lanes={bed:R.bed,key,main,goal,from:goal,t0:-1e9}; else if(L.key!==key) R.lanes={bed:R.bed,key,main,goal,from:L.main!==main&&!calm()&&!R.fly?laneNow(L,now):goal,t0:L.main!==main?now:-1e9};
   const at=laneNow(R.lanes,now);
@@ -240,9 +243,9 @@ function pastMap(){
   return {cv,w,h,b,T,end,first,W,X,lanes,side,L:pad,foot:34,main,moving:now-R.lanes.t0<MOVE};
 }
 function laneNow(L, now){ const e=ease(Math.min(1,Math.max(0,(now-L.t0)/MOVE))), o={}; for(const k of LANE) o[k]=L.goal[k].map((v,i)=>L.from[k][i]+(v-L.from[k][i])*e); return o; }
-const wideFont = px => `800 ${px}px "Archivo", "Arial Black", Arial, sans-serif`;
+const wideFont = px => `600 ${px}px "IBM Plex Sans", Arial, sans-serif`;
 function drawPast(others=1){
-  if(!R.bed) return; const p=phoneW(), cv0=$("#pastCv"), head=$("#pastHead").offsetHeight, z=+SET.zoom||1, need=p?head+34+150+(LANE.length-1)*82:Math.max(innerHeight/z-$("header").offsetHeight-68-$("#aiNow").offsetHeight,head+34+112+(LANE.length-1)*52); if(cv0.clientHeight!==Math.round(need)) cv0.style.height=Math.round(need)+"px";
+  if(!R.bed) return; const p=phoneW(), cv0=$("#pastCv"), head=$("#pastHead").offsetHeight, z=+SET.zoom||1, need=p?head+34+150+(LANE.length-1)*82:Math.max(innerHeight/z-$("header").offsetHeight-68-34,innerWidth/z>1100?$(".rail").offsetHeight-2:0,head+34+112+(LANE.length-1)*54); if(cv0.clientHeight!==Math.round(need)) cv0.style.height=Math.round(need)+"px";
   const m=pastMap(), {cv,w,h,b,T,X,lanes,side,foot,W,L,main,first}=m; if(!w) return; const dpr=Math.min(2,devicePixelRatio||1), g=cv.getContext("2d"), cw=Math.round(w*dpr), ch=Math.round(h*dpr); if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const hv=R.hover==null?null:Math.max(first,Math.min(Math.floor(T),R.hover)), at=hv??Math.floor(T), i=b.t.indexOf(at), end=Math.max(...LANE.map(k=>lanes[k].y1)); R.map=m; g.textBaseline="alphabetic";
   LANE.forEach(k=>{ const l=lanes[k], big=k===main, c=(PV[k]||ODD[k]).c;
@@ -261,16 +264,28 @@ function drawPast(others=1){
   if(!same) put(X(hv),`Hour ${hv}`,true); put(nx,b.status==="ENDED"?`Left, hour ${Math.floor(T)}`:"Now",true); if(b.onset!=null&&b.onset<=T) put(X(b.onset),"Sepsis began",true); put(X(first),`Hour ${first}`); const span=m.end-first, st=span>48?12:span>20?6:span>9?3:1; for(let t=Math.ceil(first/st)*st;t<=T;t+=st) put(X(t),String(t));
   LANE.forEach(k=>{ const l=lanes[k], big=k===main, odd=ODD[k], c=(PV[k]||odd).c, [v,old]=odd?[oddV(b,k)[i],0]:heldAt(b.t,b.f[k],at,R.cur.hold[k]), u=R.cur.usual[k], name=(PV[k]||odd).name, lim=k==="score"?`urgent from ${NEWS_LIMIT()}`:k==="risk"?`alerts from ${(b.level*100).toFixed(1)}%`:"", txt=v==null?odd?b.status==="SEPSIS"?"none":"none yet":"no reading":odd?oddT(k,v):shown(k,v), age=old?v==null?"last "+ago(old):ago(old):"";
     g.fillStyle=c; if(p){ const y=l.y0+20; g.font=FONT(16); g.fillText(name+(v==null&&old?", "+age:old?", "+age:big?`, usual ${u[0]} to ${u[1]}`:lim?", "+lim:""),16,y); g.textAlign="right"; g.font=`600 ${v==null?16:big?26:20}px "IBM Plex Sans", Arial, sans-serif`; g.fillText(txt,w-16,y+1); g.textAlign="left"; return; }
-    const x=w-side+2, half=(l.y1-l.y0)/2; if(big&&v!=null){ const px=Math.min(92,(l.y1-l.y0)*.62); g.save(); g.font=wideFont(px); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g) g.letterSpacing="-3px"; g.fillText(txt,x-3,l.mid+px*.2); g.restore(); g.fillStyle=c; g.font=FONT(16); g.fillText(`${name}. ${age?age[0].toUpperCase()+age.slice(1):`Usual: ${u[0]} to ${u[1]}`}`,x,l.mid+px*.2+24); }
-    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle=M.dim; g.fillText(note,x,y+21); } } });
+    const x=w-side+2, half=(l.y1-l.y0)/2; if(big&&v!=null){ const px=Math.min(48,(l.y1-l.y0)*.42); g.save(); g.font=wideFont(px); g.fillText(txt,x-1,l.mid+px*.2); g.restore(); g.fillStyle=c; g.font=FONT(16); g.fillText(`${name}. ${age?age[0].toUpperCase()+age.slice(1):`Usual: ${u[0]} to ${u[1]}`}`,x,l.mid+px*.2+24); }
+    else { g.font=v==null?`600 16px "IBM Plex Sans", Arial, sans-serif`:`600 24px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(64,tw+10),y-1); if(note){ g.fillStyle=M.dim; g.fillText(note,x,y+21); } } });
   // the reason points at the reading it is about
   const spot=R.at[R.bed], val=spot==null||R.fly||others<1?null:tip(pieces(b.t,b.f[main]),spot); R.ptr2=null; if(same&&val&&val[0]===spot&&!m.moving&&R.p===1&&!(p&&X(spot)>w-110)&&pointTo(g,$("#pastReason"),cv,X(spot),lanes[main].Y(val[1])-(p?7:10))) R.ptr2={t:spot,v:val[1]};
   $("#pastAt").textContent=same?"":`Showing hour ${hv}`; if(m.moving&&!R.laneRaf) R.laneRaf=requestAnimationFrame(()=>{ R.laneRaf=0; drawPast(); });
 }
+// Beside the chart: how the NEWS2 score adds up, and what has happened so far.
+function paintRail(b){
+  const over=b.status==="ENDED", [name,act]=newsBand(b), o2=/extra oxygen 2/.test(b.why); $("#nwScore").textContent=b.score??"–"; $("#nwScore").className=b.score>=5?"up":""; $("#nwDo").innerHTML=`<b>${name}</b>${act}`;
+  $("#nwRows").innerHTML=PKEYS.map(k=>{ const v=b.now[k], n=b.points?.[k]; return `<tr><th scope="row">${PV[k].name}</th><td>${v==null?"no recent reading":v.toFixed(PV[k].d)+" "+VSHORT[k][1]}</td><td class="${n>=3?"up":""}">${v==null?"–":n||0}</td></tr>`; }).join("")+(o2?"<tr><th scope='row'>Extra oxygen</th><td>yes</td><td>2</td></tr>":"");
+  $("#nwNote").textContent="Consciousness isn't in this record, so the score may read low."+(b.missing?.length?" Missing readings count as 0.":"");
+  const ev=eventsOf(R.cur).filter(e=>e.bed===b.bed).reverse(), h=ev.slice(0,8).map(e=>`<li class="${e.kind}"><button type="button" data-t="${Math.ceil(e.t)}">Hour ${Math.ceil(e.t)}</button><span>${e.kind==="ALERT"?"SI raised an ALERT":e.kind==="SEPSIS"?"Sepsis began":"NEWS2 asked for a check"}</span></li>`).join("")||"<li class='nil'>No warnings so far.</li>", box=$("#pastEvents");
+  if(box.dataset.h!==h){ box.dataset.h=h; box.innerHTML=h; box.querySelectorAll("button").forEach(e=>e.onclick=()=>{ runPlay(false); askHour(+e.dataset.t); }); }
+  const more=b.why.slice(Math.max(0,b.why.indexOf("NEWS2 score"))).replace(/^NEWS2 score [^.]*\.\s*/,"").replace(/ ?Not counted, no recent reading: [^.]*\.$/,""); $("#pastWhy").textContent=over?"This patient's record has ended.":byAI()?"":more;
+}
+// The six beds across the top of the Patient page, so changing patient never means going back.
+function paintPick(){ const box=$("#bedPick"), beds=[...R.cur.beds].sort((a,b)=>a.bed<b.bed?-1:1), h=beds.map(b=>`<button type="button" class="${b.status}${b.bed===R.bed?" on":""}" aria-pressed="${b.bed===R.bed}" data-bed="${b.bed}" title="${wordOf(b)}"><i aria-hidden="true"></i>${b.bed}<span class="sr">, ${wordOf(b)}</span></button>`).join("");
+  if(box.dataset.h===h) return; const at=document.activeElement?.closest?.("#bedPick button")?.dataset.bed; box.dataset.h=h; box.innerHTML=h; box.querySelectorAll("button").forEach(e=>e.onclick=()=>{ if(R.bed===e.dataset.bed) return; R.bed=e.dataset.bed; R.hover=null; showPast(); }); if(at) box.querySelector(`[data-bed="${at}"]`)?.focus({preventScroll:true}); }
 function paintPast(){
+  paintPick();
   const b=R.cur.beds.find(x=>x.bed===R.bed); if(!b) return; window.aiPatient?.(b); $("#pastName").textContent=b.bed; const h=markOf(b), tg=$("#pastTag"); if(tg.dataset.h!==h){ tg.dataset.h=h; tg.innerHTML=h; } $("#pastBody").className=b.status;
-  $("#pastSay").textContent=sayOf(b); $("#pastReason").textContent=reasonOf(b).text; $("#pastWho").textContent=personOf(b); $("#pastWhy").textContent=(b.status!=="SEPSIS"&&b.risk!=null&&byAI()?b.why.slice(Math.max(0,b.why.indexOf("NEWS2 score"))):b.why).replace(/ Not counted, no recent reading: [^.]*\.$/,"");      // the lanes already say "no reading"
-  $("#pastOnset").textContent=b.onset!=null?`Sepsis began at hour ${b.onset}.`:"";
+  $("#pastSay").textContent=sayOf(b); $("#pastReason").textContent=reasonOf(b).text; $("#pastWho").textContent=personOf(b); paintRail(b);
   $("#pastCv").setAttribute("aria-label",`${b.bed} at hour ${R.hour}. `+PKEYS.map(k=>`${PV[k].name} ${shown(k,b.now[k])}`).join(", ")+`. NEWS2 ${b.score}.`+(b.risk==null?"":` Prodrome risk ${oddT("risk",b.risk*100)}, alerts from ${(b.level*100).toFixed(1)}%.`));
 }
 // The row's line leaves the board and becomes its lane in the chart; going back plays it the other way. The numbers are already in place.
@@ -288,7 +303,7 @@ function strip(cv, b, mini){
   const w=cv.clientWidth, h=cv.clientHeight, dpr=Math.min(2,devicePixelRatio||1); if(!w||!b?.t.length) return cv._map=null; const g=cv.getContext("2d"), W=Math.round(w*dpr), H=Math.round(h*dpr); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const k=b.main, T=Math.min(R.T,b.t.at(-1)), span=Math.max(4,Math.min(SPAN,T-b.t[0])), t0=T-span, side=mini?0:phoneW()?0:300, pad=mini?6:phoneW()?16:24, X=t=>(mini?pad:0)+(t-t0)/span*(w-side-pad*(mini?2:1)), [lo,hi]=closeScale(k,b,t0,T), top=mini?5:phoneW()?34:16, Y=v=>h-(mini?5:14)-(v-lo)/(hi-lo)*(h-top-(mini?5:14)), lw=mini?2:phoneW()?4:5;
   g.fillStyle=M.soft; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini,c:PV[k].c}); cv._map={k,t0,X,Y,lw,cv};
-  if(!mini){ const v=b.now[k], txt=v==null?"no reading":shown(k,v); g.fillStyle=PV[k].c; if(phoneW()){ g.font=FONT(16); g.fillText(`${PV[k].name} ${txt}`,16,18); } else { const x=w-side+18; g.save(); g.font=v==null?FONT(20):wideFont(60); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g&&v!=null) g.letterSpacing="-2px"; g.fillText(txt,x,h/2+16); g.restore(); g.fillStyle=PV[k].c; g.font=FONT(16); g.fillText(PV[k].name,x+2,h/2+42); } }
+  if(!mini){ const v=b.now[k], txt=v==null?"no reading":shown(k,v); g.fillStyle=PV[k].c; if(phoneW()){ g.font=FONT(16); g.fillText(`${PV[k].name} ${txt}`,16,18); } else { const x=w-side+18; g.save(); g.font=v==null?FONT(20):wideFont(44); g.fillText(txt,x,h/2+16); g.restore(); g.fillStyle=PV[k].c; g.font=FONT(16); g.fillText(PV[k].name,x+2,h/2+42); } }
   return cv._map;
 }
 const boardBed = () => R.cur?.beds.find(b=>b.bed===(isSim()?S.name:R.bed));                 // the open patient, if they are on the board
@@ -331,12 +346,16 @@ addEventListener("keydown",e=>{
   else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&e.target.closest(".prow")){ const a=$$("#rows .prow .open"), i=a.indexOf(e.target)+(e.key==="ArrowDown"?1:-1); if(a[i]){ e.preventDefault(); a[i].focus({preventScroll:true}); } }
 },true);
 addEventListener("keyup",e=>{ if(e.code==="Space"&&e.target.matches?.(".prow .open")) e.preventDefault(); },true);      // on a bed, Space plays and Enter opens
+$("#pastCare").onclick=()=>go("care");
+// Cards or a list: the same beds in the same order, laid out differently.
+function paintLayout(){ $("#rows").classList.toggle("list",!!SET.list); $$("#cardView button").forEach(b=>{ const on=(b.dataset.l==="list")===!!SET.list; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); }); if(R.cur) layout(); }
+$$("#cardView button").forEach(b=>b.onclick=()=>{ SET.list=b.dataset.l==="list"; applySettings(); paintLayout(); }); paintLayout();
 $("#skip").onclick=()=>{ runPlay(false); askHour(R.hour+6); };
 addEventListener("resize",()=>{ layout(); drawAll(); }); PHONE.addEventListener("change",()=>paintRows());
 // Starts the Ward. Without the records on this computer it says so. It never fills the beds with invented patients.
 async function startWard(){
   try{ if(PLACE) RR.now.bed=PLACE.bed; await askHour(PLACE?.t??12); S.wardMsg=""; $("#noReal").hidden=true; renderAll(); }
-  catch(err){ S.wardMsg="No patient records on this computer"; $("#toolsBtn").hidden=true; $("#noReal").hidden=false; $("#noReal").textContent=`${err.message} The Ward needs the open Challenge 2019 records. The user guide says how to add them.`; renderAll(); }
+  catch(err){ S.wardMsg="No patient records on this computer"; $("#toolsBtn").hidden=true; $("#noReal").hidden=false; $("#noWhy").textContent=err.message; $("#cardView").hidden=true; renderAll(); }
   hideSplash();
 }
 boot();

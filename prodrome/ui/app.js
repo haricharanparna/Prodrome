@@ -129,6 +129,7 @@ function swap(change, dir=1){
 document.addEventListener("toggle",e=>{ if(e.target.tagName!=="DETAILS") return; if(e.target.open){ PAINTED.clear(); renderAll(); } },true);
 function go(id){
   const to=(PART_OF[id]||[id])[0], from=tabNow();
+  if(PATIENT_TABS.includes(to)&&S.wardView==="real"){ S.wardView="now"; markView(); useBoard(); if(from==="ward"&&R.cur){ R.bed=chosen(); return travel(()=>showTab(id),to); } if(!R.cur) startWard(); }      // from All records there is no open patient, so show the Ward's
   if(to===from) return showTab(id);
   if(id==="ward"&&from==="patient"&&pastTab(from)&&backToWard()) return;
   if(from==="ward"&&PATIENT_TABS.includes(to)&&S.wardView!=="real"&&R.cur){                    // always the patient chosen in the Ward
@@ -550,7 +551,7 @@ function renderWhy(){
   } else $("#contrib").innerHTML='<div class="empty">The risk hasn\'t gone up yet.</div>';
   const cur=recs[S.now], zs=Object.entries(cur.z).filter(([f])=>cur.f[f]!=null).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,7);
   $("#zbars").innerHTML=nowKind(cur.status,stale())==="LOST"||cur.risk==null?"":zs.slice(0,3).map(([f])=>[f,rel(cur,f)]).filter(x=>x[1]!=="within normal").map(([f,w])=>`<div><dt>${L[f]}</dt><dd>${w}</dd></div>`).join("");
-  $("#sureText").textContent=cur.spread==null?"No estimate yet.":`Prodrome is several AI models. Their risk estimates agree to within about ${Math.round(200*cur.spread)} points.`;
+  $("#sureText").textContent=cur.spread==null?"No estimate yet.":`Prodrome is several SI models. Their risk estimates agree to within about ${Math.round(200*cur.spread)} points.`;
   const top=r&&r.why?Object.entries(r.why.sensor_contribution).filter(x=>x[1]>0.005).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([g])=>GNAME[g]||g):[];
   const kk=nowKind(cur.status,stale()), big=zs.slice(0,3).filter(([f])=>rel(cur,f)!=="within normal");
   $("#whyText").innerHTML=(kk==="LOST"?"No sensor is giving a usable reading, so there is nothing current to compare.":kk==="UNKNOWN"?"The status wasn't recognised. Check the patient."
@@ -654,7 +655,7 @@ const place = cv => { const r=cv.getBoundingClientRect(), z=r.width/cv.clientWid
 function openBed(id, o={}){ const b=wardBeds().find(x=>x.bed===id); if(b) openLive(o.tab,b.key); }
 
 /* ---------------- real ICU records (open datasets on this computer; the server refuses final-test patients) */
-const REC = {source:"c2019", outcome:"septic", hospital:"", page:0, list:null, one:null, key:""};
+const REC = {source:"c2019", outcome:"septic", hospital:"", page:0, list:null, one:null, key:"", seen:new Map()};       // seen: lists already read, so going back to one is instant
 const OUTCOME = {septic:"Sepsis", late:"Sepsis after 72 h", never:"No sepsis"};
 const RVIT = [["hr","Heart rate","/min","hr",0],["rr","Breathing rate","/min","breath",0],["spo2","SpO₂","%","spo2",0],["temp","Temperature","°C","temp",1],["sbp","Systolic blood pressure","mmHg","ink",0]];
 const RLAB = {lactate:"Lactate (mmol/L)", wbc:"White cells (×10⁹/L)", platelets:"Platelets (×10⁹/L)", creatinine:"Creatinine (mg/dL)", bilirubin:"Bilirubin (mg/dL)"};
@@ -662,15 +663,15 @@ const recAge = r => `${r.age>=90?"90 or over":Math.round(r.age)+" years old"}, $
 async function getJSON(url){ const r=await fetch(url), j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); return j; }
 async function loadRecords(){
   const q=new URLSearchParams({source:REC.source,outcome:REC.outcome,hospital:REC.hospital,page:REC.page}).toString();
-  if(REC.key===q) return; REC.key=q; REC.list=null; paintRecords();
-  try{ const j=await getJSON("/api/records?"+q); if(REC.key!==q) return; REC.list=j; REC.page=j.page??0; }
+  if(REC.key===q) return; REC.key=q; REC.list=REC.seen.get(q)||null; paintRecords(); if(REC.list) return;
+  try{ const j=await getJSON("/api/records?"+q); if(!j.unavailable) REC.seen.set(q,j); if(REC.key!==q) return; REC.list=j; REC.page=j.page??0; }
   catch(e){ if(REC.key!==q) return; REC.list={unavailable:"Couldn't load the records: "+e.message,records:[]}; }
   paintRecords();
 }
 function renderRecords(){ if(REC.one) drawRecord(); else loadRecords(); }
 function paintRecords(){
   const j=REC.list, box=$("#recList"); $("#recOne").hidden=!REC.one; $("#recBrowse").hidden=!!REC.one;
-  if(!j){ box.innerHTML='<div class="empty"><span class="spin"></span> Reading the records. The first time can take up to 30 seconds.</div>'; $("#recPage").textContent=""; return; }
+  if(!j){ box.innerHTML='<div class="empty"><span class="spin"></span> Reading the records. The first time can take a few seconds.</div>'; $("#recPage").textContent=""; return; }
   if(j.unavailable){ box.innerHTML=`<div class="card empty"><p>${esc(j.unavailable)}</p><p class="hint">docs/MANUAL.md says how to download the open datasets and where to put them.</p></div>`; $("#recPage").textContent=""; return; }
   const c=j.counts; $$("#recOutcome button").forEach(b=>b.querySelector(".ct").textContent=(b.dataset.v?c[b.dataset.v]:c.septic+c.late+c.never).toLocaleString());
   $("#recLate").textContent=c.late?`The other ${c.late.toLocaleString()} got sepsis after the hours shown here, so they are only under Everyone.`:"";
@@ -724,7 +725,7 @@ async function renderSystem(){
   const el=$("#sysRows"); let j; try{ j=await getJSON("/api/status"); }catch(e){ el.innerHTML="<dt>Server</dt><dd>Not answering. Start it with prodrome-app.</dd>"; return; }
   getJSON("/api/lab/security").then(s=>{ $("#signOut").hidden=!s.me; if(s.me) $("#signOut").textContent=`Sign out ${s.me.name} (${s.me.role})`; }).catch(()=>{});
   const m=j.uptime_s/60, rec=k=>j.records[k]?"On this computer":"Not found";
-  el.innerHTML=[["Server",`Running for ${m<1?"less than a minute":m<90?Math.round(m)+" min":(m/60).toFixed(1)+" h"}${j.network?", open to other devices with the key":", this computer only"}`],["AI model",`${j.members} networks, trained on ${j.trained_on}`],
+  el.innerHTML=[["Server",`Running for ${m<1?"less than a minute":m<90?Math.round(m)+" min":(m/60).toFixed(1)+" h"}${j.network?", open to other devices with the key":", this computer only"}`],["SI model",`${j.members} networks, trained on ${j.trained_on}`],
     ...(j.sensors?[["Connected",list(j.sensors.map(s=>SNAME[s]||s))]]:[]),["Live sensors",j.live==="locked"?"Encrypted: start with the passphrase":j.live==="none"?"Not connected":j.live==="on"?"Receiving readings":"No new readings"],["Challenge 2019",rec("c2019")],["eICU demo",rec("eicu")]].map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
 }
 
@@ -738,7 +739,7 @@ function evidenceView(E){
   return {head:`Prodrome caught ${E.caught.n.toLocaleString("en")} of ${sick.toLocaleString("en")} sepsis patients.`, sub:E.compare, groups:EV.map(([k,name,note])=>({k,name,note,n:E[k].n,range:E[k].range||""})), source:E.source};
 }
 // Square cells, the same size for every group, so the areas can be compared.
-const markCell = (n,w) => n>4000?(w<500?4:6):n>800?(w<500?6:9):(w<500?9:13);
+const markCell = (n,w) => n>4000?4:n>800?(w<500?6:9):(w<500?9:13);
 /* evidence:end */
 function renderEvidence(){
   const V=evidenceView(S.meta.evidence), box=$("#evMarks"); $("#evHead").textContent=V.head; $("#evSub").textContent=V.sub; $("#evSource").textContent=V.source;
@@ -759,12 +760,14 @@ function renderModel(){ if(!S.meta) return; renderEvidence(); renderSoFar(); }
 let SOFAR=null;
 async function renderSoFar(){
   if(!SOFAR) SOFAR=getJSON("/api/lab/real"); let d; try{ d=await SOFAR; }catch(e){ SOFAR=null; $("#sfSay").textContent="The results couldn't be loaded: "+e.message; return; }
-  const c=d.curves, V="Version 1", N="NEWS2 at 5 or more", A=d.luck.NEWS2[V], B=d.luck.NEWS2[N], p=x=>Math.round(100*x)+"%", n1=x=>x.toFixed(1);
-  $("#sfSay").textContent=`Checked on ${c.patients.toLocaleString("en")} real past ICU patients from two hospitals. ${c.septic} of them got sepsis. This isn't the final test. Both methods make about the same number of calls here.`;
+  const c=d.curves, V=d.model, N="NEWS2 at 5 or more", A=d.luck.NEWS2[V], B=d.luck.NEWS2[N], p=x=>Math.round(100*x)+"%", n1=x=>x.toFixed(1);
+  $("#sfSay").textContent=`Checked on ${c.patients.toLocaleString("en")} real past ICU patients from two hospitals. ${c.septic} of them got sepsis. This isn't the final test. ${A.calls_per_day<.9*B.calls_per_day?"Prodrome makes fewer calls here.":"Both methods make about the same number of calls here."}`;
+  const box=$("#evCrowd"); if(!box.children.length){ const view=(m,k,name)=>{ const a=d.luck[m][k], hit=Math.round(a.caught.value*c.septic); return {name,hit,yes:"warned in the 12 hours before sepsis",no:"no warning in those 12 hours",note:`${p(hit/c.septic)} caught. Some of that is luck: ${p(a.same_hours_without_sepsis.value)} of patients without sepsis also had an alarm in the same hours.`}; }; FX.crowd(box,{total:c.septic,ask:`${c.septic} real sepsis patients. Click to see who was caught`,views:[view("0.5",V,"The SI in the Ward"),view("NEWS2",V,"The SI, calling as often as NEWS2"),view("NEWS2",N,"NEWS2")]}); }
   const row=(name,sub,a,b,f,up)=>{ const top=up?1:Math.max(a,b)||1, bar=(who,v,k)=>`<div class="vsb ${k}"><span>${who}</span><span><i style="width:${v/top*82}%"></i>${f(v)}</span></div>`; return `<div class="vsr"><div>${name}<span class="hint">${sub}</span></div><div class="bars">${bar("Prodrome",a,"")}${bar("NEWS2",b,"nw")}</div><div>${f(a)===f(b)?"Same":(a>b)===up?"Prodrome better":"NEWS2 better"}</div></div>`; };
   $("#kpis").innerHTML=row("Sepsis patients caught","ALERT in the 12 hours before",A.caught.value,B.caught.value,p,true)+row("Flagged by luck","patients without sepsis, same hours. Lower is better",A.same_hours_without_sepsis.value,B.same_hours_without_sepsis.value,p,false)
     +row("Caught beyond luck","the first line minus the second",A.beyond_luck.value,B.beyond_luck.value,p,true)+row("Calls per patient per day","lower is better",A.calls_per_day,B.calls_per_day,n1,false);
-  $("#sfNote").textContent="NEWS2 is a score hospitals already use, at its usual level of 5 or more. In the Ward, Prodrome is set to call less often: about once every two days for each patient.";
+  const H=d.luck["1.0"][V], more=H.caught.value>=B.caught.value?`With fewer calls (${n1(H.calls_per_day)} a day against ${n1(B.calls_per_day)}), Prodrome caught ${p(H.caught.value)} and NEWS2 ${p(B.caught.value)}. Beyond luck: ${p(H.beyond_luck.value)} against ${p(B.beyond_luck.value)}. `:"";
+  $("#sfNote").textContent=more+"NEWS2 is a score hospitals already use, at its usual level of 5 or more. In the Ward, Prodrome is set to call less often: about once every two days for each patient.";
   const g=c.groups.filter(x=>x.alerts), ages=g.filter(x=>x.kind==="Age"), y=ages[0], o=ages.at(-1);
   $("#fairSay").textContent=`Prodrome caught ${p(o.alerts[V].caught.value)} of sepsis patients aged ${o.group.toLowerCase()}, against ${p(y.alerts[V].caught.value)} ${y.group.toLowerCase()}. ${o.alerts[V].caught.ci95[1]<y.alerts[V].caught.ci95[0]?"That is a clear gap.":"The groups are small, so the true gap is uncertain."} This is at the Ward's setting.`;
   const ci=x=>`${p(x.value)} <span class="hint">${p(x.ci95[0])} to ${p(x.ci95[1])}</span>`;
@@ -800,7 +803,7 @@ addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.data) paintScrub(); renderAll(); });
 
 /* ---------------- settings + accessibility */
-const SET_DEF = {v:4, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
+const SET_DEF = {v:4, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false, list:false};
 const SWITCHES = [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"],["setNAlert","nAlert"],["setNReview","nReview"],["setNLost","nLost"],["setNLate","nLate"],["setNDesk","nDesk"]];
 let SET = {...SET_DEF};
 // Before version 3 the starting theme was saved without being chosen, so everyone starts on black once. Light stays a choice.
@@ -939,7 +942,7 @@ function renderCare(){
   const what=!on?flag?"Check this patient.":"No checklist needed now.":next?next.what+".":"Checklist finished.", h2=$("#stepWhat"); if(h2.textContent!==what){ h2.textContent=what; if(st.moved&&!calm()) h2.animate([{transform:"translateX(28px)",opacity:.2},{transform:"none",opacity:1}],{duration:220,easing:"cubic-bezier(.215,.61,.355,1)"}); } st.moved=false;
   $("#stepWhy").textContent=!on?flag?`${flag.replace(": check this patient","")} The sepsis checklist is only for an ALERT, but you can practise it.`:`${name} has no urgent warning. You can still practise the steps.`:next?next.why:Object.keys(st.skip).length?"Some steps were skipped. They are listed below.":"Keep watching, and check the vital signs again.";
   $("#evCsv").parentElement.hidden=past;                          // a real patient's readings are never saved to a file from here
-  const btns=!on?'<button class="b primary" data-key="st-go">Practise the checklist</button>':next?`<button class="b primary" data-key="st-done">Done</button><button class="lk" data-key="st-skip">Skip</button>`:"", bx=$("#stepBtns"), wasIn=bx.contains(document.activeElement);
+  const btns=!on?'<button class="b primary" data-key="st-go">Practise the checklist</button>':next?`<button class="b primary" data-boom="18" data-key="st-done">Done</button><button class="lk" data-key="st-skip">Skip</button>`:"", bx=$("#stepBtns"), wasIn=bx.contains(document.activeElement);
   if(bx.dataset.h!==btns){ bx.dataset.h=btns; bx.innerHTML=btns; }
   const act=(key,f)=>{ const e=bx.querySelector(`[data-key=${key}]`); if(e) e.onclick=()=>{ f(); st.moved=true; renderCare(); (bx.querySelector("button")||h2).focus({preventScroll:true}); }; };
   act("st-go",()=>{ st.go=true; }); act("st-done",()=>{ st.done[next.id]=t; }); act("st-skip",()=>{ st.skip[next.id]=true; });

@@ -31,7 +31,7 @@ Connected on 24 December 2026, after the team approved the [validation results](
 
 | Status | When |
 |---|---|
-| ALERT (red) | Version 1's risk is at or above its alert level |
+| ALERT (red) | The SI's risk is at or above its alert level |
 | NO RECENT READING | No ALERT, and heart rate, breathing or oxygen is more than 2 hours old, or a reading is impossible or frozen |
 | No warning | None of these. If there was an ALERT earlier, the row says so |
 
@@ -54,11 +54,21 @@ the edge in bed order. Two patients with the same red or amber status change pla
 A missing reading adds nothing to the score, and this dataset doesn't record whether patients were awake and alert, so the score can read low.
 A reading's "usual range" is the range that scores 0 in NEWS2. It is the same for the sentence, the box and the shaded band.
 
-## What the page shows of the AI
+## Version 4
+
+Added on 26 December 2026, after its [validation results](../results_v4_validation/report.md). It replaced version 3, which was used for one day. The six patients, their beds and every other rule above stay the same.
+
+- If this computer has version 4, it gives the status in place of version 1. It also reads blood pressure, 25 blood tests and oxygen settings, and age.
+- For some of the six it does worse than version 1: Bed 6's ALERT comes 4 hours before sepsis, not 12, and Bed 1's sepsis is missed. They stay.
+- An ALERT names 2 to 4 readings. On the validation patients, the named readings outweighed all the others in 99% of 5,062 ALERT hours.
+- Blood tests are shown as recorded, only from the hour they were taken, and for 24 hours.
+- A worse blood test can never lower the risk. In version 3 it could.
+
+## What the page shows of the SI
 
 Added on 25 December 2026. It changes no status, setting or model. Everything is worked out by version 1 itself.
 
-- **Dark blue means the AI.** Its risk is in a dark blue strip on every card and across the top of the Patient page. Readings are coloured and statuses are red or amber.
+- **Dark blue means the SI.** Its risk is beside a dark blue SI mark on every card and in a dark blue box beside the chart on the Patient page. Readings are coloured and statuses are red or amber.
 - **What moved the risk.** The risk is worked out again as if one reading had been usual all along, for each of the four readings. This is shown at every hour.
   The check above (99%) was done on ALERT hours only, so at other hours it says what the model does, not that the reasons were checked.
 - **Five models vote.** The five are the same recipe trained with different random starts. Their average is the risk.

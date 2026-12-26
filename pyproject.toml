@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "prodrome"
 version = "0.2.0"
-description = "Personalised, uncertainty-aware early sepsis warning: bedside sensors, camera vitals and a calibrated AI model (research prototype, not a medical device)"
+description = "Personalised, uncertainty-aware early sepsis warning: bedside sensors, camera vitals and a calibrated SI model (research prototype, not a medical device)"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.6"

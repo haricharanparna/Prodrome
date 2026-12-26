@@ -15,8 +15,8 @@ function toolsPaint(){
   const names=beds.map(b=>b.bed).sort(); for(const [id,i] of [["#cmpA",0],["#cmpB",1]]){ const e=$(id), was=e.value, h=names.map(x=>`<option>${safe(x)}</option>`).join(""); if(e.dataset.h!==h){ e.dataset.h=h; e.innerHTML=h; e.value=names.includes(was)?was:(R.centre[i]||names.filter(x=>!R.centre.includes(x))[i]||names[i]); } }
   compare(beds.find(b=>b.bed===$("#cmpA").value),beds.find(b=>b.bed===$("#cmpB").value));
   const ev=eventsOf(j).reverse(), say={ALERT:"Prodrome raised an ALERT.",NEWS2:"NEWS2 said to check. Prodrome had no ALERT."};
-  $("#events").innerHTML=ev.map(e=>`<li><button type="button" data-t="${e.t}">${hourText(+e.t.toFixed(1))}</button><b>${safe(e.bed)}</b><span>${safe(say[e.kind]||e.text)}</span></li>`).join("")||`<li>${isSim()?"No ALERT so far.":"Nothing so far."}</li>`;
-  $$("#events button").forEach(e=>e.onclick=()=>{ runPlay(false); askHour(Math.ceil(+e.dataset.t)); });
+  $("#wardEvents").innerHTML=ev.map(e=>`<li><button type="button" data-t="${e.t}">${hourText(+e.t.toFixed(1))}</button><b>${safe(e.bed)}</b><span>${safe(say[e.kind]||e.text)}</span></li>`).join("")||`<li>${isSim()?"No ALERT so far.":"Nothing so far."}</li>`;
+  $$("#wardEvents button").forEach(e=>e.onclick=()=>{ runPlay(false); askHour(Math.ceil(+e.dataset.t)); });
 }
 function compare(a, b){
   const box=$("#cmp"); if(!a||!b||a===b){ box.innerHTML=`<p class="hint">Choose two different patients.</p>`; return; }

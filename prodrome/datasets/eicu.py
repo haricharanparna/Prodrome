@@ -60,7 +60,13 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=Fal
     rc = _read(p("respiratoryCharting.csv.gz"), ["patientunitstayid", "respchartoffset", "respchartvaluelabel",
                                                  "respchartvalue"], chunksize,
                lambda d: keep(d) & d["respchartvaluelabel"].astype(str).str.fullmatch(r"FiO2", flags=re.I))
-    G = lambda df: dict(tuple(df.groupby("patientunitstayid")))
+
+    def G(df):
+        """{stay: {column: values}} in file order. Plain arrays: thousands of small pandas tables take several times longer."""
+        df = df.sort_values("patientunitstayid", kind="stable")
+        got, first = np.unique(df["patientunitstayid"].to_numpy(), return_index=True)
+        cols = {c: np.split(df[c].to_numpy(), first[1:]) for c in df.columns}
+        return {int(s): {c: v[i] for c, v in cols.items()} for i, s in enumerate(got)}
     vp_g, va_g, lab_g, med_g, mic_g, nc_g, rc_g = map(G, (vp, va, lab, med, mic, nc, rc))
     stays = []
     for r in pt.itertuples():
@@ -70,20 +76,20 @@ def load_eicu(root, max_stays=None, chunksize=2_000_000, log=print, abx_only=Fal
         if sid in vp_g:
             d = vp_g[sid]
             for col, name in PERIODIC.items():
-                _add(series, name, h(d["observationoffset"]), d[col].to_numpy(float))
+                _add(series, name, h(d["observationoffset"]), d[col].astype(float))
         if sid in va_g:
             d = va_g[sid]
             for col, name in APERIODIC.items():
-                _add(series, name, h(d["observationoffset"]), d[col].to_numpy(float))
+                _add(series, name, h(d["observationoffset"]), d[col].astype(float))
         if sid in lab_g:
             d = lab_g[sid]
             for labname, name in LABS.items():
                 m = d["labname"] == labname
                 if m.any():
-                    t = h(d.loc[m, "labresultoffset"])
+                    t = h(d["labresultoffset"][m])
                     if name in RESULT_TIMED:                 # inputs: not before the result was filed
-                        t = _filed(t, h(d.loc[m, "labresultrevisedoffset"]))
-                    _add(series, name, t, d.loc[m, "labresult"].to_numpy(float))
+                        t = _filed(t, h(d["labresultrevisedoffset"][m]))
+                    _add(series, name, t, d["labresult"][m].astype(float))
         if sid in nc_g:
             d = nc_g[sid]
             _add(series, "gcs", h(d["nursingchartoffset"]), np.asarray(

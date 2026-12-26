@@ -1,7 +1,7 @@
 """Six real past ICU patients (Challenge 2019, validation list only), replayed hour by hour for the Ward.
 
-The status comes from version 1 of the simple model (prodrome/icu.py), trained on other real patients. On a computer without the
-model file it comes from NEWS2, and the page says so.
+The status comes from the newest model on this computer (prodrome/icu.py), or from version 1 if this computer only has that. Both were trained on other real
+patients. On a computer without the model file it comes from NEWS2, and the page says so.
 
 docs/REAL_WARD.md is the rule for picking them and for what may be shown. In short: a fixed seed picks 3 who got sepsis and
 3 who didn't, the answer holds nothing from after the replay hour, and patient numbers never leave this file.
@@ -11,7 +11,7 @@ import threading
 
 import numpy as np
 
-from . import icu, inputs
+from . import demo_pack, icu, inputs
 from .records import HOURS, Unavailable, data_dir
 from .scores import news2
 
@@ -37,6 +37,9 @@ def chosen():
     from .phase3.split import FOLDER, check
     root = data_dir() / "challenge2019"
     if not (root / "training_setA").is_dir():
+        pack = demo_pack.read(data_dir())                   # the six patients alone, brought from another computer
+        if pack:
+            return pack
         raise Unavailable("Challenge 2019, the dataset with the real patients, isn't on this computer.")
     try:
         parts = {p: set(check(root, p)) for p in ("train", "val", "final_test")}
@@ -52,6 +55,11 @@ VITALS = ("hr", "rr", "spo2", "temp", "sbp")
 HOLD_H = {"hr": 2, "rr": 2, "spo2": 2, "temp": 8, "sbp": 4}      # after this many hours without a new reading, it counts as missing
 USUAL = {"hr": (51, 90), "rr": (12, 20), "spo2": (96, 100), "temp": (36.1, 38.0), "sbp": (111, 219)}      # scores 0 in NEWS2
 NAME = {"hr": "heart rate", "rr": "breathing", "spo2": "oxygen", "temp": "temperature", "sbp": "blood pressure"}
+TESTS = {"wbc": "white cells", "platelets": "platelets", "creatinine": "creatinine", "urea": "urea", "bilirubin": "bilirubin", "lactate": "lactate", "glucose": "glucose",
+         "bicarbonate": "bicarbonate", "ph": "blood pH", "co2": "carbon dioxide", "haemoglobin": "haemoglobin", "potassium": "potassium", "fio2": "oxygen support",
+         "ast": "the liver test AST", "alp": "the liver test ALP", "base": "base excess", "calcium": "calcium", "chloride": "chloride", "magnesium": "magnesium", "phosphate": "phosphate", "ptt": "clotting time",
+         "haematocrit": "haematocrit", "sao2": "blood gas oxygen", "etco2": "breathed-out carbon dioxide", "bilirubin_direct": "direct bilirubin", "troponin": "troponin", "fibrinogen": "fibrinogen"}
+CALLED = {**NAME, **TESTS}
 LOW_HIGH = {"hr": ("slow heart rate", "fast heart rate"), "rr": ("slow breathing", "fast breathing"), "spo2": ("low oxygen", "low oxygen"),
             "temp": ("low temperature", "high temperature"), "sbp": ("low blood pressure", "high blood pressure")}
 URGENT, SOON = 7, 5                                         # NEWS2: emergency response, urgent review
@@ -112,16 +120,17 @@ def judge(rows, stay, z, why, setting, reasons=False):
         over, call = policy.step(r["t"], s) if s is not None else (False, False)
         alerted = r["t"] if call else alerted
         calls += [r["t"]] if call else []
-        named = [k for k in why.get(r["t"], ()) if r["held"][k] is not None] if over and reasons else []
-        old = [k for k in why.get(r["t"], ()) if r["held"][k] is None and r["age"].get(k)] if over and reasons else []      # still behind the risk, but too old to show as current
+        here = r["held"].keys() - {k for k, v in r["held"].items() if v is None} | r.get("tests", {}).keys() | ({"sbp"} if "map" in r.get("tests", {}) else set())      # readings and blood tests that are still current
+        named = [k for k in why.get(r["t"], ()) if k in here] if over and reasons else []
+        old = [k for k in why.get(r["t"], ()) if k not in here and r["age"].get(k)] if over and reasons else []      # still behind the risk, but too old to show as current
         status = ("SEPSIS" if onset is not None and r["t"] >= onset else "URGENT" if over else "NEWS2" if unwell(r, trouble) else
                   "WAITING" if s is None and not z.keys() & set(range(r["t"])) else "SENSOR" if trouble else "OK")
         if status == "SEPSIS":
             r["onset"], r["before"] = onset, [h for h in calls if h < onset]
         if status == "SENSOR":
             main = next(iter(trouble))
-        elif named or old:
-            main = (named or old)[0]
+        elif [k for k in named or old if k in VITALS]:
+            main = next(k for k in named or old if k in VITALS)      # the line on the card is always a vital sign
         elif r["held"][main] is None or r["points"][most] > r["points"][main]:
             main = most if r["points"][most] else next((k for k in VITALS if r["held"][k] is not None), "hr")
         r.update(status=status, main=main, risk=None if s is None else icu.sigmoid(s), z=s, call=call, alerted=alerted, named=named, old=old, trouble=trouble,
@@ -161,6 +170,8 @@ def say(r):
         return "%s: the risk is high, but the last %s reading is %d hour%s old." % (do, NAME[k], a, "" if a == 1 else "s")
     if "risk" in r and r["status"] == "URGENT" and not r["named"]:
         return do + ": the risk is high."
+    if "risk" in r and r["status"] == "URGENT" and r["named"][0] in TESTS:
+        return "%s: %s raised the risk most." % (do, TESTS[r["named"][0]])
     if "risk" in r and r["status"] == "URGENT" and not off:
         return "%s: the risk comes mostly from %s." % (do, NAME[k])
     if r["status"] == "OK" and r.get("alerted"):
@@ -174,8 +185,8 @@ def why(r):
     if r.get("risk") is not None:
         more = ""
         if r["status"] == "URGENT":
-            more = " The readings that raised it most: %s." % " and ".join(NAME[k] for k in r["named"]) if r["named"] else \
-                " It rests on old readings: %s." % " and ".join(NAME[k] for k in r["old"]) if r["old"] else \
+            more = " The readings that raised it most: %s." % " and ".join(CALLED[k] for k in r["named"]) if r["named"] else \
+                " It rests on old readings: %s." % " and ".join(CALLED[k] for k in r["old"]) if r["old"] else \
                 "" if r["reasons"] else " It gives no reasons, because they didn't pass our check."
         text = "Prodrome's risk is %.1f%%. It alerts from %.1f%%.%s %s" % (100 * round(r["risk"], 4), 100 * round(r["level"], 4), more, text)      # rounded as in the answer, so the page never shows two different risks
     if r["status"] == "SEPSIS":
@@ -198,8 +209,10 @@ def _load():
             stays, model = [read_stay(str(p)) for p in paths], icu.load()
             rows = [follow(s) for s in stays]
             if model:
-                m = model["past"]
-                for r, s, (z, named, more) in zip(rows, stays, icu.past_details(paths, m)):
+                m = icu.for_past(model)
+                for r, s, tests, (z, named, more) in zip(rows, stays, icu.tests_on_file(paths, m), icu.past_details(paths, m)):
+                    for x in r:
+                        x["tests"] = tests.get(x["t"], {})
                     for x in judge(r, s, z, named, m["setting"], m["reasons"]):
                         x["ai"] = more.get(x["t"]) if x["risk"] is not None and x["status"] != "SEPSIS" else None
             _beds[folder] = [{"bed": "Bed %d" % (i + 1), "age": s["age"], "sex": s["sex"], "onset": s["onset_h"], "hours": r, "path": p}      # the path never leaves this file
@@ -245,21 +258,26 @@ def state(hour):
                      "points": r["points"], "missing": r["missing"], "onset": b["onset"] if b["onset"] is not None and b["onset"] <= hour else None,
                      "t": [x["t"] for x in rows], "f": {k: [x["f"][k] for x in rows] for k in VITALS}, "scores": [x["score"] for x in rows]})
         if "risk" in r:
-            beds[-1].update(word={"URGENT": "ALERT", "NEWS2": "CHECK PATIENT", "SEPSIS": "SEPSIS BEGAN"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], named=r["named"], ai=None if ended else r.get("ai"),
+            beds[-1].update(word={"URGENT": "ALERT", "NEWS2": "CHECK PATIENT", "SEPSIS": "SEPSIS BEGAN"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], tests=r.get("tests", {}), named=r["named"], ai=None if ended else r.get("ai"),
                             alerts=[x["t"] for x in rows if x["call"]], checks=[x["t"] for x, y in zip(rows, [None] + rows) if x["status"] == "NEWS2" and (y is None or y["status"] != "NEWS2")])
-    return {"hour": hour, "source": "Prodrome" if beds and "risk" in beds[0] else "NEWS2", "start": START_H, "end": HOURS, "usual": USUAL, "hold": HOLD_H, "beds": beds}
+    model = icu.load() if beds and "risk" in beds[0] else None
+    m = icu.for_past(model) if model else None
+    ai = {"version": icu.version(m), "reads": icu.reads(m), "try": [k for k in TRY if k in icu.reads(m)]} if m else None
+    return {"ai": ai, "hour": hour, "source": "Prodrome" if beds and "risk" in beds[0] else "NEWS2", "start": START_H, "end": HOURS, "usual": USUAL, "hold": HOLD_H, "beds": beds}
 
 
-TRY = {"hr": (30, 200), "rr": (5, 50), "spo2": (70, 100), "temp": (33, 42)}      # what the page's sliders can ask for
+TRY = {"hr": (30, 200), "rr": (5, 50), "spo2": (70, 100), "temp": (33, 42),
+       "wbc": (0.1, 60), "creatinine": (0.1, 15), "lactate": (0.2, 20), "platelets": (5, 1000)}      # what the page's sliders can ask for
 
 
 def what_if(bed, hour, change):
-    """The AI's answer if this hour's readings had been different. Nothing is saved, and the patient's record doesn't change."""
+    """The SI's answer if this hour's readings had been different. Nothing is saved, and the patient's record doesn't change."""
     model, b = icu.load(), next((b for b in _load() if b["bed"] == bed), None)
     if b is None or model is None or not 1 <= hour <= len(b["hours"]) or not b["hours"][hour - 1].get("ai"):
         raise ValueError("Prodrome has no risk for this patient at this hour.")
+    m = icu.for_past(model)
     for k, v in change.items():
-        if k not in TRY or not TRY[k][0] <= v <= TRY[k][1]:
-            raise ValueError("The AI can't try that reading.")
-    risk, votes = icu.what_if(b["path"], model["past"], hour, change)
+        if k not in TRY or k not in icu.reads(m) or not TRY[k][0] <= v <= TRY[k][1]:
+            raise ValueError("The SI can't try that reading.")
+    risk, votes = icu.what_if(b["path"], m, hour, change)
     return {"bed": bed, "hour": hour, "change": change, "risk": risk, "votes": votes, "level": b["hours"][hour - 1]["level"]}

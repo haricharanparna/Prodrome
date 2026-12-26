@@ -50,6 +50,8 @@ These are validation results on past ICU records ([report](results_v2_validation
   It is off for real patients.
 - **At the usual NEWS2 workload** the simpler model caught more sepsis patients than NEWS2 at 5 or more (92% and 74%), but it also raised an alarm in 92% of
   all patients against 70%. Beyond luck, it was no better there.
+- **Version 4** (26 December 2026, [report](results_v4_validation/report.md)) also reads blood pressure and blood tests. At about one call a day it caught 82%, against 74% for NEWS2 at
+  about 1.8 calls. It replaced [version 3](results_v3_validation/report.md). It needs a hospital record, so it isn't for the sensor kit. The next line is about the older model.
 - **At about 0.5 calls** it did best: half the sepsis patients caught, with an alarm in 38% of all patients.
 - Only the simulated practice patients still use the personal baseline and REVIEW.
 

@@ -1,4 +1,4 @@
-"""The secure link from the Jetson to the laptop. The Jetson only reads sensors and sends vital signs; the laptop runs the AI.
+"""The secure link from the Jetson to the laptop. The Jetson only reads sensors and sends vital signs; the laptop runs the SI.
 
   laptop   Receiver: HTTPS on its own port, for vital signs only. It makes its own certificate and a pairing code.
   Jetson   SendSink: checks the laptop's certificate against the pairing code before it sends anything. Readings that can't be

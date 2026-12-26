@@ -22,9 +22,10 @@ VITALS = ("hr", "rr", "spo2", "temp", "sbp", "map")
 LABS = ("lactate", "wbc", "platelets", "creatinine", "bilirubin")
 SOURCES = {"c2019": "Challenge 2019", "eicu": "eICU demo"}
 OUTCOMES = ("septic", "late", "never")
-EICU_STAYS = 5000                                           # all of the demo (about 2,500); the first read takes 10 s
+EICU_STAYS = 5000                                           # all of the demo (about 2,500); the first read takes several seconds
 
-_lock = threading.Lock()
+_locks = {s: threading.Lock() for s in SOURCES}             # one each, so a slow first read never holds up the other dataset
+_early = threading.Event()
 _cache = {}                                                 # {(folder, source): {id: row}}
 
 
@@ -36,7 +37,8 @@ def data_dir():
     if os.environ.get("PRODROME_DATA"):
         return Path(os.environ["PRODROME_DATA"])
     usual = Path.home() / "prodrome-local" / "data" / "raw"
-    return PROJECT_DATA if not usual.is_dir() and (PROJECT_DATA / "challenge2019").is_dir() else usual
+    only_a_pack = not usual.is_dir() or all(f.name == "ward_pack" for f in usual.iterdir())      # a demo pack never hides the full dataset
+    return PROJECT_DATA if only_a_pack and (PROJECT_DATA / "challenge2019").is_dir() else usual
 
 
 def _eicu_dir(folder):
@@ -82,11 +84,25 @@ def _rows(source):
     if source not in SOURCES:
         raise Unavailable("Unknown dataset.")
     folder = data_dir()
-    with _lock:
+    with _locks[source]:
         key = (str(folder), source)
         if key not in _cache:
             _cache[key] = _challenge(folder / "challenge2019") if source == "c2019" else _eicu(_eicu_dir(folder))
         return _cache[key]
+
+
+def read_ahead(source):
+    """Read the other dataset in the background, once, so switching to it doesn't wait. Any error shows when it is opened."""
+    def go():
+        for other in SOURCES:
+            if other != source and available()[other]:
+                try:
+                    _rows(other)
+                except Exception:
+                    pass
+    if not _early.is_set():
+        _early.set()
+        threading.Thread(target=go, daemon=True).start()
 
 
 def available():

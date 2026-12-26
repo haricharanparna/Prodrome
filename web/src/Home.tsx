@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { LANES, LIT, SCENE, WARD_HR, heartbeat, inScene, paint, part, rows, step } from "./night";
 import { BEAT_S, Hand, roomAt } from "./hand";
@@ -6,6 +6,7 @@ import { SoundButton, sound, startSound, useCues, useSound } from "./sound";
 import { Blood, WHEN } from "./blood";
 import { FiveCells, Morph, Picture, Stream } from "./scenes";
 import { Kit, daylight, type Part } from "./kit";
+import { Timeline, clock, type Chapter } from "./timeline";
 import { AGREE, ALERT, BREATH, Compare, LIMIT, Models, Night, ONSET, RESULT, REVIEW } from "./data";
 
 const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf", WHO = "https://www.who.int/news-room/detail/08-09-2020-who-calls-for-global-action-on-sepsis---cause-of-1-in-5-deaths-worldwide";
@@ -52,9 +53,9 @@ export function Home() {
         {!reduce && <Card id="c-results" lines={["So we", "tested it."]} bright />}
         <Results />
         <Limits />
-        <Close toWard={toWard} reduce={reduce} />
+        <Close toWard={toWard} reduce={reduce} again={() => setPlaying(true)} />
       </main>
-      {!reduce && <Screening on={playing} setOn={setPlaying} />}
+      {!reduce && <Screening on={playing} setOn={setPlaying} toWard={toWard} />}
       {exit && <Exit />}
     </>
   );
@@ -71,13 +72,13 @@ function Menu({ shown, toWard, reduce, playing }: { shown: boolean; toWard: (e: 
   return (
     <>
       <header className={`fixed inset-x-0 top-0 z-30 px-5 pt-4 transition-opacity duration-300 md:px-12 md:pt-5 ${top && !playing ? "" : "pointer-events-none opacity-0"}`} inert={!top || playing}>
-        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Open the ward</a></span></div>
+        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold">Prodrome</span><span className="flex items-center gap-3 md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/app">Skip and open the ward</a></span></div>
         <p className={`m-0 text-balance text-[15px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}><span className={`inline-block rounded-full transition-colors ${shown ? "bg-[#1f0306] px-3 py-0.5 max-md:rounded-lg" : ""}`}>Simulated patient, research prototype. Not a medical device.</span></p>
       </header>
       <nav aria-label="Parts of this page" inert={!shown || playing} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#8a3038] bg-[#1f0306] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown && !playing ? "" : "-translate-y-20 opacity-0"}`}>
         <span className="px-4 font-semibold">Prodrome</span>
         <span className="hidden xl:flex">{PARTS.map((s) => <a key={s.id} href={`#${s.id}`} onClick={(e) => go(e, s.id)} aria-current={here === s.id ? "true" : undefined} className={`relative whitespace-nowrap rounded-full px-3 py-2 no-underline transition-colors ${here === s.id ? "text-white" : "text-mute hover:text-white"}`}>{here === s.id && <motion.span layoutId={reduce ? undefined : "here"} className="absolute inset-0 rounded-full bg-[#6e1a20]" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}<span className="relative">{s.name}</span></a>)}</span>
-        <span className="flex items-center gap-1">{!reduce && <SoundButton className="hover:bg-[#6e1a20]" />}<a href="/app" onClick={toWard} className="whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6]">Open the ward</a></span>
+        <span className="flex items-center gap-1">{!reduce && <SoundButton className="hover:bg-[#6e1a20]" />}<a href="/app" onClick={toWard} className="whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6]">Skip and open the ward</a></span>
       </nav>
     </>
   );
@@ -95,8 +96,8 @@ function useThrough(reduce: boolean) { const el = useRef<HTMLElement>(null), { s
 const PARTS3D: { id: Part; name: string; text: string; at: [number, number]; on: [number, number] }[] = [
   { id: "camera", name: "Camera", text: "Watches the chest rise and fall", at: [90, -120], on: [0.24, 1.1] }, { id: "pulse", name: "Fingertip sensor", text: "Heart rate and oxygen", at: [-90, -110], on: [0.24, 1.1] },
   { id: "temp", name: "Temperature sensor", text: "Sits on the chest", at: [-70, 95], on: [0.27, 1.1] }, { id: "motion", name: "Movement sensor", text: "Spots shaky readings", at: [70, 95], on: [0.27, 1.1] },
-  { id: "jetson", name: "Jetson Nano", text: "Where the AI is built to run", at: [-110, -45], on: [0.4, 0.58] }, { id: "heat", name: "Heatsink", text: "Keeps it cool, with no fan", at: [110, 20], on: [0.4, 0.58] }];
-const KITS = [{ from: 0, title: "One small kit.", text: "A computer and four sensors, made to sit beside the bed." }, { from: 0.32, title: "The thinking stays here.", text: "The AI is built to run on this board, with no internet needed." }, { from: 0.6, title: "Every signal, one place.", text: "If a sensor drops out, Prodrome carries on with the rest." }];
+  { id: "jetson", name: "Jetson Nano", text: "Where the SI is built to run", at: [-110, -45], on: [0.4, 0.58] }, { id: "heat", name: "Heatsink", text: "Keeps it cool, with no fan", at: [110, 20], on: [0.4, 0.58] }];
+const KITS = [{ from: 0, title: "One small kit.", text: "A computer and four sensors, made to sit beside the bed." }, { from: 0.32, title: "The thinking stays here.", text: "The SI is built to run on this board, with no internet needed." }, { from: 0.6, title: "Every signal, one place.", text: "If a sensor drops out, Prodrome carries on with the rest." }];
 /** The planned kit, taken apart and wired up as you scroll. Drag to turn it. */
 function Bedside({ reduce }: { reduce: boolean }) {
   const [el, k] = useThrough(reduce), kit = useRef<Kit | null>(null), tags = useRef<(HTMLDivElement | null)[]>([]), lines = useRef<(SVGPathElement | null)[]>([]), pick = (v: number) => KITS.reduce((a, t, i) => (v >= t.from ? i : a), 0), [i, setI] = useState(pick(k.get())), drag = useRef<number | null>(null), [none, setNone] = useState(false), [held, setHeld] = useState(false), release = () => { drag.current = null; setHeld(false); if (kit.current) kit.current.spin = 0; }; useMotionValueEvent(k, "change", (v) => setI(pick(v)));
@@ -135,7 +136,7 @@ function Why({ reduce }: { reduce: boolean }) {
   );
 }
 
-const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Learn.", "The first hours show it what is normal for this one patient."], ["Compare.", "Three AI models check each new reading against that normal."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When a sensor drops out, it asks you to check it instead of guessing."]];
+const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Learn.", "The first hours show it what is normal for this one patient."], ["Compare.", "Three SI models check each new reading against that normal."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When a sensor drops out, it asks you to check it instead of guessing."]];
 /** Mixes two colours, 0 to 255 each. */
 const tint = (a: number[], b: number[], k: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(",")})`;
 /** One set for each word: the wall, and the colour of the words in front of it. The pearls match (PEARLS in scenes.tsx). */
@@ -220,13 +221,14 @@ function Limits() {
   );
 }
 
-function Close({ toWard, reduce }: { toWard: (e: MouseEvent) => void; reduce: boolean }) {
+function Close({ toWard, reduce, again }: { toWard: (e: MouseEvent) => void; reduce: boolean; again: () => void }) {
   const line = "M0 " + WARD_HR.map((v, i) => `${((i / (WARD_HR.length - 1)) * 1000).toFixed(1)} ${(100 - v * 100).toFixed(1)}`).join("L");
   return (
     <section className="relative flex min-h-[115vh] flex-col overflow-hidden bg-night" aria-label="Open the ward">
       <Picture make={(c, phone) => new Stream(c, phone)} k={useMotionValue(0)} /><div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,#4d0810_0%,transparent_22%,transparent_50%,#4d0810_82%),linear-gradient(to_right,rgba(58,5,11,.82),transparent_75%)]" />
-      <div className={`${PAD} relative flex flex-1 flex-col justify-center pt-[16vh]`}><h2 className="head m-0 text-[clamp(46px,9.4vw,180px)]">See it running.</h2><p className="mb-0 mt-6 md:text-[19px]">Six simulated beds on one screen.</p>
-        <p className="mb-0 mt-9"><a href="/app" onClick={toWard} className="inline-block rounded-full bg-white px-8 py-4 text-[19px] font-semibold text-black no-underline hover:bg-[#ffd9d6]">Open the live ward</a></p></div>
+      <div className={`${PAD} relative flex flex-1 flex-col justify-center pt-[16vh]`}><h2 className="head m-0 text-[clamp(46px,9.4vw,180px)]">See it running.</h2><p className="mb-0 mt-6 md:text-[19px]">Six real past ICU patients, replayed hour by hour.</p>
+        <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-4"><a id="to-ward" href="/app" onClick={toWard} className="call inline-flex items-center gap-4 rounded-full bg-white px-8 py-5 text-[clamp(19px,2vw,26px)] font-semibold leading-tight text-black no-underline hover:bg-[#ffd9d6] md:px-10 md:py-6">Click here to open the live ward<svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none" stroke="#c4161c" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></a>
+          {!reduce && <button type="button" onClick={again} className="inline-flex items-center gap-3 rounded-full border border-white bg-[#1f0306] px-6 py-4 text-[19px] font-semibold text-white hover:bg-[#6e1a20]"><svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" /></svg>Watch again</button>}</div></div>
       <svg viewBox="0 -4 1000 108" preserveAspectRatio="none" className="relative mt-[6vh] block h-[18vh] w-full" aria-hidden="true" fill="none"><motion.path d={line.replace("M0 0", "M0")} stroke="#ff4d52" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ clipPath: reduce ? "inset(-10% 0% -10% 0)" : "inset(-10% 100% -10% 0)" }} whileInView={{ clipPath: "inset(-10% 0% -10% 0)" }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.4, 0, 0.2, 1] }} /></svg>
       <footer className={`${PAD} relative grid gap-x-16 gap-y-4 pb-24 pt-[6vh] text-[15px] text-mute md:grid-cols-[1fr_2fr]`}>
         <div><p className="m-0 text-[17px] font-semibold text-white">FutureMinds SI</p><p className="m-0 mt-1">A student research project, built with help from AI tools.</p></div>
@@ -391,15 +393,19 @@ function Card({ id, lines, bright = false }: { id: string; lines: string[]; brig
 
 /** How many screens go by each second while it plays, and the least time a scene stays up, in seconds. */
 const PACE: Record<string, number> = { "s-top": 0.36, "s-kit": 0.27, "c-why": 0.3, "s-why": 0.24, "s-steps": 0.25, "c-night": 0.28, "s-night": 0.27, "c-results": 0.34 }, STAY: Record<string, number> = { "s-unsure": 13, "s-results": 20, "s-limits": 8, end: 9 };
-/** Shown on the timeline. The title cards between them have no name. */
+/** How fast the film can play. */
+const SPEEDS = [0.5, 1, 2];
+/** Shown on the timeline. A title card has no name of its own. */
 const NAMES: Record<string, string> = { "s-top": "Opening", ...Object.fromEntries(PARTS.map((x) => [x.id, x.name])), end: "The ward" };
 type Scene = { id: string; top: number; end: number; start: number; long: number };
-function film(): Scene[] { let start = 0; return [...document.querySelectorAll<HTMLElement>("main > section")].map((e) => { const id = e.id || "end", top = e.offsetTop, end = Math.max(top, top + e.offsetHeight - innerHeight), long = Math.max(STAY[id] ?? 0, (end - top) / innerHeight / (PACE[id] ?? 0.2)), x = { id, top, end, start, long }; start += long; return x; }); }
+function film(): Scene[] { let start = 0; return [...document.querySelectorAll<HTMLElement>("main > section")].map((e) => { const id = e.id || "end", top = e.offsetTop, end = id === "end" ? top : Math.max(top, top + e.offsetHeight - innerHeight), long = Math.max(STAY[id] ?? 0, (end - top) / innerHeight / (PACE[id] ?? 0.2)), x = { id, top, end, start, long }; start += long; return x; }); }
 /** Scenes made of text finish moving early and hold, so the last lines can be read. */
-const rest = (c: Scene) => (STAY[c.id] ? 0.62 : 1), clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`, CUT = 0.42;
-/** Plays the page as a film: black bars, no menu, and scenes that cut instead of sliding. It starts again after the end. Scrolling, a key or a link hands it back to the reader. */
-function Screening({ on, setOn }: { on: boolean; setOn: (v: boolean) => void }) {
-  const bar = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null), line = useRef<HTMLInputElement>(null), time = useRef<HTMLSpanElement>(null), first = useRef<HTMLButtonElement>(null), seek = useRef<number | null>(null), [marks, setMarks] = useState<Scene[]>([]), [full, setFull] = useState(false);
+const rest = (c: Scene) => (STAY[c.id] ? 0.62 : 1), CUT = 0.42;
+/** The parts on the timeline. A title card belongs to the part it introduces. */
+function chaptersOf(marks: Scene[]): Chapter[] { const out: Chapter[] = []; let from: number | null = null; for (const m of marks) { from ??= m.start; if (NAMES[m.id]) { out.push({ id: m.id, name: NAMES[m.id], start: from, end: m.start + m.long }); from = null; } } return out; }
+/** Plays the page as a film: black bars, no menu, and scenes that cut instead of sliding. It stops on the last scene, where the ward's button is, and playing from there starts it over. Scrolling, a key or a link hands it back to the reader. */
+function Screening({ on, setOn, toWard }: { on: boolean; setOn: (v: boolean) => void; toWard: (e: MouseEvent) => void }) {
+  const bar = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null), line = useRef<HTMLInputElement>(null), time = useRef<HTMLSpanElement>(null), first = useRef<HTMLButtonElement>(null), seek = useRef<number | null>(null), rate = useRef(1), [speed, setSpeed] = useState(1), pace = (v: number) => { rate.current = v; setSpeed(v); }, [marks, setMarks] = useState<Scene[]>([]), [full, setFull] = useState(false);
   useEffect(() => { const f = () => setFull(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
   useEffect(() => {
     if (!on) return;
@@ -407,8 +413,9 @@ function Screening({ on, setOn }: { on: boolean; setOn: (v: boolean) => void }) 
     const when = (y: number) => { let i = 0; while (i < scenes.length - 1 && y >= scenes[i + 1].top - innerHeight * 0.5) i++; const c = scenes[i]; return c.start + (c.end > c.top ? Math.min(0.999, Math.max(0, (y - c.top) / (c.end - c.top))) : 0) * c.long * rest(c); }, which = (t: number) => { let i = 0; while (i < scenes.length - 1 && t >= scenes[i + 1].start) i++; return i; };
     const go = (y: number) => { scrollTo({ top: y, behavior: "instant" }); put = scrollY; }, place = (i: number) => { const c = scenes[i]; go(c.top + (c.end - c.top) * Math.min(1, (now - c.start) / c.long / rest(c))); }, curtain = (v: number, light = false) => { const e = veil.current!; e.style.backgroundColor = light ? "#fff6f2" : "#080001"; e.style.opacity = String(v); };
     now = when(scrollY); setMarks(scenes); let was = which(now);
+    if (was === scenes.length - 1) { now = was = 0; cut = 1; go(0); curtain(1); } // from the end: start over
     const tick = (t: number) => {
-      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; id = requestAnimationFrame(tick);
+      const dt = (last ? Math.min(0.05, (t - last) / 1000) : 0) * rate.current; last = t; id = requestAnimationFrame(tick);
       const s = innerWidth * 1e5 + innerHeight; if (s !== size) { const i = which(now), k = (now - scenes[i].start) / scenes[i].long; size = s; scenes = film(); now = scenes[i].start + k * scenes[i].long; setMarks(scenes); place(i); }
       if (seek.current != null) { now = seek.current * sum(); seek.current = null; cut = -1; curtain(0); was = which(now); place(was); }
       if (cut >= 0) { // between two scenes: the picture goes, the page moves, the picture comes back
@@ -416,25 +423,28 @@ function Screening({ on, setOn }: { on: boolean; setOn: (v: boolean) => void }) 
         if (cut < 1.15 && cut >= 0) { show(); return; }
       } else if (Math.abs(scrollY - put) > 6) { now = when(scrollY); was = which(now); put = scrollY; } // the scroll bar was dragged
       const c = scenes[was]; now += dt; if (warned !== was && c.start + c.long - now < 1.5 && c.long > 3) { warned = was; sound.riser(1.5); }
-      if (now >= c.start + c.long) { now = c.start + c.long; cut = 0; next = (was + 1) % scenes.length; warned = -1; }
+      if (now >= c.start + c.long && was === scenes.length - 1) { now = c.start + c.long; place(was); show(); stop(); document.getElementById("to-ward")?.focus({ preventScroll: true }); return; }
+      if (now >= c.start + c.long) { now = c.start + c.long; cut = 0; next = was + 1; warned = -1; }
       place(was); show();
     };
     const show = () => { const all = sum(); if (line.current && document.activeElement !== line.current) line.current.value = String(now / all); if (line.current) line.current.style.setProperty("--at", `${(now / all) * 100}%`); if (time.current) time.current.textContent = `${clock(now)} / ${clock(all)}`; };
-    const key = (e: KeyboardEvent) => { if (e.key !== "Tab" && !bar.current?.contains(e.target as Node)) stop(); }, tap = (e: Event) => { const x = e.target as Element; if (!bar.current?.contains(x) && x.closest?.('a, #s-night button, button[aria-label^="Start"]')) stop(); };
+    const ward = (x: EventTarget | null) => !!(x as Element | null)?.closest?.('a[href="/app"]'); // pausing would move the link away before the click lands
+    const key = (e: KeyboardEvent) => { if (e.key !== "Tab" && !bar.current?.contains(e.target as Node) && !ward(e.target)) stop(); }, tap = (e: Event) => { const x = e.target as Element; if (!bar.current?.contains(x) && !ward(x) && x.closest?.('a, #s-night button, button[aria-label^="Start"]')) stop(); };
     id = requestAnimationFrame(tick); addEventListener("wheel", stop, { passive: true }); addEventListener("touchmove", stop, { passive: true }); addEventListener("keydown", key); addEventListener("pointerdown", tap); addEventListener("click", tap);
     return () => { cancelAnimationFrame(id); curtain(0); removeEventListener("wheel", stop); removeEventListener("touchmove", stop); removeEventListener("keydown", key); removeEventListener("pointerdown", tap); removeEventListener("click", tap); };
   }, [on, setOn]);
-  const all = marks.length ? marks[marks.length - 1].start + marks[marks.length - 1].long : 1, round = "inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-[#8a3038] bg-[#1f0306] pl-4 pr-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#4d0810]";
+  const all = marks.length ? marks[marks.length - 1].start + marks[marks.length - 1].long : 1, chapters = useMemo(() => chaptersOf(marks), [marks]), round = "inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-[#8a3038] bg-[#1f0306] pl-4 pr-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#4d0810]";
   return (
     <>
       <div ref={veil} aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 opacity-0" />
-      <div className={`fixed inset-x-0 top-0 z-30 grid h-14 place-items-center bg-black px-4 text-center text-[15px] leading-tight text-mute transition-transform duration-700 ease-[cubic-bezier(.2,0,0,1)] ${on ? "" : "-translate-y-full"}`} aria-hidden={!on}>Simulated patient, research prototype. Not a medical device.</div>
+      <div inert={!on} className={`fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-4 bg-black px-4 text-[15px] md:justify-center md:text-center leading-tight text-mute transition-transform duration-700 ease-[cubic-bezier(.2,0,0,1)] ${on ? "" : "-translate-y-full"}`} aria-hidden={!on}><span className="max-md:text-[13px]">Simulated patient, research prototype. Not a medical device.</span><a href="/app" onClick={toWard} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6] md:absolute md:right-12">Skip and open the ward</a></div>
       <div ref={bar} className={`fixed inset-x-0 bottom-0 z-30 flex h-[76px] items-center gap-4 px-5 transition-colors duration-700 md:gap-6 md:px-12 ${on ? "bg-black" : "pointer-events-none"}`}>
-        <button ref={first} type="button" onClick={() => setOn(!on)} className={`${round} pointer-events-auto shrink-0`}><svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">{on ? <path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /> : <path d="M3.5 1.8v12.4L14 8z" />}</svg>{on ? "Pause" : "Play"}</button>
+        <button ref={first} type="button" onClick={() => setOn(!on)} className={`${round} pointer-events-auto shrink-0`}><svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">{on ? <path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /> : <path d="M3.5 1.8v12.4L14 8z" />}</svg><span className={on ? "max-md:sr-only" : ""}>{on ? "Pause" : "Play"}</span></button>
         {on && <>
-          <div className="relative min-w-0 flex-1"><input ref={line} type="range" min={0} max={1} step={0.001} defaultValue={0} aria-label="Place in the film" onChange={(e) => { seek.current = Number(e.target.value); }} onPointerUp={(e) => e.currentTarget.blur()} className="film block w-full" />
-            <div className="absolute inset-x-0 top-[calc(50%+10px)] max-lg:hidden">{marks.filter((m) => NAMES[m.id]).map((m) => <button key={m.id} type="button" tabIndex={-1} onClick={() => { seek.current = (m.start + 0.01) / all; }} style={{ left: `${(m.start / all) * 100}%` }} className="absolute whitespace-nowrap border-0 bg-transparent p-0 text-[13px] text-mute hover:text-white">{NAMES[m.id]}</button>)}</div></div>
+          <Timeline line={line} chapters={chapters} all={all} seek={(f) => { seek.current = f; }} />
           <span ref={time} className="shrink-0 text-[15px] text-mute max-md:hidden" />
+          <div role="group" aria-label="Speed" className="flex shrink-0 rounded-full border border-[#8a3038] bg-[#1f0306] p-0.5 max-md:hidden">{SPEEDS.map((v) => <button key={v} type="button" aria-pressed={speed === v} onClick={() => pace(v)} className={`h-8 min-w-10 rounded-full border-0 px-2 text-[14px] font-semibold ${speed === v ? "bg-white text-black" : "bg-transparent text-mute hover:text-white"}`}>{v}x</button>)}</div>
+          <button type="button" onClick={() => pace(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label={`Speed ${speed}x. Change speed`} className="h-10 min-w-12 shrink-0 rounded-full border border-[#8a3038] bg-[#1f0306] px-2 text-[14px] font-semibold text-white md:hidden">{speed}x</button>
           <SoundButton />
           {document.fullscreenEnabled && <button type="button" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => {}); }} aria-label={full ? "Leave full screen" : "Full screen"} title={full ? "Leave full screen" : "Full screen"} className="inline-flex min-h-10 min-w-10 items-center justify-center border-0 bg-transparent p-0 text-white max-md:hidden"><svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d={full ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} /></svg></button>}
         </>}

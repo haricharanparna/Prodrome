@@ -169,3 +169,38 @@ def test_other_devices_need_the_key_for_records_too(ask):
     ask.srv.key = "test-key"
     for path in ("/app.js", "/api/records", "/api/record?id=p000001", "/api/status"):
         assert ask(path)[0] == 401
+
+
+def test_an_opened_demo_pack_never_hides_the_full_dataset(tmp_path, monkeypatch):
+    home, project = tmp_path / "home", tmp_path / "project"
+    monkeypatch.delenv("PRODROME_DATA", raising=False)
+    monkeypatch.setattr(R.Path, "home", staticmethod(lambda: home))
+    monkeypatch.setattr(R, "PROJECT_DATA", project)
+    usual = home / "prodrome-local" / "data" / "raw"
+    assert R.data_dir() == usual
+    (project / "challenge2019").mkdir(parents=True)
+    assert R.data_dir() == project
+    (usual / "ward_pack").mkdir(parents=True)
+    assert R.data_dir() == project                       # the pack alone doesn't count
+    (usual / "challenge2019").mkdir()
+    assert R.data_dir() == usual
+
+
+def test_a_slow_first_read_never_holds_up_the_other_dataset(monkeypatch, tmp_path):
+    import threading
+    go, seen = threading.Event(), []
+    monkeypatch.setattr(R, "_cache", {})
+    monkeypatch.setattr(R, "_early", threading.Event())
+    monkeypatch.setattr(R, "data_dir", lambda: tmp_path)
+    monkeypatch.setattr(R, "available", lambda: {"c2019": True, "eicu": True})
+    monkeypatch.setattr(R, "_challenge", lambda root: {"a": {}})
+    monkeypatch.setattr(R, "_eicu", lambda root: (seen.append(1), go.wait(20), {"b": {}})[2])
+    R.read_ahead("c2019")
+    R.read_ahead("c2019")                                   # asked again: still one read
+    got = []
+    t = threading.Thread(target=lambda: got.append(R._rows("c2019")), daemon=True)
+    t.start()
+    t.join(5)
+    assert got == [{"a": {}}]                               # answered while eICU was still being read
+    go.set()
+    assert R._rows("eicu") == {"b": {}} and seen == [1]

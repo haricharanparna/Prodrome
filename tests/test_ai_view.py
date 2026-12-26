@@ -90,7 +90,8 @@ def test_try_it_refuses_what_it_cannot_answer(monkeypatch):
 
 
 def test_the_page_offers_the_readings_the_model_uses():
-    assert re.findall(r'"(\w+)"', re.search(r"AIREADS = \[(.*?)\]", AI)[1]) == list(inputs.VITALS) == list(past_ward.TRY)
+    assert re.findall(r'"(\w+)"', re.search(r"AIREADS = \[(.*?)\]", AI)[1]) == list(inputs.VITALS) == list(past_ward.TRY)[:4]
+    assert set(re.findall(r"(\w+):\[\"", AI)) == set(past_ward.TESTS)            # a name and a unit for every blood test the server can send
     for k, lo, hi in re.findall(r"(\w+):\[([\d.]+),([\d.]+),", re.search(r"TRYR = \{(.*?)\}", AI)[1]):
         assert past_ward.TRY[k][0] <= float(lo) < float(hi) <= past_ward.TRY[k][1]
 
@@ -115,5 +116,13 @@ def test_the_words_match_the_numbers():
     out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
     assert out[:4] == ["rising", "falling", "steady", ""]
     assert out[4][0] == "hr" and out[5][0] == "Raises the risk 2.0 times" and "Lowers the risk a little" in out[5] and "Almost no effect" in out[5]
-    assert out[6] == 2 and out[7] == "The AI is raising an ALERT. hr raises the risk most." and out[8] == "Below the level where the AI alerts."
+    assert out[6] == 2 and out[7] == "The SI is raising an ALERT. hr raises the risk most." and out[8] == "Below the level where the SI alerts."
     assert out[9] == 3
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_the_almost_no_effect_line_names_only_readings_that_exist():
+    line = next(x for x in AI.splitlines() if x.startswith("const restSay ="))
+    js = line + 'console.log(JSON.stringify([restSay(["AST","Clotting time (PTT)","Blood pH"],3),restSay(["Oxygen"],5),restSay([],1),restSay([],0)]))'
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
+    assert out == ["Almost no effect: AST, clotting time (PTT), blood pH.", "Almost no effect: oxygen. No recent result for 4 others.", "No recent result for 1 other.", ""]

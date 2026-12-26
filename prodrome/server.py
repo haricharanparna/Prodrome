@@ -45,7 +45,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/login": ("login.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript")}
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()
@@ -257,7 +257,7 @@ class LiveReader:
 
 
 _live = LiveReader()
-_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the AI
+_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the SI
 _others = {}                                                # readers of the extra live beds, by name
 
 
@@ -398,7 +398,9 @@ def typed(body):
 def record_list(q):
     """Real ICU records this computer has: ?source=c2019|eicu &outcome= &hospital= &page="""
     try:
-        return records.listing(q.get("source", "c2019"), q.get("outcome", ""), q.get("hospital", ""), int(_num(q, "page", 0, 1e6, 0)))
+        page = records.listing(q.get("source", "c2019"), q.get("outcome", ""), q.get("hospital", ""), int(_num(q, "page", 0, 1e6, 0)))
+        records.read_ahead(page["source"])
+        return page
     except records.Unavailable as e:
         return {"unavailable": str(e), "records": []}
 
@@ -429,7 +431,7 @@ def replay_at(q):
 
 
 def what_if(q):
-    """The AI's answer if one hour's readings had been different: ?bed=Bed 1&hour=12&hr=120. Nothing is saved."""
+    """The SI's answer if one hour's readings had been different: ?bed=Bed 1&hour=12&hr=120. Nothing is saved."""
     try:
         change = {k: _num(q, k, *past_ward.TRY[k], None) for k in past_ward.TRY if q.get(k)}
         return past_ward.what_if(q.get("bed", ""), int(_num(q, "hour", 1, records.HOURS, past_ward.START_H)), change)

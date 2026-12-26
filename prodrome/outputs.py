@@ -3,7 +3,7 @@
 
   record    save the raw window (.npz) + one line of metadata (index.jsonl)
   features  print vitals and per-sensor quality (numpy/scipy only, no PyTorch)
-  send      vital signs only, over an encrypted link to the laptop, which runs the AI (link.py)
+  send      vital signs only, over an encrypted link to the laptop, which runs the SI (link.py)
   model     full gateway: personal baseline, risk, "I don't know", alert policy (needs PyTorch)
 
 The model output also writes gateway.jsonl to the recordings folder (config.recordings_dir), which the dashboard's live mode reads.

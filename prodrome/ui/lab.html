@@ -11,19 +11,22 @@
 <body class="lab">
 <a class="skip" href="#main">Skip to content</a>
 <div class="sr" aria-live="polite" id="say"></div>
-<header>
-  <a class="brand" href="/" title="Back to the opening">Prodrome</a>
-  <nav aria-label="Pages"><a href="/app#ward">Ward</a><a href="/app#patient">Patient</a><a href="/app#care">Care</a><a href="/app#evidence">Evidence</a><a href="/app#settings">Settings</a></nav>
-  <button id="findBtn" type="button" title="Search (Ctrl K)">Search</button>
-  <a id="labLink" href="#home" aria-current="page">Research</a>
-  <a id="helpBtn" href="/app?help">Help</a>
-</header>
-<div id="crumb"><a href="#home">All research pages</a><span id="kind"></span></div>
+<aside id="side">
+  <div class="stop"><a class="brand" href="/" title="Back to the opening"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="9"/><path d="M5 28h11l4-8 6 18 6-28 4 18h7"/></svg>Prodrome</a><button type="button" id="sideX">Close</button></div>
+  <p class="where">Research</p>
+  <nav id="tabs" aria-label="Research pages"></nav>
+  <div class="sfoot"><button id="findBtn" type="button" title="Search (Ctrl K)">Search</button><a id="helpBtn" href="/app?help">Help</a><a id="backWard" href="/app#ward">Back to the Ward</a></div>
+</aside>
+<div id="shade" hidden></div>
+<div id="col">
+<div id="crumb"><button type="button" id="menuBtn" aria-controls="side" aria-expanded="false">Menu</button><span id="path"></span><span id="kind"></span></div>
 <main id="main" tabindex="-1"><p class="hint">Loading…</p></main>
+<footer>Research prototype. Not a medical device. <span id="health" role="status"></span></footer>
+</div>
 <div id="jobbar" role="status" hidden></div>
 <div id="demobar" hidden></div>
 <div id="tip2" hidden></div>
-<footer>Research prototype. Not a medical device. <span id="health" role="status"></span></footer>
+<script src="fx.js"></script>
 <script src="lab.js"></script>
 <script src="live.js"></script>
 </body>
