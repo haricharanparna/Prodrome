@@ -212,3 +212,14 @@ def test_the_list_shows_only_what_the_record_holds_up_to_now():
     assert a[:4] == ["Raised at hour 10", "Raised at hour 4", "", ""]
     assert a[4].split('<path d="M')[1].split('"')[0].count("L") == 2 and "rl over" in a[4] and "NaN" not in a[4]
     assert a[5] == "" and "over" not in a[6]
+
+
+def test_short_reasons_in_the_list_keep_their_meaning():
+    import json, subprocess
+    from pathlib import Path
+    js = (Path(__file__).parent.parent / "prodrome" / "ui" / "replay.js").read_text(encoding="utf-8")
+    line = next(x for x in js.splitlines() if x.startswith("const shortWhy"))
+    said = ["The risk comes mostly from temperature.", "Urea raised the risk most.", "Fast breathing. Up from 22 in 6 hours.", "The risk is high, but the last breathing reading is 3 hours old.",
+            "Prodrome missed it: its last ALERT was 23 hours earlier, too early to count.", ""]
+    out = subprocess.run(["node", "-e", line + "\nconsole.log(JSON.stringify(" + json.dumps(said) + ".map(shortWhy)))"], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == ["Mostly temperature.", "Mostly urea.", "Fast breathing.", "The risk is high.", "Prodrome missed it.", ""]

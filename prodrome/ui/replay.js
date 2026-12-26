@@ -129,6 +129,8 @@ function reasonOf(b){                                          // the second lin
 }
 const wordOf = b => b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE[b.status]||WORD[b.status], whole = b => b.status==="NEWS2"||b.status==="SEPSIS", sayOf = b => { if(whole(b)) return b.say; const i=b.say.indexOf(": "); return i>0?b.say.slice(0,i)+".":b.say; };
 const markOf = b => `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[b.status]}</svg><span>${wordOf(b)}</span>`;
+// The list has room for a few words. The chart below always gives the whole sentence.
+const shortWhy = q => { const s=q.split(". ")[0].split(/, but |: /)[0].replace(/\.$/,"").replace(/^The risk comes mostly from (.+)$/,"Mostly $1").replace(/^(.+) raised the risk most$/,"Mostly $1"); return s?s.replace(/^Mostly (.)(?=[a-z])/,(m,c)=>"Mostly "+c.toLowerCase())+".":""; };
 // When the warning on this row was raised, from the record itself.
 function whenOf(b){ const l=b.status==="URGENT"?b.alerts:b.status==="NEWS2"?b.checks:null, t=l?.filter(x=>x<=R.hour).at(-1); return t==null?"":`Raised at hour ${Math.round(t)}`; }
 // The SI's risk over the last 12 hours, with its alert line dashed: a small picture of what the number has been doing.
@@ -145,7 +147,7 @@ function paintRows(first){
   for(const b of seq){ const li=rowOf(b.bed), was=R.seen[b.bed], st=li.querySelector(".pst"), word=wordOf(b), r=reasonOf(b), q=r.text, quiet=["OK","WAITING","ENDED"].includes(b.status);
     R.at[b.bed]=r.at==null?null:r.last?R.hour-r.at:r.at; li.className=`bt bgrid ${b.status}${b.look?" look":""}`; if(li.dataset.word!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) li.animate([{transform:"none"},{transform:"scale(1.012)",offset:.4},{transform:"none"}],{duration:420,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
-    li.querySelector(".bwho").textContent=b.age==null?"":personOf(b); li.querySelector(".bsay").textContent=b.status==="ENDED"?"Record ended.":b.status==="SEPSIS"?b.say.slice(b.say.indexOf(". ")+2)||b.say:quiet?sayOf(b):q.split(". ")[0].replace(/\.$/,"")+(q?".":"")||sayOf(b);
+    li.querySelector(".bwho").textContent=b.age==null?"":personOf(b); li.querySelector(".bsay").textContent=b.status==="ENDED"?"Record ended.":b.status==="SEPSIS"?shortWhy(b.say.slice(b.say.indexOf(". ")+2)||b.say):quiet?sayOf(b):(/^The last one/.test(q)?`${PV[b.main].name}: no reading.`:shortWhy(q))||sayOf(b); li.querySelector(".bsay").title=quiet?"":q;
     li.querySelector(".bwhen").textContent=whenOf(b);
     for(const e of li.querySelectorAll(".bv")){ const k=e.dataset.k, v=b.status==="ENDED"?null:b.now[k], out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; e.className="bv"+(out?" out":""); e.innerHTML=v==null?"–":`${v.toFixed(PV[k].d)}${out?`<i>${out>0?"↑":"↓"}</i>`:""}${age>=1?`<small>${age} h</small>`:""}`; }
     const n=li.querySelector(".bn"), has=b.score!=null&&b.status!=="ENDED"; n.innerHTML=has?`<b>${b.score}</b><small>NEWS2</small>`:"–"; n.classList.toggle("hi",has&&b.score>=5);
