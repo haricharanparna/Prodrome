@@ -23,9 +23,11 @@ const movesOf = b => !b.ai?[]:Object.entries(b.ai.usual).map(([k,u])=>({k,withou
 const moveSay = t => t>=1.05?`Raises the risk ${t.toFixed(1)} times`:t<=1/1.05?"Lowers the risk a little":"Almost no effect";
 const votesOver = (votes, level) => votes.filter(v=>v>=level).length;
 const readCount = (beds, keys) => beds.reduce((n,b)=>n+keys.reduce((m,k)=>m+b.f[k].filter(v=>v!=null).length,0),0);
+// The SI alerts after two hours in a row over the level (icu.Policy), so one passing jump calls nobody.
+const justOver = b => b.risk>=b.level&&!!b.status&&b.status!=="URGENT";
 // One sentence for the band on the Patient page. "Raises it most" is only said of a reading that really raises it.
 const verdictOf = (b, name) => { const top=movesOf(b).filter(m=>m.times>=1.05).sort((a,c)=>c.times-a.times)[0], over=b.risk>=b.level;
-  return `${over?"The SI is raising an ALERT.":"Below the level where the SI alerts."}${top?` ${name(top.k)} raises the risk most.`:""}`; };
+  return `${justOver(b)?"The risk just passed the alert level. The SI raises an ALERT if it stays there next hour.":over?"The SI is raising an ALERT.":"Below the level where the SI alerts."}${top?` ${name(top.k)} raises the risk most.`:""}`; };
 /* pure:end */
 const aiOn = b => byAI()&&b&&b.risk!=null&&!["SEPSIS","ENDED","WAITING"].includes(b.status);
 const aiMeter = (v, level, cls="") => `<i class="aim ${cls}${v>=level?" over":""}" aria-hidden="true"><i style="width:${Math.min(100,100*v/(level*3)).toFixed(1)}%"></i><u></u></i>`;

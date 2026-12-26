@@ -59,11 +59,13 @@
       <section id="focus" aria-labelledby="fName" hidden>
         <div class="fhead"><div><p class="fwho"><b id="fName"></b><span id="fWho"></span><span class="pst" id="fTag"></span></p><h2 id="fSay"></h2><p id="fWhy"></p></div>
           <div class="fbtn"><button class="b primary" type="button" id="fOpen">Open full chart</button><button class="b" type="button" id="fCare">Sepsis checklist</button></div></div>
-        <div class="fbody">
-          <div id="fMon"></div>
-          <aside><div id="aiBar"><p class="ftitle"><b class="aimark">SI</b><span>sepsis risk</span></p><div id="fRisk"></div><canvas id="fTrend" aria-hidden="true"></canvas><p class="fnote"><span id="nowNote"></span> <span id="aiCount"></span></p><div class="flinks"><button type="button" id="aiBtn" hidden>How the SI works</button><a class="watch" id="aiWatch" href="/lab#ai" data-boom="24" hidden>Watch it think</a></div></div>
-            <div id="fNews"></div></aside>
-        </div>
+        <div id="aiBar"><b class="aimark" title="Super Intelligence">SI</b>
+          <div id="fRisk"></div>
+          <div class="sitrend"><canvas id="fTrend" aria-hidden="true"></canvas><p id="fWhySi"></p></div>
+          <div class="sivote"><div id="fVotes"></div><div class="flinks"><button type="button" id="aiBtn" hidden>How the SI works</button><a class="watch" id="aiWatch" href="/lab#ai" data-boom="24" hidden>Watch it think</a></div></div>
+          <p class="fnote"><span id="nowNote"></span> <span id="aiCount"></span></p></div>
+        <div id="fMon"></div>
+        <div id="fNews"></div>
       </section>
     </div>
   </div>

@@ -83,7 +83,7 @@ the up and down arrows, then Enter.
 |---|---|
 | Large sentence | What to do. The line under it is the main reason |
 | One row per vital sign | The line over up to 12 hours, with the usual range shaded, and the latest number. **High** or **Low** is written beside it. "2 h ago" means that reading is 2 hours old, and **no reading** means there is none |
-| SI and percentage | The SI's sepsis risk, whether it is rising, and the level where it alerts (the dashed line) |
+| Navy band marked SI | The SI's sepsis risk, whether it is rising, the level where it alerts (the dashed line), what raises it most, and how many of its five models are at that level. The navy strip on each tile is the same risk (white in the black theme) |
 | NEWS2 | The hospital score, and what it asks for |
 
 The risk numbers look small because sepsis is rare in any one hour. What matters is whether the risk passes the alert line. **How the SI works**

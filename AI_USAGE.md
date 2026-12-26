@@ -374,3 +374,5 @@ The team asked for a stronger SI. Claude tested version 4 at hospitals it never 
 The team agreed to open the locked patients. Claude wrote the plan and the code first, rehearsed on the validation patients, and ran the final test once. The result is published in full, with the parts that aren't clear. Nothing about the model changed afterwards.
 
 The team said the Ward still looked bad. Claude replaced it with six bed tiles and one large panel, and removed the old cards, list and styles.
+
+A teammate wanted the SI to stand out more. Claude gave it a navy band with its risk, reason and five votes, and a navy strip on every bed. It also found that the page could say "raising an ALERT" an hour too early, and corrected it.

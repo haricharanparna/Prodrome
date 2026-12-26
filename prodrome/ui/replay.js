@@ -141,7 +141,8 @@ function paintRows(first){
     R.at[b.bed]=r.at==null?null:r.last?R.hour-r.at:r.at; li.className=`bt ${b.status}${b.look?" look":""}`; if(li.dataset.word!==b.status+word){ li.dataset.word=b.status+word; st.innerHTML=markOf(b); }
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) li.animate([{transform:"none"},{transform:"scale(1.05)",offset:.4},{transform:"none"}],{duration:420,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
     li.querySelector(".bwho").textContent=b.age==null?"":personOf(b); li.querySelector(".bsay").textContent=b.status==="ENDED"?"Record ended.":b.status==="SEPSIS"?b.say.slice(b.say.indexOf(". ")+2)||b.say:quiet?sayOf(b):q.split(". ")[0].replace(/\.$/,"")+(q?".":"")||sayOf(b);
-    li.querySelector(".brisk").innerHTML=b.status==="ENDED"||b.status==="WAITING"?"":b.risk!=null&&b.level&&b.status!=="SEPSIS"?`<b>${pc1(b.risk)}</b><span>SI risk</span>`:b.score==null?"":`<b>${b.score}</b><span>NEWS2</span>`;
+    li.querySelector(".brisk").innerHTML=b.status==="ENDED"||b.status==="WAITING"?"":b.risk!=null&&b.level&&b.status!=="SEPSIS"?`<b class="aimark">SI</b><b>${pc1(b.risk)}</b><span>${justOver(b)?"just over":"risk"}</span>${aiMeter(b.risk,b.level)}`:b.score==null?"":`<b>${b.score}</b><span>NEWS2</span>`;
+    li.querySelector(".brisk").classList.toggle("si",!!li.querySelector(".brisk .aimark"));
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}`); }
   paintFocus(first); window.aiWard?.(); tellWard(fresh,first); layout();
 }
@@ -156,7 +157,9 @@ function paintFocus(first){
     e.querySelector(".mn small").textContent=MUNIT[k]; e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
   const T=Math.min(R.hour,b.t.at(-1)??0); $("#fMon .maxis span").textContent=`${Math.round(spanOf(b,T))} hours ago`;
   const on=byAI()&&b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status), tr=on?trendOf(b.risks||[]):""; $("#aiBar").classList.toggle("over",!!on&&b.risk>=b.level); $("#fTrend").hidden=!on; $("#aiBar").hidden=isSim()&&b.risk==null;
-  $("#fRisk").innerHTML=on?`<p class="fbig"><b>${pc1(b.risk)}</b><span>${tr}</span></p><p class="flim">${b.risk>=b.level?"Over":"Under"} the ${pc1(b.level)} alert line</p>`:`<p class="flim">${b.status==="SEPSIS"?"The SI predicts sepsis before it begins, so it gives no risk after that.":b.status==="ENDED"?"This patient's record has ended.":"No risk from the SI for this hour."}</p>`;
+  $("#fRisk").innerHTML=on?`<p class="fbig"><b>${pc1(b.risk)}</b></p><p class="flim">sepsis risk${tr?", "+tr:""}</p>`:`<p class="flim">${b.status==="SEPSIS"?"The SI predicts sepsis before it begins, so it gives no risk after that.":b.status==="ENDED"?"This patient's record has ended.":"No risk from the SI for this hour."}</p>`;
+  const full=on&&b.ai&&aiOn(b), n=full?votesOver(b.ai.votes,b.level):0; $("#aiBar").classList.toggle("off",!on); $("#fWhySi").innerHTML=!on?"":`<b>${b.risk>=b.level?"Over":"Under"} the ${pc1(b.level)} alert line.</b>${full?justOver(b)?" ALERT if it stays there next hour.":" "+(verdictOf(b,aiName).split(". ")[1]||""):""}`;
+  $("#fVotes").innerHTML=full?`<p class="dots" aria-hidden="true">${b.ai.votes.map(v=>`<i class="${v>=b.level?"yes":""}"></i>`).join("")}</p><p class="flim">${n} of ${b.ai.votes.length} models at the alert level</p>`:"";
   const nw=$("#fNews"), [name,todo]=b.score==null||b.status==="ENDED"?["",""]:newsBand(b); nw.hidden=!name; nw.className=b.score>=5?"hi":""; nw.innerHTML=name?`<p class="ftitle"><b>NEWS2</b><span>hospital score</span></p><p class="fbig"><b>${b.score}</b><span>${name}</span></p><p class="flim">${todo}</p>`:"";
   layout();
 }

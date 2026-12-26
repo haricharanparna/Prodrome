@@ -111,13 +111,16 @@ def test_the_words_match_the_numbers():
       const b={risk:.02,level:.014,ai:{usual:{hr:.01,rr:.02,spo2:.025,temp:.0195},votes:[.013,.014,.02]}};
       const calm={risk:.005,level:.014,ai:{usual:{hr:.006,rr:.005,spo2:.005,temp:.005},votes:[]}};
       console.log(JSON.stringify([trendOf([.01,.01,.01,.013]),trendOf([.013,.01,.01,.01]),trendOf([.01,.01,.01,.011]),trendOf([.01]),
-        movesOf(b).map(m=>m.k),movesOf(b).map(m=>moveSay(m.times)),votesOver(b.ai.votes,b.level),verdictOf(b,k=>k),verdictOf(calm,k=>k),
-        readCount([{f:{hr:[1,null,3],rr:[null,null,2]}}],["hr","rr"])]));"""
+        movesOf(b).map(m=>m.k),movesOf(b).map(m=>moveSay(m.times)),votesOver(b.ai.votes,b.level),verdictOf({...b,status:"URGENT"},k=>k),verdictOf(calm,k=>k),
+        readCount([{f:{hr:[1,null,3],rr:[null,null,2]}}],["hr","rr"]),verdictOf({...b,status:"NEWS2"},k=>k),justOver({...calm,status:"OK"})]));"""
     out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
     assert out[:4] == ["rising", "falling", "steady", ""]
     assert out[4][0] == "hr" and out[5][0] == "Raises the risk 2.0 times" and "Lowers the risk a little" in out[5] and "Almost no effect" in out[5]
     assert out[6] == 2 and out[7] == "The SI is raising an ALERT. hr raises the risk most." and out[8] == "Below the level where the SI alerts."
     assert out[9] == 3
+    assert out[10].startswith("The risk just passed the alert level.") and "is raising" not in out[10] and out[11] is False      # one hour over isn't an ALERT yet
+    setting = json.loads((ROOT / "results_final" / "choices.json").read_text(encoding="utf-8"))["settings"]["Version 4"]["0.5"]
+    assert setting["hours_in_a_row"] == 2                                      # "if it stays there next hour"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
