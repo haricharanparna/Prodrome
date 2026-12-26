@@ -199,9 +199,11 @@ def _load():
             rows = [follow(s) for s in stays]
             if model:
                 m = model["past"]
-                rows = [judge(r, s, *icu.past_scores(p, m), m["setting"], m["reasons"]) for r, s, p in zip(rows, stays, paths)]
-            _beds[folder] = [{"bed": "Bed %d" % (i + 1), "age": s["age"], "sex": s["sex"], "onset": s["onset_h"], "hours": r}
-                             for i, (s, r) in enumerate(zip(stays, rows))]
+                for r, s, (z, named, more) in zip(rows, stays, icu.past_details(paths, m)):
+                    for x in judge(r, s, z, named, m["setting"], m["reasons"]):
+                        x["ai"] = more.get(x["t"]) if x["risk"] is not None and x["status"] != "SEPSIS" else None
+            _beds[folder] = [{"bed": "Bed %d" % (i + 1), "age": s["age"], "sex": s["sex"], "onset": s["onset_h"], "hours": r, "path": p}      # the path never leaves this file
+                             for i, (s, r, p) in enumerate(zip(stays, rows, paths))]
         return _beds[folder]
 
 
@@ -243,6 +245,21 @@ def state(hour):
                      "points": r["points"], "missing": r["missing"], "onset": b["onset"] if b["onset"] is not None and b["onset"] <= hour else None,
                      "t": [x["t"] for x in rows], "f": {k: [x["f"][k] for x in rows] for k in VITALS}, "scores": [x["score"] for x in rows]})
         if "risk" in r:
-            beds[-1].update(word={"URGENT": "ALERT", "NEWS2": "CHECK PATIENT", "SEPSIS": "SEPSIS BEGAN"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], named=r["named"],
+            beds[-1].update(word={"URGENT": "ALERT", "NEWS2": "CHECK PATIENT", "SEPSIS": "SEPSIS BEGAN"}.get(beds[-1]["status"]), risk=r["risk"], risks=[x["risk"] for x in rows], level=r["level"], named=r["named"], ai=None if ended else r.get("ai"),
                             alerts=[x["t"] for x in rows if x["call"]], checks=[x["t"] for x, y in zip(rows, [None] + rows) if x["status"] == "NEWS2" and (y is None or y["status"] != "NEWS2")])
     return {"hour": hour, "source": "Prodrome" if beds and "risk" in beds[0] else "NEWS2", "start": START_H, "end": HOURS, "usual": USUAL, "hold": HOLD_H, "beds": beds}
+
+
+TRY = {"hr": (30, 200), "rr": (5, 50), "spo2": (70, 100), "temp": (33, 42)}      # what the page's sliders can ask for
+
+
+def what_if(bed, hour, change):
+    """The AI's answer if this hour's readings had been different. Nothing is saved, and the patient's record doesn't change."""
+    model, b = icu.load(), next((b for b in _load() if b["bed"] == bed), None)
+    if b is None or model is None or not 1 <= hour <= len(b["hours"]) or not b["hours"][hour - 1].get("ai"):
+        raise ValueError("Prodrome has no risk for this patient at this hour.")
+    for k, v in change.items():
+        if k not in TRY or not TRY[k][0] <= v <= TRY[k][1]:
+            raise ValueError("The AI can't try that reading.")
+    risk, votes = icu.what_if(b["path"], model["past"], hour, change)
+    return {"bed": bed, "hour": hour, "change": change, "risk": risk, "votes": votes, "level": b["hours"][hour - 1]["level"]}

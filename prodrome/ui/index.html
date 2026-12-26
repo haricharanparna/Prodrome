@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="screen">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prodrome · sepsis early warning</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%23000000'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%23b5121b'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ffffff">
 <link rel="preload" href="fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
@@ -47,8 +47,8 @@
   <p id="noReal" class="pad" hidden></p>
   <div id="board">
     <div class="headrow"><h1 id="nowHead" role="status">Loading the patients…</h1><div id="jump" role="group" aria-label="Go to a bed that needs a check"></div><div id="stageBtns"><button class="b" type="button" id="skip" hidden>Skip 6 hours</button><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button></div></div>
+    <div id="aiBar"><b class="aimark">AI</b><p><span id="nowNote"></span> <span id="aiCount"></span></p><button type="button" id="aiBtn" hidden>How the AI works</button></div>
     <div id="stage"><canvas id="stageCv" aria-hidden="true"></canvas><ol id="rows" aria-label="Patients"></ol></div>
-    <p id="nowNote"></p>
   </div>
   <div id="recView" class="pad" hidden>
     <div id="recBrowse">
@@ -78,11 +78,19 @@
 <section id="patient" hidden>
   <div class="none" id="noPatient"><h1>No patient open</h1><p>Choose a bed in the Ward.</p><div class="row"><button class="b primary" type="button" onclick="go('ward')">Choose a bed</button></div></div>
   <div id="pastBody" hidden>
+    <div class="aiband" id="aiNow" hidden></div>
+    <div id="pastChart">
     <canvas id="pastCv" role="img" tabindex="0"></canvas>
     <div class="phd" id="pastHead"><div class="ptop"><p class="rlabel">Real past ICU patients, replayed. Research prototype, not a medical device.</p><button class="lk" type="button" id="pastBack">Back to the ward</button></div>
       <div class="bhead"><h1 class="huge" id="pastName"></h1><span class="pst" id="pastTag"></span></div><p class="psay" id="pastSay"></p><p class="preason" id="pastReason"></p></div>
     <div class="paside" id="pastAside"><p id="pastWho"></p><p id="pastOnset"></p><p id="pastWhy"></p></div>
     <span class="sr" id="pastAt" role="status"></span>
+    </div>
+    <div id="aiWhy" hidden>
+      <div class="part line"><h2>What moved the AI's risk</h2><div><p class="hint">For each reading, the AI worked out the risk again as if that reading had been usual all along.</p><ul id="aiMoves"></ul><p class="hint">The AI only reads these four. It doesn't use blood pressure, age or sex.</p></div></div>
+      <div class="part line"><h2>Five models vote</h2><div><p id="aiVoteSay"></p><ol id="aiVotes"></ol></div></div>
+      <div class="part line"><h2>Try it yourself</h2><div><p class="hint">What if this hour's readings had been different? Move one and the same AI answers. This is only a test. The patient's record doesn't change.</p><div id="aiSliders"></div><div id="aiTryOut" role="status"></div><div class="row"><button class="b" type="button" id="aiBack" hidden>Back to the real readings</button><button class="b" type="button" id="aiBtn2">How the AI works</button></div></div></div>
+    </div>
   </div>
   <div id="patientBody" hidden>
 <div class="bedside" id="monitor">
@@ -254,7 +262,7 @@
 <section id="settings" hidden>
   <h1 class="huge">Settings</h1>
   <div class="setgrid">
-      <div class="setrow wide"><div><b>Theme</b><span class="hint">For Evidence and Settings. The other pages are always black.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
+      <div class="setrow wide"><div><b>Theme</b><span class="hint">For every page. It starts light: white with red headings.</span></div><div><div class="choices" id="themeChoices" role="radiogroup" aria-label="Theme">
         <button type="button" data-v="auto" role="radio">Automatic</button>
         <button type="button" data-v="light" role="radio">Light</button>
         <button type="button" data-v="dark" role="radio">Black</button>
@@ -311,6 +319,17 @@
   <p class="hint">Full instructions: the <a href="https://github.com/haricharanparna/Prodrome/blob/main/docs/MANUAL.md" target="_blank" rel="noopener">user guide</a>.</p>
   <div class="row" style="justify-content:flex-end"><button class="b" id="helpTour" type="button">Start the tour</button><button class="b primary" id="helpClose">Close</button></div>
 </dialog>
+<dialog id="aiHow" aria-labelledby="aiHowH">
+  <div class="toph"><h2 id="aiHowH">How the AI works</h2><button class="lk" type="button" id="aiHowX">Close</button></div>
+  <ol class="aisteps">
+    <li><b>It learned from past patients.</b> 16,890 real ICU patients. 647 of them got sepsis. The patients in the Ward were not among them.</li>
+    <li><b>It reads four things every hour.</b> Heart rate, breathing, oxygen and temperature, and how they have changed.</li>
+    <li><b>Five models vote.</b> Each is made of many small yes-or-no questions, called decision trees. Prodrome uses their average.</li>
+    <li><b>It compares the risk with one fixed line.</b> At <span id="aiLevel">its alert level</span> or more, it raises an ALERT. That sounds low, but sepsis is rare in any one hour.</li>
+  </ol>
+  <p><b>What it can't do.</b> It misses some patients and gives false alarms. It never picks a treatment, and it doesn't learn or change while you use it.</p>
+  <button class="b primary" type="button" id="aiEv">See how well it did</button>
+</dialog>
 <dialog id="tools" aria-labelledby="toolsH">
   <div class="toph"><h2 id="toolsH">Find or compare</h2><button class="lk" type="button" id="toolsX">Close</button></div>
   <p class="hint" id="toolsWhich"></p>
@@ -331,6 +350,7 @@
   <div id="hourBox"><div id="ticks" aria-hidden="true"></div><div id="marks" aria-hidden="true"></div><input type="range" id="hour" min="1" max="72" step="any" value="12" aria-label="Replay hour" aria-describedby="marksSay"><span class="sr" id="marksSay"></span></div>
   <select id="pace" aria-label="Speed"><option value="2400">Slow</option><option value="1200" selected>Normal</option><option value="600">Fast</option></select></div>
 <script src="app.js"></script>
+<script src="ai.js"></script>
 <script src="replay.js"></script>
 <script src="tools.js"></script>
 <script src="tour.js"></script>

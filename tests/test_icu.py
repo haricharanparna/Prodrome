@@ -60,7 +60,7 @@ def test_no_model_file_means_news2_and_the_page_says_which(tmp_path, monkeypatch
     assert icu.load() is None
     page = (Path(past_ward.__file__).parent / "ui" / "replay.js").read_text(encoding="utf-8")
     assert "Status from NEWS2, a score hospitals already use. Prodrome's own risk isn't on this computer." in page
-    assert "Status from Prodrome, trained on other past ICU patients." in page
+    assert "This AI raises the ALERTs. It learned from 16,890 other ICU patients." in page
 
 
 def test_model_files_never_go_in_git():

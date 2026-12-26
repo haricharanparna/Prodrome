@@ -59,7 +59,7 @@ To go back at any time, click **Ward**. For a short reminder, press **Help** at 
 |---|---|---|
 | **ALERT** (red) | Sepsis may be developing. | Get a clinician to see the patient now. Then open the checklist. |
 | **CHECK PATIENT** (amber) | NEWS2, a score hospitals already use, says this patient needs a check. Prodrome has no ALERT. | Ask a clinician to look at the patient. |
-| **SEPSIS BEGAN** (white) | The record says sepsis has started. | Look at whether Prodrome warned first. |
+| **SEPSIS BEGAN** (black) | The record says sepsis has started. | Look at whether Prodrome warned first. |
 | **REVIEW** (amber) | Live beds only. The models disagree, or a signal is poor. We tested this on past records and it didn't help. | Look at the patient and do the one check it asks for. |
 | **NO SIGNAL** (black) | The sensors aren't giving usable readings. | Check the sensors and the patient. |
 | **CHECK STATUS** (black) | The page received a status it doesn't recognise. | Don't treat it as OK. Check the patient. |
@@ -82,13 +82,14 @@ Status is shown by a shape and a word as well as a colour.
 | Bold sentence | What to do. The line under it is the main reason |
 | Five numbers | The latest readings. **High** or **Low** means outside the usual range for adults. "2 h ago" means that reading is 2 hours old |
 | Line | The reading that matters most, over up to 12 hours. The grey band is the usual range |
-| Small bar | Prodrome's sepsis risk. The white mark is the level where it alerts |
+| Dark blue strip | The AI's answer: the sepsis risk, and whether it is rising. The white mark on the bar is the level where it alerts |
 
-The risk numbers look small because sepsis is rare in any one hour. What matters is whether the bar passes the white mark.
+The risk numbers look small because sepsis is rare in any one hour. What matters is whether the bar passes the white mark. **How the AI works**, above the
+cards, explains it in four steps.
 
 **Click a card** to open the full chart. On the keyboard, use Tab or the up and down arrows, then Enter.
 
-**Move through time.** Press play, choose a speed, or drag the slider. Red triangles on it are ALERTs so far, and a white bar is when sepsis
+**Move through time.** Press play, choose a speed, or drag the slider. Red triangles on it are ALERTs so far, and a black bar is when sepsis
 began. Click one to go there. On the keyboard, use the left and right arrows and the space bar. When fewer than 3 patients are left, **Skip 6
 hours** moves ahead faster.
 
@@ -118,13 +119,21 @@ The records can't be shared in this project, so each computer needs its own copy
 This page shows the patient chosen in the Ward, or the most urgent one. At the top:
 
 - **The big sentence:** what to do.
-- **The line under it:** the reason. A thin white line points from it to the exact reading it is about.
+- **The line under it:** the reason. A thin line points from it to the exact reading it is about.
 
-All the vital signs share one time scale, with one white "now" line through them.
+All the vital signs share one time scale, with one "now" line through them.
 
 **Real past patients** show heart rate, oxygen, breathing, temperature and blood pressure, one reading an hour, with the NEWS2 score underneath.
 The vital sign that matters most is on top and larger. The grey bands are the usual adult range. The page shows when sepsis began only once the
-replay gets there. Prodrome's risk is the last line. The rest of this section is about live beds.
+replay gets there.
+
+**The AI's answer** is the dark blue band at the top. Press **See how it decided** to see:
+
+- **What moved the AI's risk:** what each reading does to it. The AI works out the risk again as if that reading had been usual.
+- **Five models vote:** the AI is five models. Their average is the risk.
+- **Try it yourself:** move a slider, and the same AI answers for that reading. It is only a test. The patient's record doesn't change.
+
+The rest of this section is about live beds.
 
 For a live bed, the sepsis risk is at the bottom of the monitor. A high risk doesn't always mean ALERT. If the models disagree or a signal is poor,
 Prodrome says REVIEW instead.
@@ -152,7 +161,7 @@ After an alert, **Open the checklist** takes you to Care.
 
 ### The monitor
 
-The black panel shows the whole stay: heart rate, oxygen, breathing, temperature and, at the bottom, sepsis risk. They share one time line.
+The panel shows the whole stay: heart rate, oxygen, breathing, temperature and, at the bottom, sepsis risk. They share one time line.
 
 | What you see | Meaning |
 |---|---|
@@ -163,7 +172,7 @@ The black panel shows the whole stay: heart rate, oxygen, breathing, temperature
 | Dotted line | The level where Prodrome can alert |
 | Faint part of the lines | Readings after the moment you have chosen |
 
-The numbers beside the lines are for the moment under the white upright line. "No reading" means the signal was too poor to use. It never
+The numbers beside the lines are for the moment under the upright line. "No reading" means the signal was too poor to use. It never
 means zero.
 
 - **Point** at any moment to read it. **Click or tap** to move the whole page to that time.
@@ -238,7 +247,7 @@ Prodrome caught more patients, mostly because it flagged more people. Beyond luc
 
 | Setting | What it does |
 |---|---|
-| Theme | For Evidence and Settings: black, light, or the same as your computer. It starts black. Ward, Patient and Care are always black, like a monitor |
+| Theme | Light, black, or the same as your computer, for every page. It starts light: white with red headings |
 | Text size | Makes the whole app bigger |
 | High contrast | Stronger text and borders, and underlined links |
 | Colour-blind-safe colours | A darker ALERT and a lighter REVIEW. The word is always there too |

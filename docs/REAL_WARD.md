@@ -54,6 +54,17 @@ the edge in bed order. Two patients with the same red or amber status change pla
 A missing reading adds nothing to the score, and this dataset doesn't record whether patients were awake and alert, so the score can read low.
 A reading's "usual range" is the range that scores 0 in NEWS2. It is the same for the sentence, the box and the shaded band.
 
+## What the page shows of the AI
+
+Added on 25 December 2026. It changes no status, setting or model. Everything is worked out by version 1 itself.
+
+- **Dark blue means the AI.** Its risk is in a dark blue strip on every card and across the top of the Patient page. Readings are coloured and statuses are red or amber.
+- **What moved the risk.** The risk is worked out again as if one reading had been usual all along, for each of the four readings. This is shown at every hour.
+  The check above (99%) was done on ALERT hours only, so at other hours it says what the model does, not that the reasons were checked.
+- **Five models vote.** The five are the same recipe trained with different random starts. Their average is the risk.
+- **Try it.** Changes this hour's readings and asks the same model again. Nothing is saved, and the patient's record and status don't change.
+- After sepsis begins, none of this is shown.
+
 ## Privacy
 
 The readings stay on the computer that has the dataset. Patient numbers never leave the server. Never commit them, or a screenshot of a patient.

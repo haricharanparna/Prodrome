@@ -51,10 +51,16 @@ def _save(path, write):
     os.replace(tmp, path)
 
 
-def make_piece(paths, arms=ARMS, without=(), usual=None):
+def make_piece(paths, arms=ARMS, without=(), usual=None, change=None):
     """-> (index arrays, {arm: features}) for a list of .psv files. without: vital signs to erase first.
-    usual: {vital sign: value} to put in place of its every reading, at the same times."""
+    usual: {vital sign: value} to put in place of its every reading, at the same times.
+    change: {vital sign: (hour, value)} to put in place of that one hour's reading (the page's "try it")."""
     stays = [read_stay(p) for p in paths]
+    for s in stays if change else ():
+        for k, (hour, value) in change.items():
+            t, v = (np.asarray(a, float) for a in s["series"].get(k, ((), ())))
+            t, v = np.append(t[t.astype(int) != hour], float(hour)), np.append(v[t.astype(int) != hour], float(value))
+            s["series"] = dict(s["series"], **{k: (t[np.argsort(t)], v[np.argsort(t)])})
     for s in stays if without else ():
         s["series"] = {k: x for k, x in s["series"].items() if k not in without}
     for s in stays if usual else ():

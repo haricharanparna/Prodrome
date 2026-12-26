@@ -70,20 +70,37 @@ class Policy:
 
 
 # ------------------------------------------------------------------ past patients: version 1
-def past_scores(path, model, series=None):
-    """One record -> {hour: risk on the log-odds scale}, and the vital signs that raised it if the model may give reasons."""
+def _past(paths, model, **kw):
+    """-> each row's patient and hour, and each of the five models' own risk on the log-odds scale. Their mean is the risk Prodrome uses."""
     from .phase3.store import ARMS, make_piece
+    index, X = make_piece([str(p) for p in paths], {"off": ARMS["off"]}, **kw)
+    s = np.array([m.decision_function(X["off"][:, model["cols"]]) for m in model["models"]])
+    return index["pid"], index["hour"], model["platt"][0] * s + model["platt"][1]
 
-    def score(**kw):
-        index, X = make_piece([str(path)], {"off": ARMS["off"]}, **kw)
-        s = np.mean([m.decision_function(X["off"][:, model["cols"]]) for m in model["models"]], 0)
-        return index["hour"].tolist(), model["platt"][0] * s + model["platt"][1]
-    hours, z = score()
-    why = {}
-    if model.get("reasons"):
-        fall = {v: z - score(usual={v: float(u)})[1] for v, u in zip(I.VITALS, I.USUAL)}
-        why = {h: I.named({v: float(fall[v][i]) for v in I.VITALS}) for i, h in enumerate(hours)}
-    return dict(zip(hours, z.tolist())), why
+
+def past_details(paths, model):
+    """For each record: {hour: risk on the log-odds scale}, the vital signs that raised it if the model may give reasons, and
+    {hour: {"votes": each model's risk, "usual": {vital sign: the risk if all its readings were usual}}}. All records go through together."""
+    pid, hours, each = _past(paths, model)
+    usual = {v: _past(paths, model, usual={v: float(u)})[2].mean(0) for v, u in zip(I.VITALS, I.USUAL)} if model.get("reasons") else {}
+    z, out = each.mean(0), []
+    for p in range(len(paths)):
+        rows = [(int(hours[i]), i) for i in np.flatnonzero(pid == p)]
+        out.append(({h: float(z[i]) for h, i in rows},
+                    {h: I.named({v: float(z[i] - usual[v][i]) for v in I.VITALS}) for h, i in rows} if usual else {},
+                    {h: {"votes": [sigmoid(x) for x in each[:, i]], "usual": {v: sigmoid(q[i]) for v, q in usual.items()}} for h, i in rows}))
+    return out
+
+
+def past_scores(path, model):
+    return past_details([path], model)[0][:2]
+
+
+def what_if(path, model, hour, change):
+    """The model's answer at one hour if these readings had been different then. {vital sign: value} -> (risk, the five votes)."""
+    _, hours, each = _past([path], model, change={k: (hour, v) for k, v in change.items()} or None)
+    i = hours.tolist().index(hour)
+    return sigmoid(each.mean(0)[i]), [sigmoid(x) for x in each[:, i]]
 
 
 # ------------------------------------------------------------------ making the file

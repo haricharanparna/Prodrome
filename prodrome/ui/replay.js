@@ -2,8 +2,8 @@
 /* The Ward's board: one card per bed, always in the same place. It shows six real past ICU patients, replayed hour by hour
    (prodrome/past_ward.py, docs/REAL_WARD.md), or the live beds when a sensor kit is connected.
    The server sends one hour at a time and nothing later. One dot is one recorded value; lines only join neighbouring hours. */
-const PV = {hr:{name:"Heart rate",c:"#4be07a",d:0,u:"",lo:40,hi:140}, rr:{name:"Breathing",c:"#f5e663",d:0,u:"",lo:6,hi:36}, spo2:{name:"Oxygen",c:"#45d6ee",d:0,u:"%",lo:86,hi:100},
-  temp:{name:"Temperature",c:"#ff93be",d:1,u:"°",lo:35,hi:39.5}, sbp:{name:"Blood pressure",c:"#f5f5f5",d:0,u:"",lo:80,hi:180}}, PKEYS = Object.keys(PV);
+const PV = {hr:{name:"Heart rate",get c(){return M.hr},d:0,u:"",lo:40,hi:140}, rr:{name:"Breathing",get c(){return M.breath},d:0,u:"",lo:6,hi:36}, spo2:{name:"Oxygen",get c(){return M.spo2},d:0,u:"%",lo:86,hi:100},
+  temp:{name:"Temperature",get c(){return M.temp},d:1,u:"°",lo:35,hi:39.5}, sbp:{name:"Blood pressure",get c(){return M.sbp},d:0,u:"",lo:80,hi:180}}, PKEYS = Object.keys(PV);
 const WORD = {URGENT:"URGENT", CHECK:"CHECK SOON", SENSOR:"NO RECENT READING", OK:"No warning", WAITING:"Waiting", ENDED:"Left", NEWS2:"CHECK PATIENT", SEPSIS:"SEPSIS BEGAN"};
 const SIMKEY = {hr:"hr", rr:"resp_rate", spo2:"spo2", temp:"t_core"}, SIMWORD = {ALERT:"ALERT", REVIEW:"REVIEW", ok:"OK", warm:"Learning"};
 const SPAN = 12, MOVE = 400;
@@ -46,7 +46,7 @@ function useBoard(){                                           // past patients 
 }
 // Where the status on this board comes from. Without the model file, NEWS2 stands in and the page says so.
 const byAI = () => !isSim()&&R.cur?.source==="Prodrome";
-const statusNote = () => isSim()?"Status from Prodrome.":!R.cur?"":byAI()?"Status from Prodrome, trained on other past ICU patients. NEWS2 is a score hospitals already use.":"Status from NEWS2, a score hospitals already use. Prodrome's own risk isn't on this computer.";
+const statusNote = () => isSim()?"Status from Prodrome.":!R.cur?"":byAI()?"This AI raises the ALERTs. It learned from 16,890 other ICU patients.":"Status from NEWS2, a score hospitals already use. Prodrome's own risk isn't on this computer.";
 // The live beds, in the same shape as the server's replay.
 function simState(){
   const hour=Math.max(0,...wardBeds().map(b=>b.trace.at(-1)?.t??0)), before=RR.sim.cur;
@@ -72,7 +72,7 @@ async function askHour(h){
   finally{ me.busy=false; }
 }
 function setHour(j){
-  R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...PKEYS,"score",...(byAI()?["risk"]:[])]; $("#nowNote").textContent=statusNote(); const first=!R.old;
+  R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...(byAI()?["risk"]:[]),...PKEYS,"score"]; $("#nowNote").textContent=statusNote(); const first=!R.old;
   $("#hour").max=j.end; $("#hour").value=j.hour; paintRange($("#hour")); $("#hourNow").textContent=hourText(j.hour); $("#hour").setAttribute("aria-valuetext",`${hourText(j.hour)}. ${headOf(j.beds)}`);
   for(const b of j.beds){ const v=R.view[b.bed]||(R.view[b.bed]={main:b.main,was:null}); v.was=v.main!==b.main?v.main:null; v.main=b.main; if(b.status==="URGENT") R.urgent[b.bed]=Math.min(R.urgent[b.bed]??1e9,j.hour); else if(R.urgent[b.bed]>j.hour) delete R.urgent[b.bed]; }
   paintRows(first); if(pastTab(tabNow())) paintPast(); else if(tabNow()==="care"&&!isSim()) renderCare();
@@ -100,7 +100,7 @@ function runPlay(on){
    The page's own layout places the cards; one canvas over them draws the lines. */
 const PHONE = matchMedia("(max-width:880px)"), phoneW = () => PHONE.matches;
 const shown = (k,v) => v==null?"no reading":v.toFixed(PV[k].d)+PV[k].u;
-const PADX = 24, STAGE = {}, LOUD = {URGENT:1,CHECK:1,SENSOR:1,NEWS2:1,SEPSIS:1}, NICE = {URGENT:"Urgent",CHECK:"Check soon",SENSOR:"No recent reading"};
+const CV = {hr:"chr",rr:"crr",spo2:"cox",temp:"ctp",sbp:"cbp"}, PADX = 24, STAGE = {}, LOUD = {URGENT:1,CHECK:1,SENSOR:1,NEWS2:1,SEPSIS:1}, NICE = {URGENT:"Urgent",CHECK:"Check soon",SENSOR:"No recent reading"};
 const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="#c4161c"/>', CHECK:'<path d="M12 1 23 12 12 23 1 12z" fill="#0a0a0a"/>',
   NEWS2:'<circle cx="12" cy="12" r="11" fill="#0a0a0a"/><path d="M10.6 5h2.8v8.6h-2.8zM10.6 16h2.8v2.8h-2.8z" fill="#ffb000"/>', SEPSIS:'<path d="M2 2h20v20H2z" fill="#fff"/><path d="M10.4 5.5h3.2v13h-3.2z" fill="#000"/><path d="M5.5 10.4h13v3.2h-13z" fill="#000"/>',
   SENSOR:'<path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 10.5h10v3H7z" fill="currentColor"/>', OK:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5"/>', WAITING:'<circle cx="12" cy="12" r="3" fill="currentColor"/>', ENDED:'<path d="M3 10.7h18v2.6H3z" fill="currentColor"/>'};
@@ -110,15 +110,15 @@ function makeBed(b){
   const li=document.createElement("li"); li.className="prow"; li.dataset.bed=b.bed;
   li.innerHTML=`<div class="ctop"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button><span class="cwho"></span><span class="pst"></span></div>
     <p class="psay"></p><p class="preason"></p>
-    <dl class="vit">${R.keys.map(k=>`<div data-k="${k}" style="--c:${PV[k].c}"><dt>${VSHORT[k][0]}</dt><dd><b></b><small></small></dd></div>`).join("")}</dl>
+    <dl class="vit">${R.keys.map(k=>`<div data-k="${k}" style="--c:var(--${CV[k]})"><dt>${VSHORT[k][0]}</dt><dd><b></b><small></small></dd></div>`).join("")}</dl>
     <div class="ln"></div><p class="cap"><span></span><span></span><span>Now</span></p>
-    <div class="cfoot"><p class="crisk"></p><span class="more" aria-hidden="true">Open chart</span></div>`;
+    <div class="cfoot"><b class="aimark">AI</b><p class="crisk"></p><span class="more" aria-hidden="true">Open chart</span></div>`;
   li.onclick=()=>isSim()?openBed(b.bed):openPast(b.bed);
   return li;
 }
 const rowOf = bed => document.querySelector(`#rows [data-bed="${CSS.escape(bed)}"]`);
 // Brings a card into view and marks it for a moment, from the headline or the Compare panel.
-function pickBed(bed){ const li=rowOf(bed); if(!li) return; li.scrollIntoView({block:"center",behavior:calm()?"auto":"smooth"}); li.querySelector(".open").focus({preventScroll:true}); if(!calm()) li.animate([{outline:"3px solid #fff",outlineOffset:"2px"},{outline:"3px solid transparent",outlineOffset:"10px"}],{duration:900}); }
+function pickBed(bed){ const li=rowOf(bed); if(!li) return; li.scrollIntoView({block:"center",behavior:calm()?"auto":"smooth"}); li.querySelector(".open").focus({preventScroll:true}); if(!calm()) li.animate([{outline:"3px solid "+M.ink,outlineOffset:"2px"},{outline:"3px solid transparent",outlineOffset:"10px"}],{duration:900}); }
 
 function layout(){                                             // where the lines go: each card's empty .ln box
   if(!R.cur||$("#ward").hidden||S.wardView==="real") return;
@@ -156,17 +156,17 @@ function paintRows(first){
     li.querySelector(".cwho").textContent=b.age==null?"":personOf(b); const [head1,line2]=cardOf(b,q.text); li.querySelector(".psay").textContent=head1; li.querySelector(".preason").textContent=line2; R.at[b.bed]=q.at==null?null:q.last?R.hour-q.at:q.at;
     li.querySelectorAll(".vit>div").forEach(e=>{ const k=e.dataset.k, v=b.now[k], n=e.querySelector("b"), out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; num(n,v,PV[k].d,"",first,"none"); e.className=(k===b.main?"main ":"")+(out?"out":"");
       e.querySelector("small").textContent=v==null?(age==null?isSim()?"no reading":"none yet":`last ${age} h`):out?out>0?"High":"Low":age?`${age} h ago`:VSHORT[k][1]; });
-    const T=Math.min(R.hour,b.t.at(-1)??0), span=Math.max(4,Math.min(SPAN,T-1)), cap=li.querySelectorAll(".cap span"); cap[0].textContent=`${Math.round(span)} hours ago`; cap[1].textContent=m.name; cap[1].style.color=m.c; cap[2].textContent=b.status==="ENDED"?"Left":"Now";
-    li.querySelector(".crisk").innerHTML=riskOf(b);
+    const T=Math.min(R.hour,b.t.at(-1)??0), span=Math.max(4,Math.min(SPAN,T-1)), cap=li.querySelectorAll(".cap span"); cap[0].textContent=`${Math.round(span)} hours ago`; cap[1].textContent=m.name; cap[1].style.color=`var(--${CV[b.main]})`; cap[2].textContent=b.status==="ENDED"?"Left":"Now";
+    li.querySelector(".cfoot").classList.toggle("ai",byAI()); li.querySelector(".crisk").innerHTML=riskOf(b);
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say} Open the full chart.`); }
-  tellWard(fresh,first); layout();
+  window.aiWard?.(); tellWard(fresh,first); layout();
 }
 // The bottom line of a card: Prodrome's risk against the level where it alerts, or the hospital score when that is what decides.
 function riskOf(b){
   const bar=(v,lim,top)=>`<i class="meter${v>=lim?" over":""}" aria-hidden="true"><i style="width:${Math.min(100,100*v/top).toFixed(1)}%"></i><u style="left:${(100*lim/top).toFixed(1)}%"></u></i>`;
   if(b.status==="ENDED"||b.status==="WAITING") return "";
   if(b.status==="SEPSIS") return "No risk shown after sepsis begins.";
-  if(b.risk!=null&&b.level) return `${bar(b.risk,b.level,b.level*3)}<span>Sepsis risk <b>${(b.risk*100).toFixed(1)}%</b>, alerts at ${(b.level*100).toFixed(1)}%</span>`;
+  if(b.risk!=null&&b.level) return `<b class="n">${pc1(b.risk)}</b><span>sepsis risk</span>${bar(b.risk,b.level,b.level*3)}<span class="tr">${trendOf(b.risks||[])}</span>`;
   return b.score==null?"":`${bar(b.score,5,15)}<span>NEWS2 score <b>${b.score}</b>, check at 5</span>`;
 }
 // A newly urgent patient is always announced, also for screen readers.
@@ -187,8 +187,8 @@ function line(g, b, k, X, Y, T, {lw=2, r=2.5, big=5, alpha=1, hollow=false, c=PV
   const parts=pieces(b.t,b.f[k]), end=tip(parts,T); g.save(); g.globalAlpha=alpha; g.strokeStyle=g.fillStyle=c; g.lineJoin=g.lineCap="round"; g.beginPath();
   for(const p of parts){ let on=false; for(let i=0;i<p.length;i++){ const [t,v]=p[i]; if(t>T){ if(on&&end&&end[0]===T) g.lineTo(X(T),Y(end[1])); break; } g[on?"lineTo":"moveTo"](X(t),Y(v)); on=true; } }
   if(hollow){ g.lineWidth=lw+14; g.globalAlpha=alpha*.1; g.stroke(); g.globalAlpha=alpha; } g.lineWidth=lw; g.stroke();
-  g.beginPath(); if(r) for(const p of parts) for(const [t,v] of p) if(t<=T){ g.moveTo(X(t)+r,Y(v)); g.arc(X(t),Y(v),r,0,7); } if(hollow){ g.fillStyle="#000"; g.fill(); g.lineWidth=Math.max(1.5,lw*.4); g.stroke(); g.fillStyle=c; } else g.fill();
-  if(end&&big){ g.beginPath(); g.arc(X(end[0]),Y(end[1]),big,0,7); g.fill(); if(hollow){ g.fillStyle="#fff"; g.beginPath(); g.arc(X(end[0]),Y(end[1]),big*.42,0,7); g.fill(); } } g.restore(); return end;
+  g.beginPath(); if(r) for(const p of parts) for(const [t,v] of p) if(t<=T){ g.moveTo(X(t)+r,Y(v)); g.arc(X(t),Y(v),r,0,7); } if(hollow){ g.fillStyle=M.bg; g.fill(); g.lineWidth=Math.max(1.5,lw*.4); g.stroke(); g.fillStyle=c; } else g.fill();
+  if(end&&big){ g.beginPath(); g.arc(X(end[0]),Y(end[1]),big,0,7); g.fill(); if(hollow){ g.fillStyle=M.ink; g.beginPath(); g.arc(X(end[0]),Y(end[1]),big*.42,0,7); g.fill(); } } g.restore(); return end;
 }
 // The shaded range: one band for everyone (NEWS2), or this patient's own normal as it was learned.
 function band(g, b, k, X, Y, x0, x1, y0, y1, lo, hi){
@@ -199,16 +199,16 @@ function drawBed(g, b, now){
   const st=STAGE[b.bed]; if(!st||st.box.h<14) return; const B=boxAt(st,now), k0=B.big, d=longer(b.bed), T=Math.min(R.T,d.t.at(-1)), seen=k0>.5&&T>=R.T-.01?heldAt(d.t,d.f[b.main],T,1e9)[1]:0, span=Math.max(4,Math.min(seen>SPAN-2?seen+4:SPAN,T-1)), t0=T-span, pad=8+(phoneW()?8:16)*k0, foot=(phoneW()?0:24)*k0, x0=B.x, x1=B.x+B.w, y0=B.y, y1=B.y+B.h-foot, v=R.view[b.bed], small=phoneW(), left=3+((x0<4?(small?22:PADX+8):10)-3)*k0, X=t=>x0+left+(t-t0)/span*(B.w-left-pad), loud=!!LOUD[b.status];
   const one=(k,alpha)=>{ if(alpha<=0) return; const A=scaleOf(k,d,t0,T), C=closeScale(k,d,t0,T), want=[A[0]+(C[0]-A[0])*k0,A[1]+(C[1]-A[1])*k0], s=v.sc?.k===k?v.sc:v.sc={k,at:want,t:now};
     const q=calm()?1:Math.min(1,(now-s.t)/140); s.t=now; s.at=s.at.map((x,i)=>Math.abs(want[i]-x)<.02?want[i]:x+(want[i]-x)*q); const [lo,hi]=R.p<1||now-st.t0<MOVE?s.at:s.at=want, Y=x=>y1-pad-(x-lo)/(hi-lo)*(y1-y0-2*pad);
-    g.save(); g.beginPath(); g.rect(x0,y0-2,B.w,y1-y0+4); g.clip(); const cut=()=>{ g.beginPath(); g.rect(x0+(left-12)*k0,y0-2,B.w,y1-y0+4); g.clip(); }; g.globalAlpha=alpha; g.fillStyle="#2b2f33"; band(g,d,k,X,Y,x0,x1,y0,y1,lo,hi); g.globalAlpha=1; cut();
+    g.save(); g.beginPath(); g.rect(x0,y0-2,B.w,y1-y0+4); g.clip(); const cut=()=>{ g.beginPath(); g.rect(x0+(left-12)*k0,y0-2,B.w,y1-y0+4); g.clip(); }; g.globalAlpha=alpha; g.fillStyle=M.band; band(g,d,k,X,Y,x0,x1,y0,y1,lo,hi); g.globalAlpha=1; cut();
     if(R.fly!==b.bed){ const lw=(loud?5:3)*(1-k0)+(small?6:9)*k0, sim=isSim(); line(g,d,k,X,Y,T,{lw:sim?lw*(1-.45*k0):lw,r:sim?0:(loud?3.5:2.5)*(1-k0)+(small?5:7.5)*k0,big:(loud?7:5)*(1-k0)+(small?11:16)*k0,alpha:alpha*(b.status==="ENDED"?.55:1),hollow:k0>.6}); }
-    if(b.onset!=null&&b.onset>=t0){ g.strokeStyle="#fff"; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(b.onset),y0); g.lineTo(X(b.onset),y1); g.stroke(); g.setLineDash([]); } g.restore();
+    if(b.onset!=null&&b.onset>=t0){ g.strokeStyle=M.ink; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(b.onset),y0); g.lineTo(X(b.onset),y1); g.stroke(); g.setLineDash([]); } g.restore();
     if(alpha===1||k===v.main) v.map={X,Y:isSim()?{[SIMKEY[k]]:Y}:Y,t0,T,t1:T,k,main:SIMKEY[k],L:x0,y0,y1}; };
   if(v.was&&R.p<1) { const s=v.sc; one(v.was,1-R.p); v.sc=null; one(v.main,R.p); } else one(v.main,1);
-  if(k0<1||CHARTING()) return; const m=v.map, F=FONT(16); g.font=F; g.fillStyle="#d0d0d0";
+  if(k0<1||CHARTING()) return; const m=v.map, F=FONT(16); g.font=F; g.fillStyle=M.dim;
   if(foot){ const y=y1+20, n="Now", nx=x1-pad-14, items=[]; g.textBaseline="alphabetic"; if(!d.t||T>=R.T-.01){ g.fillText(n,Math.min(nx,x1-34),y); items.push([nx-8,x1]); }
-    if(b.onset!=null&&b.onset>=t0){ const s="Sepsis began", w=g.measureText(s).width; let x=Math.max(x0+4,X(b.onset)-w/2); if(items.length) x=Math.min(x,items[0][0]-w-6); g.fillStyle="#fff"; g.fillText(s,x,y); items.push([x-10,x+w+10]); g.fillStyle="#d0d0d0"; }
+    if(b.onset!=null&&b.onset>=t0){ const s="Sepsis began", w=g.measureText(s).width; let x=Math.max(x0+4,X(b.onset)-w/2); if(items.length) x=Math.min(x,items[0][0]-w-6); g.fillStyle=M.ink; g.fillText(s,x,y); items.push([x-10,x+w+10]); g.fillStyle=M.dim; }
     const s=`${Math.round(span)} hours ago`, w=g.measureText(s).width, sx=x0<4?x0+PADX:x0; if(!items.some(([a])=>a<sx+w)) g.fillText(s,sx,y); }
-  if(b.now[b.main]==null&&R.p>=1&&!isSim()){ const e=tip(pieces(d.t,d.f[v.main]),T), s=e&&`Hour ${e[0]}`; if(e&&X(e[0])+24+g.measureText(s).width<x1){ g.fillStyle="#fff"; g.textBaseline="middle"; g.fillText(s,X(e[0])+24,m.Y(e[1])); g.textBaseline="alphabetic"; } }      // the last reading says when it was
+  if(b.now[b.main]==null&&R.p>=1&&!isSim()){ const e=tip(pieces(d.t,d.f[v.main]),T), s=e&&`Hour ${e[0]}`; if(e&&X(e[0])+24+g.measureText(s).width<x1){ g.fillStyle=M.ink; g.textBaseline="middle"; g.fillText(s,X(e[0])+24,m.Y(e[1])); g.textBaseline="alphabetic"; } }      // the last reading says when it was
   // the reason points at the exact stretch of line it is about: along the clear strip above the line, then straight down
   const li=rowOf(b.bed), e=li.querySelector(".preason"), at=R.at[b.bed]; R.ptr=null; if(at==null||!e.textContent||R.p<1||at<t0) return; const val=tip(pieces(d.t,d.f[v.main]),at); if(!val||val[0]!==at) return;
   const tx=X(at), ty=(isSim()?m.Y[m.main]:m.Y)(val[1])-(small?7:11);
@@ -217,15 +217,15 @@ function drawBed(g, b, now){
 // From the end of a sentence (or from under it) straight to one point: along the clear strip beside the text, then down.
 function pointTo(g, e, box, tx, ty){
   const rg=document.createRange(); rg.selectNodeContents(e); const z=+SET.zoom||1, rr=[...rg.getClientRects()].at(-1), s0=box.getBoundingClientRect(); if(!rr) return false;
-  const ex=(rr.right-s0.left)/z+10, ey=(rr.top+rr.height/2-s0.top)/z, below=(rr.bottom-s0.top)/z+4; if(ty<below+4) return false; g.strokeStyle="#fff"; g.lineWidth=1.5; g.beginPath();
-  if(tx>ex+6){ g.moveTo(ex,ey); g.lineTo(tx,ey); } else g.moveTo(tx,below); g.lineTo(tx,ty); g.stroke(); g.fillStyle="#fff"; g.beginPath(); g.arc(tx,ty,4,0,7); g.fill(); return true;
+  const ex=(rr.right-s0.left)/z+10, ey=(rr.top+rr.height/2-s0.top)/z, below=(rr.bottom-s0.top)/z+4; if(ty<below+4) return false; g.strokeStyle=M.ink; g.lineWidth=1.5; g.beginPath();
+  if(tx>ex+6){ g.moveTo(ex,ey); g.lineTo(tx,ey); } else g.moveTo(tx,below); g.lineTo(tx,ty); g.stroke(); g.fillStyle=M.ink; g.beginPath(); g.arc(tx,ty,4,0,7); g.fill(); return true;
 }
 // Where a bed's line is now, for the flights to and from the full chart and the home page.
 const wardLine = bed => { const m=R.view[bed]?.map; return m&&{el:$("#stageCv"), _map:m}; };
 
 /* ---------------- one patient's full chart: every vital sign over one time scale, with one "now" line through them all.
    The reading that matters most is on top and taller; when that changes, the lanes glide to their new places. */
-let LANE = [...PKEYS,"score"]; const NAMEH = 26, ODD = {score:{name:"NEWS2 score",c:"#f5f5f5"}, risk:{name:"Prodrome risk",c:"#f5f5f5"}}, NEWS_LIMIT = () => byAI()?5:7;      // 5 or more is the usual rule Prodrome was compared with
+let LANE = [...PKEYS,"score"]; const NAMEH = 26, ODD = {score:{name:"NEWS2 score",get c(){return M.ink}}, risk:{name:"AI sepsis risk",get c(){return M.ink}}}, NEWS_LIMIT = () => byAI()?5:7;      // 5 or more is the usual rule Prodrome was compared with
 const oddV = (b, k) => k==="score"?b.scores:b.risks.map(x=>x==null?null:x*100), oddT = (k, v) => k==="score"?String(v):v.toFixed(1)+"%";
 function laneGoal(b){
   const p=phoneW(), top=$("#pastHead").offsetHeight+(p?4:0), foot=34, main=R.view[b.bed]?.main||b.main, h=$("#pastCv").clientHeight, rest=LANE.filter(k=>k!==main), out={}; let y=top;
@@ -242,34 +242,34 @@ function pastMap(){
 function laneNow(L, now){ const e=ease(Math.min(1,Math.max(0,(now-L.t0)/MOVE))), o={}; for(const k of LANE) o[k]=L.goal[k].map((v,i)=>L.from[k][i]+(v-L.from[k][i])*e); return o; }
 const wideFont = px => `800 ${px}px "Archivo", "Arial Black", Arial, sans-serif`;
 function drawPast(others=1){
-  if(!R.bed) return; const p=phoneW(), cv0=$("#pastCv"), head=$("#pastHead").offsetHeight, z=+SET.zoom||1, need=p?head+34+150+(LANE.length-1)*82:Math.max(innerHeight/z-$("header").offsetHeight-68,head+34+112+(LANE.length-1)*52); if(cv0.clientHeight!==Math.round(need)) cv0.style.height=Math.round(need)+"px";
+  if(!R.bed) return; const p=phoneW(), cv0=$("#pastCv"), head=$("#pastHead").offsetHeight, z=+SET.zoom||1, need=p?head+34+150+(LANE.length-1)*82:Math.max(innerHeight/z-$("header").offsetHeight-68-$("#aiNow").offsetHeight,head+34+112+(LANE.length-1)*52); if(cv0.clientHeight!==Math.round(need)) cv0.style.height=Math.round(need)+"px";
   const m=pastMap(), {cv,w,h,b,T,X,lanes,side,foot,W,L,main,first}=m; if(!w) return; const dpr=Math.min(2,devicePixelRatio||1), g=cv.getContext("2d"), cw=Math.round(w*dpr), ch=Math.round(h*dpr); if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const hv=R.hover==null?null:Math.max(first,Math.min(Math.floor(T),R.hover)), at=hv??Math.floor(T), i=b.t.indexOf(at), end=Math.max(...LANE.map(k=>lanes[k].y1)); R.map=m; g.textBaseline="alphabetic";
   LANE.forEach(k=>{ const l=lanes[k], big=k===main, c=(PV[k]||ODD[k]).c;
-    if(k==="risk"){ const y=l.Y(b.level*100), v=oddV(b,k); g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,y); g.lineTo(X(m.end),y); g.stroke(); g.setLineDash([]); g.globalAlpha=others; g.lineWidth=2.5; g.lineJoin="round";
-      for(const hot of [false,true]){ g.strokeStyle=hot?"#ff6a5e":c; g.save(); g.beginPath(); g.rect(L-4,hot?l.top-4:y,X(m.end)-L+8,hot?y-l.top+4:l.bot-y+4); g.clip(); g.beginPath(); let on=false; b.t.forEach((t,q)=>{ if(t>T||v[q]==null){ on=false; return; } g[on?"lineTo":"moveTo"](X(t),l.Y(v[q])); on=true; }); g.stroke(); g.restore(); } g.globalAlpha=1; }
-    else if(k!=="score"){ const u=R.cur.usual[k], a=l.Y(Math.min(l.hi,u[1])), q=l.Y(Math.max(l.lo,u[0])); g.fillStyle="#1f1f1f"; g.fillRect(p?0:L,a,p?w:X(m.end)-L,q-a);
+    if(k==="risk"){ const y=l.Y(b.level*100), v=oddV(b,k); g.strokeStyle=M.rule; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,y); g.lineTo(X(m.end),y); g.stroke(); g.setLineDash([]); g.globalAlpha=others; g.lineWidth=2.5; g.lineJoin="round";
+      for(const hot of [false,true]){ g.strokeStyle=hot?M.hot:c; g.save(); g.beginPath(); g.rect(L-4,hot?l.top-4:y,X(m.end)-L+8,hot?y-l.top+4:l.bot-y+4); g.clip(); g.beginPath(); let on=false; b.t.forEach((t,q)=>{ if(t>T||v[q]==null){ on=false; return; } g[on?"lineTo":"moveTo"](X(t),l.Y(v[q])); on=true; }); g.stroke(); g.restore(); } g.globalAlpha=1; }
+    else if(k!=="score"){ const u=R.cur.usual[k], a=l.Y(Math.min(l.hi,u[1])), q=l.Y(Math.max(l.lo,u[0])); g.fillStyle=M.soft; g.fillRect(p?0:L,a,p?w:X(m.end)-L,q-a);
       if(!(R.fly===R.bed&&big)) line(g,b,k,X,l.Y,T,{lw:big?p?5:7:2.5,r:big?p?4:5.5:2.5,big:big?p?9:12:5,alpha:(R.fly===R.bed?others:1)*(b.status==="ENDED"?.7:1),hollow:big}); }
-    else { g.strokeStyle="#8a8a8a"; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,l.Y(NEWS_LIMIT())); g.lineTo(X(m.end),l.Y(NEWS_LIMIT())); g.stroke(); g.setLineDash([]); g.globalAlpha=others; b.t.forEach((t,q)=>{ if(t<=T){ const x=X(t), y=l.Y(b.scores[q]), bw=Math.min(14,Math.max(3,W/(m.end-first)*.55)); g.fillStyle=b.scores[q]>=NEWS_LIMIT()?"#ff6a5e":c; g.fillRect(Math.max(L,Math.min(x-bw/2,X(m.end)-bw)),y,bw,l.bot-3-y); } }); g.globalAlpha=1; } });
+    else { g.strokeStyle=M.rule; g.lineWidth=1; g.setLineDash([4,4]); g.beginPath(); g.moveTo(L,l.Y(NEWS_LIMIT())); g.lineTo(X(m.end),l.Y(NEWS_LIMIT())); g.stroke(); g.setLineDash([]); g.globalAlpha=others; b.t.forEach((t,q)=>{ if(t<=T){ const x=X(t), y=l.Y(b.scores[q]), bw=Math.min(14,Math.max(3,W/(m.end-first)*.55)); g.fillStyle=b.scores[q]>=NEWS_LIMIT()?M.hot:c; g.fillRect(Math.max(L,Math.min(x-bw/2,X(m.end)-bw)),y,bw,l.bot-3-y); } }); g.globalAlpha=1; } });
   // one line for now, and one for the moment being pointed at
   const nx=X(T), tag=(x,s,on)=>{ g.font=`${on?"600 ":""}16px "IBM Plex Sans", Arial, sans-serif`; const sw=g.measureText(s).width, tx=Math.max(L,Math.min(x-sw/2,p?w-16-sw:X(m.end)+14-sw)); return [tx,sw]; };
-  g.strokeStyle="#fff"; g.lineWidth=hv==null||hv===Math.floor(T)?2:1; g.beginPath(); const over=lanes[main].top-4; if(p) for(const l of Object.values(lanes)){ g.moveTo(nx,l.top-2); g.lineTo(nx,l.bot+2); } else { g.moveTo(nx,over); g.lineTo(nx,end); } g.stroke();
+  g.strokeStyle=M.ink; g.lineWidth=hv==null||hv===Math.floor(T)?2:1; g.beginPath(); const over=lanes[main].top-4; if(p) for(const l of Object.values(lanes)){ g.moveTo(nx,l.top-2); g.lineTo(nx,l.bot+2); } else { g.moveTo(nx,over); g.lineTo(nx,end); } g.stroke();
   if(b.onset!=null&&b.onset<=T){ const x=X(b.onset); g.lineWidth=2; g.setLineDash([6,5]); g.beginPath(); for(const l of Object.values(lanes)){ g.moveTo(x,l.top-2); g.lineTo(x,l.bot+2); } g.stroke(); g.setLineDash([]); }
-  const same=hv==null||hv===Math.floor(T); if(!same){ const x=X(hv); g.lineWidth=2; g.beginPath(); for(const l of Object.values(lanes)){ g.moveTo(x,l.top-2); g.lineTo(x,l.bot+2); } g.stroke(); for(const k of PKEYS){ const v=b.f[k][i]; if(v==null) continue; g.fillStyle="#000"; g.strokeStyle=PV[k].c; g.lineWidth=2.5; g.beginPath(); g.arc(x,lanes[k].Y(v),6,0,7); g.fill(); g.stroke(); } g.strokeStyle="#fff"; }
+  const same=hv==null||hv===Math.floor(T); if(!same){ const x=X(hv); g.lineWidth=2; g.beginPath(); for(const l of Object.values(lanes)){ g.moveTo(x,l.top-2); g.lineTo(x,l.bot+2); } g.stroke(); for(const k of PKEYS){ const v=b.f[k][i]; if(v==null) continue; g.fillStyle=M.bg; g.strokeStyle=PV[k].c; g.lineWidth=2.5; g.beginPath(); g.arc(x,lanes[k].Y(v),6,0,7); g.fill(); g.stroke(); } g.strokeStyle=M.ink; }
   // the time scale under everything: labels only where they fit
-  const ty=end+24, busy=[], put=(x,s,on)=>{ const [tx,sw]=tag(x,s,on); if(busy.some(([a,c])=>tx<c+12&&tx+sw>a-12)) return; busy.push([tx,tx+sw]); g.fillStyle=on?"#fff":"#d0d0d0"; g.fillText(s,tx,ty); };
+  const ty=end+24, busy=[], put=(x,s,on)=>{ const [tx,sw]=tag(x,s,on); if(busy.some(([a,c])=>tx<c+12&&tx+sw>a-12)) return; busy.push([tx,tx+sw]); g.fillStyle=on?M.ink:M.dim; g.fillText(s,tx,ty); };
   if(!same) put(X(hv),`Hour ${hv}`,true); put(nx,b.status==="ENDED"?`Left, hour ${Math.floor(T)}`:"Now",true); if(b.onset!=null&&b.onset<=T) put(X(b.onset),"Sepsis began",true); put(X(first),`Hour ${first}`); const span=m.end-first, st=span>48?12:span>20?6:span>9?3:1; for(let t=Math.ceil(first/st)*st;t<=T;t+=st) put(X(t),String(t));
   LANE.forEach(k=>{ const l=lanes[k], big=k===main, odd=ODD[k], c=(PV[k]||odd).c, [v,old]=odd?[oddV(b,k)[i],0]:heldAt(b.t,b.f[k],at,R.cur.hold[k]), u=R.cur.usual[k], name=(PV[k]||odd).name, lim=k==="score"?`urgent from ${NEWS_LIMIT()}`:k==="risk"?`alerts from ${(b.level*100).toFixed(1)}%`:"", txt=v==null?odd?b.status==="SEPSIS"?"none":"none yet":"no reading":odd?oddT(k,v):shown(k,v), age=old?v==null?"last "+ago(old):ago(old):"";
     g.fillStyle=c; if(p){ const y=l.y0+20; g.font=FONT(16); g.fillText(name+(v==null&&old?", "+age:old?", "+age:big?`, usual ${u[0]} to ${u[1]}`:lim?", "+lim:""),16,y); g.textAlign="right"; g.font=`600 ${v==null?16:big?26:20}px "IBM Plex Sans", Arial, sans-serif`; g.fillText(txt,w-16,y+1); g.textAlign="left"; return; }
     const x=w-side+2, half=(l.y1-l.y0)/2; if(big&&v!=null){ const px=Math.min(92,(l.y1-l.y0)*.62); g.save(); g.font=wideFont(px); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g) g.letterSpacing="-3px"; g.fillText(txt,x-3,l.mid+px*.2); g.restore(); g.fillStyle=c; g.font=FONT(16); g.fillText(`${name}. ${age?age[0].toUpperCase()+age.slice(1):`Usual: ${u[0]} to ${u[1]}`}`,x,l.mid+px*.2+24); }
-    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle="#d0d0d0"; g.fillText(note,x,y+21); } } });
+    else { g.font=v==null?`600 18px "IBM Plex Sans", Arial, sans-serif`:`600 30px "IBM Plex Sans", Arial, sans-serif`; const note=age||lim, y=l.mid+(note&&half>24?0:10); g.fillText(txt,x,y); const tw=g.measureText(txt).width; g.font=FONT(16); g.fillText(name,x+Math.max(76,tw+14),y-1); if(note){ g.fillStyle=M.dim; g.fillText(note,x,y+21); } } });
   // the reason points at the reading it is about
   const spot=R.at[R.bed], val=spot==null||R.fly||others<1?null:tip(pieces(b.t,b.f[main]),spot); R.ptr2=null; if(same&&val&&val[0]===spot&&!m.moving&&R.p===1&&!(p&&X(spot)>w-110)&&pointTo(g,$("#pastReason"),cv,X(spot),lanes[main].Y(val[1])-(p?7:10))) R.ptr2={t:spot,v:val[1]};
   $("#pastAt").textContent=same?"":`Showing hour ${hv}`; if(m.moving&&!R.laneRaf) R.laneRaf=requestAnimationFrame(()=>{ R.laneRaf=0; drawPast(); });
 }
 function paintPast(){
-  const b=R.cur.beds.find(x=>x.bed===R.bed); if(!b) return; $("#pastName").textContent=b.bed; const h=markOf(b), tg=$("#pastTag"); if(tg.dataset.h!==h){ tg.dataset.h=h; tg.innerHTML=h; } $("#pastBody").className=b.status;
-  $("#pastSay").textContent=sayOf(b); $("#pastReason").textContent=reasonOf(b).text; $("#pastWho").textContent=personOf(b); $("#pastWhy").textContent=b.why.replace(/ Not counted, no recent reading: [^.]*\.$/,"");      // the lanes already say "no reading"
+  const b=R.cur.beds.find(x=>x.bed===R.bed); if(!b) return; window.aiPatient?.(b); $("#pastName").textContent=b.bed; const h=markOf(b), tg=$("#pastTag"); if(tg.dataset.h!==h){ tg.dataset.h=h; tg.innerHTML=h; } $("#pastBody").className=b.status;
+  $("#pastSay").textContent=sayOf(b); $("#pastReason").textContent=reasonOf(b).text; $("#pastWho").textContent=personOf(b); $("#pastWhy").textContent=(b.status!=="SEPSIS"&&b.risk!=null&&byAI()?b.why.slice(Math.max(0,b.why.indexOf("NEWS2 score"))):b.why).replace(/ Not counted, no recent reading: [^.]*\.$/,"");      // the lanes already say "no reading"
   $("#pastOnset").textContent=b.onset!=null?`Sepsis began at hour ${b.onset}.`:"";
   $("#pastCv").setAttribute("aria-label",`${b.bed} at hour ${R.hour}. `+PKEYS.map(k=>`${PV[k].name} ${shown(k,b.now[k])}`).join(", ")+`. NEWS2 ${b.score}.`+(b.risk==null?"":` Prodrome risk ${oddT("risk",b.risk*100)}, alerts from ${(b.level*100).toFixed(1)}%.`));
 }
@@ -287,11 +287,10 @@ function chartSpot(k){ const m=pastMap(); if(!m.w) return null; const r=place(m.
 function strip(cv, b, mini){
   const w=cv.clientWidth, h=cv.clientHeight, dpr=Math.min(2,devicePixelRatio||1); if(!w||!b?.t.length) return cv._map=null; const g=cv.getContext("2d"), W=Math.round(w*dpr), H=Math.round(h*dpr); if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; } g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   const k=b.main, T=Math.min(R.T,b.t.at(-1)), span=Math.max(4,Math.min(SPAN,T-b.t[0])), t0=T-span, side=mini?0:phoneW()?0:300, pad=mini?6:phoneW()?16:24, X=t=>(mini?pad:0)+(t-t0)/span*(w-side-pad*(mini?2:1)), [lo,hi]=closeScale(k,b,t0,T), top=mini?5:phoneW()?34:16, Y=v=>h-(mini?5:14)-(v-lo)/(hi-lo)*(h-top-(mini?5:14)), lw=mini?2:phoneW()?4:5;
-  g.fillStyle="#1f1f1f"; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini,c:mini&&!darkNow()?DAY[k]:PV[k].c}); cv._map={k,t0,X,Y,lw,cv};
+  g.fillStyle=M.soft; if(!mini) band(g,b,k,X,Y,0,X(T),0,h,lo,hi); if(R.fly!==b.bed) line(g,b,k,X,Y,T,{lw,r:mini||isSim()?0:4,big:mini?4:9,hollow:!mini,c:PV[k].c}); cv._map={k,t0,X,Y,lw,cv};
   if(!mini){ const v=b.now[k], txt=v==null?"no reading":shown(k,v); g.fillStyle=PV[k].c; if(phoneW()){ g.font=FONT(16); g.fillText(`${PV[k].name} ${txt}`,16,18); } else { const x=w-side+18; g.save(); g.font=v==null?FONT(20):wideFont(60); if("fontStretch" in g) g.fontStretch="expanded"; if("letterSpacing" in g&&v!=null) g.letterSpacing="-2px"; g.fillText(txt,x,h/2+16); g.restore(); g.fillStyle=PV[k].c; g.font=FONT(16); g.fillText(PV[k].name,x+2,h/2+42); } }
   return cv._map;
 }
-const DAY = {hr:"#0f7a35", rr:"#7a6500", spo2:"#0b6f86", temp:"#b02a68", sbp:"#111412"}, darkNow = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");      // readable on the light pages
 const boardBed = () => R.cur?.beds.find(b=>b.bed===(isSim()?S.name:R.bed));                 // the open patient, if they are on the board
 function chosen(){ const a=R.cur.beds.map(b=>b.bed); return (a.includes(R.bed)&&R.centre.includes(R.bed)?R.bed:null)||R.centre[0]||(a.includes(R.bed)?R.bed:a[0]); }
 function drawCare(){ const b=S.wardView==="real"?null:boardBed(), cv=$("#careCv"); cv.hidden=!b; if(b) strip(cv,b); }

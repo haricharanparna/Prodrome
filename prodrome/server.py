@@ -44,7 +44,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/login": ("login.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript")}
+         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()
@@ -426,6 +426,17 @@ def replay_at(q):
         return {"unavailable": str(e), "beds": []}
 
 
+def what_if(q):
+    """The AI's answer if one hour's readings had been different: ?bed=Bed 1&hour=12&hr=120. Nothing is saved."""
+    try:
+        change = {k: _num(q, k, *past_ward.TRY[k], None) for k in past_ward.TRY if q.get(k)}
+        return past_ward.what_if(q.get("bed", ""), int(_num(q, "hour", 1, records.HOURS, past_ward.START_H)), change)
+    except records.Unavailable as e:
+        return {"unavailable": str(e)}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
 def _lab(name, body=None, user=None):
     """The research pages (research/lab.py), loaded when first used so the app itself starts as before."""
     from .research import lab
@@ -438,7 +449,7 @@ def _lab(name, body=None, user=None):
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
-    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at}     # these take ?name=value
+    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at, "/api/whatif": what_if}     # these take ?name=value
     NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
     POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
 

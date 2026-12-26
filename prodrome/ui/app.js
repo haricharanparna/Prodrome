@@ -4,9 +4,12 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const S = {wardView:"now", data:null, meta:null, now:0, hover:null, playing:false, timer:null, vsel:["hr","resp_rate","spo2","t_core"], vmode:"raw", filter:"all"};
 const KEY = ["hr","resp_rate","spo2","t_core"];                // the four vital signs most people know; the rest are in the charts
 const GROUP_OF = {hr:"pulse",rmssd:"pulse",sdnn:"pulse",spo2:"pulse",perf_index:"pulse",pulse_amp_var:"pulse",t_core:"temp",t_periph:"temp",t_gradient:"temp",resp_rate:"breath",activity:"breath",temp_trend:"derived",rr_var:"derived",rel_tachy:"derived"};
-// Every graph is a black monitor panel, the same in light and dark mode. Trace colours name the vital sign and never mean good or bad.
-const M = {bg:"#000000", ink:"#f5f5f5", dim:"#b8b8b8", grid:"#262626", band:"#333333", idle:"#5e5e5e", hr:"#4be07a", spo2:"#45d6ee", breath:"#f5e663", temp:"#ff93be", get alert(){return css("--alertline")}, get review(){return css("--review")}};
-const GCOL = {pulse:M.hr, temp:M.temp, breath:M.breath, derived:M.ink}, VCOL = f => f==="spo2"?M.spo2:GCOL[GROUP_OF[f]]||M.ink;
+// The colours the graphs draw with, for white pages and black ones. A trace's colour names the vital sign and never means good or bad.
+const DAY = {bg:"#ffffff", ink:"#1b1f24", dim:"#50575f", grid:"#e3e7ec", band:"#dfe7f0", soft:"#eaf0f7", rule:"#7d8896", idle:"#8b94a1", hot:"#c4161c", hr:"#0a7a3c", spo2:"#0067b8", breath:"#8a5a00", temp:"#b0267a", sbp:"#5b3fb5"};
+const NIGHT = {bg:"#000000", ink:"#f5f5f5", dim:"#b8b8b8", grid:"#262626", band:"#333333", soft:"#1f1f1f", rule:"#8a8a8a", idle:"#5e5e5e", hot:"#ff6a5e", hr:"#4be07a", spo2:"#45d6ee", breath:"#f5e663", temp:"#ff93be", sbp:"#f5f5f5"};
+const M = {...DAY, get alert(){return css("--alertline")}, get review(){return css("--review")}};
+const GCOL = {get pulse(){return M.hr}, get temp(){return M.temp}, get breath(){return M.breath}, get derived(){return M.ink}}, VCOL = f => f==="spo2"?M.spo2:GCOL[GROUP_OF[f]]||M.ink;
+const darkNow = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
 const FONT = px => `${px}px "IBM Plex Sans", Arial, sans-serif`;
 const phone = () => matchMedia("(max-width:880px)").matches;
 const GNAME = {pulse:"Pulse board",temp:"Temperature",breath:"Breathing (camera)",derived:"Trends over time"};
@@ -105,7 +108,7 @@ const tabNow = () => $$("main>section").find(x=>!x.hidden)?.id;
 function showTab(id){
   const [tab,part]=PART_OF[id]||[id];
   $$("nav button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===tab));
-  $$("main>section").forEach(s=>s.hidden = s.id!==tab); document.documentElement.classList.toggle("screen",["ward","patient","care"].includes(tab));
+  $$("main>section").forEach(s=>s.hidden = s.id!==tab); 
   const fold=part&&document.getElementById(part); if(fold?.tagName==="DETAILS") fold.open=true; const more=fold?.querySelector(":scope>div>details.more"); if(more&&part==="why") more.open=true;
   history.replaceState(null,"","#"+id); PAINTED.clear();
   scrollTo(0,0); renderAll(); if(tab==="patient") reveal();
@@ -793,11 +796,15 @@ addEventListener("resize",()=>renderAll());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(S.data) paintScrub(); renderAll(); });
 
 /* ---------------- settings + accessibility */
-const SET_DEF = {v:3, theme:"dark", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
+const SET_DEF = {v:4, theme:"light", zoom:"1", contrast:false, cb:false, font:false, motion:false, sound:false, speak:false, nAlert:true, nReview:true, nLost:true, nLate:true, nDesk:false};
 const SWITCHES = [["setContrast","contrast"],["setCb","cb"],["setFont","font"],["setMotion","motion"],["setSound","sound"],["setSpeak","speak"],["setNAlert","nAlert"],["setNReview","nReview"],["setNLost","nLost"],["setNLate","nLate"],["setNDesk","nDesk"]];
 let SET = {...SET_DEF};
 // Before version 3 the starting theme was saved without being chosen, so everyone starts on black once. Light stays a choice.
-try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old, v:3}; if((old.v||0)<3) SET.theme="dark"; }catch{}
+try{ const old=JSON.parse(localStorage.getItem("prodrome-settings")||"{}"); SET = {...SET_DEF, ...old, v:4}; if((old.v||0)<4) SET.theme="light"; }catch{}
+function paintTheme(){                                         // graphs can't read the page's colours by themselves
+  Object.assign(M, darkNow()?NIGHT:DAY); LANES.forEach((l,i)=>l[4]=[M.hr,M.spo2,M.breath,M.temp][i]); $("#rd").innerHTML=""; $("meta[name=theme-color]").content=M.bg;
+}
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>applySettings());
 function applySettings(){
   const r = document.documentElement;
   r.dataset.theme = SET.theme==="auto" ? "" : SET.theme;
@@ -807,7 +814,7 @@ function applySettings(){
   r.dataset.cb = SET.cb ? "on" : "";
   r.dataset.font = SET.font ? "readable" : "";
   r.dataset.motion = SET.motion || matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "";
-  $("#setTheme").value=SET.theme; $("#setZoom").value=SET.zoom;
+  paintTheme(); $("#setTheme").value=SET.theme; $("#setZoom").value=SET.zoom;
   $$("#themeChoices button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===SET.theme));
   $$("#zoomChoices button").forEach(b=>b.setAttribute("aria-checked",b.dataset.v===String(SET.zoom)));
   for(const [id,k] of SWITCHES) $("#"+id).checked=!!SET[k];

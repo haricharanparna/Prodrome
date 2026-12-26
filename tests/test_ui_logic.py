@@ -200,38 +200,47 @@ def _tokens(css, start):
     return dict(re.findall(r"--(\w+):(#[0-9a-f]{6})\b", block[:block.index("}")]))
 
 
-def test_text_colours_are_readable_in_both_themes():
+def _themes():
     css = (UI / "app.css").read_text(encoding="utf-8")
     light, dark = _tokens(css, ":root{--bg"), _tokens(css, ":root[data-theme=dark]{")
-    assert dark == _tokens(css, ":root:not([data-theme=light]){") == _tokens(css, "html.screen:root{")      # by choice, by system, and on Ward and Patient
+    assert dark == _tokens(css, ":root:not([data-theme=light]){")                 # black by choice, or by the computer's setting
+    return css, light, dict(light, **dark)
+
+
+def test_text_colours_are_readable_in_both_themes():
+    css, light, dark = _themes()
     cb = _tokens(css, "html[data-cb=on]:root{")
     assert cb["alert"] != light["alert"] and cb["review"] != light["review"]
-    for base in (dict(light), dict(light, **dark)):
+    page = ("bg", "card", "cardh", "tred", "tamb", "tint", "soft")
+    for base in (light, dark):
         for extra in ({}, cb):
             t = dict(base, **extra)
-            pairs = [(a, b) for a in ("ink", "mute") for b in ("bg", "soft")]
-            for a, b in pairs + [("onalert", "alert"), ("onreview", "review"), ("onbtn", "btn")]:
+            pairs = [(a, b) for a in ("ink", "mute", "red") for b in page]
+            pairs += [(a, b) for a in ("chr", "crr", "cox", "ctp", "cbp") for b in page]        # each reading's number, on any card
+            pairs += [("onalert", "alert"), ("onreview", "review"), ("onbtn", "btn"), ("onai", "ai"), ("aidim", "ai"), ("onaibtn", "aibtn"), ("hot", "bg")]
+            for a, b in pairs:
                 assert _ratio(t[a], t[b]) >= 4.5, (a, b, t[a], t[b])
+            assert _ratio(t["aiover"], t["ai"]) >= 3 and _ratio(t["aifill"], t["aitrack"]) >= 3
 
 
-def test_pages_are_black_and_white_with_only_monitor_and_status_colours():
-    css = (UI / "app.css").read_text(encoding="utf-8").lower()
-    m = re.findall(r"#[0-9a-f]{6}", re.search(r"const M = \{.*", HTML).group(0))
-    status = [v for k, v in _tokens(css, ":root{--bg").items() if k in ("alert", "review", "alertline")] + \
-        [v for v in _tokens(css, "html[data-cb=on]:root{").values()]
-    for c in set(re.findall(r"#[0-9a-f]{6}\b", css)) - set(m) - set(status):
-        rgb = [int(c[i:i + 2], 16) for i in (1, 3, 5)]                             # the morning pages are a very slightly cool white
-        assert max(rgb) - min(rgb) <= 7, c + " isn't grey"
+def test_every_colour_is_named_once_for_white_and_once_for_black():
+    css, light, dark = _themes()
+    rules = css[css.index("/* ---------- the bed's lines on their way"):]
+    assert set(re.findall(r"#[0-9a-fA-F]{3,8}\b", rules)) <= {"#000", "#fff", "#ffffff", "#000000b3"}     # on solid red or amber, and the tour's white box
+    assert {k for k in light if light[k] == dark[k]} <= {"alert", "onalert", "review", "onreview", "alertline"}
+    assert light["bg"] == "#ffffff" and light["red"] != light["alert"]                  # headings are red text; a red block is only ever ALERT
+    assert "background:var(--red)" not in css
 
 
-def test_the_monitor_is_readable():
-    m = dict(re.findall(r"(\w+):\"(#[0-9a-f]{6})\"", re.search(r"const M = \{.*", HTML).group(0)))
-    for name in ("ink", "dim", "hr", "spo2", "breath", "temp"):
-        assert _ratio(m[name], m["bg"]) >= 4.5, name
-    css = (UI / "app.css").read_text(encoding="utf-8")
-    for start in (":root{--bg", "html[data-cb=on]:root{"):                        # event lines are shapes, so 3:1
-        t = _tokens(css, start)
-        assert _ratio(t["alertline"], m["bg"]) >= 3 and _ratio(t["review"], m["bg"]) >= 3
+def test_the_graphs_use_the_same_colours_as_the_page():
+    css, light, dark = _themes()
+    names = {"bg": "bg", "ink": "ink", "dim": "mute", "hot": "hot", "hr": "chr", "breath": "crr", "spo2": "cox", "temp": "ctp", "sbp": "cbp"}
+    for const, t in (("DAY", light), ("NIGHT", dark)):
+        m = dict(re.findall(r"(\w+):\"(#[0-9a-f]{6})\"", re.search(r"const %s = \{.*" % const, HTML).group(0)))
+        assert {k: m[k] for k in names} == {k: t[v] for k, v in names.items()}
+        assert len({m[k] for k in ("hr", "breath", "spo2", "temp", "sbp")}) == 5
+        for start in (":root{--bg", "html[data-cb=on]:root{"):                    # event lines are shapes, so 3:1
+            assert _ratio(_tokens(css, start)["alertline"], m["bg"]) >= 3
 
 
 def test_alert_and_review_differ_in_brightness_for_colour_blind_readers():
@@ -422,9 +431,9 @@ def test_every_bed_keeps_its_place_and_urgent_ones_are_named_at_the_top():
 
 
 @needs_node
-@pytest.mark.parametrize("saved, theme", [(None, "dark"), ({"v": 2, "theme": "light"}, "dark"), ({"theme": "auto"}, "dark"),
-                                          ({"v": 3, "theme": "light"}, "light"), ({"v": 3, "theme": "auto"}, "auto")])
-def test_every_page_starts_black_and_light_stays_a_choice(saved, theme):
+@pytest.mark.parametrize("saved, theme", [(None, "light"), ({"v": 3, "theme": "dark"}, "light"), ({"theme": "auto"}, "light"),
+                                          ({"v": 4, "theme": "dark"}, "dark"), ({"v": 4, "theme": "auto"}, "auto")])
+def test_every_page_starts_white_and_black_stays_a_choice(saved, theme):
     app = (UI / "app.js").read_text(encoding="utf-8")
     part = app[app.index("const SET_DEF = "):]
     part = part[:part.index("\n", part.index("try{ const old=JSON.parse(localStorage"))]
