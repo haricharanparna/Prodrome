@@ -1,0 +1,47 @@
+{
+ "model": "Version 4",
+ "model_sha256": "dd221a61a7b202149fff36c1517c841bc0694c5c557ee64c0261f18004aed649",
+ "settings": {
+  "Version 4": {
+   "0.5": {
+    "threshold": -4.607859789344346,
+    "hours_in_a_row": 2,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "1.0": {
+    "threshold": -5.099389733201405,
+    "hours_in_a_row": 2,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "NEWS2": {
+    "threshold": -5.289533710479736,
+    "hours_in_a_row": 1,
+    "rising": false,
+    "quiet_h": 8
+   }
+  },
+  "NEWS2": {
+   "0.5": {
+    "threshold": 5.0,
+    "hours_in_a_row": 3,
+    "rising": false,
+    "quiet_h": 12
+   },
+   "1.0": {
+    "threshold": 5.0,
+    "hours_in_a_row": 1,
+    "rising": true,
+    "quiet_h": 12
+   },
+   "NEWS2": {
+    "threshold": 3.0,
+    "hours_in_a_row": 1,
+    "rising": true,
+    "quiet_h": 12
+   }
+  }
+ },
+ "news2_usual": 5
+}
