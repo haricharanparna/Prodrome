@@ -292,3 +292,15 @@ html[data-motion=reduce] .copen{animation:none}@media (prefers-reduced-motion:re
 @media (min-width:881px){#pastHead .ptop{flex-wrap:nowrap}#pastHead .ptop>.rlabel{flex:1 1 0;min-width:0}#pastHead .ptop>.row{flex:none;flex-wrap:nowrap;align-items:center;gap:18px;margin:0}}
 html:not(.past) #carePick{display:none}
 #hello:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px var(--pad) 0}#hello p{margin:0;font-size:16px}
+/* a card shows only the readings that matter; the list and the full chart show every one */
+.prow .vit .out b{color:var(--ink)}.prow .vit .out small{color:var(--ink);font-weight:700}.prow .rest{display:none}.prow .vit .full{display:none}
+#rows:not(.list) .prow{grid-template:"top top" auto "say ai" auto "why ai" auto "vit vit" auto "rest rest" auto "cap cap" auto "ln ln" minmax(40px,1fr)/minmax(0,1fr) 142px}
+#rows:not(.list) .vit{display:flex;flex-wrap:wrap;gap:4px 26px;padding-top:9px}#rows:not(.list) .vit .quiet{display:none}#rows:not(.list) .vit .nws{margin-left:auto}#rows:not(.list) .vit b{font-size:27px;line-height:1.15}#rows:not(.list) .vit dt{font-size:14px}
+#rows:not(.list) .vit:not(.many) .full{display:inline}#rows:not(.list) .vit:not(.many) dt>.full{display:inline}#rows:not(.list) .vit:not(.many) div[data-k] abbr{display:none}#rows:not(.list) .vit.many{gap:4px 16px}
+#rows:not(.list) .rest{display:block;grid-area:rest;margin:5px 0 0;font-size:14px;line-height:1.35;color:var(--mute);min-height:19px}
+#rows:not(.list) .vit dd{display:flex;align-items:baseline;gap:7px}#rows:not(.list) .vit small{min-height:0;white-space:nowrap}
+@media (min-width:1181px){#rows:not(.list) .prow{grid-template-rows:auto auto auto auto auto auto minmax(28px,1fr);padding:8px 16px 5px}#rows:not(.list) .prow .preason{min-height:36px;line-height:1.28}#rows:not(.list) .vit{padding-top:5px}#rows:not(.list) .rest{margin-top:2px}#rows:not(.list) .cap{margin-top:0}#rows:not(.list) .ln{min-height:28px!important}}
+#rows:not(.list) .prow:is(.ENDED,.WAITING) :is(.vit,.rest){display:none}
+#rows:not(.list) .vit.many{display:grid;grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 8px}#rows:not(.list) .vit.many .nws{margin:0}#rows:not(.list) .vit.many dd{display:block}#rows:not(.list) .vit.many b{font-size:19px}#rows:not(.list) .vit.many b.nil{font-size:14px;line-height:22px}#rows:not(.list) .vit.many small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1180px){#rows:not(.list) .vit.many{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1181px){.nowmode .wbar{flex-wrap:nowrap}.nowmode .wbar>.rlabel{flex:1 1 0;min-width:0}.nowmode .wbar>:not(.rlabel){flex:none}}

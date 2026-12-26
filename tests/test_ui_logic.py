@@ -470,3 +470,16 @@ def test_every_id_is_used_once():
     for page in ("index.html", "lab.html", "login.html"):
         ids = re.findall(r'\bid="([^"$]+)"', (UI / page).read_text(encoding="utf-8"))
         assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
+
+
+@needs_node
+def test_a_card_never_calls_a_missing_reading_normal():
+    replay = (UI / "replay.js").read_text(encoding="utf-8")
+    f = replay[replay.index("function restOf("):replay.index("function paintRows(")]
+    run = lambda now, status, main, odd: js("restOf(['hr','rr','spo2','temp','sbp'],{now:%s,status:%s,main:%s},k=>%s.includes(k),k=>k)"
+                                            % tuple(json.dumps(x) for x in (now, status, main, odd)), f)
+    now = {"hr": 112, "rr": 26, "spo2": 98, "temp": 36.4, "sbp": None}
+    got = run(now, "URGENT", "rr", ["hr", "rr"])
+    assert got["quiet"] == ["spo2", "temp", "sbp"] and got["text"] == "Others normal. No reading: sbp."
+    assert run(now, "SENSOR", "sbp", [])["quiet"] == []                                  # a sensor problem: every reading stays in view
+    assert "sbp" not in run(now, "CHECK", "sbp", [])["quiet"]                             # the reading to watch is always shown

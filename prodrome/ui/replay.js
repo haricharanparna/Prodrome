@@ -110,8 +110,8 @@ function makeBed(b){
   const li=document.createElement("li"); li.className="prow"; li.dataset.bed=b.bed;
   li.innerHTML=`<div class="ctop"><button class="open" type="button" data-key="past-${b.bed}">${b.bed}</button><span class="cwho"></span><span class="pst"></span></div>
     <p class="psay"></p><p class="preason"></p>
-    <dl class="vit">${R.keys.map(k=>`<div data-k="${k}" style="--c:var(--${CV[k]})"><dt><abbr title="${PV[k].name}, ${VSHORT[k][1]}">${VSHORT[k][0]}</abbr></dt><dd><b></b><small></small></dd></div>`).join("")}<div class="nws"><dt><abbr title="National Early Warning Score 2">NEWS2</abbr></dt><dd><b></b><small></small></dd></div></dl>
-    <div class="ln"></div><p class="cap"><span></span><span></span><span class="more" aria-hidden="true">Open chart</span></p>
+    <dl class="vit">${R.keys.map(k=>`<div data-k="${k}" style="--c:var(--${CV[k]})"><dt><abbr title="${PV[k].name}, ${VSHORT[k][1]}">${VSHORT[k][0]}</abbr><span class="full">${PV[k].name}</span></dt><dd><b></b><small></small></dd></div>`).join("")}<div class="nws"><dt><abbr title="National Early Warning Score 2">NEWS2</abbr></dt><dd><b></b><small></small></dd></div></dl>
+    <p class="rest"></p><div class="ln"></div><p class="cap"><span></span><span></span><span class="more" aria-hidden="true">Open chart</span></p>
     <div class="cfoot"><b class="aimark">SI</b><p class="crisk"></p></div>`;
   li.onclick=()=>isSim()?openBed(b.bed):openPast(b.bed);
   return li;
@@ -141,6 +141,11 @@ const wordOf = b => b.status==="ENDED"?`Left at hour ${b.t.at(-1)}`:b.word||NICE
 // A card has room for one short sentence and one line under it. The full sentence is on the Patient page and read out by screen readers.
 const cardOf = (b, why) => { if(b.status==="NEWS2") return ["NEWS2 asks for a check.",why]; if(b.status==="SEPSIS"){ const i=b.say.indexOf(". "); return i>0?[b.say.slice(0,i+1),b.say.slice(i+2)]:[b.say,why]; } return b.status==="ENDED"?["Record ended.",""]:[sayOf(b),why]; };
 const markOf = b => `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[b.status]}</svg><span>${wordOf(b)}</span>`;
+// A card shows the reading to watch and any that are too high or low. The rest become one line of words. A missing reading is never called normal.
+function restOf(keys, b, odd, name){
+  const all=b.status==="SENSOR", quiet=all?[]:keys.filter(k=>k!==b.main&&!odd(k)), low=k=>name(k).toLowerCase(), ok=quiet.filter(k=>b.now[k]!=null), none=quiet.filter(k=>b.now[k]==null);
+  return {quiet, text:[ok.length>1?"Others normal.":ok.length?`Normal: ${low(ok[0])}.`:"", none.length?`No reading: ${none.map(low).join(", ")}.`:""].filter(Boolean).join(" ")};
+}
 function paintRows(first){
   const box=$("#rows"), j=R.cur; if(!j) return;
   for(const e of [...box.children]) if(!j.beds.some(b=>b.bed===e.dataset.bed)){ e.remove(); delete STAGE[e.dataset.bed]; }
@@ -155,7 +160,8 @@ function paintRows(first){
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) st.animate([{transform:"none"},{transform:"scale(1.12)",offset:.4},{transform:"none"}],{duration:400,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
     li.querySelector(".cwho").textContent=b.age==null?"":personOf(b); const [head1,line2]=cardOf(b,q.text); li.querySelector(".psay").textContent=head1; li.querySelector(".preason").textContent=line2; R.at[b.bed]=q.at==null?null:q.last?R.hour-q.at:q.at;
     const nw=li.querySelector(".nws"); nw.querySelector("b").textContent=b.score==null||b.status==="ENDED"?"–":b.score; nw.querySelector("small").textContent=b.score==null||b.status==="ENDED"?"":newsBand(b)[0]; nw.classList.toggle("hi",b.score>=5&&b.status!=="ENDED");
-    li.querySelectorAll(".vit>div[data-k]").forEach(e=>{ const k=e.dataset.k, v=b.now[k], n=e.querySelector("b"), out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; num(n,v,PV[k].d,"",first,"none"); e.className=(k===b.main?"main ":"")+(out?"out":"");
+    const rest=restOf(R.keys,b,k=>b.now[k]!=null&&!!outside(b.now[k],rangeOf(b,k),PV[k].d),k=>PV[k].name); li.querySelector(".rest").textContent=b.status==="ENDED"?"":rest.text; li.querySelector(".vit").classList.toggle("many",R.keys.length-rest.quiet.length>3);
+    li.querySelectorAll(".vit>div[data-k]").forEach(e=>{ const k=e.dataset.k, v=b.now[k], n=e.querySelector("b"), out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; num(n,v,PV[k].d,"",first,"none"); e.className=(k===b.main?"main ":"")+(rest.quiet.includes(k)?"quiet ":"")+(out?"out":"");
       e.querySelector("small").textContent=v==null?(age==null?isSim()?"no reading":"none yet":`last ${age} h`):out?out>0?"High":"Low":age?`${age} h ago`:""; });
     const T=Math.min(R.hour,b.t.at(-1)??0), span=Math.max(4,Math.min(SPAN,T-1)), cap=li.querySelectorAll(".cap span"); cap[0].textContent=m.name; cap[0].style.color=`var(--${CV[b.main]})`; cap[1].textContent=`last ${Math.round(span)} hours`;
     li.querySelector(".cfoot").classList.toggle("ai",byAI()); li.querySelector(".crisk").innerHTML=riskOf(b);

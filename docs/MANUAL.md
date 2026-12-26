@@ -80,7 +80,8 @@ Status is shown by a shape and a word as well as a colour.
 |---|---|
 | Coloured label | The status: see [section 3](#3-what-the-statuses-mean) |
 | Bold sentence | What to do. The line under it is the main reason |
-| Numbers | The latest readings: heart rate (HR), breathing rate (RR), oxygen (SpO₂), temperature, systolic blood pressure (SBP) and the NEWS2 score. **High** or **Low** means outside the usual range for adults. "2 h ago" means that reading is 2 hours old |
+| Numbers | The reading to watch, any reading that is too **High** or **Low** for a usual adult, and the NEWS2 score. "2 h ago" means that reading is 2 hours old |
+| Others normal | The rest are inside the usual range. A missing one is named after **No reading**. **List** and the full chart show every number |
 | Line | The reading that matters most, over up to 12 hours. The grey band is the usual range |
 | SI mark and percentage | The SI's answer: the sepsis risk, and whether it is rising. The line across the bar is the level where it alerts |
 
