@@ -1,0 +1,23 @@
+{
+  "how to use": "Type between the quotes. Leave a line as \"\" to show 'Coming soon'. For a photo, save it in this folder with the person's id as its name, such as hari.jpg.",
+  "people": [
+    {
+      "id": "hari",
+      "name": "Hari",
+      "role": "",
+      "about": "",
+      "built": "",
+      "why": "",
+      "fun": ""
+    },
+    {
+      "id": "saajay",
+      "name": "Saajay",
+      "role": "",
+      "about": "",
+      "built": "",
+      "why": "",
+      "fun": ""
+    }
+  ]
+}

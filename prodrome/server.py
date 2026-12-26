@@ -45,6 +45,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
          "/si": ("si.html", "text/html"), "/si.css": ("si.css", "text/css"), "/si.js": ("si.js", "text/javascript"),      # the SI museum
+         "/about": ("about.html", "text/html"), "/about.css": ("about.css", "text/css"), "/about.js": ("about.js", "text/javascript"),      # who made it
          "/login": ("login.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
@@ -455,6 +456,14 @@ def _si(q, fn, *more):
         raise BadRequest(str(e))
 
 
+def team_list():
+    from . import team
+    try:
+        return {"people": team.people()}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
 def si_forest(q):
     from . import museum
     return _si(q, museum.forest)
@@ -476,7 +485,7 @@ def _lab(name, body=None, user=None):
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
-    GET = {"/api/meta": meta, "/api/health": health, "/api/status": status}
+    GET = {"/api/meta": meta, "/api/health": health, "/api/status": status, "/api/team": team_list}
     QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at, "/api/whatif": what_if, "/api/si/forest": si_forest, "/api/si/tree": si_tree}     # these take ?name=value
     NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
     POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
@@ -592,6 +601,10 @@ class Handler(BaseHTTPRequestHandler):
             tag = '"%s"' % hashlib.sha256(data).hexdigest()[:20]     # fonts, code and drawings: kept, and checked each time
             same = tag in self.headers.get("If-None-Match", "")
             return self._send(304 if same else 200, b"" if same else data, ctype + "; charset=utf-8", [("ETag", tag)], "no-cache")
+        if url.path.startswith("/team/"):
+            from . import team
+            file = team.photo(url.path[6:])
+            return self._send(200, file.read_bytes(), team.KINDS[file.suffix], keep="no-cache") if file else self._send(404, {"error": "no photo yet"})
         if url.path in self.GET:
             return self._answer(self.GET[url.path])
         if url.path in self.QUERY:

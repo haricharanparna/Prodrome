@@ -45,7 +45,7 @@
     ["The project",[
       ["Can a hospital use it?","Not yet. It is a student research prototype, not a medical device.","safety"],
       ["What hardware does it use?","A small computer called a Jetson Nano, with low-cost sensors and a camera. The camera saves no pictures.","hardware"],
-      ["Who made it?","FutureMinds SI, a student team, for the Presidential SI Challenge. We had help from AI tools."]]]];
+      ["Who made it?","FutureMinds SI, a student team, for the Presidential SI Challenge. We had help from AI tools. Meet us on the About us page."]]]];
   /* the pages about how the SI works are rooms on /si, the rest are in Research */
   const IN_SI=new Set(["lobby","inputs","clues","trees","ai","line","reasons","jobs","versions","spot","engine","explain"]), pageOf=window.pageOf=p=>(IN_SI.has(p)?"/si#":"/lab#")+p;
   const askHtml=([q,a,p])=>`<details class="more"><summary>${esc(q)}</summary><p>${esc(a)}${p?` <a href="${pageOf(p)}">${IN_SI.has(p)?"See it in the SI museum":"Read more in Research"}</a>`:""}</p></details>`;
@@ -63,6 +63,7 @@
     APP.forEach(([n,h,k])=>out.push([n,"Ward app",go("/app#"+h),k])); LABS.forEach(([n,h,k])=>out.push([n,IN_SI.has(h)?"SI museum":"Research",go(pageOf(h)),k]));
     if(!lab&&$("#replay")&&!$("#replay").hidden) out.push([$("#go").classList.contains("on")?"Pause the ward":"Play the ward","Action",()=>$("#go").click(),"start stop time replay"]);
     if(!lab) out.push(["Help","Action",()=>$("#helpBtn").click(),"how to use keys shortcuts"]);
+    out.push(["About us","Page",()=>{ location.href="/about"; },"team who made it hari saajay futureminds"]);
     out.push(["Watch the film","Home page",()=>{ location.href="/"; },"intro story website trailer"]); return out; }
   const box=document.createElement("dialog"); box.id="find"; box.setAttribute("aria-label","Search Prodrome");
   box.innerHTML=`<input id="findQ" type="text" role="combobox" aria-expanded="true" aria-controls="findL" aria-autocomplete="list" aria-label="Search pages, beds and actions" placeholder="Search pages, beds and actions" autocomplete="off" spellcheck="false"><ul id="findL" role="listbox" aria-label="Results"></ul><p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> to choose, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close</p>`; document.body.append(box);

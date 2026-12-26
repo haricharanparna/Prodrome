@@ -39,7 +39,7 @@ prodrome-access = "prodrome.access:main"
 packages = ["prodrome", "prodrome.datasets", "prodrome.phase3", "prodrome.research"]
 
 [tool.setuptools.package-data]
-prodrome = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/fonts/*", "ui/home/*"]
+prodrome = ["ui/*.html", "ui/*.css", "ui/*.js", "ui/fonts/*", "ui/home/*", "ui/team/*"]
 "prodrome.phase3" = ["split.json"]
 "prodrome.research" = ["content.json"]
 

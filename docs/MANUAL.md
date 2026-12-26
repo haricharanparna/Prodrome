@@ -23,6 +23,7 @@ This guide explains what Prodrome shows and what to do with it. You don't need a
 14. [Word list](#14-word-list)
 15. [Research pages](#15-research-pages)
 16. [The SI museum](#16-the-si-museum)
+17. [About us](#17-about-us)
 
 ## 1. What Prodrome does
 
@@ -308,6 +309,7 @@ Status changes are announced to screen readers, and every page works without a m
 | `1` to `5` | Open Ward, Patient, Care, Evidence or Settings |
 | `6` | Open Research |
 | `7` | Open the SI museum |
+| `8` | Meet the team |
 | `Tab`, then `Enter` | Move to a bed or button and open it |
 | `←` `→` | Go back or forward 1 hour. Hold `Shift` for 6 hours. With the monitor selected, one reading at a time |
 | `Space` | Play or pause |
@@ -505,3 +507,15 @@ Rooms 1 to 9 use real past patients. Rooms 10 and 11 are about the bedside SI, w
 | 11. Question the bedside SI | See why it gave one answer |
 
 The patient and hour you pick stay with you from room to room. Changing a reading here never changes the Ward.
+
+## 17. About us
+
+Press **About** at the top of the app. It is a small gallery with one framed picture for each of us. Press a frame to walk up to it, or switch the lights off to look around with a torch.
+
+To add your words and photo:
+
+1. Open `prodrome/ui/team/team.json` in Notepad and type between the quotes. An empty line shows "Coming soon".
+2. Save your photo in the same folder, named after your id: `hari.jpg` or `saajay.jpg`. PNG and WebP work too. iPhone HEIC photos need to be saved as JPG first.
+3. Refresh the page.
+
+The project is public on GitHub, so only add a photo and facts you're happy for anyone to see.

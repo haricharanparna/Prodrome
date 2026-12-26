@@ -150,7 +150,7 @@ def test_code_is_kept_by_the_browser_but_pages_and_answers_never_are(ask):
         assert (code, keep) == (200, "no-cache") and tag and body
         assert head(path, **{"If-None-Match": tag}) == (304, "no-cache", tag, b"")
         assert head(path, **{"If-None-Match": '"old"'})[0] == 200                  # a new version is fetched at once
-    for path in ("/", "/app", "/lab", "/si", "/api/si/forest", "/login", "/api/status", "/api/live"):
+    for path in ("/", "/app", "/lab", "/si", "/about", "/api/team", "/team/hari", "/api/si/forest", "/login", "/api/status", "/api/live"):
         assert head(path)[1:3] == ("no-store", None), path
 
 

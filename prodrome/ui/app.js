@@ -882,6 +882,7 @@ document.addEventListener("keydown",e=>{
   const tabs=$$("nav button[data-tab]");
   if(e.key==="6"){ $("#labLink").click(); return; }
   if(e.key==="7"){ $("#siLink").click(); return; }
+  if(e.key==="8"){ $("#aboutLink").click(); return; }
   if(/^[1-9]$/.test(e.key)){ const b=tabs[+e.key-1]; if(b){ go(b.dataset.tab); b.focus(); } return; }
   if(e.key==="?"){ e.preventDefault(); const d=$("#help"); d.open?d.close():d.showModal(); return; }
   if(e.key==="s"||e.key==="S"){ go("settings"); return; }
