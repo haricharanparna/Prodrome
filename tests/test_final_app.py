@@ -224,7 +224,7 @@ def test_research_has_its_own_sidebar_with_every_page_in_one_group():
     listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
     assert sorted(listed) == sorted(pages)                                                 # each page once
     guides = set(re.findall(r"(\w+):\[\"", re.search(r"const GUIDE=\{(.*?)\};", lab_js, re.S).group(1)))
-    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people", "proof"}      # those explain themselves
+    assert guides == pages - {"ai", "spot", "sepsis", "strengths", "news2", "versus", "inputs", "versions", "people", "proof", "hospitals"}      # those explain themselves
 
 
 def test_moving_parts_make_up_no_numbers_and_respect_reduced_motion():

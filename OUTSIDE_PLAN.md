@@ -41,3 +41,5 @@ The app's own version 4, frozen: same trees, usual values, calibration and alert
 
   NEWS2's alert setting is chosen on the same set-up group. **Main number:** caught beyond luck minus NEWS2's, at 0.5 and 1.0, for ways 2 and 3. We say "after a set-up period it catches more than
   NEWS2" only for a way whose range is above zero in both directions at the same setting. This idea came from seeing test 1 on the same patients, so it is weaker evidence than a test planned from the start.
+
+- **26 December 2026, results.** All tests are finished: [report](results_outside_hospitals/report.md).

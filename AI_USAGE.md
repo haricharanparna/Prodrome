@@ -368,3 +368,5 @@ Chosen by the AI, for the team to check:
 - The server refuses deeply nested data cleanly, and pages tell the browser not to load or send anything outside this computer.
 
 The team also asked for a more dramatic opening and better sound. Claude rewrote the sounds (drums, strings, a soft choir and piano-like notes, still made in the browser with no files) and added the dark start, the film bars and the blackout before the name. Claude can't hear, so it checked loudness by measurement; the team should listen.
+
+The team asked for a stronger SI. Claude tested version 4 at hospitals it never learned from, wrote each plan before its test, found and corrected a loading mistake of its own (missing temperatures), and kept the results that went against us. A logistic regression was tried as an extra model and dropped. The app's model did not change.

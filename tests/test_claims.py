@@ -59,3 +59,14 @@ def test_no_page_claims_a_new_hospital_or_a_proven_benefit():
     for name in ("lab.js", "index.html", "app.js", "replay.js", "ai.js"):
         text = (UI / name).read_text(encoding="utf-8")
         assert not re.search(r"none of them were used to train it|clinically proven|saves lives|never misses|state.of.the.art", text, re.I), name
+
+
+def test_what_we_say_about_a_new_hospital_follows_the_saved_results():
+    out = {n: json.loads((ROOT / "results_outside_hospitals" / (n + ".json")).read_text(encoding="utf-8")) for n in ("swap_A", "swap_B", "setup_A", "setup_B", "eicu")}
+    low = {n: out[n]["ranking"]["Version 4 minus NEWS2"]["auroc"]["ci95"][0] for n in ("swap_A", "swap_B", "eicu")}
+    assert low["swap_A"] > 0 and low["swap_B"] > 0 and low["eicu"] < 0                          # "in both directions of a swap ... but not on a small set"
+    both = [w for w in ("0.5", "1.0") for way in ("set up", "taught") if all(out[n]["verdict"][way][w] == "better" for n in ("setup_A", "setup_B"))]
+    assert not both and "weren't clearly better than NEWS2's at both" in read("results_outside_hospitals", "report.md")
+    assert "but not on a small set from other US hospitals" in read("README.md")
+    for n in out:                                                                               # group results only
+        assert not re.search(r'"(id|ids|pid|stay_ids)"', json.dumps(out[n]))

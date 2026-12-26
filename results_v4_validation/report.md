@@ -61,7 +61,7 @@ The groups are small. These records don't hold skin tone or race, so fairness fo
 ## What is still wrong
 
 - **About one patient in three is missed** at the Ward's setting. One of the Ward's own six, Bed 1, gets no ALERT before sepsis.
-- **Hospital A:** AUROC 0.740, against 0.751 for version 3. Hospital B rose from 0.752 to 0.779. It has never been tested at a hospital it didn't train on.
+- **Hospital A:** AUROC 0.740, against 0.751 for version 3. Hospital B rose from 0.752 to 0.779. It was later [tested at hospitals it didn't learn from](../results_outside_hospitals/report.md).
 - **These validation patients have now been used four times.** The locked final test is the only strong evidence left.
 - Low blood pressure, creatinine, bilirubin, platelets and lactate are part of how sepsis is defined, or close to it. Part of the gain may be seeing the definition being met early.
 - These are hourly intensive care records from two US hospitals. No clinician has reviewed the results.

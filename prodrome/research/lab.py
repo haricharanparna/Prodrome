@@ -632,7 +632,13 @@ def _real():
         c, l = read(d, "curves.json"), read(d, "luck_all.json")
     except OSError:
         raise Problem("The real-patient results aren't in this copy of the project.")
-    return {"curves": c, "luck": l["validation"], "model": model}
+    out = {}
+    for n in ("swap_A", "swap_B", "setup_A", "setup_B", "eicu", "eicu2"):                 # hospitals it didn't learn from (OUTSIDE_PLAN.md)
+        try:
+            out[n] = read("results_outside_hospitals", n + ".json")
+        except OSError:
+            pass
+    return {"curves": c, "luck": l["validation"], "model": model, "outside": out}
 
 
 def real(_b=None):

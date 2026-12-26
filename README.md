@@ -53,7 +53,12 @@ On 6,175 past ICU patients, 230 of them with sepsis. The numbers in brackets are
 "Caught" means an ALERT in the 12 hours before sepsis. "Beyond luck" takes away the alarms that would have landed in those hours by chance.
 
 **Read these with care.** They aren't the final test. These patients have been used four times to check our models, so the results may look slightly too good. About one patient in three is missed at the
-Ward's setting. The model reads blood tests, which our sensor kit can't take, and it has never been tried at a hospital it didn't learn from. [The full report](results_v4_validation/report.md).
+Ward's setting. The model reads blood tests, which our sensor kit can't take, and at a new hospital it does less well.
+
+**At a hospital it didn't learn from,** it still ranked patients better than NEWS2 in both directions of a swap between two hospitals, but not on a small set from other US hospitals. Its alert level must be set
+again at each hospital.
+
+Reports: [our main results](results_v4_validation/report.md) and [new hospitals](results_outside_hospitals/report.md).
 
 ## What you'll see
 

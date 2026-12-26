@@ -483,3 +483,11 @@ def test_a_card_never_calls_a_missing_reading_normal():
     assert got["quiet"] == ["spo2", "temp", "sbp"] and got["text"] == "Others normal. No reading: sbp."
     assert run(now, "SENSOR", "sbp", [])["quiet"] == []                                  # a sensor problem: every reading stays in view
     assert "sbp" not in run(now, "CHECK", "sbp", [])["quiet"]                             # the reading to watch is always shown
+
+
+def test_every_page_script_can_be_read_by_a_browser():
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    for f in sorted(UI.glob("*.js")):
+        r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
+        assert r.returncode == 0, "%s: %s" % (f.name, r.stderr[:300])

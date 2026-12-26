@@ -477,7 +477,7 @@
   "The networks were trained and tested only on simulated patients.",
   "The networks have no valid result on real patients.",
   "On real records, version 4 of a simpler model ranked patients better than NEWS2 (AUROC 0.76 against 0.68). It still misses about one sepsis patient in three at the Ward's setting.",
-  "It has never been tested at a hospital it didn't learn from. The validation patients have been used four times, so their results may look slightly too good.",
+  "At a hospital it didn't learn from it does less well. It ranked patients better than NEWS2 in a swap between two hospitals, but not on a small set from other US hospitals, and its alert level must be set again. The validation patients have been used four times, so their results may look slightly too good.",
   "It uses blood tests and blood pressure, which are close to how sepsis is defined. Part of the gain may be seeing sepsis as it starts, not before.",
   "Not yet tested with our own sensors on people.",
   "The personal baseline did not improve detection on real hourly records.",
