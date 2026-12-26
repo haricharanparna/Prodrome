@@ -25,3 +25,8 @@ The app's own version 4, frozen: same trees, usual values, calibration and alert
 - **"Better than NEWS2 at a hospital it didn't learn from"** for each test whose own range is above zero, naming that test.
 - Otherwise: "not clear", or "worse" if the whole range is below zero.
 - These results don't change version 4, its settings or the app's alerts.
+
+## Changes
+- **26 December 2026, after the first eICU result, before the second.** The first run found no clear difference: AUROC 0.534 for version 4 and 0.553 for NEWS2. It had a temperature in only 7% of hours,
+  because our loader reads the monitors and most eICU hospitals write temperature in the nurses' notes. **One correction:** add those temperatures (usable once written down) for both version 4 and
+  NEWS2, and run once more. Nothing else changes. The first result stays in the report and stays the main one, because this was decided after seeing it.

@@ -40,3 +40,12 @@ def test_every_reading_of_the_model_has_an_eicu_name():
 
 def test_the_words_follow_the_range():
     assert [O.verdict({"ci95": c}) for c in ([.01, .1], [-.1, .1], [-.2, -.1])] == ["better", "not clear", "worse"]
+
+
+def test_nurses_temperatures_count_from_when_they_were_written_down(tmp_path):
+    n = "nursingchart"
+    pd.DataFrame({"patientunitstayid": 7, n + "offset": [30, 30, 90], n + "entryoffset": [30, 200, 90], n + "celltypevalname": ["Temperature (C)"] * 2 + ["Temperature (F)"],
+                  n + "value": ["36.5", "39.0", "99"]}).to_csv(tmp_path / "nurseCharting.csv.gz", index=False)
+    f = {7: {"Temp": np.full(73, np.nan)}}
+    t = O.add_temperatures(f, O.temperatures(tmp_path))[7]["Temp"]
+    assert t[1] == 36.5 and t[4] == 39 and np.isfinite(t).sum() == 2

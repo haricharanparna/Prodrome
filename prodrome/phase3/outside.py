@@ -1,7 +1,7 @@
 """Version 4 at hospitals it has never seen (OUTSIDE_PLAN.md). Never opens the final test or the validation patients.
 
   python -m prodrome.phase3.outside swap --work <version 3 folder> --out <version 4 folder> --results <folder> --learn A|B
-  python -m prodrome.phase3.outside eicu --root <eICU demo> --results <folder>
+  python -m prodrome.phase3.outside eicu --root <eICU demo> --results <folder>          eicu2: with the temperatures in the nurses' notes
 
 The results folder gets group results only: no patient, no patient ID.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import chart as C
-from . import metrics as M, simple as S, v2 as V, v3, v4
+from . import metrics as M, v2 as V, v3, v4
 
 INNER, SEEDS, DRAWS = 3, (0, 1), 1000
 # eICU's names for the blood tests version 4 reads. Same units as Challenge 2019, except FiO2 (a share, not a percentage).
@@ -72,7 +72,7 @@ def swap(work, out, learn, log=print):
 class Outside:
     """eICU stays, laid out as the functions of v2 and v3 expect them."""
 
-    def __init__(self, root, stays=None, log=print):
+    def __init__(self, root, stays=None, log=print, warm=None):
         from ..config import EPOCHS_PER_HOUR as H
         from ..datasets.build import assemble, to_hourly
         from ..datasets.eicu import load_eicu
@@ -80,6 +80,10 @@ class Outside:
         from ..scores import news2
         from .split import MAX_HOURS
         stays = stays or load_eicu(str(root), log=log, abx_only=True)
+        for st in stays if warm else ():
+            for t, v in warm.get(int(st["id"]), ()):
+                old = st["series"].get("temp", ((), ()))
+                st["series"]["temp"] = (np.append(old[0], t), np.append(old[1], v))
         c = assemble(to_hourly(stays), max_hours=MAX_HOURS, site="eicu")
         first = np.zeros(c.n_patients, bool)
         first[np.unique(c.meta["subject_ids"], return_index=True)[1]] = True                       # one stay for each person
@@ -91,6 +95,31 @@ class Outside:
         self.full = news2(ward).astype(float)
         self.rows = {"pid": self.pid, "hour": t // H, "y": self.y, "NEWS2": news2(dict(ward, gcs=np.full(len(p), 15.0))).astype(float)}
         self.days, self.age = np.bincount(self.pid) / 24, c.demo["age"][keep]
+
+
+def temperatures(root):
+    """{stay: [(hour, degrees C)]} from the nurses' notes, at the time they were written down (OUTSIDE_PLAN.md, Changes)."""
+    from ..datasets.mimic import _read
+    n = "nursingchart"
+    q = _read(str(Path(root, "nurseCharting.csv.gz")), ["patientunitstayid", n + "offset", n + "entryoffset", n + "celltypevalname", n + "value"], 2_000_000,
+              lambda d: d[n + "celltypevalname"] == "Temperature (C)")
+    out, v = {}, np.array([float(x) if str(x).replace(".", "", 1).isdigit() else np.nan for x in q[n + "value"]])
+    for i, t, x in zip(q["patientunitstayid"], np.maximum(q[n + "offset"], q[n + "entryoffset"]) / 60, v):
+        if C.RANGE["Temp"][0] <= x <= C.RANGE["Temp"][1]:
+            out.setdefault(int(i), []).append((float(t), float(x)))
+    return out
+
+
+def add_temperatures(files, warm, hours=72):
+    """Only where the monitor has none in that hour."""
+    for i, f in files.items():
+        by = {}
+        for t, x in warm.get(i, ()):
+            by.setdefault(int(np.floor(t)) + 1, []).append(x)
+        for h, x in by.items():
+            if 1 <= h <= hours and np.isnan(f["Temp"][h]):
+                f["Temp"][h] = np.mean(x)
+    return files
 
 
 def charts(root, ids, hours=72):
@@ -119,13 +148,14 @@ def charts(root, ids, hours=72):
     return out
 
 
-def eicu(root, log=print):
+def eicu(root, log=print, nurses=False):
     import joblib
     from .. import icu
     b = joblib.load(icu.model_file())["chart"]
     assert b["version"] == 4
-    d = Outside(root, log=log)
-    files = charts(root, d.pts["id"])
+    warm = temperatures(root) if nurses else {}
+    d = Outside(root, log=log, warm=warm)
+    files = add_temperatures(charts(root, d.pts["id"]), warm)
     X = np.concatenate([v4.features(files[int(i)], d.age[p], d.rows["hour"][d.pid == p]) for p, i in enumerate(d.pts["id"])])
     everyone = np.ones(len(d.pts["onset"]), bool)
     res = compare(d, everyone, {"Version 4": v4.risk(b, X)}, d.rows["NEWS2"], {"Version 4": {"0.5": b["setting"], "1.0": b["setting"]}})
@@ -144,7 +174,7 @@ def verdict(q):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=("swap", "eicu"))
+    ap.add_argument("step", choices=("swap", "eicu", "eicu2"))
     ap.add_argument("--work", default="data/v3_work")
     ap.add_argument("--out", default="data/v4_work")
     ap.add_argument("--root", default="data/eicu-demo")
@@ -152,10 +182,10 @@ def main(argv=None):
     ap.add_argument("--results", required=True)
     a = ap.parse_args(argv)
     log = lambda s: print(s, flush=True)
-    f = Path(a.results, "eicu.json" if a.step == "eicu" else "swap_%s.json" % a.learn)
+    f = Path(a.results, a.step + ".json" if a.step != "swap" else "swap_%s.json" % a.learn)
     if f.exists():
         raise SystemExit("%s: this test has already been run" % f)
-    res = eicu(a.root, log) if a.step == "eicu" else swap(a.work, a.out, a.learn, log)
+    res = eicu(a.root, log, a.step == "eicu2") if a.step != "swap" else swap(a.work, a.out, a.learn, log)
     res["verdict"] = verdict(res["ranking"]["Version 4 minus NEWS2"]["auroc"])
     f.parent.mkdir(parents=True, exist_ok=True)
     V.jsave(f, res)
