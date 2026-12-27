@@ -1829,7 +1829,7 @@ A That is the goal. The three sensor boards cost about $70 in total. The kit use
 
 = team | /about
 Q Who made this?
-A FutureMinds SI: Haricharan Parna, Aajay Sutharsanam and Arnav Durai, a student team in the Presidential SI Challenge. Arnav led the hardware. We used SI tools, mainly Claude, to write much of the code, and we list how.
+A FutureMinds SI: Haricharan Parna, Aajay Sutharsanam and Arnav Durai, a student team in the Presidential SI Challenge. Arnav led the hardware. We used SI tools to write much of the code, and we name them in our credits.
 - who made this
 - who are you
 - who is on the team

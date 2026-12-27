@@ -100,7 +100,7 @@ def test_the_blood_cell_opens_the_helper_and_its_buttons_are_questions_it_knows(
 
 
 def test_checked_answers_are_used_only_when_the_networks_are_not_sure():
-    for q, need in (("did you use claude", "Claude"), ("how much did ai do and how much did you do", "Claude"), ("why did you lock patients away", "14,933"), ("what does auroc mean", "0.77"), ("is the webcam accurate", "64 beats"),
+    for q, need in (("did you use claude", "SI tools wrote most"), ("how much did ai do and how much did you do", "credits"), ("why did you lock patients away", "14,933"), ("what does auroc mean", "0.77"), ("is the webcam accurate", "64 beats"),
                     ("does the whole system work on the kit", "Not yet"), ("could this hurt someone", "42%"), ("what is new about it", "combination"), ("what went wrong", "invalid"), ("has it been tested on people", "Not on current patients")):
         a = helper.ask(q)
         assert a["sure"] and need in a["answer"] and "{" not in a["answer"], q
