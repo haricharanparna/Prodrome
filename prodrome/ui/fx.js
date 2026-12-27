@@ -1,6 +1,9 @@
 /* Small moving parts shared by the Ward and the Research pages: a burst of cells, numbers that count up, and a crowd of patients that sorts itself.
    Nothing here makes up a number: every count is passed in by the page. With "reduce motion" on, the end result shows at once. */
 "use strict";
+/* Records and models use °C. People in the US read °F, so every temperature is changed here, just before it is shown. */
+const degF=c=>c==null?c:+c*1.8+32, degC=f=>f==null?f:+((f-32)/1.8).toFixed(1);
+const showT=(k,v)=>v==null?v:k==="temp"||k==="t_core"||k==="t_periph"?degF(v):k==="t_gradient"||k==="temp_trend"?v*1.8:v;
 const FX=(()=>{
   const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches||document.documentElement.dataset.motion==="reduce";
   const ink=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#c4161c";

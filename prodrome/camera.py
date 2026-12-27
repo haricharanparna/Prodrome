@@ -1,4 +1,4 @@
-"""Camera breathing, movement and heart rate (Raspberry Pi HQ camera on the Raspberry Pi's CSI port, or a USB webcam).
+"""Camera breathing, movement and heart rate (a USB webcam, or a Raspberry Pi camera).
 Heart rate from the face is in rppg.py; this file captures frames and tracks the chest.
 
 How it works
@@ -14,7 +14,7 @@ Core maths is NumPy only (Python 3.6 compatible). OpenCV is needed only to grab 
 Set-up: camera above or at the foot of the bed, chest in the lower-middle of the picture, steady
 lighting. Use `python3 -m prodrome.camera --preview` once to save a snapshot with the chest box drawn.
 
-The HQ camera needs `sudo apt install python3-picamera2`; a USB webcam works without it (use --usb 0).
+A USB webcam is the default. A Raspberry Pi camera (--csi) needs `sudo apt install python3-picamera2`.
 """
 import argparse
 import sys
@@ -188,13 +188,14 @@ class CameraSource:
 def main(argv=None):
     from .signals import breath_from_trace
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--usb", type=int, help="USB webcam index instead of the CSI camera")
+    ap.add_argument("--usb", type=int, default=0, help="USB webcam number (default: %(default)s)")
+    ap.add_argument("--csi", action="store_true", help="a Raspberry Pi camera instead of a USB webcam")
     ap.add_argument("--preview", action="store_true", help="save camera_check.jpg with the chest box drawn, then exit")
     ap.add_argument("--seconds", type=float, default=30)
     a = ap.parse_args(argv)
-    cam = CameraSource(usb=a.usb)
+    cam = CameraSource(usb=None if a.csi else a.usb)
     if not cam.ok():
-        sys.exit("Camera did not open. Pi camera: is the ribbon in the right way round? Try: rpicam-hello --list-cameras. USB: try --usb 0.")
+        sys.exit("Camera did not open. USB: is it plugged in, and does ls /dev/video0 find it? Pi camera: try rpicam-hello --list-cameras.")
     if a.preview:
         import os
         from .config import recordings_dir

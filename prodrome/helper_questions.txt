@@ -291,7 +291,7 @@ A Sepsis can get worse within hours, and treatment works best when it starts soo
 
 = whysepsis | /about
 Q Why did you choose sepsis?
-A Sepsis is common, dangerous and easy to miss early, because the first signs are small. That makes it a good problem for a system that watches many small changes at once.
+A About 1.7 million US adults get sepsis each year, the CDC says, and it is easy to miss early because the first signs are small. That makes it a good problem for a system that watches many small changes at once.
 - why did you choose sepsis
 - why did you pick this problem
 - why sepsis and not another disease
@@ -1675,7 +1675,7 @@ A No. It never picks a medicine or a dose. It only says who to check and why, an
 
 = sick | /lab#sepsis
 Q Can I use this to check myself?
-A No. Prodrome can't check you or your family. If you think someone may have sepsis, call emergency services or see a doctor right away.
+A No. Prodrome can't check you or your family. If you think someone may have sepsis, call 911 or see a doctor right away.
 - can i use this to check myself
 - i think i have sepsis
 - my mom has a fever what should i do
@@ -1883,7 +1883,7 @@ A FutureMinds SI: Haricharan Parna, Aajay Sutharsanam and Arnav Durai, a student
 
 = challenge | /about
 Q What is the Presidential SI Challenge?
-A It is the student contest we built Prodrome for. Teams use SI to solve a real problem. We chose finding sepsis earlier.
+A It is the US national student contest we built Prodrome for. Teams use SI to solve a real problem. We chose finding sepsis earlier.
 - what is the presidential si challenge
 - what contest is this for
 - what competition is this

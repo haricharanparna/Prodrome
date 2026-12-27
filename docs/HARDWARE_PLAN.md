@@ -19,7 +19,7 @@ side of the wireless design exists too.
 
 ## Step 1: Buy the parts (budget: about $120)
 
-You already have the Raspberry Pi 3 and the Raspberry Pi HQ camera. Prices are approximate US
+You already have the Raspberry Pi 3 and a USB webcam. Prices are approximate US
 prices: check each listing before ordering.
 
 **Shopping list**
@@ -39,7 +39,6 @@ To get under $120, skip the LED light (use a steady desk lamp, no daylight from 
 
 **Only if you don't already have them**
 - **USB power bank, 5 V / 2.5 A, with a micro-USB cable** (~$20). Required: see the safety rules.
-- A 6 mm C/CS-mount lens for the HQ camera (~$25)
 - A 64 GB+ microSD card (~$10)
 
 **Why these and not the cheapest boards**
@@ -76,7 +75,7 @@ Follow [PI_SETUP.md](PI_SETUP.md): write the card, turn on I2C, install the pack
 | GND | 6, 9, 14, 20, 25 | GND on every board |
 | I2C SDA (bus 1) | 3 | SDA on the pulse board, the TMP117 and the LSM6DSO |
 | I2C SCL (bus 1) | 5 | SCL on the same boards |
-| CSI camera port | ribbon | Raspberry Pi HQ camera (blue side of the ribbon as the camera's guide shows) |
+| USB port | USB cable | USB webcam |
 | GPIO 29 / GPIO 31 | 29 / 31 | SEN-15219 MFIO / RST (pulse board hub; uses RPi.GPIO, part of Raspberry Pi OS) |
 | SPI MOSI / MISO / SCLK / CS0 | 19 / 21 / 23 / 24 | MAX30003 SDI / SDO / SCLK / CSB (only with the ECG upgrade) |
 

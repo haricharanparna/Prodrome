@@ -150,7 +150,7 @@
   </div>
 </div>
 <div class="part line" id="typedPart" hidden><h2>Type in a reading you took</h2><div>
-  <form id="typed" novalidate><div class="row"><select id="typedVital" aria-label="Which reading"><option value="spo2">Oxygen, %</option><option value="temp">Temperature, °C</option></select><input type="number" id="typedValue" aria-label="The reading" placeholder="Reading" inputmode="decimal" step="0.1" autocomplete="off" aria-describedby="typedSay typedNow"><select id="typedAgo" aria-label="When it was taken"><option value="0">Now</option><option value="15">15 min ago</option><option value="30">30 min ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select><button class="b primary" type="submit">Save</button></div>
+  <form id="typed" novalidate><div class="row"><select id="typedVital" aria-label="Which reading"><option value="spo2">Oxygen, %</option><option value="temp">Temperature, °F</option></select><input type="number" id="typedValue" aria-label="The reading" placeholder="Reading" inputmode="decimal" step="0.1" autocomplete="off" aria-describedby="typedSay typedNow"><select id="typedAgo" aria-label="When it was taken"><option value="0">Now</option><option value="15">15 min ago</option><option value="30">30 min ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select><button class="b primary" type="submit">Save</button></div>
       <p id="typedSay" role="status"></p><p class="hint" id="typedNow"></p></form></div></div>
 <div class="part line" id="why"><h2>Why Prodrome thinks this</h2><div>
   <p id="whyText"></p>
@@ -188,7 +188,7 @@
       <div class="field sm"><label>Breathing</label><input type="number" name="rr" required></div>
       <div class="field sm"><label>Systolic BP</label><input type="number" name="sbp" required></div>
       <div class="field sm"><label>SpO₂</label><input type="number" name="spo2" required></div>
-      <div class="field sm"><label>Temp</label><input type="number" name="temp" step="0.1" required></div>
+      <div class="field sm"><label>Temp °F</label><input type="number" name="temp" step="0.1" min="77" max="113" required></div>
       <div class="field sm"><label title="Alert, responds to Voice, to Pain, or Unresponsive">Awake (AVPU)</label><select name="avpu"><option>A</option><option>V</option><option>P</option><option>U</option></select></div>
       <div class="field sm"><label>Lactate</label><input type="number" name="lactate" step="0.1"></div>
       <div class="field sm"><label>White cells</label><input type="number" name="wbc" step="0.1"></div>

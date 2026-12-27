@@ -57,8 +57,8 @@ function labPaint(b){
 /* ---------------- the Patient page */
 let aiKey="", aiAsk=0, aiTimer=0, aiTry={};
 const aiReads = () => R.cur?.ai?.reads||AIREADS, wide = () => R.cur?.ai?.version>1;
-const aiName = k => LAB[k]?LAB[k][0]:PV[k].name, unitOf = k => ({hr:" a minute",rr:" a minute",spo2:"%",temp:" °C",sbp:" mmHg"})[k];
-const aiInk = k => LAB[k]?"var(--ink)":`var(--${CV[k]})`, valText = (k, v) => LAB[k]?labText(k,v):v.toFixed(PV[k].d)+unitOf(k), nowOf = (b, k) => LAB[k]?b.tests?.[k]?.[0]??null:b.now[k];
+const aiName = k => LAB[k]?LAB[k][0]:PV[k].name, unitOf = k => ({hr:" a minute",rr:" a minute",spo2:"%",temp:" °F",sbp:" mmHg"})[k];
+const aiInk = k => LAB[k]?"var(--ink)":`var(--${CV[k]})`, valText = (k, v) => LAB[k]?labText(k,v):showT(k,v).toFixed(PV[k].d)+unitOf(k), nowOf = (b, k) => LAB[k]?b.tests?.[k]?.[0]??null:b.now[k];
 function aiPatient(b){
   labPaint(b); const band=$("#aiNow"), more=$("#aiWhy"); band.hidden=!byAI(); more.hidden=!aiOn(b)||!b.ai; if(!byAI()) return;
   if(!aiOn(b)){ band.innerHTML=`<b class="aimark">SI</b><p class="aisay">${b.status==="SEPSIS"?"The SI predicts sepsis before it begins, so it gives no risk after that.":b.status==="ENDED"?"This patient's record has ended.":"The SI has no risk for this hour."}</p>`; return; }

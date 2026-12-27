@@ -38,7 +38,7 @@ def test_the_sentence_the_team_asked_for():
 def test_falling_below_normal_and_units():
     recs = [record(i / 12, t_core=36.8 - i / 48) for i in range(49)]             # 35.8 now; normal is 36.4 to 37.2
     s = what_changed(recs, 48)
-    assert "Temperature is 0.6 \u00b0C below this patient's normal and falling for" in s
+    assert "Temperature is 1.1 \u00b0F below this patient's normal and falling for" in s
     assert bedside.what_changed([record(0, spo2=94)], 0)[1] == "Oxygen 1 point below normal"
 
 

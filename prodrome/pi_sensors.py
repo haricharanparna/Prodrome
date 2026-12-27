@@ -3,7 +3,7 @@
 Core set (three boards + camera):
   MAX30102/MAX30101  pulse   I2C  bus 1, addr 0x57 pins 3 SDA, 5 SCL
   TMP117 x2          temps   I2C  bus 1, addr 0x48 (core, ADD0->GND) and 0x49 (finger, ADD0->V+)
-  Raspberry Pi HQ camera     CSI ribbon (breathing + movement; see prodrome/camera.py)
+  USB webcam                 USB port (breathing + movement; see prodrome/camera.py)
 Optional upgrades, used automatically when present:
   MAX30003  ECG      SPI  /dev/spidev0.0   pins 19 MOSI, 21 MISO, 23 SCLK, 24 CS0
   LSM6DSO   motion   I2C  bus 1, addr 0x6B (0x6A if SDO/SA0 -> GND), or MPU-6050 at 0x68, or LIS3DH at 0x18/0x19
@@ -294,7 +294,7 @@ def main(argv=None):
     ap.add_argument("--i2c-bus", type=int, default=1)
     ap.add_argument("--spi", default="0.0", help="SPI bus.device, or 'none' if no ECG is attached")
     ap.add_argument("--imu-addr", type=lambda s: int(s, 0), default=0x6B)
-    ap.add_argument("--camera", default="csi", help="'csi' (HQ camera), 'usbN' for USB webcam N, or 'none'")
+    ap.add_argument("--camera", default="usb0", help="'usbN' for USB webcam N, 'csi' for a Raspberry Pi camera, or 'none'")
     ap.add_argument("--skin-tone", type=int, choices=range(1, 7), help="Fitzpatrick type of the person (for fair uncertainty)")
     ap.add_argument("--simulate", action="store_true", help="no hardware: a simulated patient (marked as simulated)")
     ap.add_argument("--pulse-board", action="store_true", help="--simulate: include the pulse board")

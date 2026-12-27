@@ -32,10 +32,11 @@
       ["What is NEWS2?","A score hospitals already use. It adds up points for vital signs that are too high or too low. We show it beside the SI so you can compare them.","news2"]]],
     ["Sepsis",[
       ["What is sepsis?","The body's reaction to an infection starts to damage its own organs. It is an emergency.","sepsis"],
+      ["How big is the problem in the US?","The CDC says about 1.7 million US adults get sepsis each year. At least 350,000 of them die in the hospital or leave for hospice care.","sepsis"],
       ["Why does finding it early matter?","It can get worse within hours, and treatment works best when it starts soon.","sepsis"],
-      ["Can I use this to check myself or my family?","No. If you think someone has sepsis, call emergency services or see a doctor right away."]]],
+      ["Can I use this to check myself or my family?","No. If you think someone has sepsis, call 911 or see a doctor right away."]]],
     ["The results",[
-      ["Are these real patients?","Yes. The Ward shows real past ICU patients from open research data, with names removed. Only the Lab bench uses practice patients, and it says so.","data"],
+      ["Are these real patients?","Yes. The Ward shows real past ICU patients from US hospitals, from open research data, with names removed. Only the Lab bench uses practice patients, and it says so.","data"],
       ["Does it work better than NEWS2?","In our final test, at the same number of calls to staff, the SI warned about 87% of the patients who got sepsis and NEWS2 warned about 74%. At the Ward's quieter setting it was 58% against 40%.","final"],
       ["How often does it miss sepsis?","At the setting the Ward uses, it missed 42% of the patients who got sepsis. NEWS2, tuned the same way, missed 60%.","final"],
       ["How often is an ALERT a false alarm?","In the final test, about 3 in 10 patients who never got sepsis had an ALERT at some point. That is why a clinician checks the patient first.","final"],
@@ -45,7 +46,7 @@
     ["The project",[
       ["Can a hospital use it?","Not yet. It is a student research prototype, not a medical device.","safety"],
       ["What hardware does it use?","A small computer called a Raspberry Pi 3, with low-cost sensors and a camera. The camera saves no pictures.","hardware"],
-      ["Who made it?","FutureMinds SI, a student team, for the Presidential SI Challenge. We had help from AI tools. Meet us on the About us page."]]]];
+      ["Who made it?","FutureMinds SI, a US student team, for the national Presidential SI Challenge. We had help from AI tools. Meet us on the About us page."]]]];
   /* the pages about how the SI works are on /si, the rest are in Research */
   const IN_SI=new Set(["lobby","inputs","clues","trees","ai","line","reasons","jobs","versions","spot","engine","explain","helper"]), pageOf=window.pageOf=p=>(IN_SI.has(p)?"/si#":"/lab#")+p;
   const askHtml=([q,a,p])=>`<details class="more"><summary>${esc(q)}</summary><p>${esc(a)}${p?` <a href="${pageOf(p)}">${IN_SI.has(p)?"See it on the SI pages":"Read more in Research"}</a>`:""}</p></details>`;

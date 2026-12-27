@@ -90,7 +90,7 @@ These are validation results on past ICU records ([report](results_v2_validation
  SEN-15219 pulse board ─┐       drivers → 30 s windows                       picks the model that fits
  TMP117 temperature ────┼──►    → signal quality             encrypted  ──►  the sensors → risk → ALERT
  LIS3DH motion ─────────┤       → heart rate, breathing,     Wi-Fi link      Ward, Patient, Care,
- Pi HQ camera (CSI) ────┘         oxygen, skin temperature                   Evidence, Settings
+ USB webcam ────────────┘         oxygen, skin temperature                   Evidence, Settings
 ```
 
 | Layer | Modules |
@@ -111,7 +111,7 @@ These are validation results on past ICU records ([report](results_v2_validation
 | Function | Part | Bus and address | Price |
 |---|---|---|---|
 | Edge computer | Raspberry Pi 3 Model B (Raspberry Pi OS 12, Python 3.11) | n/a | owned |
-| Camera heart rate and breathing | Raspberry Pi HQ camera (IMX477) | CSI | owned |
+| Camera heart rate and breathing | USB webcam | USB | owned |
 | Pulse, HRV, SpO₂, perfusion | SparkFun SEN-15219 (MAX32664 hub + MAX30101) | I2C 0x55, RST pin 31, MFIO pin 29 | $48.95 |
 | Skin temperature (±0.1 °C) | SparkFun or Adafruit TMP117 | I2C 0x48 | $16.99 |
 | Motion, breathing backup | Adafruit LIS3DH accelerometer (MPU-6050 and LSM6DSO also supported) | I2C 0x18 | $4.95 |

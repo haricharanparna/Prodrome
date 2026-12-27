@@ -42,7 +42,7 @@ tests the three things that *can* be tested safely on healthy adults:
 
 ## Equipment
 
-Raspberry Pi 3 on a **battery power bank**, Raspberry Pi HQ camera, TMP117, MPU-6050, SEN-15219 pulse
+Raspberry Pi 3 on a **battery power bank**, USB webcam, TMP117, MPU-6050, SEN-15219 pulse
 board (if it has arrived), a desk lamp, the FDA-cleared fingertip oximeter, a clinical thermometer,
 a phone stopwatch, and a laptop on Wi-Fi to watch the dashboard.
 
@@ -71,7 +71,7 @@ the Raspberry Pi.
 ```bash
 python3 -m prodrome.pi_sensors --check                     # every sensor OK before the person sits down
 prodrome-study --template reference.csv                        # empty sheet for the reference readings
-prodrome-record --camera csi --skin-tone 4 --continuous \
+prodrome-record --camera usb0 --skin-tone 4 --continuous \
     --sink features --sink record                              # a window every 30 s during the session
 prodrome-study --features ~/prodrome-recordings/features.jsonl --reference reference.csv --out study
 ```

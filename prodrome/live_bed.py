@@ -239,7 +239,7 @@ class LiveBed:
         for v, (n, d) in SAY.items():
             x, (lo, hi) = have.get(v), USUAL[PAGE[v]]
             if x is not None and not lo <= round(x, d) <= hi:
-                odd.append((I._points(np.array([[have.get(q, u) for q, u in zip(I.VITALS, I.USUAL)]]))[0][I.VITALS.index(v)], "%s %.*f%s, %s usual" % (n, d, x, {"spo2": "%", "temp": " °C"}.get(v, ""), "above" if x > hi else "below")))
+                odd.append((I._points(np.array([[have.get(q, u) for q, u in zip(I.VITALS, I.USUAL)]]))[0][I.VITALS.index(v)], "%s %.*f%s, %s usual" % (n, d, x * 1.8 + 32 if v == "temp" else x, {"spo2": "%", "temp": " °F"}.get(v, ""), "above" if x > hi else "below")))
         first = max(odd)[1] if odd else "Readings in the usual range"
         said = {"hr": "heart rate", "rr": "breathing", "spo2": "oxygen", "temp": "temperature"}
         text = first + "."

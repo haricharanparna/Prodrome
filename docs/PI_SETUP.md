@@ -14,7 +14,7 @@ Wiring and parts are in [HARDWARE_PLAN.md](HARDWARE_PLAN.md). **Not tested with 
 ```bash
 sudo raspi-config nonint do_i2c 0
 sudo apt update
-sudo apt install -y git i2c-tools python3-numpy python3-scipy python3-opencv python3-smbus2 python3-spidev python3-rpi.gpio python3-picamera2
+sudo apt install -y git i2c-tools python3-numpy python3-scipy python3-opencv python3-smbus2 python3-spidev python3-rpi.gpio opencv-data
 git clone https://github.com/haricharanparna/Prodrome.git
 sudo reboot
 ```
@@ -33,13 +33,13 @@ board's RST and MFIO wires (pins 31 and 29).
 
 ## 4. The camera
 
-Connect the ribbon with the power off, then:
+Plug the USB webcam in, then:
 ```bash
-rpicam-hello --list-cameras
+ls /dev/video0
 python3 -m prodrome.camera --preview             # saves camera_check.jpg in ~/prodrome-recordings, with the chest box drawn
 python3 -m prodrome.camera                       # 30 s: breathing, movement, heart rate
 ```
-A USB webcam works too: add `--usb 0` here, or `--camera usb0` below.
+A Raspberry Pi camera works too: `sudo apt install python3-picamera2`, then add `--csi` here, or `--camera csi` below.
 
 ## 5. Record
 

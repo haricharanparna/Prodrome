@@ -9,7 +9,7 @@ import { Kit, daylight, type Part } from "./kit";
 import { Timeline, clock, type Chapter } from "./timeline";
 import { AGREE, ALERT, BREATH, Compare, LIMIT, Models, Night, ONSET, RESULT, REVIEW } from "./data";
 
-const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf", WHO = "https://www.who.int/news-room/detail/08-09-2020-who-calls-for-global-action-on-sepsis---cause-of-1-in-5-deaths-worldwide";
+const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf", CDC = "https://www.cdc.gov/sepsis/about/index.html";
 type P = MotionValue<number>;
 /** How many screens of scrolling the opening takes. */
 const BEFORE = 9;
@@ -129,8 +129,8 @@ function Why({ reduce }: { reduce: boolean }) {
         {!reduce && <motion.div aria-hidden="true" style={{ background: beam }} className="absolute inset-0" />}
         <div className={`${PAD} relative grid items-end gap-x-16 gap-y-6 md:grid-cols-[auto_1fr]`}>
           <h2 className="head m-0 whitespace-nowrap text-[clamp(72px,13.5vw,240px)]">1 in 5</h2>
-          <div className="md:pb-[1.6vw]"><Reading k={k} from={0.35} to={0.85} className="m-0 max-w-[30ch] text-[clamp(20px,2vw,34px)] leading-[1.3]" text="deaths worldwide is linked to sepsis. The early signs are small, and easy to mistake for something else." />
-            <p className="mb-0 mt-4 text-[15px] text-mute">Data for 2017. <a className="link" href={WHO}>World Health Organization</a></p></div>
+          <div className="md:pb-[1.6vw]"><Reading k={k} from={0.35} to={0.85} className="m-0 max-w-[30ch] text-[clamp(20px,2vw,34px)] leading-[1.3]" text="or more of the US adults who get sepsis die in the hospital or leave for hospice care. That is at least 350,000 people a year. The early signs are small, and easy to miss." />
+            <p className="mb-0 mt-4 text-[15px] text-mute">About 1.7 million US adults get sepsis each year. <a className="link" href={CDC}>Centers for Disease Control and Prevention (CDC)</a></p></div>
         </div>
       </div>
     </section>
@@ -309,7 +309,7 @@ const WORDS: Words[] = [
   { show: hand(0.1, 0.16, 0.44, 0.475), title: "It starts with a fingertip.", text: "Every heartbeat reaches it." },
   { show: hand(0.49, 0.53, 0.605, 0.635), title: "One fingertip.\nHeart rate and oxygen.", small: "SparkFun SEN-15219" },
   { show: hand(0.65, 0.69, 0.755, 0.78), title: "Two for the chest.", text: "One reads skin temperature. One feels movement.", small: "SparkFun TMP117 and Adafruit LIS3DH" },
-  { show: hand(0.79, 0.825, 1.2, 1.3), title: "A camera, for breathing.", text: "It saves numbers, never a picture.", small: "Raspberry Pi HQ Camera" },
+  { show: hand(0.79, 0.825, 1.2, 1.3), title: "A camera, for breathing.", text: "It saves numbers, never a picture.", small: "USB webcam" },
 ];
 /** A headline that is wiped on from the left while its letters widen, and wiped off the same way. */
 function Wipe({ p, show, title, text, small, place = "inset-x-5 top-[max(146px,18vh)] md:inset-x-12 md:top-[max(112px,16vh)]", size = "text-[clamp(30px,4.6vw,84px)]", children }: Words & { p: P; children?: ReactNode }) {

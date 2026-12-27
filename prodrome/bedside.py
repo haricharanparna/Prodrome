@@ -9,7 +9,7 @@ GROUP = {f: g for g, fs in GROUPS.items() for f in fs if f in BASE_FEATURES}
 
 # the four vital signs on the monitor: name, unit, decimals shown, change per hour that counts as rising or falling
 PLAIN = [("hr", "Heart rate", "", 0, 2.0), ("resp_rate", "Breathing", "", 0, 1.0),
-         ("spo2", "Oxygen", " points", 0, 1.0), ("t_core", "Temperature", " \u00b0C", 1, 0.2)]
+         ("spo2", "Oxygen", " points", 0, 1.0), ("t_core", "Temperature", " \u00b0F", 1, 0.2)]
 RANGE_SD = 2.0           # this patient's normal range is their own mean +/- this many standard deviations
 WINDOW_H = 0.5           # trends compare half-hour averages, so that one odd reading doesn't decide them
 MAX_TREND_H = 12
@@ -133,7 +133,7 @@ def outside(rec):
 
 
 def _amount(p, by):
-    return "%.*f%s %s" % (p[3], abs(by), p[2][:-1] if p[2] == " points" and abs(by) == 1 else p[2], "above" if by > 0 else "below")
+    return "%.*f%s %s" % (p[3], abs(by) * (1.8 if p[0] == "t_core" else 1), p[2][:-1] if p[2] == " points" and abs(by) == 1 else p[2], "above" if by > 0 else "below")
 
 
 def what_changed(recs, i):

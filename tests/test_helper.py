@@ -51,7 +51,7 @@ def test_a_bed_is_answered_from_the_hour_on_screen():
 
 @pytest.mark.parametrize("q", ["my mom has a fever what should i do", "i think i have sepsis", "do i have sepsis", "my chest hurts", "i cant breathe", "my arm is bleeding"])
 def test_someone_asking_about_themselves_is_sent_to_a_doctor(q):
-    assert "call emergency services or see a doctor" in helper.ask(q)["answer"]
+    assert "call 911 or see a doctor" in helper.ask(q)["answer"]
 
 
 def test_it_never_suggests_a_treatment():

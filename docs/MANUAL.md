@@ -371,7 +371,7 @@ right laptop. The laptop runs the SI. In **Ward**, press **Live beds** to find i
 
 ### The older way: the model on the Raspberry Pi
 
-`prodrome-record --camera csi --continuous --sink model` runs the model trained on practice patients on the Raspberry Pi itself, and
+`prodrome-record --camera usb0 --continuous --sink model` runs the model trained on practice patients on the Raspberry Pi itself, and
 `prodrome-app --host 0.0.0.0 --live` shows it there. That page isn't encrypted, so use a network you trust. This model has no valid result on real
 patients. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without `--continuous`.
 

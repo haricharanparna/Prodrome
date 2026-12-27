@@ -42,7 +42,7 @@ const RR = {now:board(12,PKEYS), sim:board(0,["hr","rr","spo2","temp"])}; let R 
 const isSim = () => R===RR.sim, headOf = beds => headline(beds,isSim());
 function useBoard(){                                           // past patients or live beds: the same board, one at a time
   const to=RR[S.wardView==="sim"?"sim":"now"];
-  $("#boardLabel").textContent=(to===RR.now?"Real ICU patients from past hospital records, replayed hour by hour.":Object.values(S.lives||{}).some(j=>j.info.simulated)?"Demo live bed. These are not real sensor readings.":"Live beds: readings from the sensors.")+" Research prototype, not a medical device.";
+  $("#boardLabel").textContent=(to===RR.now?"Real ICU patients from past US hospital records, replayed hour by hour.":Object.values(S.lives||{}).some(j=>j.info.simulated)?"Demo live bed. These are not real sensor readings.":"Live beds: readings from the sensors.")+" Research prototype, not a medical device.";
   if(to===R&&$("#beds").dataset.src===S.wardView) return; if(R.playing) runPlay(false); R.glide=null; R=to; $("#beds").dataset.src=S.wardView; $("#beds").innerHTML=""; $("#focus").hidden=true; $("#fMon").innerHTML=""; R.seen={}; R.painted=null;
   $("#nowNote").textContent=statusNote(); if(R.cur){ R.T=R.hour; setHour(R.cur); } else $("#skip").hidden=true;      // nothing of the other group stays on screen while this one loads
 }
@@ -101,7 +101,7 @@ function runPlay(on){
 /* ---------------- the board: a patient list, one row per bed, and the chosen patient's chart under it.
    Every bed keeps its place, so only its status and numbers change. */
 const phoneW = () => innerWidth/FX.zoom()<=880;
-const shown = (k,v) => v==null?"no reading":v.toFixed(PV[k].d)+PV[k].u;
+const shown = (k,v) => v==null?"no reading":showT(k,v).toFixed(PV[k].d)+PV[k].u;
 const CV = {hr:"chr",rr:"crr",spo2:"cox",temp:"ctp",sbp:"cbp"}, NICE = {URGENT:"Urgent",CHECK:"Check soon",SENSOR:"No recent reading"};
 const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="#c4161c"/>', CHECK:'<path d="M12 1 23 12 12 23 1 12z" fill="#0a0a0a"/>',
   NEWS2:'<circle cx="12" cy="12" r="11" fill="#0a0a0a"/><path d="M10.6 5h2.8v8.6h-2.8zM10.6 16h2.8v2.8h-2.8z" fill="#ffb000"/>', SEPSIS:'<path d="M2 2h20v20H2z" fill="#fff"/><path d="M10.4 5.5h3.2v13h-3.2z" fill="#000"/><path d="M5.5 10.4h13v3.2h-13z" fill="#000"/>',
@@ -172,7 +172,7 @@ function paintRows(first){
     if(was&&was!==b.status&&worse(was,b.status)){ if(b.status==="URGENT"||b.status==="SEPSIS") fresh.push(b); if(b.status!=="SENSOR"&&!calm()) li.animate([{transform:"none"},{transform:"scale(1.012)",offset:.4},{transform:"none"}],{duration:420,easing:"ease-in-out"}); } R.seen[b.bed]=b.status;
     li.querySelector(".bwho").textContent=b.age==null?"":personOf(b); li.querySelector(".bsay").textContent=b.status==="ENDED"?"Record ended.":b.status==="SEPSIS"?shortWhy(b.say.slice(b.say.indexOf(". ")+2)||b.say):quiet?sayOf(b):(/^The last one/.test(q)?`${PV[b.main].name}: no reading.`:shortWhy(q))||sayOf(b); li.querySelector(".bsay").title=quiet?"":q;
     li.querySelector(".bwhen").textContent=whenOf(b);
-    for(const e of li.querySelectorAll(".bv")){ const k=e.dataset.k, v=b.status==="ENDED"?null:b.now[k], out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; e.className="bv"+(out?" out":""); e.innerHTML=v==null?"–":`${v.toFixed(PV[k].d)}${out?`<i>${out>0?"↑":"↓"}</i>`:""}${age>=1?`<small>${age} h</small>`:""}`; }
+    for(const e of li.querySelectorAll(".bv")){ const k=e.dataset.k, v=b.status==="ENDED"?null:b.now[k], out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; e.className="bv"+(out?" out":""); e.innerHTML=v==null?"–":`${showT(k,v).toFixed(PV[k].d)}${out?`<i>${out>0?"↑":"↓"}</i>`:""}${age>=1?`<small>${age} h</small>`:""}`; }
     const n=li.querySelector(".bn"), has=b.score!=null&&b.status!=="ENDED"; n.innerHTML=has?`<b>${b.score}</b><small>${newsBand(b)[0]}</small>`:"–"; n.classList.toggle("hi",has&&b.score>=5);
     const risk=b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status); li.querySelector(".brisk").innerHTML=`<b class="aimark">SI</b>${risk?`<b>${pc1(b.risk)}</b>${aiMeter(b.risk,b.level)}${riskLine(b)}<small class="bx">${lineSay(b)}</small>`:"<span>–</span>"}`;
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}`); }
@@ -186,8 +186,8 @@ function paintFocus(first){
   $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"Check this patient.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
   const up=raisedOf(b), sn=seenAt(b), sb=$("#fSeen"); sb.hidden=up==null; sb.setAttribute("aria-pressed",sn!=null); sb.textContent=sn!=null?"Seen":"Mark as seen"; sb.title=sn!=null?"Press again to undo":"Shows that somebody has looked at this warning. It doesn't switch the warning off.";
   const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small><small class="md"></small></p></div>`).join("")+`<p class="maxis"><span></span><span></span><span>Now</span></p>`; }
-  for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
-    e.querySelector(".mn small").textContent=usualText(k,r); const mo=v==null||b.status==="ENDED"||isSim()?null:moved(b.t,b.f[k],R.hour), dv=mo&&+mo[0].toFixed(PV[k].d); e.querySelector(".md").textContent=!mo?"":dv?`${dv>0?"+":"−"}${Math.abs(dv).toFixed(PV[k].d)} in ${Math.round(mo[1])} h`:`±0 in ${Math.round(mo[1])} h`; e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
+  for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,showT(k,v),PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
+    e.querySelector(".mn small").textContent=usualText(k,r); const mo=v==null||b.status==="ENDED"||isSim()?null:moved(b.t,b.f[k],R.hour), dv=mo&&+(k==="temp"?mo[0]*1.8:mo[0]).toFixed(PV[k].d); e.querySelector(".md").textContent=!mo?"":dv?`${dv>0?"+":"−"}${Math.abs(dv).toFixed(PV[k].d)} in ${Math.round(mo[1])} h`:`±0 in ${Math.round(mo[1])} h`; e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
   paintScores(b); axisSay();
   const T=Math.min(R.hour,b.t.at(-1)??0); $$("#fMon .maxis span:first-child,#fCmp .maxis span:first-child").forEach(e=>e.textContent=`${Math.round(spanOf(b,T))} ${phoneW()?"h":"hours"} ago`);
   const on=byAI()&&b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status), tr=on?trendOf(b.risks||[]):""; $("#aiBar").classList.toggle("over",!!on&&b.risk>=b.level); $("#fTrend").hidden=!on; $("#aiBar").hidden=isSim()&&b.risk==null;
@@ -235,10 +235,10 @@ function drawScores(b, t0, T, span){
   let q=sheet(si); if(q){ const [g,w,h]=q, x=X(w), r=b.risks||[], lv=b.level||.01, top=Math.max(lv*2,...seen.map(j=>r[j]??0))*1.12, y=v=>h-6-v/top*(h-12); grid(g,x,h); rule(g,w,y(lv)); line(g,{...b,f:{x:r}},"x",x,y,T,{lw:3.5,r:0,big:6.5,c:ink}); if(i>=0) mark(g,x(b.t[i]),r[i]==null?null:y(r[i]),r[i]==null?"no risk":pc1(r[i]),w,h); }
   q=sheet(nw); if(q){ const [g,w,h]=q, x=X(w), s=b.scores, top=Math.max(L+3,...seen.map(j=>s[j]??0))+.6, y=v=>h-6-v/top*(h-12); grid(g,x,h); g.fillStyle=M.band; for(const j of seen) if(s[j]!=null){ const a=x(Math.max(t0,b.t[j]-.42)), z=x(Math.min(T+.1,b.t[j]+.42)); g.fillStyle=s[j]>=L?M.ink:M.mute; g.globalAlpha=s[j]>=L?.95:.45; g.fillRect(a,y(s[j]),Math.max(2,z-a),y(0)-y(s[j])+1); } g.globalAlpha=1; rule(g,w,y(L)); if(i>=0) mark(g,x(b.t[i]),s[i]==null?null:y(s[i]),s[i]==null?"no score":String(s[i]),w,h); }
 }
-const VSHORT = {hr:["Heart rate","a minute"],rr:["Breathing","a minute"],spo2:["Oxygen","%"],temp:["Temperature","°C"],sbp:["Blood pressure","mmHg"]};
-const LHEAD = {hr:["Heart rate","/min"],rr:["Breathing","/min"],spo2:["Oxygen","%"],temp:["Temp","°C"],sbp:["Systolic BP","mmHg"]};
-const usualText = (k,r) => { if(!r) return MUNIT[k]; const d=PV[k].d, u=k==="spo2"?"%":k==="temp"?" °C":""; return k==="spo2"&&r[1]>=100?`usual ${r[0].toFixed(d)}% or more`:`usual ${r[0].toFixed(d)} to ${r[1].toFixed(d)}${u}`; };
-const MUNIT = {hr:"beats a minute",rr:"breaths a minute",spo2:"%",temp:"°C",sbp:"mmHg"}, spanOf = (b, T) => Math.max(4,Math.min(R.span||SPAN,T-(isSim()?b.t[0]??0:1)));
+const VSHORT = {hr:["Heart rate","a minute"],rr:["Breathing","a minute"],spo2:["Oxygen","%"],temp:["Temperature","°F"],sbp:["Blood pressure","mmHg"]};
+const LHEAD = {hr:["Heart rate","/min"],rr:["Breathing","/min"],spo2:["Oxygen","%"],temp:["Temp","°F"],sbp:["Systolic BP","mmHg"]};
+const usualText = (k,r0) => { const r=r0&&r0.map(v=>showT(k,v)); if(!r) return MUNIT[k]; const d=PV[k].d, u=k==="spo2"?"%":k==="temp"?" °F":""; return k==="spo2"&&r[1]>=100?`usual ${r[0].toFixed(d)}% or more`:`usual ${r[0].toFixed(d)} to ${r[1].toFixed(d)}${u}`; };
+const MUNIT = {hr:"beats a minute",rr:"breaths a minute",spo2:"%",temp:"°F",sbp:"mmHg"}, spanOf = (b, T) => Math.max(4,Math.min(R.span||SPAN,T-(isSim()?b.t[0]??0:1)));
 // What the Royal College of Physicians' NEWS2 chart asks for at each score. -> [short name, what to do]
 function newsBand(b){ const n=b.score, three=Object.values(b.points||{}).some(p=>p>=3); return n>=7?["High","Emergency assessment. Watch the vital signs all the time."]:n>=5?["Medium","Urgent review. Check at least every hour."]:three?["Low-med","One reading scores 3: urgent ward review. Check at least every hour."]:n>=1?["Low","Nurse review. Check at least every 4 to 6 hours."]:["Low","Routine checks, at least every 12 hours."]; }
 // A newly urgent patient is always announced, also for screen readers.
@@ -277,7 +277,7 @@ const sheet = cv => { const w=cv.clientWidth, h=cv.clientHeight; if(!w) return n
 const peekAt = (b, t0, T) => { if(R.peek==null) return -1; const at=t0+R.peek*(T-t0); let i=-1; b.t.forEach((t,q)=>{ if(t>=t0-1e-6&&t<=T+1e-6&&(i<0||Math.abs(t-at)<Math.abs(b.t[i]-at))) i=q; }); if(i>=0) R.peekAt=b.t[i]; return i; };
 function mark(g, x, y, s, w, h){ g.save(); g.globalAlpha=1; g.fillStyle=M.ink; g.fillRect(Math.round(x),0,1,h); if(y!=null){ g.beginPath(); g.arc(x,y,4,0,7); g.fill(); }
   g.font='600 14px "IBM Plex Sans",Arial,sans-serif'; const q=g.measureText(s).width+10, l=Math.max(0,x+8+q>w?x-8-q:x+8); g.fillRect(l,h/2-10,q,20); g.fillStyle=M.bg; g.textBaseline="middle"; g.fillText(s,l+5,h/2+1); g.restore(); }
-function peek(g, b, k, X, Y, w, h, t0, T){ const i=peekAt(b,t0,T); if(i<0) return; const v=b.f[k][i]; mark(g,X(b.t[i]),v==null?null:Y(v),v==null?"no reading":v.toFixed(PV[k].d),w,h); }
+function peek(g, b, k, X, Y, w, h, t0, T){ const i=peekAt(b,t0,T); if(i<0) return; const v=b.f[k][i]; mark(g,X(b.t[i]),v==null?null:Y(v),v==null?"no reading":showT(k,v).toFixed(PV[k].d),w,h); }
 let PEEKOFF=0;
 function peekTo(e){ clearTimeout(PEEKOFF); const cv=[...$$("#fMon canvas,#fCmp canvas")].find(c=>c.offsetWidth), r=cv?.getBoundingClientRect(), was=R.peek; R.peek=e&&r?.width&&e.clientX>=r.left&&e.clientX<=r.right?Math.min(1,Math.max(0,(e.clientX-r.left-6)/(r.width-14))):null; if(R.peek===was) return; drawFocus(); axisSay(); }
 const axisSay = () => { for(const [id,t] of [["#fMon","Shaded: usual range. Red line: ALERT raised"],["#fCmp","Dashed: each one's alert line"]]){ const m=$(id+" .maxis span:nth-child(2)"); if(m) m.textContent=R.peek==null?t:hourText(R.peekAt); } };
@@ -342,7 +342,7 @@ function drawPast(others=1){
 // Beside the chart: how the NEWS2 score adds up, and what has happened so far.
 function paintRail(b){
   const over=b.status==="ENDED", [name,act]=newsBand(b), o2=/extra oxygen 2/.test(b.why); $("#nwScore").textContent=b.score??"–"; $("#nwScore").className=b.score>=5?"up":""; $("#nwDo").innerHTML=`<b>${name}</b>${act}`;
-  $("#nwRows").innerHTML=PKEYS.map(k=>{ const v=b.now[k], n=b.points?.[k]; return `<tr><th scope="row">${PV[k].name}</th><td>${v==null?"no recent reading":v.toFixed(PV[k].d)+" "+VSHORT[k][1]}</td><td class="${n>=3?"up":""}">${v==null?"–":n||0}</td></tr>`; }).join("")+(o2?"<tr><th scope='row'>Extra oxygen</th><td>yes</td><td>2</td></tr>":"");
+  $("#nwRows").innerHTML=PKEYS.map(k=>{ const v=b.now[k], n=b.points?.[k]; return `<tr><th scope="row">${PV[k].name}</th><td>${v==null?"no recent reading":showT(k,v).toFixed(PV[k].d)+" "+VSHORT[k][1]}</td><td class="${n>=3?"up":""}">${v==null?"–":n||0}</td></tr>`; }).join("")+(o2?"<tr><th scope='row'>Extra oxygen</th><td>yes</td><td>2</td></tr>":"");
   $("#nwNote").textContent="Consciousness isn't in this record, so the score may read low."+(b.missing?.length?" Missing readings count as 0.":"");
   const ev=eventsOf(R.cur).filter(e=>e.bed===b.bed).reverse(), h=ev.slice(0,8).map(e=>`<li class="${e.kind}"><button type="button" data-t="${Math.ceil(e.t)}">Hour ${Math.ceil(e.t)}</button><span>${e.kind==="ALERT"?"SI raised an ALERT":e.kind==="SEPSIS"?"Sepsis began":"NEWS2 asked for a check"}</span></li>`).join("")||"<li class='nil'>No warnings so far.</li>", box=$("#pastEvents");
   if(box.dataset.h!==h){ box.dataset.h=h; box.innerHTML=h; box.querySelectorAll("button").forEach(e=>e.onclick=()=>{ runPlay(false); askHour(+e.dataset.t); }); }

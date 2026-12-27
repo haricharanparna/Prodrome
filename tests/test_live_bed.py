@@ -70,6 +70,12 @@ def test_chest_skin_counts_only_after_a_thermometer(bed):
     assert feed(bed, 8.2)["model"] == "heart rate and breathing"                                 # the comparison is 8 hours old
 
 
+def test_a_high_temperature_is_said_in_fahrenheit(bed):
+    feed(bed, 2)
+    bed.type_in("temp", 39.0)
+    assert "Temperature 102.2 °F, above usual" in feed(bed, 0.2)["changed"]
+
+
 def test_typed_oxygen_counts_for_two_hours(bed):
     feed(bed, 2)
     bed.type_in("spo2", 91, minutes_ago=30)

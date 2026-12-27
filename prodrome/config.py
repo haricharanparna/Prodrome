@@ -3,7 +3,7 @@
 Sensor set (wired Raspberry Pi bedside prototype):
   pulse board (MAX30102/30101 PPG)  -> heart rate, pulse-rate variability, SpO2, perfusion
   2 x TMP117 temperature            -> chest (core proxy) and fingertip temperature
-  Raspberry Pi HQ camera            -> breathing (chest movement) and body movement
+  USB webcam                        -> breathing (chest movement) and body movement
 An ECG board or IMU can still be added: the code uses them when present.
 """
 
