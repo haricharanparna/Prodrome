@@ -2,7 +2,7 @@
 
 It learned from the example questions in helper_questions.txt. Five small neural networks each say which topic a question is
 about, and the average picks the answer. The answers were written ahead of time, so it can choose a wrong topic but can't make
-up a fact. When it isn't sure, it says so. Questions about a bed are answered from the Ward's own data at the hour on screen.
+up a fact. When it isn't sure, it looks for key words in a short list of checked answers, and otherwise says it isn't sure. Questions about a bed are answered from the Ward's own data at the hour on screen.
 
     python -m prodrome.helper            train it again (needs torch) and test it on the questions kept out of training
     python -m prodrome.helper "question" ask it one question
@@ -32,6 +32,25 @@ GROUP = {w: "g%d" % i for i, g in enumerate(ALIKE.split(";")) for w in g.split()
 SHORT = dict(x.strip().split("=") for x in """u=you; ur=your; r=are; y=why; whats=what is; whos=who is; wheres=where is; hows=how is; wats=what is; dont=do not; cant=can not; isnt=is not; didnt=did not; doesnt=does not; wont=will not; ppl=people; rn=right now; gonna=going to; gotta=has to; kinda=kind of; yall=you; lemme=let me; tho=; diff=different; theres=there is; thats=that is; im=i am; colour=color; colours=colors; coloured=colored; meds=medicine; bp=blood pressure; vs=versus; raspberry=jetson; pi=; webcam=camera""".split(";"))                       # texting words, written out
 HURT = re.compile(r"\b(hurts?|hurting|pains?|painful|bleeding|dizzy|faint\w*|vomit\w*|breathless|unconscious|dying|emergency|infected|fever|chills)\b|can ?(no|')?t breathe")      # with "I" or "my", always the doctor answer
 LIVE = ("ward_now", "bed_now")
+# Checked answers for a few questions the networks weren't trained on. Used only when the networks aren't sure, and the page says so.
+CHECKED = [(re.compile(p), q, page, a) for p, q, page, a in (
+    (r"\b(claude|chatgpt|gpt|anthropic|openai)\b|\bhow much\b.*\b(ai|si)\b.*\b(do|did|write|wrote|help|helped|make|made)\b", "What did SI tools do?", "/about",
+     "Claude, an SI tool from Anthropic, wrote most of the code, tests and website text from the team's directions. The team chose the problem, made the decisions and is building the hardware. The full list is in AI_USAGE.md, in the project's files."),
+    (r"\block(ed|ing)?\b.*\b(patients?|people|records|data)\b", "Why were patients locked away?", "/lab#final",
+     "If you keep checking the same patients, you can tune a model to them by accident. So {patients} patients stayed locked away until every choice was final, and we tested on them once."),
+    (r"\b(auroc|auc|roc)\b", "What is AUROC?", "/lab#final", "AUROC says how well a method ranks patients by risk. 0.5 is guessing and 1.0 is perfect. In the final test Prodrome scored {auroc} and NEWS2 scored {auroc_news}."),
+    (r"\b(webcam|camera)\b.*\b(accurate|accuracy|right|correct|reliable|tested|good)\b|\b(accurate|reliable|good)\b.*\b(webcam|camera)\b", "Is the webcam accurate?", "/lab#hardware",
+     "We don't know yet. In one early check on a teammate it read 64 beats a minute when we counted 60 by hand. One check isn't proof."),
+    (r"\b(whole|entire|full)\b.*\b(kit|pi|system|hardware)\b|\b(kit|hardware)\b.*\b(work|works|working|finished|ready|done|complete)\b", "Does the whole kit work?", "/lab#hardware",
+     "Not yet. The webcam runs on the Raspberry Pi 3. The temperature, movement and pulse sensors haven't been tested. A live bed uses a smaller model that reads only vital signs, and it wasn't clearly better than NEWS2."),
+    (r"\b(hurt|harm|dangerous|unsafe)\b", "Could it hurt someone?", "/lab#safety",
+     "Yes, if someone trusted it too much. It missed {missed}% of sepsis patients in the final test, so it should never be a reason to skip a check. A nurse or doctor always decides."),
+    (r"\b(new|novel|unique|original|special|innovative)\b.*\b(it|this|prodrome|project|idea|app|here)\b|\b(it|this|prodrome|project|idea|app)\b.*\b(new|novel|unique|original|special|innovative)$", "What is new about it?", "/lab#innovation",
+     "The combination. A low-cost kit with its own camera and sensors, checks on each sensor, a sepsis risk with reasons, and no need for the internet. Each part has been tried before, and we don't claim to be the first."),
+    (r"\bwent wrong\b|\bmistakes?\b|\b(did ?nt|did not) work\b", "What went wrong along the way?", "/lab#proof",
+     "Our first results were invalid because of mistakes we found in our own data, so we threw them out and started again. Comparing each patient with their own normal also didn't help on real hourly records."),
+    (r"\btest(ed|ing)?\b.*\b(people|humans?|anyone|someone|person|patients)\b", "Has it been tested on people?", "/lab#final",
+     "Not on current patients. The SI was tested on records of {patients} past patients. The webcam has had one early check on a teammate. Using it for care would need approval and a proper study first."))]
 _lock, _box = threading.Lock(), {}
 
 
@@ -124,7 +143,8 @@ def facts():
     never = lambda who: round(100 * luck["0.5"][who]["any_alarm"]["without sepsis"]["value"])
     return {"main": pc("NEWS2", "Version 4"), "main_news": pc("NEWS2", "NEWS2 at 5 or more"), "ward": pc("0.5", "Version 4"), "ward_news": pc("0.5", "NEWS2 tuned"),
             "missed": 100 - pc("0.5", "Version 4"), "missed_news": 100 - pc("0.5", "NEWS2 tuned"), "false": never("Version 4"), "false_news": never("NEWS2 tuned"),
-            "patients": format(f["patients"], ","), "septic": f["alerts"]["Version 4"]["0.5"]["septic"]}
+            "patients": format(f["patients"], ","), "septic": f["alerts"]["Version 4"]["0.5"]["septic"],
+            "auroc": "%.2f" % f["ranking"]["A and B"]["Version 4"]["auroc"]["value"], "auroc_news": "%.2f" % f["ranking"]["A and B"]["NEWS2"]["auroc"]["value"]}
 
 
 def _percent(x):
@@ -187,6 +207,14 @@ def ask(text, hour=30, state=None):
     more = [T[i]["q"] for i in order[:6] if (i != best or not sure) and (p[i] > .01 or not sure) and T[i]["id"] not in ("off", "hello")][:3]
     out = {"sure": sure, "p": round(float(p[best]), 4), "agree": int((each.argmax(1) == best).sum()), "guesses": guesses, "more": more}
     if not sure:
+        plain = " ".join(words(text))
+        for find, q, page, a in CHECKED:
+            if find.search(plain):
+                try:
+                    a = a.format(**facts())
+                except OSError:
+                    a = "Those results aren't in this copy of the project."
+                return dict(out, sure=True, checked=True, answer=a, page=page, topic=q)
         return dict(out, answer="I'm not sure about that one. I only know about Prodrome, so I won't guess. You could try one of these.", page="", topic=None)
     t = T[best]
     answer = t["a"]

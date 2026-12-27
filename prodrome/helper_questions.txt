@@ -1082,7 +1082,7 @@ A Names were removed before we got the data. The app runs on this computer, need
 
 = better | /lab#rivals
 Q Is it better than other scores?
-A In our tests, yes. In the final test, with about as many calls, Prodrome caught {main}% of sepsis patients and NEWS2 caught {main_news}%. Against SIRS it caught about as many with far fewer calls, and it caught three times as many as qSOFA.
+A In our tests, yes. In the final test, with about as many calls, Prodrome caught {main}% of sepsis patients and NEWS2 caught {main_news}%. Against SIRS it caught about as many with far fewer calls, and it caught three times as many as qSOFA. At that setting it also gave ALERTs to more patients without sepsis than NEWS2 did.
 - is it better than other scores
 - how does it compare to what hospitals use
 - is prodrome better than news2
@@ -1730,7 +1730,7 @@ A No. Prodrome can't check you or your family. If you think someone may have sep
 
 = hardware | /lab#hardware
 Q What hardware does it use?
-A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a webcam. It is meant to sit beside the bed and run without the internet. So far only the webcam has been tried: it read 64 beats a minute when we counted 60.
+A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a webcam. It is meant to sit beside the bed and run without the internet. The webcam finds the pulse from tiny color changes in the skin. So far only the webcam has been tried: it read 64 beats a minute when we counted 60.
 - what hardware does it use
 - what is the jetson nano
 - what sensors do you use

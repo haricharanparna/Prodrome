@@ -426,4 +426,4 @@ async function startWard(){
   catch(err){ S.wardMsg="No patient records on this computer"; $("#toolsBtn").hidden=true; $("#noReal").hidden=false; $("#noWhy").textContent=err.message; renderAll(); }
   hideSplash();
 }
-boot();
+addEventListener("DOMContentLoaded",boot);      // after live.js and ask.js too: on a busy computer the ward could start before them and stay blank

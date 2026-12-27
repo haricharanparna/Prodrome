@@ -97,3 +97,19 @@ def test_the_blood_cell_opens_the_helper_and_its_buttons_are_questions_it_knows(
     for need in ('"aria-expanded"', '"aria-label","Ask the SI"', 'e.key==="Escape"', 'aria-live="polite"'):
         assert need in js
     assert "prefers-reduced-motion:reduce" in css and "position:fixed" in css
+
+
+def test_checked_answers_are_used_only_when_the_networks_are_not_sure():
+    for q, need in (("did you use claude", "Claude"), ("how much did ai do and how much did you do", "Claude"), ("why did you lock patients away", "14,933"), ("what does auroc mean", "0.77"), ("is the webcam accurate", "64 beats"),
+                    ("does the whole system work on the kit", "Not yet"), ("could this hurt someone", "42%"), ("what is new about it", "combination"), ("what went wrong", "invalid"), ("has it been tested on people", "Not on current patients")):
+        a = helper.ask(q)
+        assert a["sure"] and need in a["answer"] and "{" not in a["answer"], q
+        assert a.get("checked") or a["p"] >= .75, q
+    assert not helper.ask("how accurate is it").get("checked")
+    for q in ("what is new york", "is a camera expensive in japan", "who is the president", "tell me a joke"):
+        assert not helper.ask(q).get("checked"), q
+
+
+def test_the_ward_waits_for_every_script_before_it_starts():
+    js = (UI / "replay.js").read_text(encoding="utf-8")
+    assert 'addEventListener("DOMContentLoaded",boot)' in js and "\nboot();" not in js.replace("\r", "")

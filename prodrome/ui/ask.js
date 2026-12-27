@@ -39,7 +39,7 @@
   const here=p=>{ const [a,h]=p.split("#"); return location.pathname===a&&(location.hash.slice(1)||(a==="/app"?"ward":""))===(h||"ward"); };
   /* The five networks as five cells. Click them to see what each question was taken for. */
   function votes(d){ const w=el("div","askV"), b=btn("askVb",null,()=>{ const on=more.hidden; more.hidden=!on; b.setAttribute("aria-expanded",on); if(on) more.scrollIntoView({block:"nearest",behavior:still()?"auto":"smooth"}); }), more=el("div","askB"); b.setAttribute("aria-expanded","false");
-    b.innerHTML=`<span class="five" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<d.agree&&d.sure?"on":""}"></i>`).join("")}</span><span>${d.sure?`${d.agree} of 5 networks agree`:"The networks weren't sure"}</span><u>See the votes</u>`; more.hidden=true;
+    b.innerHTML=`<span class="five" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i class="${i<d.agree&&d.sure&&!d.checked?"on":""}"></i>`).join("")}</span><span>${d.checked?"Matched by key words, because the networks weren't sure":d.sure?`${d.agree} of 5 networks agree`:"The networks weren't sure"}</span><u>See the votes</u>`; more.hidden=true;
     for(const g of d.guesses.slice(0,3)){ const r=el("div"), i=el("i"), s=el("s"); s.style.width=(100*g.p).toFixed(1)+"%"; i.append(s); r.append(el("span","",g.q),i,el("b","",Math.round(100*g.p)+"%")); more.append(r); }
     w.append(b,more); return w; }
 

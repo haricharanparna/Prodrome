@@ -256,7 +256,7 @@ def test_the_app_never_fills_a_bed_with_an_invented_patient():
     assert not re.search(r"simulated|practice patient|made-up", page, re.I)
     assert "/api/simulate" not in HTML and "/api/ward" not in HTML                # the pages can't even ask for one
     replay = (UI / "replay.js").read_text(encoding="utf-8")
-    start = replay[replay.index("async function startWard("):replay.index("boot();")]
+    start = replay[replay.index("async function startWard("):replay.index('addEventListener("DOMContentLoaded",boot)')]
     assert "/api/simulate" not in replay and "catch" in start and "No patient records" in start
     assert '"Demo live bed"' in HTML                                         # a pretend sensor kit is still named for what it is
 
