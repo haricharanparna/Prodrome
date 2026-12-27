@@ -523,3 +523,11 @@ def test_every_us_fact_names_its_source_and_shows_in_the_ward_and_research():
     assert len(found) == 12 and set(found.values()) <= known and all(u.startswith("https://") for u in re.findall(r'","(http[^"]+)"', sources))
     used = " ".join(re.findall(r'usFacts\("([^"]+)"\)', live + lab) + re.findall(r'\["[^"]+","([a-z ]+)"\]', lab[lab.index("Sepsis in the United States"):][:400])).split()
     assert set(used) == set(found) and 'id="usBox"' in page
+
+
+def test_the_kit_prices_on_the_hardware_page_match_the_parts_list_and_add_up():
+    lab, plan = (UI / "lab.js").read_text(encoding="utf-8"), (UI.parents[1] / "docs" / "HARDWARE_PLAN.md").read_text(encoding="utf-8")
+    kit = [float(p) for p in re.findall(r'"\$([\d.]+)"', lab[lab.index("const KIT=["):lab.index("const KITPIC")])]
+    rows = [float(p) for p in re.findall(r"\| \$([\d.]+) \|\n", plan.split("**Shopping list**")[1].split("**Total**")[0])]
+    assert kit == rows[:3] and f"${sum(kit):.2f}" in lab and round(sum(rows[:4])) == 79 and "about $79" in lab
+    assert f"**~${sum(rows):.0f}**" in plan

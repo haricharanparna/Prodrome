@@ -105,3 +105,9 @@ html[data-motion=reduce] :is(.here,.copen,#tGo){animation:none}@media (prefers-r
 #iv{margin-top:18px}#iv h2+.hint{margin-bottom:12px}#iv section>.hint:last-child{margin-top:12px}
 .facts a{font-size:14px;color:var(--mute)}.facts+h3{margin-top:22px}
 @media (min-width:1101px){.facts:has(>p:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+#kit{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px 32px;align-items:center;margin:14px 0}#kitTabs{margin-top:10px}#kitSay{min-height:210px}#kitSay p{margin-top:8px}#kitSay p b{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.kpic svg{display:block;width:100%;height:auto;fill:none;stroke:var(--mid);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.kpic .bed rect,.kpic .who>*{fill:var(--tint)}.kpic .arm{fill:none!important;stroke-width:9;stroke:var(--line2)}
+.kpic g[data-k]{cursor:pointer}.kpic g[data-k]>*{transition:stroke .2s,fill .2s}.kpic g[data-k]>:is(rect,circle){fill:var(--bg)}.kpic .wire{stroke:var(--line2);stroke-width:2}.kpic .beam{stroke:none;fill:var(--ai);opacity:.08}.kpic .pins{stroke-dasharray:1 6;stroke-width:5}
+.kpic .on>*{stroke:var(--ai)}.kpic .on>:is(rect,circle):not(.lens,.chip){fill:var(--ai)}.kpic .on .wire{stroke:var(--ai);stroke-width:3.5}.kpic .on .beam{stroke:none;opacity:.22}.kpic .on :is(.lens,.chip,.pins){stroke:var(--onai)}
+@media (max-width:900px){#kit{grid-template-columns:minmax(0,1fr)}#kitSay{min-height:0}}
+.lab section>.g4{margin:14px 0}

@@ -17,7 +17,7 @@ side of the wireless design exists too.
 
 ---
 
-## Step 1: Buy the parts (budget: about $120)
+## Step 1: Buy the parts (about $144, or $79 without the light and the two reference devices)
 
 You already have the Raspberry Pi 3 and a USB webcam. Prices are approximate US
 prices: check each listing before ordering.
@@ -33,9 +33,9 @@ prices: check each listing before ordering.
 | Steady light for camera heart rate | Small dimmable USB LED light, daylight color | USB | $15 |
 | SpO2 reference for the accuracy and fairness tests | Basic fingertip pulse oximeter: the listing must say **FDA cleared** | | $25 |
 | Heart-rate reference | Bluetooth chest strap (e.g. Coospo H6); logs to a phone app | | $25 |
-| **Total** | | | **~$125** |
+| **Total** | | | **~$144** |
 
-To get under $120, skip the LED light (use a steady desk lamp, no daylight from a window).
+To spend less, skip the LED light (use a steady desk lamp, no daylight from a window). The kit alone, which is the three sensor boards and the wiring, is about $79.
 
 **Only if you don't already have them**
 - **USB power bank, 5 V / 2.5 A, with a micro-USB cable** (~$20). Required: see the safety rules.
