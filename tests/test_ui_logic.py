@@ -492,3 +492,10 @@ def test_every_page_script_can_be_read_by_a_browser():
     for f in sorted(UI.glob("*.js")):
         r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
         assert r.returncode == 0, "%s: %s" % (f.name, r.stderr[:300])
+
+
+def test_evidence_shows_both_settings_and_never_mixes_them():
+    js, page = (UI / "app.js").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
+    pairs = js[js.index("const PAIRS="):js.index("const pair=n=>")]
+    assert "The Ward's setting" in pairs and '["NEWS2 tuned"]' in pairs and "This was our main question" in pairs
+    assert page.index('id="evCrowd"') < page.index('id="pairs"') < page.index('id="kpis"') and "gap)+row(" in js
