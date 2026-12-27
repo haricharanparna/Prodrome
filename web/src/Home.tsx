@@ -17,6 +17,30 @@ const BEFORE = 9;
 const PARTS = [["signals", "Signals"], ["kit", "The kit"], ["why", "Why"], ["steps", "How it works"], ["night", "One night"], ["unsure", "Second look"], ["results", "Results"], ["limits", "Limits"]].map(([id, name]) => ({ id: `s-${id}`, name }));
 const BIG = "text-[clamp(38px,5.6vw,100px)]", PAD = "mx-auto w-full max-w-[1500px] px-5 md:px-12";
 
+/** The wheel and the trackpad, slowed so one hard flick moves about one scene and can't fly past several. Keys, the scroll bar, touch and links are left alone. */
+const TURN = 0.8, AHEAD = 0.4, FASTEST = 1.1; // how far a turn goes, and in screens: how much can be waiting, and the top speed each second
+function useGentleWheel(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let at = scrollY, goal = at, id = 0, last = 0;
+    const step = (t: number) => {
+      const dt = Math.min(0.05, last ? (t - last) / 1000 : 1 / 60), left = goal - at, most = FASTEST * innerHeight * dt; last = t;
+      if (Math.abs(scrollY - at) > 3) { id = 0; return; } // something else moved the page: let it
+      at = Math.abs(left) < 0.5 ? goal : at + Math.max(-most, Math.min(most, left * (1 - Math.exp(-dt * 11))));
+      scrollTo({ top: at, behavior: "instant" }); id = at === goal ? 0 : requestAnimationFrame(step);
+    };
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // zooming, or sideways
+      e.preventDefault(); if (!id) { at = goal = scrollY; last = 0; }
+      const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1) * TURN, room = AHEAD * innerHeight;
+      if (by * (goal - at) < 0) goal = at; // turned round: go the other way at once
+      goal = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, Math.max(at - room, Math.min(at + room, goal + by))));
+      if (!id) id = requestAnimationFrame(step);
+    };
+    addEventListener("wheel", wheel, { passive: false }); return () => { cancelAnimationFrame(id); removeEventListener("wheel", wheel); };
+  }, [on]);
+}
+
 export function Home() {
   const reduce = !!useReducedMotion(), track = useRef<HTMLDivElement>(null), before = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] }), smooth = useSpring(scrollYProgress, { stiffness: 150, damping: 32, mass: 0.3, restDelta: 0.00005 });
@@ -28,6 +52,7 @@ export function Home() {
   const plain = useCallback(() => { if (flat.current) return; flat.current = true; setNo3d(true); setOpening(false); }, []);
   useEffect(() => { if (!opening) return; const key = (e: KeyboardEvent) => { const el = before.current; if (e.key !== "Escape" || !el) return; scrollTo({ top: el.offsetHeight, behavior: "instant" }); q.jump(1); arrive(1); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, [opening, q, arrive]);
   useSound(!reduce); useCues(q, [[0.04, () => sound.whoosh(1.1)], [0.15, sound.plunge], [WHEN.germs[0] + 0.02, () => sound.omen(0.8)], [WHEN.fight[0], sound.march], [WHEN.harm[0], () => sound.omen(1.1)], [0.648, sound.hush], [WHEN.word[0] + 0.035, () => sound.riser(1.3)], [WHEN.word[1] - 0.01, sound.name], [WHEN.line[0], () => sound.whoosh()], [WHEN.line[1], () => sound.beep(1.4)]], !reduce);
+  useGentleWheel(!reduce);
   const [exit, setExit] = useState(false), [playing, setPlaying] = useState(false);
   const play = useCallback(() => setPlaying(true), []);
   useEffect(() => { const back = () => setExit(false); addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
@@ -106,7 +131,7 @@ function Bedside({ reduce }: { reduce: boolean }) {
   const drawn = useCallback((s: Kit) => { const v = k.get(), phone = innerWidth < 760, w = el.current?.clientWidth ?? 0; PARTS3D.forEach((x, n) => { const tag = tags.current[n], line = lines.current[n]; if (!tag || !line) return; const o = Math.min(part(v, [x.on[0], x.on[0] + 0.05]), 1 - part(v, [x.on[1], x.on[1] + 0.04])) * (x.id !== "pi" && x.id !== "heat" ? 1 - part(v, [0.32, 0.36]) * (1 - part(v, [0.62, 0.68])) : 1), q = s.seen[x.id], u = phone ? 0.42 : 1, tw = tag.offsetWidth, th = tag.offsetHeight, left = x.at[0] < 0;
     const tx = Math.max(phone ? 10 : 32, Math.min(w - tw - (phone ? 10 : 32), q.x + x.at[0] * u - (left ? tw : 0))), ty = Math.max(phone ? 104 : 84, q.y + x.at[1] * (phone ? 0.75 : 1) - th / 2); tag.style.opacity = line.style.opacity = `${o}`; tag.style.transform = `translate3d(${tx}px,${ty}px,0)`; const ex = phone ? Math.max(tx + 10, Math.min(tx + tw - 10, q.x)) : left ? tx + tw : tx, ey = phone ? (x.at[1] < 0 ? ty + th : ty) : ty + th / 2; line.setAttribute("d", `M${q.x} ${q.y}L${phone ? ex : ex + (left ? 26 : -26)} ${ey}L${ex} ${ey}`); }); }, [k, el]);
   const bg = useTransform(k, (v) => tint([20, 2, 5], [246, 236, 232], daylight(v))), ink = useTransform(k, (v) => tint([255, 255, 255], [43, 5, 8], daylight(v))), pool = useTransform(k, (v) => part(v, [0.015, 0.09]) * (1 - daylight(v)) * (1 - 0.45 * part(v, [0.6, 0.72])));
-  if (none) return <section id="s-kit" className="bg-night py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#8a3038] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[15px] text-mute">The planned kit, not yet tested on a person.</p></div></section>;
+  if (none) return <section id="s-kit" className="bg-night py-28"><div className={PAD}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[0].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[0].text}</p><ul className="m-0 mt-12 grid list-none gap-x-12 gap-y-6 p-0 md:grid-cols-3">{PARTS3D.map((x) => <li key={x.id} className="border-t border-[#8a3038] pt-4"><b className="block text-[19px]">{x.name}</b>{x.text}</li>)}</ul><p className="mb-0 mt-10 text-[15px] text-mute">The planned kit. Only the webcam has been tried so far.</p></div></section>;
   return (
     <motion.section ref={el} id="s-kit" className="relative" style={{ height: reduce ? undefined : "460vh", backgroundColor: bg, color: ink }}>
       <div className={`${reduce ? "relative h-[max(100vh,700px)]" : "sticky top-0 h-screen"} touch-pan-y select-none overflow-hidden ${reduce ? "" : "cursor-grab active:cursor-grabbing"}`} onPointerDown={(e) => { if (reduce) return; drag.current = e.clientX; setHeld(true); e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (drag.current == null || !kit.current) return; kit.current.spin += (e.clientX - drag.current) * 0.006; drag.current = e.clientX; }} onPointerUp={release} onPointerCancel={release}>
@@ -114,7 +139,7 @@ function Bedside({ reduce }: { reduce: boolean }) {
         <Picture make={(c, phone) => new Kit(c, phone)} k={k} hold={kit} drawn={drawn} failed={() => setNone(true)} />
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" fill="none" stroke="currentColor" strokeWidth={1.25}><defs><marker id="spot" viewBox="0 0 10 10" refX={5} refY={5} markerWidth={8} markerHeight={8} markerUnits="userSpaceOnUse"><circle cx={5} cy={5} r={5} fill="currentColor" /></marker></defs>{PARTS3D.map((x, n) => <path key={x.id} markerStart="url(#spot)" ref={(e) => { lines.current[n] = e; }} style={{ opacity: 0 }} />)}</svg>
         {PARTS3D.map((x, n) => <div key={x.id} ref={(e) => { tags.current[n] = e; }} style={{ opacity: 0 }} className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[#1f0306] px-3 py-2 leading-tight text-white max-md:px-2 max-md:py-1"><span className="block text-[14px] font-semibold md:text-[16px]">{x.name}</span><span className="block text-[15px] text-mute max-md:hidden">{x.text}</span></div>)}
-        <div className={`${PAD} pointer-events-none absolute inset-x-0 bottom-[max(5vh,84px)] transition-opacity duration-300 ${held ? "opacity-0" : ""}`}><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[i].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[i].text}</p></motion.div><p className="mb-0 mt-4 text-[15px] opacity-80">A drawing of the planned kit, not yet tested on a person.{reduce ? "" : " Drag to turn it."}</p></div>
+        <div className={`${PAD} pointer-events-none absolute inset-x-0 bottom-[max(5vh,84px)] transition-opacity duration-300 ${held ? "opacity-0" : ""}`}><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}><h2 className="head m-0 text-[clamp(32px,4.6vw,84px)]">{KITS[i].title}</h2><p className="mb-0 mt-3 max-w-[44ch] md:text-[19px]">{KITS[i].text}</p></motion.div><p className="mb-0 mt-4 text-[15px] opacity-80">A drawing of the planned kit. Only the webcam has been tried so far.{reduce ? "" : " Drag to turn it."}</p></div>
       </div>
     </motion.section>
   );

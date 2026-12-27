@@ -408,3 +408,5 @@ The team changed the bedside computer from a Jetson Nano to a Raspberry Pi 3, af
 Before submission (27 December 2026), the team ran the webcam on its Raspberry Pi 3 for the first time: it read 64 beats a minute when they counted 60. Claude updated every page that said nothing had been tried on real hardware, replaced the empty photo frames with drawings, taught the helper the words Raspberry Pi and webcam without training it again, and wrote a first draft of the project document for the team to rewrite.
 
 Later that day Claude rehearsed the demo video on the running app. It fixed a fault that could leave the Ward blank on a busy computer, and gave the helper a short list of checked answers, found by key words, for when its networks aren't sure. The helper's score of 136 right doesn't count those.
+
+The team found that scrolling the intro skipped scenes. Claude limited the speed of the wheel and trackpad there, so one hard flick moves about one scene.

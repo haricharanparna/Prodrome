@@ -72,3 +72,12 @@ def test_the_opening_goes_dark_before_the_name_and_respects_reduced_motion():
     word = float(re.search(r"word: \[([\d.]+)", blood).group(1))
     assert a < b < word and "sound.hush" in source
     assert "reduce ? <Stills />" in source                                                      # no flashes or shaking for readers who asked for less motion
+
+
+def test_one_hard_flick_cannot_skip_scenes():
+    src = (ROOT / "web" / "src" / "Home.tsx").read_text(encoding="utf-8")
+    assert "useGentleWheel(!reduce)" in src and "e.ctrlKey" in src                              # off with reduced motion, and zooming still works
+    ahead, fastest = (float(re.search(name + r" = ([\d.]+)", src).group(1)) for name in ("AHEAD", "FASTEST"))
+    shows = [[float(x) for x in m.split(",")] for m in re.findall(r"show: \[([\d., ]+)\]", src[src.index("const OPENING"):src.index("const OPENING") + 2500])]
+    gap = min(b[0] - a[0] for a, b in zip(shows, shows[1:])) * int(re.search(r"BEFORE = (\d+)", src).group(1))
+    assert len(shows) == 4 and ahead + fastest * 0.7 < gap                                       # screens in a 0.7 second flick, against the closest two scenes
