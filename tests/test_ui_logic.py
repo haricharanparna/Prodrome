@@ -512,3 +512,14 @@ def test_a_lost_connection_is_said_and_old_readings_are_never_shown_as_a_new_hou
     lost = js[js.index("function lost(h){"):js.index("function setHour(j){")]
     assert "runPlay(false)" in lost and '$("#hour").value=R.hour' in lost and "This is still" in lost and "askHour(h)" in lost
     assert 'id="lost" role="alert" hidden' in page and '$("#lost").hidden=true' in js[js.index("function setHour(j){"):]
+
+
+def test_every_us_fact_names_its_source_and_shows_in_the_ward_and_research():
+    live, lab, page = ((UI / f).read_text(encoding="utf-8") for f in ("us.js", "lab.js", "index.html"))
+    block = live[live.index("const FROM={"):live.index("window.usFacts")]
+    sources, facts = block.split("const US={")
+    known = set(re.findall(r"(\w+):\[", sources))
+    found = dict(re.findall(r'(\w+):\["[^"]+","[^"]+","(\w+)"\]', facts))
+    assert len(found) == 12 and set(found.values()) <= known and all(u.startswith("https://") for u in re.findall(r'","(http[^"]+)"', sources))
+    used = " ".join(re.findall(r'usFacts\("([^"]+)"\)', live + lab) + re.findall(r'\["[^"]+","([a-z ]+)"\]', lab[lab.index("Sepsis in the United States"):][:400])).split()
+    assert set(used) == set(found) and 'id="usBox"' in page

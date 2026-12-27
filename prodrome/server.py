@@ -47,7 +47,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/si": ("si.html", "text/html"), "/si.css": ("si.css", "text/css"), "/si.js": ("si.js", "text/javascript"),      # how the SI works
          "/about": ("about.html", "text/html"), "/about.css": ("about.css", "text/css"), "/about.js": ("about.js", "text/javascript"),      # who made it
          "/login": ("login.html", "text/html"),
-         "/ask.js": ("ask.js", "text/javascript"), "/ask.css": ("ask.css", "text/css"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
+         "/ask.js": ("ask.js", "text/javascript"), "/ask.css": ("ask.css", "text/css"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/us.js": ("us.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()

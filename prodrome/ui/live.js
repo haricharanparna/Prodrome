@@ -33,6 +33,8 @@
     ["Sepsis",[
       ["What is sepsis?","The body's reaction to an infection starts to damage its own organs. It is an emergency.","sepsis"],
       ["How big is the problem in the US?","The CDC says about 1.7 million US adults get sepsis each year. At least 350,000 of them die in the hospital or leave for hospice care.","sepsis"],
+      ["What does sepsis cost US hospitals?","About $52.1 billion in 2021, which was more than 14% of all US hospital costs, says AHRQ, the US health research agency.","sepsis"],
+      ["Do US hospitals have sepsis teams?","In a 2022 CDC survey, 73 in 100 did. Among the smallest hospitals it was 53 in 100, and among the largest 95 in 100.","sepsis"],
       ["Why does finding it early matter?","It can get worse within hours, and treatment works best when it starts soon.","sepsis"],
       ["Can I use this to check myself or my family?","No. If you think someone has sepsis, call 911 or see a doctor right away."]]],
     ["The results",[

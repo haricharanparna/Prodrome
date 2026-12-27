@@ -103,3 +103,5 @@ html[data-motion=reduce] :is(.here,.copen,#tGo){animation:none}@media (prefers-r
 @media (min-width:901px){body.lab:not(.si):not(.show) #crumb:not(:has(#path:not(:empty),#kind:not(:empty))){display:none}}
 #sf .g4>.field{align-self:end}
 #iv{margin-top:18px}#iv h2+.hint{margin-bottom:12px}#iv section>.hint:last-child{margin-top:12px}
+.facts a{font-size:14px;color:var(--mute)}.facts+h3{margin-top:22px}
+@media (min-width:1101px){.facts:has(>p:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
