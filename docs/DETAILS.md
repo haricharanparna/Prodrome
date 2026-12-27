@@ -9,10 +9,10 @@ The pipelines, the model, the code map and the data credits. To run the app, sta
 | Simulation + training | `prodrome-train [--quick]` | Simulated cohorts -> self-supervised pretraining -> ensemble (risk + progression) -> calibration -> alert policy -> report, ablations, distilled edge model |
 | **Real data (open)** | `prodrome-mimic --source challenge2019 --root <dir> --sets A --out data/c2019_A.npz`, the same with `--sets B`, then `prodrome-train --data data/c2019_A.npz --external data/c2019_B.npz` | Reads Challenge 2019, or the eICU and MIMIC-IV demos; uses or finds Sepsis-3 onset; builds the same 5-minute grid. **eICU labels use antibiotics only** where no culture is recorded |
 | Fairness audit | `prodrome-audit` | Bootstrap 95% intervals by skin tone, age and sex; optical-sensor accuracy on raw signals; "pulse board off, camera heart rate only" scenario |
-| **Wired Jetson recording** | `prodrome-record --check`, then `prodrome-record --sink features --sink record --sink model` | Reads the pulse board, temperature boards and camera; saves raw windows; runs the model live |
-| **Live dashboard** | `prodrome-app` (on the Jetson or a laptop with the recordings) | Shows the Jetson's live bed on the Ward tab, refreshing every 15 s |
+| **Wired Raspberry Pi recording** | `prodrome-record --check`, then `prodrome-record --sink features --sink record --sink model` | Reads the pulse board, temperature boards and camera; saves raw windows; runs the model live |
+| **Live dashboard** | `prodrome-app` (on the Raspberry Pi or a laptop with the recordings) | Shows the Raspberry Pi's live bed on the Ward tab, refreshing every 15 s |
 | **Volunteer study** | `prodrome-study --template reference.csv`, then `prodrome-study --features ~/prodrome-recordings/features.jsonl --reference reference.csv` | Bland-Altman agreement with reference devices, by skin tone and activity, plus plots |
-| **Edge export** | `prodrome-export [--benchmark]` | ONNX export checked against PyTorch, the TensorRT command for the Jetson, latency/memory/power |
+| **Edge export** | `prodrome-export [--benchmark]` | ONNX export checked against PyTorch, the TensorRT command for NVIDIA boards, latency/memory/power |
 | Camera check | `prodrome-camera [--preview]` | 30 s camera test: breathing, movement, heart rate with quality |
 | Wireless patch (future) | `prodrome-receive --simulate` | Bluetooth receiver for a future patch; protocol in `prodrome/protocol.py` |
 
@@ -68,7 +68,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `fairness.py`, `audit.py` | Fairness audit |
 | `datasets/` | Challenge 2019, eICU demo and MIMIC-IV demo loaders; Sepsis-3 labels |
 | `phase3/` | The Phase 3 split, training in pieces, measures and decision rules |
-| `drivers.py`, `jetson_sensors.py` | Sensor chip drivers; wired recorder |
+| `drivers.py`, `pi_sensors.py` | Sensor chip drivers; wired recorder |
 | `outputs.py` | Record / features / model outputs shared by the recorder and receiver |
 | `gateway.py`, `server.py` | Live gateway runtime; web app server |
 | `ui/` | The dashboard: `index.html` (page), `app.css` (look and motion), `app.js` (behaviour); `lab.html`, `lab.css`, `lab.js` (research pages) |

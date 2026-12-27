@@ -100,7 +100,7 @@ def main(argv=None):
             print(json.dumps(lab.clean_config(json.loads(Path(a.file).read_text(encoding="utf-8"))), indent=1))
         elif a.do == "doctor":
             s = lab.system()
-            print(json.dumps({k: s[k] for k in ("system", "is_jetson", "cores", "memory_used", "memory_total", "disk_free_gb", "versions", "sensors", "live", "lab_folder")}, indent=1, default=str))
+            print(json.dumps({k: s[k] for k in ("system", "is_pi", "cores", "memory_used", "memory_total", "disk_free_gb", "versions", "sensors", "live", "lab_folder")}, indent=1, default=str))
     except (ValueError, OSError) as e:
         raise SystemExit(str(e))
     return 0

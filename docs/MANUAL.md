@@ -341,18 +341,18 @@ hold `challenge2019/` and `eicu_demo/`. Challenge 2019 also needs the team's pri
 
 ## 11. Connecting real sensors
 
-> This part has not been tested with real sensors yet. **Safety:** while sensors touch a person, power the Jetson from a battery and
+> This part has not been tested with real sensors yet. **Safety:** while sensors touch a person, power the Raspberry Pi from a battery and
 > connect nothing mains-powered to it.
 
-1. Wire the sensors ([hardware plan](HARDWARE_PLAN.md), [Jetson setup](JETSON_SETUP.md)) and check them:
-   `python3 -m prodrome.jetson_sensors --check`
+1. Wire the sensors ([hardware plan](HARDWARE_PLAN.md), [Raspberry Pi setup](PI_SETUP.md)) and check them:
+   `python3 -m prodrome.pi_sensors --check`
 2. Start the app on the laptop: `prodrome-app --receive`. The first time, it makes the laptop's certificate and prints a pairing code. Save that
-   code on the Jetson in `~/.prodrome-pair`, and keep it private.
-3. Start sending on the Jetson: `python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20` (use your laptop's address).
+   code on the Raspberry Pi in `~/.prodrome-pair`, and keep it private.
+3. Start sending on the Raspberry Pi: `python3 -m prodrome.pi_sensors --continuous --sink send --laptop 192.168.1.20` (use your laptop's address).
 
 ### Live bed
 
-The Jetson only reads the sensors and sends vital signs, never pictures. The link is encrypted, and the Jetson checks that it is talking to the
+The Raspberry Pi only reads the sensors and sends vital signs, never pictures. The link is encrypted, and the Raspberry Pi checks that it is talking to the
 right laptop. The laptop runs the SI. In **Ward**, press **Live beds** to find it.
 
 - **The model fits the sensors.** There are four, one for each set of readings: heart rate and breathing, with or without oxygen and temperature.
@@ -363,15 +363,15 @@ right laptop. The laptop runs the SI. In **Ward**, press **Live beds** to find i
   model without it. Impossible values and times in the future are refused.
 - **Chest skin isn't body temperature.** The chest sensor counts only after you type in a thermometer reading, which shows how far apart they are.
 - **The first hour** gives no risk. After that the risk uses the middle reading of each hour, so a sudden change takes about half an hour to count.
-- **Lost Wi-Fi.** The Jetson keeps up to a day of readings and sends them later with their own times. After 15 minutes without any, the bed asks you to
+- **Lost Wi-Fi.** The Raspberry Pi keeps up to a day of readings and sends them later with their own times. After 15 minutes without any, the bed asks you to
   check the sensors.
 
-**No sensors yet?** A pretend Jetson sends a demo patient, marked as a demo, and can break things on purpose:
-`python -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10`
+**No sensors yet?** A pretend Raspberry Pi sends a demo patient, marked as a demo, and can break things on purpose:
+`python -m prodrome.pi_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10`
 
-### The older way: the model on the Jetson
+### The older way: the model on the Raspberry Pi
 
-`prodrome-record --camera csi --continuous --sink model` runs the model trained on practice patients on the Jetson itself, and
+`prodrome-record --camera csi --continuous --sink model` runs the model trained on practice patients on the Raspberry Pi itself, and
 `prodrome-app --host 0.0.0.0 --live` shows it there. That page isn't encrypted, so use a network you trust. This model has no valid result on real
 patients. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without `--continuous`.
 
@@ -383,7 +383,7 @@ With the older way, a bed with a camera and one chest temperature sensor, but no
 patients they catch more sepsis than the normal settings, with more false alarms ([results](../results/kit_policy.json)). They haven't been
 tested on real patients. After retraining the model, run `python -m prodrome.kit_policy` again; until then the normal settings are used.
 
-**No sensors at all?** `python -m prodrome.jetson_sensors --simulate --sink model` plays a demo patient as a live bed, as if only the
+**No sensors at all?** `python -m prodrome.pi_sensors --simulate --sink model` plays a demo patient as a live bed, as if only the
 camera, chest temperature and motion boards were connected. Add `--pulse-board` to include the pulse board.
 
 ## 12. Privacy

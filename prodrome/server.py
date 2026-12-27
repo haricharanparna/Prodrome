@@ -262,7 +262,7 @@ class LiveReader:
 
 
 _live = LiveReader()
-_bed = None                                                 # live_bed.LiveBed, with --receive: the Jetson sends vital signs, this laptop runs the SI
+_bed = None                                                 # live_bed.LiveBed, with --receive: the Raspberry Pi sends vital signs, this laptop runs the SI
 _others = {}                                                # readers of the extra live beds, by name
 
 
@@ -297,7 +297,7 @@ def reset_baseline(name):
 
 
 def live(q=None):
-    """Records written by the Jetson recorder/receiver with --sink model (gateway.jsonl in the recordings folder). ?bed=NAME for an extra bed."""
+    """Records written by the Raspberry Pi recorder/receiver with --sink model (gateway.jsonl in the recordings folder). ?bed=NAME for an extra bed."""
     st = _load()
     if _bed is not None and not (q or {}).get("bed"):
         return dict(_bed.page() or {"records": [], "info": None, "policy": st["results"]["policy"]}, beds=live_beds())
@@ -697,7 +697,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-class Server(ThreadingMixIn, HTTPServer):                   # ThreadingHTTPServer needs Python 3.7; the Jetson has 3.6
+class Server(ThreadingMixIn, HTTPServer):                   # ThreadingHTTPServer needs Python 3.7; older small computers have 3.6
     daemon_threads = True
     key = None
     tls = None                                              # ssl.SSLContext when started with --https
@@ -740,7 +740,7 @@ def main(argv=None):
     ap.add_argument("--live", nargs="?", const=str(LIVE), default=str(LIVE),
                     help="gateway.jsonl to show as the live bed (default %(default)s)")
     ap.add_argument("--receive", nargs="?", const=str(link.PORT), metavar="[ADDRESS:]PORT",
-                    help="live bed: receive vital signs from the Jetson over an encrypted link (default port %d)" % link.PORT)
+                    help="live bed: receive vital signs from the Raspberry Pi over an encrypted link (default port %d)" % link.PORT)
     ap.add_argument("--https", action="store_true", help="encrypt the connection with a certificate made on this computer (browsers will warn)")
     ap.add_argument("--cert", help="your own certificate file for --https")
     ap.add_argument("--cert-key", help="its private key file")
@@ -779,8 +779,8 @@ def main(argv=None):
         try:
             _, code = link.receiver(_bed, str(folder), host=host or "0.0.0.0", port=int(rport))
         except OSError as e:
-            raise SystemExit("Can't use port %d for the Jetson (%s)." % (int(rport), e.strerror or e))
-        print("Live bed: waiting for the Jetson on port %s. On the Jetson, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"
+            raise SystemExit("Can't use port %d for the Raspberry Pi (%s)." % (int(rport), e.strerror or e))
+        print("Live bed: waiting for the Raspberry Pi on port %s. On the Raspberry Pi, save this pairing code in ~/.prodrome-pair (keep it private):\n  %s"
               % (rport, code), flush=True)
     if a.https or a.cert:
         import ssl

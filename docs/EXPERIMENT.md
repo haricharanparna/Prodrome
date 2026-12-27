@@ -42,12 +42,12 @@ tests the three things that *can* be tested safely on healthy adults:
 
 ## Equipment
 
-Jetson Nano 2GB on a **battery power bank**, Raspberry Pi HQ camera, TMP117, MPU-6050, SEN-15219 pulse
+Raspberry Pi 3 on a **battery power bank**, Raspberry Pi HQ camera, TMP117, MPU-6050, SEN-15219 pulse
 board (if it has arrived), a desk lamp, the FDA-cleared fingertip oximeter, a clinical thermometer,
 a phone stopwatch, and a laptop on Wi-Fi to watch the dashboard.
 
 **Safety rules (non-negotiable):**
-- Battery power only while any sensor touches a person; nothing mains-powered plugged into the Jetson.
+- Battery power only while any sensor touches a person; nothing mains-powered plugged into the Raspberry Pi.
 - No ECG electrodes in this study.
 - Stop the step test if the person is breathless, dizzy or asks to stop.
 
@@ -64,12 +64,12 @@ a phone stopwatch, and a laptop on Wi-Fi to watch the dashboard.
 | End | 2 | Thermometer reading; remove sensors | |
 
 Write each reference reading in the template, with the phase name and the time from the same clock as
-the Jetson.
+the Raspberry Pi.
 
 ## Commands
 
 ```bash
-python3 -m prodrome.jetson_sensors --check                     # every sensor OK before the person sits down
+python3 -m prodrome.pi_sensors --check                     # every sensor OK before the person sits down
 prodrome-study --template reference.csv                        # empty sheet for the reference readings
 prodrome-record --camera csi --skin-tone 4 --continuous \
     --sink features --sink record                              # a window every 30 s during the session
@@ -101,7 +101,7 @@ quality pass rates, overall, by skin tone and by phase, plus Bland–Altman plot
 ## What this can and cannot show
 
 - **Can show:** the sensors work on real people, how accurate they are, where they fail (lighting,
-  movement, skin tone), and that the software pipeline runs end to end on the Jetson.
+  movement, skin tone), and that the software pipeline runs end to end on the Raspberry Pi.
 - **Cannot show:** that Prodrome detects real sepsis. Healthy volunteers and a few minutes of exercise
   are not patients. Real detection accuracy comes from the retrospective test on the open
   PhysioNet/CinC Challenge 2019 ICU data, and ultimately would need a clinical study.

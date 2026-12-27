@@ -1,5 +1,5 @@
 """Optional learned signal-quality model (needs PyTorch). Kept apart from signals.py so the
-receiver and feature extraction run on a Jetson without PyTorch installed."""
+receiver and feature extraction run on a Raspberry Pi without PyTorch installed."""
 import numpy as np
 import torch
 from torch import nn

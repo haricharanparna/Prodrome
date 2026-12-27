@@ -1,7 +1,7 @@
 """Bedside gateway runtime: BLE packets -> signal quality -> features -> personal baseline ->
 ensemble -> calibrated risk + "I don't know" + per-sensor explanation -> alert record.
 
-Same code path the Jetson will run; here it is fed by the simulator instead of a radio.
+Same code path the Raspberry Pi will run; here it is fed by the simulator instead of a radio.
 """
 from collections import deque
 import numpy as np
@@ -262,7 +262,7 @@ def demo_stream(ensemble, policy, hours=36, seed=7, septic=True, overrides=None,
     """Simulate one patient end to end.
     Only the sensors in our parts list feed it, so there is no finger temperature.
     raw=True : every epoch goes through raw pulse/temperature/camera signals and feature extraction,
-               as on the wired Jetson setup (~20 s).
+               as on the wired Raspberry Pi setup (~20 s).
     raw=False: feeds the simulator's epoch features + signal quality straight to the gateway (seconds)."""
     from .simulate import simulate_cohort, simulate_window
     ov = dict(overrides or {})

@@ -1,10 +1,10 @@
-"""Edge deployment: export Prodrome's model to ONNX, check it, and benchmark it (laptop or Jetson).
+"""Edge deployment: export Prodrome's model to ONNX, check it, and benchmark it (laptop or NVIDIA board).
 
   prodrome-export                              # student model -> results/prodrome_student.onnx (+ check)
   prodrome-export --model ensemble             # each ensemble member -> results/prodrome_member{i}.onnx
-  prodrome-export --benchmark                  # latency + memory (+ power on Jetson) -> results/edge_benchmark.json
+  prodrome-export --benchmark                  # latency + memory (+ power on NVIDIA board) -> results/edge_benchmark.json
 
-On the Jetson, turn the ONNX file into a TensorRT engine (JetPack ships trtexec):
+On the NVIDIA board, turn the ONNX file into a TensorRT engine (JetPack ships trtexec):
   /usr/src/tensorrt/bin/trtexec --onnx=results/prodrome_student.onnx --saveEngine=results/prodrome_student.trt --fp16
 The printed trtexec line already has the right input shapes.
 """
@@ -103,7 +103,7 @@ def _rss_mb():
 
 
 def _jetson_power(seconds=3):
-    """Average board input power (W) from tegrastats, if this is a Jetson."""
+    """Average board input power (W) from tegrastats, if this is an NVIDIA board."""
     try:
         p = subprocess.Popen(["tegrastats", "--interval", "200"], stdout=subprocess.PIPE, universal_newlines=True)
     except (FileNotFoundError, PermissionError):
@@ -156,7 +156,7 @@ def benchmark(m, onnx_path=None, runs=200):
     res["process_memory_mb"] = _rss_mb()
     res["board_power_w"] = _jetson_power()
     res["note"] = ("One 5-minute window per patient means ~0.003 inferences/s; even 100 ms per inference "
-                   "would be far below 1% of the Jetson's time.")
+                   "would be far below 1% of the NVIDIA board's time.")
     return res
 
 
@@ -189,7 +189,7 @@ def main(argv=None):
         out[name] = info
         print("%s: %s (%.1f kB), max difference vs PyTorch: %s" % (name, path, info["size_kb"],
                                                                  info["max_difference_vs_pytorch"]))
-        print("  on the Jetson: " + info["trtexec"])
+        print("  on the NVIDIA board: " + info["trtexec"])
         if a.benchmark:
             print("  benchmark: " + json.dumps(info["benchmark"]))
     with open(os.path.join(a.results, "edge_benchmark.json" if a.benchmark else "edge_export.json"), "w") as fh:

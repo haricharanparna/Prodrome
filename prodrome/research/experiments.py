@@ -566,7 +566,7 @@ def benchmark(ens, results, tick=lambda f, m: None):
     items = [("Full ensemble (3 networks)", ens.members)]
     items.append(("One network", ens.members[:1]))
     try:
-        items.append(("Small network for the Jetson", [load_member(str(results / "prodrome_student.pt"), student=True)]))
+        items.append(("Small network for the Raspberry Pi", [load_member(str(results / "prodrome_student.pt"), student=True)]))
     except (OSError, KeyError, RuntimeError):
         pass
     out, threads = [], torch.get_num_threads()

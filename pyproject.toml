@@ -15,7 +15,7 @@ dependencies = ["numpy", "scipy>=1.1", "dataclasses; python_version < '3.7'"]
 model = ["torch", "scikit-learn"]
 data = ["pandas", "pyarrow"]
 secure = ["cryptography"]
-jetson = ["smbus2", "spidev"]
+pi = ["smbus2", "spidev"]
 ble = ["bleak"]
 camera = ["opencv-python"]
 export = ["onnx", "onnxruntime"]
@@ -25,7 +25,7 @@ dev = ["pytest", "pyflakes"]
 prodrome-app = "prodrome.server:main"
 prodrome-train = "prodrome.train:main"
 prodrome-audit = "prodrome.audit:main"
-prodrome-record = "prodrome.jetson_sensors:main"
+prodrome-record = "prodrome.pi_sensors:main"
 prodrome-receive = "prodrome.receiver:main"
 prodrome-camera = "prodrome.camera:main"
 prodrome-study = "prodrome.study:main"

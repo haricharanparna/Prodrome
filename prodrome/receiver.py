@@ -1,4 +1,4 @@
-"""Prodrome BLE receiver for the bedside gateway (Jetson Nano or any Linux/Windows/macOS machine).
+"""Prodrome BLE receiver for the bedside gateway (Raspberry Pi 3 or any Linux/Windows/macOS machine).
 
 Connects to the patch, reassembles 30 s windows from notifications, and hands each window to
 one or more sinks:
@@ -6,7 +6,7 @@ one or more sinks:
   features extract vitals + signal quality and print them (numpy/scipy only, no PyTorch)
   model    full gateway: personal baseline + risk model + alert policy (needs PyTorch, trained model)
 
-Runs on Python 3.6+ (JetPack 4 ships 3.6). Needs `bleak` for real BLE.
+Runs on Python 3.6+. Needs `bleak` for real BLE.
 
   # no hardware yet: a simulated patch streams through the same code path
   python -m prodrome.receiver --simulate --sink features --sink record
@@ -214,12 +214,12 @@ def main(argv=None):
     else:
         import importlib.util
         if importlib.util.find_spec("bleak") is None:
-            sys.exit("bleak is not installed: pip install bleak   (see docs/JETSON_SETUP.md)")
+            sys.exit("bleak is not installed: pip install bleak   (see docs/PI_SETUP.md)")
         coro = run_ble(asm, a.address)
     try:
         if hasattr(asyncio, "run"):                      # Python 3.7+
             asyncio.run(coro)
-        else:                                            # Python 3.6 (JetPack 4)
+        else:                                            # Python 3.6
             asyncio.get_event_loop().run_until_complete(coro)
     except KeyboardInterrupt:
         asm.flush("stopped")

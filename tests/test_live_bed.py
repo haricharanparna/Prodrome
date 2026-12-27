@@ -141,7 +141,7 @@ def test_a_cut_off_line_is_skipped(bed):
     assert len(LiveBed(bed.path, bundle(), clock=lambda: bed.t).page()["records"]) == len(bed.page()["records"])
 
 
-def test_the_same_reading_twice_counts_once_and_a_jetson_restart_carries_on(bed):
+def test_the_same_reading_twice_counts_once_and_a_pi_restart_carries_on(bed):
     feed(bed, 2)
     n = len(bed.at["hr"])
     m = {"session": "s1", "now_s": 6900.0, "sensors": KIT, "simulated": False, "readings": [{"n": 23, "t_s": 6900.0, "hr": 180.0, "rr": 15, "spo2": None, "skin": None}]}
@@ -212,9 +212,9 @@ def test_nothing_is_readable_without_encryption(linked):
         c.getresponse()
 
 
-def test_pretend_jetson_with_everything_going_wrong(linked, monkeypatch):
+def test_pretend_pi_with_everything_going_wrong(linked, monkeypatch):
     """Unplugged sensor, bad signal, lost Wi-Fi and a restart, through the real link. Every reading is marked simulated."""
-    from prodrome.jetson_sensors import main
+    from prodrome.pi_sensors import main
     bed, port, code, tmp = linked
     pair = tmp / "pair"
     pair.write_text(".".join(code))

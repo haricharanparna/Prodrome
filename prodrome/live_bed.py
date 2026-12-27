@@ -1,4 +1,4 @@
-"""The live bed on the laptop: vital signs from the Jetson (link.py), readings typed in by staff, and the model that fits them.
+"""The live bed on the laptop: vital signs from the Raspberry Pi (link.py), readings typed in by staff, and the model that fits them.
 
 The rules are in VERSION2_PLAN.md, 9c:
   - A missing reading never counts as normal. There is a model for every combination, and "Oxygen not measured" or "Temperature
@@ -70,7 +70,7 @@ class LiveBed:
 
     # ------------------------------------------------------------- what comes in
     def receive(self, m):
-        """One checked message from the Jetson. The same reading sent twice counts once."""
+        """One checked message from the Raspberry Pi. The same reading sent twice counts once."""
         msg = {"rx": self.clock(), "session": str(m["session"])[:32], "now_s": float(m["now_s"]), "sensors": [str(s)[:12] for s in m["sensors"]][:8],
                "simulated": bool(m["simulated"]), "readings": [{k: None if r.get(k) is None else float(r[k]) for k in ("n", "t_s", "hr", "rr", "spo2", "skin")} for r in m["readings"]]}
         if any(r["n"] is None or r["t_s"] is None or not math.isfinite(r["t_s"]) or r["t_s"] > msg["now_s"] + 1 for r in msg["readings"]):
@@ -111,7 +111,7 @@ class LiveBed:
             f.write(vault.seal(json.dumps(dict(msg, shown=self.fresh, alert=self.alert))) + "\n")
 
     def time_now(self):
-        """Hours on this bed's clock. A pretend Jetson runs faster than real time, so its own clock is used."""
+        """Hours on this bed's clock. A pretend Raspberry Pi runs faster than real time, so its own clock is used."""
         return self.now if self.simulated or self.rx is None else max(self.now, (self.clock() - self.start) / 3600)
 
     def _take(self, m, judge=True):
@@ -123,7 +123,7 @@ class LiveBed:
         if self.start is None:
             first = min((r["t_s"] for r in m["readings"]), default=m["now_s"])
             self.start, self.offset, self.session = m["rx"] - (m["now_s"] - first), -first / 3600, m["session"]
-        if m["session"] != self.session:                    # the Jetson restarted: its clock starts again
+        if m["session"] != self.session:                    # the Raspberry Pi restarted: its clock starts again
             self.session = m["session"]
             if m["simulated"]:
                 self.offset = self.now + SLOT_H - min((r["t_s"] for r in m["readings"]), default=0) / 3600

@@ -1,6 +1,6 @@
 """Prodrome patch <-> gateway BLE protocol, version 2. Firmware must implement exactly this.
 
-Pure Python + numpy, compatible with Python 3.6 (Jetson Nano / JetPack 4).
+Pure Python + numpy, compatible with Python 3.6 and newer (the Raspberry Pi has 3.11).
 
 GATT
 ----

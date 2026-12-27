@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Show } from "./scenes";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x)), mix = (a: number, b: number, k: number) => a + (b - a) * k, ease = (x: number) => x * x * x * (x * (6 * x - 15) + 10), span = (k: number, a: number, b: number) => ease(clamp((k - a) / (b - a)));
-export type Part = "jetson" | "heat" | "pulse" | "temp" | "motion" | "camera";
+export type Part = "pi" | "heat" | "pulse" | "temp" | "motion" | "camera";
 /** When things happen, as a share of the section's scroll. */
 export const KIT = { spread: [0.04, 0.3], open: [0.32, 0.44], close: [0.56, 0.66], wires: [0.62, 0.8] } as const;
 type V3 = [number, number, number];
@@ -53,7 +53,7 @@ function shell(w: number, h: number, d: number, wall: number, r = 0.08) { const 
 function studio() { const s = new Scene(), wall = new Mesh(new BoxGeometry(40, 24, 40), new MeshBasicMaterial({ color: new Color(0.055, 0.012, 0.014), side: DoubleSide })); s.add(wall); const lamp = (w: number, h: number, x: number, y: number, z: number, r: number, g: number, b: number) => { const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(r, g, b), side: DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); }; lamp(16, 9, -9, 11, 5, 6, 5.7, 5.4); lamp(4, 14, 17, 5, 3, 7, 6.6, 6.4); lamp(24, 2, 0, 8, -18, 6, 5.6, 5.4); lamp(12, 5, 6, 2, -17, 3.5, 0.5, 0.5); lamp(10, 3, -17, 1, -6, 1.6, 0.2, 0.2); return s; }
 
 export class Kit implements Show {
-  readonly seen: Record<Part, { x: number; y: number }> = { jetson: { x: 0, y: 0 }, heat: { x: 0, y: 0 }, pulse: { x: 0, y: 0 }, temp: { x: 0, y: 0 }, motion: { x: 0, y: 0 }, camera: { x: 0, y: 0 } };
+  readonly seen: Record<Part, { x: number; y: number }> = { pi: { x: 0, y: 0 }, heat: { x: 0, y: 0 }, pulse: { x: 0, y: 0 }, temp: { x: 0, y: 0 }, motion: { x: 0, y: 0 }, camera: { x: 0, y: 0 } };
   /** How far the reader has turned it, in radians. */
   spin = 0; private turn = 0; private clock = 0;
   private gl: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(26, 1, 1, 200); private all = new Group(); private w = 1; private h = 1;
@@ -109,7 +109,7 @@ export class Kit implements Show {
     const cam = make(), cb = new Build(), ch = [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]] as const; cam.add(slab(3.8, 3.8, 0.16, ch.map(([x, z]) => [x, z, 0.14]), printed(3.8, 3.8, "#4b060b", "#6d0d14", 180, (p) => { lines(p, 60, 3.8, 3.8, dice(21)); ch.forEach(([x, z]) => p.ring(x, z, 0.27)); p.text("CAMERA", 0, 1.62, 0.17); }), fr4)); ch.forEach(([x, z]) => screw(cb, x, 0.08, z, 0.2));
     const turnery = (pts: [number, number][]) => new LatheGeometry(pts.map(([a, b]) => new Vector2(a, b)), 72); cb.box(black, 2.7, 0.42, 2.7, 0, 0.29, 0, 0.14); cb.add(alu, turnery([[0, 0.5], [1.32, 0.5], [1.36, 0.54], [1.36, 0.72], [1.3, 0.76], [1.16, 0.76]])); cb.add(black, turnery([[1.12, 0.74], [1.18, 0.78], [1.18, 1.0], [1.24, 1.04], [1.24, 1.5], [1.16, 1.56], [1.16, 1.86], [1.22, 1.9], [1.22, 2.22], [1.17, 2.27], [1.0, 2.27], [0.96, 2.22], [0.8, 2.02], [0.74, 1.98]])); for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; cb.box(rubber, 0.05, 0.38, 0.06, Math.cos(a) * 1.25, 1.27, Math.sin(a) * 1.25, 0, -a); } cb.add(steel, new TorusGeometry(1.19, 0.018, 8, 80), 0, 1.71, 0, Math.PI / 2); cb.add(tin, turnery([[0.985, 2.262], [1.0, 2.278], [1.02, 2.262]]));
     cb.add(glass, new SphereGeometry(1.5, 56, 20, 0, Math.PI * 2, 0, 0.53), 0, 0.78, 0); cb.box(cream, 2.1, 0.22, 0.4, 0, -0.16, 1.62, 0.03); const down = new Vector3(0, -Math.cos(TILT), Math.sin(TILT)), foot = new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), down), long = 2.02, fe = new Euler().setFromQuaternion(foot); cb.add(alu, new RoundedBoxGeometry(1.3, long, 0.1, 2, 0.03), 0, -0.08 + (down.y * long) / 2, -1.35 + (down.z * long) / 2, fe.x, fe.y, fe.z); cb.into(cam);
-    this.part = { jetson: j, heat, pulse, temp, motion, camera: cam };
+    this.part = { pi: j, heat, pulse, temp, motion, camera: cam };
 
     const table = new Mesh(new PlaneGeometry(90, 90).rotateX(-Math.PI / 2), (this.shade = new ShadowMaterial({ color: "#120103", opacity: 0.62 }))); table.position.y = TABLE; table.receiveShadow = true; this.scene.add(table);
 
@@ -141,4 +141,4 @@ export class Kit implements Show {
   }
   dispose() { this.scene.traverse((o) => { const m = o as Mesh; m.geometry?.dispose(); for (const x of [m.material].flat() as (MeshStandardMaterial | undefined)[]) { if (!x) continue; x.map?.dispose(); x.roughnessMap?.dispose(); x.bumpMap?.dispose(); x.dispose(); } }); this.env.dispose(); this.gl.dispose(); this.gl.forceContextLoss(); }
 }
-const V = new Vector3(), M = new Matrix4(), SPOT: Record<Part, V3> = { jetson: [-2.95, 0.8, 0.2], heat: [2.6, 1.5, 0], pulse: [0, 0.3, 0.32], temp: [0, 0.2, 0.22], motion: [0, 0.2, -0.05], camera: [0, 2.2, 0] };
+const V = new Vector3(), M = new Matrix4(), SPOT: Record<Part, V3> = { pi: [-2.95, 0.8, 0.2], heat: [2.6, 1.5, 0], pulse: [0, 0.3, 0.32], temp: [0, 0.2, 0.22], motion: [0, 0.2, -0.05], camera: [0, 2.2, 0] };

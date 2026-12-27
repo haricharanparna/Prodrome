@@ -5,7 +5,7 @@ import json
 import pytest
 
 from prodrome import bedside as B
-from prodrome.jetson_sensors import run_simulated
+from prodrome.pi_sensors import run_simulated
 from prodrome.signals import extract_features
 from test_ui_logic import js, needs_node
 

@@ -210,7 +210,7 @@ def main(argv=None):
     ens.calibrate_progression(xva, pva.numpy())
     ens.calibrate(xva, yva.numpy(), alpha=args.alpha, groups=bands(A, iva), patients=iva[:, 0],
                   min_patients=args.min_group_patients)
-    # plain Python floats only, so older NumPy/PyTorch (Jetson Nano) can load the checkpoint
+    # plain Python floats only, so older NumPy/PyTorch (NVIDIA board) can load the checkpoint
     torch.save({"state_dicts": [m.state_dict() for m in ens.members], "a": float(ens.a), "b": float(ens.b),
                 "q": {g: {int(c): float(v) for c, v in qq.items()} for g, qq in ens.q.items()},
                 "alpha": float(args.alpha), "arch": {"d": 32, "layers": 2, "history": True},
@@ -345,7 +345,7 @@ def finish(results, ens, A, B, xtr, xte, yte, yb, r_te, r_b, ite, ib, s_te, s_b,
         "ensemble_latency_ms_cpu": latency(ens.members),
         "student_params": n_params(student), "student_AUROC": s_auc,
         "student_latency_ms_cpu": latency([student]),
-        "note": "Laptop CPU latency. Jetson numbers need TensorRT conversion on the device."}
+        "note": "Laptop CPU latency. NVIDIA board numbers need TensorRT conversion on the device."}
     torch.save(student.state_dict(), OUT / "prodrome_student.pt")
     log("distilled student")
 

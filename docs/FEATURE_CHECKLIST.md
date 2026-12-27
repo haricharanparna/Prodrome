@@ -11,7 +11,7 @@ compare this page with the outline before calling it complete.
 - **B** means its page was opened and its buttons were pressed in a browser. Names like `test_lab` are automatic tests in the `tests` folder.
 - **R** means real past ICU patients. **S** means practice patients.
 - "Works" means it does what it says on a laptop. It doesn't mean it helps patients. No clinician has reviewed any of it, and nothing has run on
-  real sensors, a real Jetson or a real phone.
+  real sensors, a real Raspberry Pi or a real phone.
 
 
 ## Command Center
@@ -122,10 +122,10 @@ compare this page with the outline before calling it complete.
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|
 | This computer: processor, memory, storage, temperature | Works | B | This computer |
-| Speed of full, single, small and 8-bit models | Works on a laptop. **Not run on a Jetson** | B | S |
-| Sensor states and signal quality | Works with pretend sensors only | `test_jetson_sensors`, `test_new_drivers`, `test_rppg` | S |
-| Jetson sends readings to the laptop | Works with a pretend Jetson only | `test_live_bed` | S |
-| Unplugged sensor, lost Wi-Fi, restart | Works with a pretend Jetson only | `test_pretend_jetson_with_everything_going_wrong` | S |
+| Speed of full, single, small and 8-bit models | Works on a laptop. **Not run on a Raspberry Pi** | B | S |
+| Sensor states and signal quality | Works with pretend sensors only | `test_pi_sensors`, `test_new_drivers`, `test_rppg` | S |
+| Raspberry Pi sends readings to the laptop | Works with a pretend Raspberry Pi only | `test_live_bed` | S |
+| Unplugged sensor, lost Wi-Fi, restart | Works with a pretend Raspberry Pi only | `test_pretend_pi_with_everything_going_wrong` | S |
 | Power use | Built. **Never measured.** It needs a power chip or a USB meter | `test_power_reading` | None |
 
 ## Question the bedside SI
@@ -218,5 +218,5 @@ compare this page with the outline before calling it complete.
 ## Not built yet
 
 These are on the **Roadmap** page in the app, with no buttons: networks trained on real patients, fairness by skin tone on real
-patients, running on the Jetson, real sensors, power on the Jetson, tests on people, a link to hospital records,
+patients, running on the Raspberry Pi, real sensors, power on the Raspberry Pi, tests on people, a link to hospital records,
 alerts on a closed phone, other languages, and reviews by a security expert and a clinician.

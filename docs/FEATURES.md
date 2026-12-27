@@ -14,7 +14,7 @@ The [feature checklist](FEATURE_CHECKLIST.md) goes through them one by one, with
 | Fairness and Equity | 10 measures by skin tone, age, sex, conditions, medicines, signal quality and combinations; warnings; attempts to close gaps; four sets of sensors | Practice patients only |
 | Practice Studio | Presets, custom patients, 8 courses, 9 sensor problems, play and pause, speed, comparison, 60 bodies, stress tests | |
 | Dataset Explorer | Catalogue, CSV, JSON and Parquet checks, column matching, quality report, past patients, simple models tested on your own labelled table | Prodrome's networks are never run on it. Challenge 2019 files are refused, because final-test patients are locked |
-| Hardware and Edge SI | This computer's processor, memory, storage and temperature; sensor states; speed of full, single, small and 8-bit models | Power is read only where the computer has a power chip. The Nano 2GB is thought to have none, so use a USB power meter. **Nothing here has been run on the Jetson yet** |
+| Hardware and Edge SI | This computer's processor, memory, storage and temperature; sensor states; speed of full, single, small and 8-bit models | Power is read only where the computer has a power chip. The Raspberry Pi 3 has none, so use a USB power meter. **Nothing here has been run on the Raspberry Pi yet** |
 | Question the bedside SI (SI) | Exact Shapley values, pairs, agreement, missing sensors, memory length, noise, any past moment | The tests are on the model, not on real causes |
 | Clinical Evidence | The Care page: notes, checklist, handover, scores, spreadsheets of alert history and readings | |
 | Safety and Governance | Measures with their state, model fingerprint, failure list, generated safety report, delete everything, accounts with four roles, managed in the app, access record, encrypted connection and files, automatic deletion, model versions, linked live records | **All the protections are off until you turn them on. No security expert has reviewed them** |
@@ -36,4 +36,4 @@ Experiments, the notebook and the log are saved in `prodrome-lab` in your home f
 
 ## What only the team can do
 
-Run it on the real Jetson with the real sensors, measure its power, test it on people with approval, and have someone who knows security check the sign-in.
+Run it on the real Raspberry Pi with the real sensors, measure its power, test it on people with approval, and have someone who knows security check the sign-in.

@@ -784,7 +784,7 @@ function renderProg(){
     :`<p class="bigline">In about ${Math.round(p.if_onset_median_h)} hour${Math.round(p.if_onset_median_h)===1?"":"s"}</p><p class="hint">A rough guess, and only if sepsis develops at all. It comes from a separate part of the model, so it can disagree with the risk above.</p>`;
 }
 
-/* ---------------- live bed (Jetson recordings) */
+/* ---------------- live bed (Raspberry Pi recordings) */
 const liveName=(key,j)=>(j.info.simulated?"Demo live bed":"Live bed")+(key?" "+key:"");
 async function checkLive(){
   try{ const get=async k=>{ const r=await fetch("/api/live"+(k?"?bed="+encodeURIComponent(k):"")); if(r.status===401){ location.href="/login"; throw 0; } if(!r.ok) throw 0; return r.json(); };
@@ -1009,7 +1009,7 @@ function sbar(){
     : "Continue routine monitoring. Re-check if the trend changes.";
   return [
 `S  ${S.name||"Patient"}: Prodrome status ${KTEXT[face(k,f)]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pctOf(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
-`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):i.simulated?"A pretend Jetson with a demo patient":"Live sensors"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
+`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):i.simulated?"A pretend Raspberry Pi with a demo patient":"Live sensors"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
 `A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${f.spo2==null?(fitted(f,"spo2")?"no reading":"not measured: no sensor, check by hand"):reading(f.spo2,0)+"%"}, temp ${f.t_core==null?missing(f,"t_core"):reading(f.t_core,1)+" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${(x=>x?" "+x:"")(k==="LOST"||k==="UNKNOWN"?"":outlook(S.data.records,S.now,k))}`,
 log,
 `R  ${rec}`,

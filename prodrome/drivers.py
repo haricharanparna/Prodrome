@@ -1,4 +1,4 @@
-"""Register-level drivers for the sensor boards on the Jetson's 40-pin header.
+"""Register-level drivers for the sensor boards on the Raspberry Pi's 40-pin header.
 
   MAX30101 / MAX30102  pulse (PPG), I2C 0x57      TMP117   temperature, I2C 0x48 / 0x49
   LSM6DSO              accelerometer, I2C 0x6B    MAX30003 ECG, SPI
@@ -38,10 +38,10 @@ class I2C:
 
 
 class GPIO:
-    """Two output pins on the Jetson header (BOARD numbering), via Jetson.GPIO."""
+    """Two output pins on the Raspberry Pi header (BOARD numbering), via RPi.GPIO."""
 
     def __init__(self):
-        import Jetson.GPIO as G
+        import RPi.GPIO as G
         self.G = G
         G.setwarnings(False)
         G.setmode(G.BOARD)
@@ -252,7 +252,7 @@ class MAX32664:
     The hub is driven by commands (family, index, data), not registers. We run it in
     'sensor + algorithm' mode, so every sample carries the raw IR and red counts (what Prodrome's
     own pipeline uses) plus Maxim's heart rate and SpO2 (kept for comparison only).
-    Wiring: Qwiic for 3.3 V/GND/SDA/SCL, plus RST -> Jetson pin 31 and MFIO -> pin 29 (defaults).
+    Wiring: Qwiic for 3.3 V/GND/SDA/SCL, plus RST -> Raspberry Pi pin 31 and MFIO -> pin 29 (defaults).
     Command codes follow Maxim's MAX32664 user guide and SparkFun's open-source library.
     NOT YET TESTED ON THE REAL BOARD.
     """

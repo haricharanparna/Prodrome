@@ -1,4 +1,4 @@
-"""Camera breathing, movement and heart rate (Raspberry Pi HQ camera on the Jetson's CSI port, or a USB webcam).
+"""Camera breathing, movement and heart rate (Raspberry Pi HQ camera on the Raspberry Pi's CSI port, or a USB webcam).
 Heart rate from the face is in rppg.py; this file captures frames and tracks the chest.
 
 How it works
@@ -14,8 +14,7 @@ Core maths is NumPy only (Python 3.6 compatible). OpenCV is needed only to grab 
 Set-up: camera above or at the foot of the bed, chest in the lower-middle of the picture, steady
 lighting. Use `python3 -m prodrome.camera --preview` once to save a snapshot with the chest box drawn.
 
-HQ camera (IMX477) on JetPack 4 needs Arducam's IMX477 driver for Jetson Nano; a USB webcam works
-without extra drivers (use --usb 0).
+The HQ camera needs `sudo apt install python3-picamera2`; a USB webcam works without it (use --usb 0).
 """
 import argparse
 import sys
@@ -96,23 +95,39 @@ class ChestTracker:
 
 
 # ----------------------------------------------------------------------------- live capture
-def gst_csi(sensor_id=0, w=1280, h=720, fps=30, out_w=480, out_h=270):
-    """GStreamer pipeline for a CSI camera on Jetson (needs the camera's driver installed).
-    Colour frames (BGR), downscaled on the GPU; exposure and white balance should stay steady for rPPG."""
-    return ("nvarguscamerasrc sensor-id=%d wbmode=0 aelock=true awblock=true ! "
-            "video/x-raw(memory:NVMM),width=%d,height=%d,framerate=%d/1 ! "
-            "nvvidconv ! video/x-raw,width=%d,height=%d,format=BGRx ! videoconvert ! video/x-raw,format=BGR ! "
-            "appsink drop=1 max-buffers=1" % (sensor_id, w, h, fps, out_w, out_h))
+class PiCamera:
+    """The Raspberry Pi camera, through picamera2 (part of Raspberry Pi OS 12). Same calls as cv2.VideoCapture.
+    Exposure and white balance settle first and then stay fixed, so a change in the picture comes from the person."""
+
+    def __init__(self, fps=FS_FACE, w=480, h=270, settle_s=2.0):
+        from picamera2 import Picamera2
+        self.cam = Picamera2()
+        # picamera2's "RGB888" arrives as blue, green, red: the order OpenCV uses. The raw size keeps the whole view.
+        self.cam.configure(self.cam.create_video_configuration(
+            main={"size": (w, h), "format": "RGB888"}, raw={"size": (2028, 1080)}, controls={"FrameRate": float(fps)}))
+        self.cam.start()
+        time.sleep(settle_s)
+        m = self.cam.capture_metadata()
+        fixed = {"AeEnable": False, "AwbEnable": False}
+        fixed.update({k: m[k] for k in ("ExposureTime", "AnalogueGain", "ColourGains") if k in m})
+        self.cam.set_controls(fixed)
+
+    def isOpened(self):
+        return True
+
+    def read(self):
+        frame = self.cam.capture_array("main")
+        return frame is not None, frame
 
 
 class CameraSource:
     """Background thread that grabs colour frames during each recording window and feeds them to
     the ChestTracker (breathing, movement) and FacePulse (heart rate). Keeps no images."""
 
-    def __init__(self, usb=None, sensor_id=0, roi=DEFAULT_ROI, fps=FS_FACE, heart_rate=True):
+    def __init__(self, usb=None, roi=DEFAULT_ROI, fps=FS_FACE, heart_rate=True):
         import cv2
         self.cv2 = cv2
-        self.cap = cv2.VideoCapture(usb) if usb is not None else cv2.VideoCapture(gst_csi(sensor_id), cv2.CAP_GSTREAMER)
+        self.cap = cv2.VideoCapture(usb) if usb is not None else PiCamera(fps)
         if usb is not None:
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
@@ -179,7 +194,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     cam = CameraSource(usb=a.usb)
     if not cam.ok():
-        sys.exit("Camera did not open. CSI: is the IMX477 driver installed? USB: try --usb 0.")
+        sys.exit("Camera did not open. Pi camera: is the ribbon in the right way round? Try: rpicam-hello --list-cameras. USB: try --usb 0.")
     if a.preview:
         import os
         from .config import recordings_dir

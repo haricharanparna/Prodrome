@@ -3,10 +3,10 @@ and the station switching to them when the first-choice boards are not wired."""
 import numpy as np
 
 from prodrome.drivers import MPU6050, MAX32664
-from prodrome.jetson_sensors import Station
+from prodrome.pi_sensors import Station
 from prodrome.signals import extract_features
 from prodrome.simulate import simulate_window
-from test_jetson_sensors import Clock, FakeBus
+from test_pi_sensors import Clock, FakeBus
 
 
 class NewChipsBus(FakeBus):
@@ -206,7 +206,7 @@ def test_lis3dh_fifo_reads_gravity():
 
 
 def test_station_falls_back_to_lis3dh():
-    from prodrome.jetson_sensors import Station
+    from prodrome.pi_sensors import Station
     bus = LisBus(lambda: 0.0)
     st = Station(i2c=bus)
     res = st.check()

@@ -8,7 +8,7 @@
   ensemble    several members -> mean risk + disagreement; Platt calibration
   uncertainty split-conformal "I don't know", thresholds per class and, where data allow, per
               skin-tone group (so abstention is equally reliable for every group)
-  extras      per-sensor attribution (occlusion) and a small distilled student for the Jetson
+  extras      per-sensor attribution (occlusion) and a small distilled student for the NVIDIA board
 """
 import numpy as np
 import torch
@@ -163,7 +163,7 @@ class ProdromeTransformer(nn.Module):
         layer = nn.TransformerEncoderLayer(d, heads, ff, dropout, batch_first=True)
         try:
             self.encoder = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
-        except TypeError:                                  # older PyTorch (e.g. 1.10 on Jetson Nano)
+        except TypeError:                                  # older PyTorch (e.g. 1.10 on NVIDIA board)
             self.encoder = nn.TransformerEncoder(layer, layers)
         self.head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 1))
         # survival head: P(onset within 2, 4, 6, 12, 24 h), forced to increase with the horizon

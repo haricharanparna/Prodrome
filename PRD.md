@@ -21,7 +21,7 @@ ignore what is normal for each person.
 Prodrome is a low-cost bedside system that:
 
 1. **Watches continuously.** A pulse board, a skin-temperature sensor, a motion sensor and a camera
-   are wired to a Jetson Nano 2GB.
+   are wired to a Raspberry Pi 3.
 2. **Reads the vital signs together.** A model trained on past ICU records looks at heart rate, breathing, oxygen
    and temperature, and how they have changed over the last 12 hours.
 3. **Estimates the risk** that sepsis starts in the next 6 hours.
@@ -39,7 +39,7 @@ The name comes from *prodrome*: the early signs that come before an illness.
 | Scores use fixed population thresholds | Beta blockers, fever-lowering drugs, old age and fitness hide or mimic sepsis | Several readings judged together. A personal baseline was tested and didn't help (see 2.1) |
 | Alarm fatigue: too many false alarms | Staff learn to ignore alerts | An alert limit of about 0.5 calls per patient per day, chosen on training patients. REVIEW was tested and didn't help (see 2.1) |
 | Optical sensors are less accurate on darker skin | Unequal care | A fairness audit by skin tone; quality checks that reject bad readings |
-| Continuous monitors are expensive | Not available where most needed | About $120 of parts on top of a Jetson Nano and a camera |
+| Continuous monitors are expensive | Not available where most needed | About $120 of parts on top of a Raspberry Pi 3 and a camera |
 
 ### 2.1 What we tested on real records, and what didn't help
 
@@ -85,7 +85,7 @@ These are validation results on past ICU records ([report](results_v2_validation
 ## 5. System overview
 
 ```
- Sensors (3.3 V, I2C)           Jetson Nano 2GB (bedside)                    Laptop
+ Sensors (3.3 V, I2C)           Raspberry Pi 3 (bedside)                    Laptop
  ───────────────────            ─────────────────────────────────            ─────────────────────────────
  SEN-15219 pulse board ─┐       drivers → 30 s windows                       picks the model that fits
  TMP117 temperature ────┼──►    → signal quality             encrypted  ──►  the sensors → risk → ALERT
@@ -95,7 +95,7 @@ These are validation results on past ICU records ([report](results_v2_validation
 
 | Layer | Modules |
 |---|---|
-| Sensors and drivers | `drivers.py`, `jetson_sensors.py`, `camera.py`, `rppg.py` |
+| Sensors and drivers | `drivers.py`, `pi_sensors.py`, `camera.py`, `rppg.py` |
 | Signal processing | `signals.py` (quality, motion cancelling, heart rate, breathing, HRV) |
 | Real-record models | `icu.py`, `inputs.py`, `past_ward.py`, `live_bed.py`, `link.py` |
 | Personalisation (simulated patients only) | `baseline.py` (EWMA personal baseline, CUSUM drift detector) |
@@ -110,21 +110,21 @@ These are validation results on past ICU records ([report](results_v2_validation
 
 | Function | Part | Bus and address | Price |
 |---|---|---|---|
-| Edge computer | NVIDIA Jetson Nano 2GB (JetPack 4, Python 3.6) | n/a | owned |
+| Edge computer | Raspberry Pi 3 Model B (Raspberry Pi OS 12, Python 3.11) | n/a | owned |
 | Camera heart rate and breathing | Raspberry Pi HQ camera (IMX477) | CSI | owned |
 | Pulse, HRV, SpO₂, perfusion | SparkFun SEN-15219 (MAX32664 hub + MAX30101) | I2C 0x55, RST pin 31, MFIO pin 29 | $48.95 |
 | Skin temperature (±0.1 °C) | SparkFun or Adafruit TMP117 | I2C 0x48 | $16.99 |
 | Motion, breathing backup | Adafruit LIS3DH accelerometer (MPU-6050 and LSM6DSO also supported) | I2C 0x18 | $4.95 |
 | Wiring | 40-pin female-to-female jumpers, break-away headers, solder | n/a | ~$25 |
 | SpO₂ reference (experiment only) | FDA-cleared fingertip oximeter | n/a | ~$14 |
-| Power | USB-C power bank, 5 V / 3 A | n/a | owned |
+| Power | USB power bank, 5 V / 2.5 A | n/a | owned |
 | **Total new spend** | | | **~$120** |
 
 The drivers detect boards automatically and fall back to supported alternatives. `prodrome-record --check`
 reports each sensor as OK or NOT FOUND, and `i2cdetect` should list 18, 48 and 55.
 
 ### Safety rules (hard requirements)
-- **HW-S1.** While any sensor touches a person, the Jetson runs from the battery bank only. It must not be
+- **HW-S1.** While any sensor touches a person, the Raspberry Pi runs from the battery bank only. It must not be
   connected to anything mains-powered (no HDMI monitor, no wired Ethernet).
 - **HW-S2.** Sensors are powered from 3.3 V only, never 5 V.
 - **HW-S3.** No volunteer testing without school or ethics approval and adult supervision.
@@ -175,7 +175,7 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 | U10 | **Model, About:** performance, fairness and limits, in plain language | P1 | Done |
 | U11 | **Settings:** theme, text size, high contrast, colour-blind palette, readable font, reduced motion, sound and speech | P1 | Done |
 | U12 | Keyboard shortcuts (1–9, 0, Space, arrows, `[`, `?`), a skip link, screen-reader announcements | P1 | Done |
-| U13 | A live bed: show the Jetson's real readings, refreshing every 15 s | P0 | Done; to be tested on hardware |
+| U13 | A live bed: show the Raspberry Pi's real readings, refreshing every 15 s | P0 | Done; to be tested on hardware |
 
 ### 7.4 Research tools
 | ID | Tool | Purpose | Status |
@@ -184,7 +184,7 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 | R2 | `prodrome-audit` | Fairness audit with bootstrap confidence intervals | Done |
 | R3 | `prodrome-mimic` | Load Challenge 2019, MIMIC-IV or eICU, with Sepsis-3 labels (`--abx-only`, `--hourly`) | Done |
 | R4 | `datasets/merge.py` | Combine hospitals for multi-site training | Done |
-| R5 | `prodrome-record` | Record from the Jetson's sensors (`--check`, `--sink features/record/model`) | Done |
+| R5 | `prodrome-record` | Record from the Raspberry Pi's sensors (`--check`, `--sink features/record/model`) | Done |
 | R6 | `prodrome-study` | Agreement with reference devices for the volunteer study (Bland-Altman, by skin tone) | Done |
 | R7 | `prodrome-replay` | H8: inject a simulated deterioration into a volunteer's real recording | Done |
 | R8 | `validate_bidmc.py` | Check heart-rate and breathing extraction against real ICU waveforms | Done |
@@ -196,7 +196,7 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 |---|---|---|
 | N1 | **Privacy:** no patient data leaves the bed; no images stored | Local server only; the camera keeps derived signals; names are never saved; `data/`, `recordings/`, `study/` and `replay/` are git-ignored |
 | N2 | **Works offline** | Single-file dashboard with no external fonts or scripts |
-| N3 | **Runs on a Jetson Nano 2GB** with Python 3.6 | `tests/test_py36_compat.py` keeps Jetson code 3.6-compatible; the distilled model fits easily |
+| N3 | **Sensor code runs on a Raspberry Pi 3** | `tests/test_py36_compat.py` keeps it working back to Python 3.6 |
 | N4 | **Latency:** one decision per 5-minute epoch, well within budget | Model inference takes milliseconds |
 | N5 | **Accessibility** | Contrast, colour-blind, font, zoom and motion settings; keyboard use; ARIA roles |
 | N6 | **Reliability:** a missing or failed sensor never crashes the system | Modality dropout in training; the driver reports NOT FOUND and keeps going; quality gating |
@@ -259,7 +259,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 | New drivers are untested on real boards | Problems on hardware day | Simulated-bus tests, automatic fallbacks, `--check` diagnostics |
 | Optical sensors are less accurate on darker skin | Unfair care | Quality gating, per-skin-tone uncertainty, H5–H6 testing |
 | Labels are proxies (Sepsis-3 from records; antibiotic-only in eICU) | Noisy evaluation | Each label rule documented in the reports |
-| The Jetson's 2 GB of memory | Crashes when training on the device | Train on the laptop and run only inference on the Jetson; swap file |
+| The Raspberry Pi's 1 GB of memory | Crashes when training on the device | The Pi only reads sensors. The laptop trains and runs the SI |
 | Electrical safety with people | Injury | Battery-only rule, 3.3 V sensors, supervision |
 | Volunteer study ≠ patients | Cannot prove sepsis detection | Stated in every report; there is no valid real-data result yet |
 
@@ -293,6 +293,6 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 
 ## Related documents
 [README](README.md) · [User manual](docs/MANUAL.md) · [Hardware plan](docs/HARDWARE_PLAN.md) ·
-[Jetson setup](docs/JETSON_SETUP.md) · [Experiment](docs/EXPERIMENT.md) ·
+[Raspberry Pi setup](docs/PI_SETUP.md) · [Experiment](docs/EXPERIMENT.md) ·
 Early runs, no longer valid except BIDMC: [Challenge 2019](results_c2019/report.md), [BIDMC](results_bidmc/report.md),
 [eICU](results_eicudemo/report.md), [eICU hourly](results_eicu_hourly/report.md), [MIMIC-IV demo](results_mimicdemo/report.md)

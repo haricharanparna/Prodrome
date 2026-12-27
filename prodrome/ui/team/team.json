@@ -24,7 +24,7 @@
       "name": "Arnav Durai",
       "role": "Bedside hardware",
       "about": "I'm Arnav, one of the three students behind FutureMinds SI. On Prodrome I work on the hardware: the small kit that sits beside the bed.",
-      "built": "I work on the bedside kit. It brings together a small computer called a Jetson Nano, low-cost sensors and a camera, so Prodrome can take readings from a real person. The camera doesn't save any pictures.",
+      "built": "I work on the bedside kit. It brings together a small computer called a Raspberry Pi 3, low-cost sensors and a camera, so Prodrome can take readings from a real person. The camera doesn't save any pictures.",
       "why": "Sepsis can look like an ordinary infection at first, so it's hard to spot early. That makes it a good problem for a tool that never stops watching and always shows its reasons.",
       "fun": "Prodrome's SI isn't one model. Five models each give an answer, and you can watch them vote on the SI page."
     }

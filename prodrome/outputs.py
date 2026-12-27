@@ -1,5 +1,5 @@
-"""What happens to each 30 s window once it is recorded: shared by the wired Jetson recorder
-(jetson_sensors) and the Bluetooth receiver (receiver).
+"""What happens to each 30 s window once it is recorded: shared by the wired Raspberry Pi recorder
+(pi_sensors) and the Bluetooth receiver (receiver).
 
   record    save the raw window (.npz) + one line of metadata (index.jsonl)
   features  print vitals and per-sensor quality (numpy/scipy only, no PyTorch)
@@ -299,7 +299,7 @@ def bed_file(bed=None):
 def build_outputs(chosen, outdir=None, results="results", patient=None, period_s=None,
                   simulated=False, sensors=None, laptop=None, pair=None, bed=None):
     """laptop: (address, port) for "send"; pair: the file with the pairing code. bed: name of an extra live bed; its records go to gateway-NAME.jsonl.
-    sensors: names of the connected sensors (jetson_sensors.Station.present), so the dashboard knows what is fitted."""
+    sensors: names of the connected sensors (pi_sensors.Station.present), so the dashboard knows what is fitted."""
     chosen, outdir = chosen or ["features"], outdir or recordings_dir()
     if "record" in chosen or "model" in chosen:
         os.makedirs(outdir, exist_ok=True)

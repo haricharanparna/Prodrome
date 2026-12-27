@@ -1730,7 +1730,7 @@ A No. Prodrome can't check you or your family. If you think someone may have sep
 
 = hardware | /lab#hardware
 Q What hardware does it use?
-A A small computer called a Jetson Nano, low-cost sensors for pulse, breathing and temperature, and a camera. It is meant to sit beside the bed and run without the internet.
+A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a camera. It is meant to sit beside the bed and run without the internet.
 - what hardware does it use
 - what is the jetson nano
 - what sensors do you use

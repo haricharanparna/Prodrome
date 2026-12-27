@@ -28,7 +28,7 @@ jobs:
           pip install numpy scipy scikit-learn pandas matplotlib onnx onnxruntime pyarrow cryptography pytest pyflakes
       - name: Lint
         run: pyflakes prodrome tests
-      - name: Jetson code still runs on Python 3.6
+      - name: Raspberry Pi code still runs on Python 3.6
         run: python tools/check_py36.py
       - name: Tests
         run: python -m pytest -q ${{ matrix.part }}

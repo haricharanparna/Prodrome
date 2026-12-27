@@ -1,4 +1,4 @@
-"""The Jetson Nano runs JetPack 4 (Python 3.6). Keep the code it runs parseable and free of 3.7+ APIs."""
+"""The code that runs beside the sensors also supports older small computers (Python 3.6). Keep it parseable and free of 3.7+ APIs."""
 import ast
 import re
 from pathlib import Path
@@ -6,14 +6,14 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1] / "prodrome"
-JETSON_MODULES = ["__init__", "access", "alerting", "baseline", "camera", "config", "drivers", "gateway", "jetson_sensors",
+PI_MODULES = ["__init__", "access", "alerting", "baseline", "camera", "config", "drivers", "gateway", "pi_sensors",
                   "link", "model", "outputs", "protocol", "receiver", "rppg", "signals", "simulate", "study", "vault"]
 NEWER_APIS = [r"\.fromisoformat\(", r"\.removeprefix\(", r"\.removesuffix\(", r"math\.(dist|prod|isqrt|comb)\(",
               r"functools\.cache\b", r"cached_property", r"from __future__ import annotations", r"capture_output\s*=",
               r"\bbreakpoint\(", r"importlib\.(resources|metadata)", r"nullcontext", r"_ns\("]
 
 
-@pytest.mark.parametrize("name", JETSON_MODULES)
+@pytest.mark.parametrize("name", PI_MODULES)
 def test_parses_as_python36(name):
     src = (ROOT / (name + ".py")).read_text(encoding="utf-8")
     ast.parse(src, feature_version=(3, 6))

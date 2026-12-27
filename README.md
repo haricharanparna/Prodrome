@@ -81,7 +81,7 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 ## Guides
 
 - [User guide](docs/MANUAL.md)
-- [Hardware plan](docs/HARDWARE_PLAN.md) and [Jetson setup](docs/JETSON_SETUP.md)
+- [Hardware plan](docs/HARDWARE_PLAN.md) and [Raspberry Pi setup](docs/PI_SETUP.md)
 - [Volunteer experiment](docs/EXPERIMENT.md)
 - [What is built and what isn't](docs/FEATURES.md)
 - [Every feature, and how it was tested](docs/FEATURE_CHECKLIST.md)

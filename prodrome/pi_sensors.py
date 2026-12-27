@@ -1,4 +1,4 @@
-"""Read Prodrome's sensors directly from the Jetson Nano's 40-pin header (wired bedside setup).
+"""Read Prodrome's sensors directly from the Raspberry Pi 3's 40-pin header (wired bedside setup).
 
 Core set (three boards + camera):
   MAX30102/MAX30101  pulse   I2C  bus 1, addr 0x57 pins 3 SDA, 5 SCL
@@ -16,24 +16,24 @@ jitter does not distort the signal. Every 30 s window is resampled onto the exac
 pipeline expects (ECG 250 Hz, PPG 100 Hz, IMU 50 Hz, temperature 1 Hz) and handed to the same
 outputs as the BLE receiver (record / features / model).
 
-  python3 -m prodrome.jetson_sensors --check                      # is everything wired right?
-  python3 -m prodrome.jetson_sensors --sink features --sink record
-  python3 -m prodrome.jetson_sensors --continuous --sink model    # every 30 s instead of every 5 min
+  python3 -m prodrome.pi_sensors --check                      # is everything wired right?
+  python3 -m prodrome.pi_sensors --sink features --sink record
+  python3 -m prodrome.pi_sensors --continuous --sink model    # every 30 s instead of every 5 min
 
 No hardware yet? This runs a simulated patient through the same steps, as if only the camera, the chest temperature board
 and the motion board were connected. Add --pulse-board to include the pulse board. Open prodrome-app to watch it:
-  python3 -m prodrome.jetson_sensors --simulate --sink model
+  python3 -m prodrome.pi_sensors --simulate --sink model
 
-The recommended way to run a live bed: the Jetson only sends vital signs, and the laptop runs the SI (docs/JETSON_SETUP.md).
-  python3 -m prodrome.jetson_sensors --continuous --sink send --laptop 192.168.1.20
-  python3 -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10
+The recommended way to run a live bed: the Raspberry Pi only sends vital signs, and the laptop runs the SI (docs/PI_SETUP.md).
+  python3 -m prodrome.pi_sensors --continuous --sink send --laptop 192.168.1.20
+  python3 -m prodrome.pi_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10
 
-Needs: pip3 install smbus2 spidev   (enable SPI first: sudo /opt/nvidia/jetson-io/jetson-io.py)
+Needs: sudo apt install python3-smbus2 python3-spidev   (turn on I2C, and SPI for the ECG chip, in raspi-config)
 Python 3.6 compatible. NOT YET TESTED ON REAL CHIPS: register values follow the datasheets and
 public example code; confirm them against the datasheet of the exact breakout you buy.
 
-SAFETY: while any sensor touches a person, power the Jetson from a USB-C power bank, never the
-wall adapter, and never connect the Jetson to a mains-powered monitor/PC by cable at the same time.
+SAFETY: while any sensor touches a person, power the Raspberry Pi from a USB power bank, never the
+wall adapter, and never connect the Raspberry Pi to a mains-powered monitor/PC by cable at the same time.
 """
 import argparse
 import sys
@@ -264,8 +264,8 @@ def run_simulated(sinks, hours=16.0, speed=600.0, pulse_board=False, septic=True
         now = [f for f, a, b in faults if a <= hour < (a + wide - 1e-9 if f == "restart" else b)]
         break_window(win, now, np.random.default_rng(seed * 10000 + t))
         if "restart" in now:
-            began = t                                       # a Jetson that restarts counts its time from zero again
-            log("simulated: the Jetson restarts at %.1f h" % hour)
+            began = t                                       # a Raspberry Pi that restarts counts its time from zero again
+            log("simulated: the Raspberry Pi restarts at %.1f h" % hour)
         win["clock_s"] = (t - began) * EPOCH_MIN * 60.0
         for s in sinks:
             if hasattr(s, "offline"):
@@ -332,7 +332,7 @@ def main(argv=None):
             b, d = (int(v) for v in a.spi.split("."))
             spi = SPI(b, d)
         except Exception as e:
-            log("SPI %s not available (%s). Enable SPI with jetson-io.py and pip3 install spidev." % (a.spi, e))
+            log("SPI %s not available (%s). Only the optional ECG chip needs it: turn SPI on in raspi-config, or add --spi none." % (a.spi, e))
 
     cam = None
     if a.camera != "none":
@@ -345,7 +345,7 @@ def main(argv=None):
     try:
         gpio = GPIO()
     except Exception as e:
-        log("Jetson.GPIO not available (%s): the SEN-15219 pulse board's reset pin won't be driven" % e)
+        log("RPi.GPIO not available (%s): the SEN-15219 pulse board's reset pin won't be driven" % e)
     st = Station(i2c, spi, imu_addr=a.imu_addr, camera=cam, gpio=gpio)
     res = st.check()
     for k, v in res.items():
@@ -360,7 +360,7 @@ def main(argv=None):
     if a.check:
         return
     if not any(st.present.values()):
-        sys.exit("No sensors found. Run with --check and see docs/JETSON_SETUP.md.")
+        sys.exit("No sensors found. Run with --check and see docs/PI_SETUP.md.")
     st.setup()
 
     period = WINDOW_S if a.continuous else 300

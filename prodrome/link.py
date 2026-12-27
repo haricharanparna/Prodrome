@@ -1,10 +1,10 @@
-"""The secure link from the Jetson to the laptop. The Jetson only reads sensors and sends vital signs; the laptop runs the SI.
+"""The secure link from the Raspberry Pi to the laptop. The Raspberry Pi only reads sensors and sends vital signs; the laptop runs the SI.
 
   laptop   Receiver: HTTPS on its own port, for vital signs only. It makes its own certificate and a pairing code.
-  Jetson   SendSink: checks the laptop's certificate against the pairing code before it sends anything. Readings that can't be
+  Raspberry Pi   SendSink: checks the laptop's certificate against the pairing code before it sends anything. Readings that can't be
            sent wait and go later, with the time they were really taken.
 
-No name, picture or raw signal is sent. The Jetson half runs on Python 3.6.
+No name, picture or raw signal is sent. The Raspberry Pi half runs on Python 3.6.
 """
 import hashlib
 import hmac
@@ -43,7 +43,7 @@ def read_pair(path):
     return secret, finger
 
 
-# ----------------------------------------------------------------------------- Jetson
+# ----------------------------------------------------------------------------- Raspberry Pi
 def post(host, port, secret, finger, body, timeout=5):
     """Send one message. Nothing leaves before the certificate matches the pairing code."""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -53,7 +53,7 @@ def post(host, port, secret, finger, body, timeout=5):
     try:
         c.connect()
         if not hmac.compare_digest(hashlib.sha256(c.sock.getpeercert(binary_form=True)).hexdigest(), finger):
-            raise ValueError("this isn't the laptop the Jetson was paired with")
+            raise ValueError("this isn't the laptop the Raspberry Pi was paired with")
         c.request("POST", "/readings", json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + secret})
         r = c.getresponse()
         r.read()
@@ -69,7 +69,7 @@ class SendSink:
         from .signals import extract_features
         self.to, self.sensors, self.simulated, self.send = (host, port, secret, finger), sorted(sensors or []), simulated, send
         self.extract, self.log = extract_features, log or (lambda m: None)
-        self.offline, self.again = False, 0.0                                # the pretend Jetson's lost Wi-Fi
+        self.offline, self.again = False, 0.0                                # the pretend Raspberry Pi's lost Wi-Fi
         self.restart()
 
     def restart(self):
@@ -81,7 +81,7 @@ class SendSink:
         feats, sqi = self.extract(win)
         pen = quality_penalty(win) if "channel_loss" in win else {}
         q = group_quality({k: v * pen.get(k, 1.0) for k, v in sqi.items()})
-        at = win.get("clock_s")                             # the pretend Jetson runs faster than real time
+        at = win.get("clock_s")                             # the pretend Raspberry Pi runs faster than real time
         now = time.monotonic() - self.t0 if at is None else at
         item = {"n": self.n, "t_s": round(now, 1)}
         for name, (f, g) in SENT.items():

@@ -478,8 +478,8 @@ SENSORS = [{"key": "t_core", "name": "TMP117", "part": "SparkFun SEN-15805", "re
 
 
 def power(root="/sys"):
-    """Milliwatts the computer is using, from a Jetson's or Linux board's own power chip; None if it has none.
-    The Nano 2GB is thought to have none, so use a USB power meter there."""
+    """Milliwatts the computer is using, from a board's own power chip; None if it has none.
+    The Raspberry Pi 3 has none, so use a USB power meter there."""
     for pattern, scale in (("bus/i2c/drivers/ina3221x/*/iio*/in_power0_input", 1.0), ("bus/i2c/drivers/ina3221x/*/iio:device*/in_power0_input", 1.0),
                            ("class/hwmon/hwmon*/power1_input", 1e-3)):
         for p in sorted(Path(root).glob(pattern)) if Path(root).exists() else []:
@@ -490,10 +490,17 @@ def power(root="/sys"):
     return None
 
 
+def is_pi(file="/proc/device-tree/model"):
+    try:
+        return "Raspberry Pi" in Path(file).read_text(errors="replace")
+    except OSError:
+        return False
+
+
 def system(_b=None):
     st = app.status()
     d = shutil.disk_usage(str(folder()))
-    out = {"machine": platform.machine(), "battery": None, "system": platform.system() + " " + platform.release(), "cores": os.cpu_count(), "is_jetson": Path("/etc/nv_tegra_release").exists(),
+    out = {"machine": platform.machine(), "battery": None, "system": platform.system() + " " + platform.release(), "cores": os.cpu_count(), "is_pi": is_pi(),
            "cpu": None, "memory_used": None, "memory_total": None, "process_mb": None, "temperature": None, "power_mw": None, "disk_free_gb": d.free / 1e9, "disk_total_gb": d.total / 1e9,
            "app": st, "versions": versions(), "lab_folder": str(folder()), "events": read_log(40), "jobs": jobs()["jobs"][:5]}
     try:
@@ -503,7 +510,7 @@ def system(_b=None):
         bat = psutil.sensors_battery()
         out["battery"] = bat and {"percent": bat.percent, "plugged": bat.power_plugged}
     except ImportError:
-        try:                                                # the Jetson, without extra packages
+        try:                                                # the Raspberry Pi, without extra packages
             m = dict((k.strip(), float(v.split()[0]) / 1e6) for k, v in (r.split(":") for r in open("/proc/meminfo")))
             out.update(memory_total=m["MemTotal"], memory_used=m["MemTotal"] - m["MemAvailable"], cpu=min(100.0, 100 * os.getloadavg()[0] / os.cpu_count()))
         except (OSError, KeyError, ValueError):
@@ -748,7 +755,7 @@ def safety_report():
 def hardware_report():
     s = system()
     b = next((e for e in listing()["experiments"] if e["kind"] == "benchmark"), None)
-    L = ["# Hardware report", "", "This computer: %s, %s, %d cores.%s" % (s["system"], s["machine"], s["cores"], "" if s["is_jetson"] else " **It isn't the Jetson.**"), "", "## Sensors", ""] + _rows(
+    L = ["# Hardware report", "", "This computer: %s, %s, %d cores.%s" % (s["system"], s["machine"], s["cores"], "" if s["is_pi"] else " **It isn't the Raspberry Pi.**"), "", "## Sensors", ""] + _rows(
         ["Sensor", "Reads", "Address", "State"], [[q["name"], q["reads"], q["address"], q["state"]] for q in s["sensors"]])
     if s["live"]["simulated"]:
         L += ["This is a demo live bed, so these are not real sensor readings.", ""]

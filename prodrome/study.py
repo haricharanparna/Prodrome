@@ -3,7 +3,7 @@
 Inputs
   features.jsonl (in the recordings folder)   written while recording with:  prodrome-record --sink features --sink record
   reference.csv               one row per reference reading you note down (or export):
-      time         ISO time "2026-03-01 14:05:30" or Unix seconds (same clock as the Jetson)
+      time         ISO time "2026-03-01 14:05:30" or Unix seconds (same clock as the Raspberry Pi)
       participant  any ID (no names)
       skin_tone    Fitzpatrick 1-6
       phase        e.g. rest, sit, stand, walk, arm, rest2
@@ -41,7 +41,7 @@ def _t(v):
         return float(v)
     except ValueError:
         pass
-    # datetime.fromisoformat needs Python 3.7; the Jetson (JetPack 4) has 3.6, so parse the usual forms by hand
+    # datetime.fromisoformat needs Python 3.7; this file also supports 3.6, so parse the usual forms by hand
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M",
                 "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S.%f"):
         try:

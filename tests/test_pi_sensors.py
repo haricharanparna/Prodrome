@@ -1,9 +1,9 @@
 """Driver tests against fake chips that behave like the datasheets describe (registers, FIFOs,
 bit formats). They prove the parsing, FIFO handling and windowing logic; the real chips still
-need a check with `python3 -m prodrome.jetson_sensors --check` on the Jetson."""
+need a check with `python3 -m prodrome.pi_sensors --check` on the Raspberry Pi."""
 import numpy as np
 
-from prodrome.jetson_sensors import MAX30101, TMP117, LSM6DSO, MAX30003, Station, build_window
+from prodrome.pi_sensors import MAX30101, TMP117, LSM6DSO, MAX30003, Station, build_window
 from prodrome.simulate import simulate_window
 from prodrome.signals import extract_features
 

@@ -571,15 +571,15 @@
    "title": "Bedside hardware",
    "items": [
     {
-     "what": "Running on the Jetson",
+     "what": "Running on the Raspberry Pi",
      "missing": "The code is written, but it has only run on a laptop."
     },
     {
      "what": "Real sensor readings",
-     "missing": "Tested with a pretend Jetson. No real sensor has been compared with a reference device."
+     "missing": "The Pi starts, and the software was tested with a pretend one. No real sensor has been compared with a reference device."
     },
     {
-     "what": "Power use on the Jetson Nano 2GB",
+     "what": "Power use on the Raspberry Pi 3",
      "missing": "It is thought to have no power chip. A USB power meter is needed."
     },
     {
