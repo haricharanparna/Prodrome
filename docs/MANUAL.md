@@ -515,7 +515,7 @@ Press **About** at the top of the app. It is a small gallery with one framed pic
 To add your words and photo:
 
 1. Open `prodrome/ui/team/team.json` in Notepad and type between the quotes. An empty line shows "Coming soon".
-2. Save your photo in the same folder, named after your id: `hari.jpg` or `saajay.jpg`. PNG and WebP work too. iPhone HEIC photos need to be saved as JPG first.
+2. Save your photo in the same folder, named after your id: `hari.jpg`, `aajay.jpg` or `arnav.jpg`. PNG and WebP work too. iPhone HEIC photos need to be saved as JPG first.
 3. Refresh the page.
 
 The project is public on GitHub, so only add a photo and facts you're happy for anyone to see.

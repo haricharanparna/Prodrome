@@ -63,7 +63,7 @@
     APP.forEach(([n,h,k])=>out.push([n,"Ward app",go("/app#"+h),k])); LABS.forEach(([n,h,k])=>out.push([n,IN_SI.has(h)?"SI museum":"Research",go(pageOf(h)),k]));
     if(!lab&&$("#replay")&&!$("#replay").hidden) out.push([$("#go").classList.contains("on")?"Pause the ward":"Play the ward","Action",()=>$("#go").click(),"start stop time replay"]);
     if(!lab) out.push(["Help","Action",()=>$("#helpBtn").click(),"how to use keys shortcuts"]);
-    out.push(["About us","Page",()=>{ location.href="/about"; },"team who made it hari saajay futureminds"]);
+    out.push(["About us","Page",()=>{ location.href="/about"; },"team who made it haricharan hari parna aajay sutharsanam arnav durai futureminds"]);
     out.push(["Watch the film","Home page",()=>{ location.href="/"; },"intro story website trailer"]); return out; }
   const box=document.createElement("dialog"); box.id="find"; box.setAttribute("aria-label","Search Prodrome");
   box.innerHTML=`<input id="findQ" type="text" role="combobox" aria-expanded="true" aria-controls="findL" aria-autocomplete="list" aria-label="Search pages, beds and actions" placeholder="Search pages, beds and actions" autocomplete="off" spellcheck="false"><ul id="findL" role="listbox" aria-label="Results"></ul><p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> to choose, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close</p>`; document.body.append(box);

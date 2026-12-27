@@ -3,7 +3,7 @@
   "people": [
     {
       "id": "hari",
-      "name": "Hari",
+      "name": "Haricharan Parna",
       "role": "",
       "about": "",
       "built": "",
@@ -11,8 +11,17 @@
       "fun": ""
     },
     {
-      "id": "saajay",
-      "name": "Saajay",
+      "id": "aajay",
+      "name": "Aajay Sutharsanam",
+      "role": "",
+      "about": "",
+      "built": "",
+      "why": "",
+      "fun": ""
+    },
+    {
+      "id": "arnav",
+      "name": "Arnav Durai",
       "role": "",
       "about": "",
       "built": "",

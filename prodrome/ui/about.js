@@ -9,10 +9,11 @@
   const G=$("#gallery"), room=$("#room"), card=$("#card"), lamps=$("#lamps"), how=$("#how"); let T=[], at=-1, tab="about";
   const touch=matchMedia("(hover:none)").matches;
   const face=p=>p.photo?`<img src="${esc(p.photo)}" alt="Photo of ${esc(p.name)}">`:`<svg viewBox="0 0 80 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="bust" cx="40" cy="38" r="16"/><path class="bust" d="M10 100c0-26 12-40 30-40s30 14 30 40z"/><path class="beat" d="M0 73h24l4-7 6 15 7-27 6 19h33"/></svg><small>Photo soon</small>`;
+  const first=p=>p.name.split(" ")[0];
   const tell=()=>{ how.textContent=at>=0?"Press Step back, or the Esc key, to see the whole room.":G.classList.contains("out")?(touch?"Drag your finger to point the torch.":"Move the pointer to shine the torch."):(touch?"Press a picture to walk up to it.":"Move the pointer to look around. Press a picture to walk up to it."); };
   function build(){
-    room.innerHTML=`<div class="awall"></div><div class="afloor"></div><p class="atitle" aria-hidden="true">FutureMinds SI</p><div class="hang">${T.map((p,i)=>`<button type="button" class="frame" data-i="${i}" aria-label="Meet ${esc(p.name)}"><span class="pic">${face(p)}</span><span class="plate">${esc(p.name)}</span></button>`).join("")}</div>
-    <div class="rope" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 3Q25 56 50 3Q75 56 100 3"/></svg>${[0,50,100].map(x=>`<i style="left:${x}%"></i>`).join("")}</div>`;
+    room.innerHTML=`<div class="awall"></div><div class="afloor"></div><p class="atitle" aria-hidden="true">FutureMinds SI</p><div class="hang${T.length>2?" many":""}">${T.map((p,i)=>`<button type="button" class="frame" data-i="${i}" aria-label="Meet ${esc(p.name)}"><span class="pic">${face(p)}</span><span class="plate">${esc(p.name)}</span></button>`).join("")}</div>
+    <div class="rope" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 3${T.map((p,i)=>`Q${(i+.5)*100/T.length} 56 ${(i+1)*100/T.length} 3`).join("")}"/></svg>${[0,...T.map((p,i)=>(i+1)*100/T.length)].map(x=>`<i style="left:${x}%"></i>`).join("")}</div>`;
     $$(".frame").forEach(f=>{ f.onclick=()=>{ location.hash=T[+f.dataset.i].id; }; f.onpointermove=e=>{ if(FX.still()||touch) return; const r=f.getBoundingClientRect(); f.style.setProperty("--fy",((e.clientX-r.left)/r.width-.5)*14+"deg"); f.style.setProperty("--fx",(.5-(e.clientY-r.top)/r.height)*10+"deg"); }; });
   }
   function camera(){                                          // where the visitor stands
@@ -27,8 +28,8 @@
     const next=T[(at+1)%T.length], words=p[tab];
     card.innerHTML=`<p class="no">Portrait ${at+1} of ${T.length}</p><h2 tabindex="-1">${esc(p.name)}</h2><p class="role">${esc(p.role||"FutureMinds SI")}</p>
       <div class="ctabs" role="tablist" aria-label="About ${esc(p.name)}">${TABS.map(([k,n])=>`<button type="button" role="tab" id="t-${k}" aria-controls="cText" data-k="${k}" aria-selected="${k===tab}" tabindex="${k===tab?0:-1}">${n}</button>`).join("")}</div>
-      <div class="ctext${words?"":" soon"}" id="cText" role="tabpanel" aria-labelledby="t-${tab}">${words?esc(words):`${esc(p.name)} is still writing this. Coming soon.`}</div>
-      <div class="cgo"><button type="button" class="b" id="cBack">Step back</button>${T.length>1?`<button type="button" class="b primary" id="cNext">Meet ${esc(next.name)}</button>`:""}</div>`;
+      <div class="ctext${words?"":" soon"}" id="cText" role="tabpanel" aria-labelledby="t-${tab}">${words?esc(words):`${esc(first(p))} is still writing this. Coming soon.`}</div>
+      <div class="cgo"><button type="button" class="b" id="cBack">Step back</button>${T.length>1?`<button type="button" class="b primary" id="cNext">Meet ${esc(first(next))}</button>`:""}</div>`;
     $$("[data-k]",card).forEach(b=>b.onclick=()=>{ tab=b.dataset.k; paint(); $("#t-"+tab).focus(); });
     $(".ctabs",card).onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); const i=TABS.findIndex(([k])=>k===tab); tab=TABS[(i+d+TABS.length)%TABS.length][0]; paint(); $("#t-"+tab).focus(); };
     $("#cBack").onclick=()=>{ location.hash=""; }; if($("#cNext")) $("#cNext").onclick=()=>{ location.hash=next.id; };
