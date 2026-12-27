@@ -37,3 +37,17 @@ def test_compare_rows_share_no_style_with_another_page():
     names = set(re.findall(r'class="(\w+)(?: h)?"', TOOLS[TOOLS.index("function compare"):]))
     assert names == {"hint", "crow"}
     assert not re.search(r"(?<!#cmp )\.crow\b", CSS)       # .cl was also used by a chart, which piled every row in one place
+
+
+def test_a_change_needs_two_readings_far_enough_apart():
+    code = next(x for x in REPLAY.splitlines() if x.startswith("const moved"))
+    got = run(code + """const t=[1,2,3,4,5,6,7,8]; console.log(JSON.stringify([moved(t,[60,61,62,70,71,72,73,80],8),moved(t,[60,null,null,null,null,null,null,80],8),
+      moved(t,[60,null,null,null,null,70,null,null],8),moved(t,[60,61,62,70,71,72,73,80],5),moved(t,[null,null,null,null,null,null,null,80],8),moved([],[],8)]))""")
+    assert got == [[10, 4], None, [10, 5], [11, 4], None, None]        # too old, a late reading, and never a later hour
+
+
+def test_the_chart_can_look_further_back_and_marks_each_alert():
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r'data-h="(\d+)"', page[page.index('id="fSpan"'):page.index("</div>", page.index('id="fSpan"'))]) == ["6", "12", "24", "72"]
+    assert "Red line: ALERT raised" in REPLAY and 'id="nextUnseen"' in page
+    assert "b.alerts||[]) if(t>=t0&&t<=T)" in REPLAY         # only alerts already raised at the hour on screen

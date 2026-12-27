@@ -34,6 +34,8 @@ const worse = (a, b) => { const n={SEPSIS:4,URGENT:3,NEWS2:2,CHECK:2,SENSOR:1}; 
 // How a reading got outside its range: the clearest move in that direction over the last 6 hours. Null unless it is now further out than at any time in them. dir: 1 too high, -1 too low.
 const climb = (t, v, dir, least) => { const p=t.map((x,i)=>[x,v[i]]).filter(x=>x[1]!=null); if(!dir||p.length<2) return null; const [t1,v1]=p.at(-1), d=p.slice(0,-1).filter(x=>t1-x[0]<=6).map(([a,b])=>[a,b,(v1-b)*dir]), top=Math.max(...d.map(x=>x[2])); if(!d.length||top<least||Math.min(...d.map(x=>x[2]))<=0) return null;
   const q=d.filter(x=>x[2]>=top*.8).at(-1); return {from:q[1], t0:q[0], t1, hours:t1-q[0], up:dir>0}; };
+// How much a reading has moved: the latest one against the last one at least `back` hours before it, if that isn't too old. -> [change, hours apart]
+const moved = (t, v, T, back=4) => { const p=t.map((x,i)=>[x,v[i]]).filter(x=>x[1]!=null&&x[0]<=T), a=p.at(-1), b=a&&p.filter(x=>a[0]-x[0]>=back).at(-1); return b&&a[0]-b[0]<=back+2?[a[1]-b[1],a[0]-b[0]]:null; };
 /* pure:end */
 const board = (hour, keys) => ({cur:null, old:null, hour, T:hour, keys, open:false, pick:null, centre:[], at:{}, bed:null, playing:false, timer:0, raf:0, want:null, busy:false, hover:null, seen:{}, view:{}, urgent:{}});
 const RR = {now:board(12,PKEYS), sim:board(0,["hr","rr","spo2","temp"])}; let R = RR[S.wardView==="sim"?"sim":"now"];
@@ -143,6 +145,9 @@ const shortWhy = q => { const s=q.split(". ")[0].split(/, but |: /)[0].replace(/
 const raisedOf = b => (b.status==="URGENT"?b.alerts:b.status==="NEWS2"?b.checks:null)?.filter(x=>x<=R.hour).at(-1)??null;
 // "Seen" belongs to one warning: a new warning on the same bed has to be seen again. It never changes the warning itself, and it is kept only while this page is open.
 const seenAt = b => { const a=R.ack?.[b.bed], t=raisedOf(b); return a&&t!=null&&a.t===t&&a.at<=R.hour?a.at:null; };
+// Warnings nobody has marked as seen, ALERTs first. The button goes round them.
+const unseen = () => R.cur.beds.filter(b=>raisedOf(b)!=null&&seenAt(b)==null).sort((a,b)=>(b.status==="URGENT")-(a.status==="URGENT")||(a.bed<b.bed?-1:1)).map(b=>b.bed);
+function nextUnseen(){ const u=unseen(); if(u.length) pickBed(u[(u.indexOf(R.painted)+1)%u.length]); }
 function whenOf(b){ const t=raisedOf(b), s=seenAt(b); return t==null?"":s!=null?`Raised hour ${Math.round(t)}, seen hour ${Math.round(s)}`:`Raised at hour ${Math.round(t)}`; }
 function markSeen(){ const b=R.cur.beds.find(x=>x.bed===R.painted), t=b&&raisedOf(b); if(t==null) return; R.ack??={}; const s=seenAt(b); if(s!=null) delete R.ack[b.bed]; else R.ack[b.bed]={t,at:R.hour}; paintRows(); $("#announce").textContent=s!=null?`${b.bed} is not marked as seen.`:`${b.bed}: warning marked as seen.`; }
 // The SI's risk over the last 12 hours, with its alert line dashed: a small picture of what the number has been doing.
@@ -153,7 +158,8 @@ function paintRows(first){
   for(const e of [...box.children]) if(!j.beds.some(b=>b.bed===e.dataset.bed)) e.remove();
   const seq=[...j.beds].sort((a,b)=>a.bed<b.bed?-1:1); seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); });
   R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<button type="button" class="bid" data-sort="bed" aria-label="Sort by bed">Bed</button><span class="bwho" aria-hidden="true">Patient</span><span class="pst" aria-hidden="true">Status</span><span class="bmain" aria-hidden="true">Main reason</span>${R.keys.map(k=>`<span class="bv" aria-hidden="true">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<button type="button" class="bn" data-sort="news2" aria-label="Sort by NEWS2, highest first">NEWS2</button><button type="button" class="brisk" data-sort="risk" aria-label="Sort by SI sepsis risk, highest first"><b class="aimark">SI</b> sepsis risk</button>`; hd.querySelectorAll("[data-sort]").forEach(x=>x.onclick=()=>{ R.sort=x.dataset.sort; sortRows(); }); }
-  const h=$("#nowHead"), late=j.beds.filter(b=>raisedOf(b)!=null&&seenAt(b)==null).length, head=(headOf(j.beds)+(late?` ${late} not seen yet.`:"")).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
+  const h=$("#nowHead"), late=unseen().length, head=headOf(j.beds).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
+  $("#nextUnseen").hidden=!late; $("#nextUnseen").textContent=`Next unseen (${late})`;
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=isSim()||!(over>3&&over<j.beds.length);
   const fresh=[];
   for(const b of seq){ const li=rowOf(b.bed), was=R.seen[b.bed], st=li.querySelector(".pst"), word=wordOf(b), r=reasonOf(b), q=r.text, quiet=["OK","WAITING","ENDED"].includes(b.status);
@@ -174,15 +180,17 @@ function paintFocus(first){
   F.className=b.status; $("#fName").textContent=b.bed; $("#fWho").textContent=b.age==null?"":personOf(b); $("#fTag").innerHTML=markOf(b);
   $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"NEWS2 asks for a check.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
   const up=raisedOf(b), sn=seenAt(b), sb=$("#fSeen"); sb.hidden=up==null; sb.setAttribute("aria-pressed",sn!=null); sb.textContent=sn!=null?"Seen":"Mark as seen"; sb.title=sn!=null?"Press again to undo":"Shows that somebody has looked at this warning. It doesn't switch the warning off.";
-  const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small></p></div>`).join("")+`<p class="maxis"><span></span><span>Shaded: usual range</span><span>Now</span></p>`; }
+  const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small><small class="md"></small></p></div>`).join("")+`<p class="maxis"><span></span><span></span><span>Now</span></p>`; }
   for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
-    e.querySelector(".mn small").textContent=usualText(k,r); e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
-  paintScores(b);
-  const T=Math.min(R.hour,b.t.at(-1)??0); $$("#fMon .maxis span:first-child,#fCmp .maxis span:first-child").forEach(e=>e.textContent=`${Math.round(spanOf(b,T))} hours ago`);
+    e.querySelector(".mn small").textContent=usualText(k,r); const mo=v==null||b.status==="ENDED"||isSim()?null:moved(b.t,b.f[k],R.hour), dv=mo&&+mo[0].toFixed(PV[k].d); e.querySelector(".md").textContent=!mo?"":dv?`${dv>0?"+":"−"}${Math.abs(dv).toFixed(PV[k].d)} in ${Math.round(mo[1])} h`:`±0 in ${Math.round(mo[1])} h`; e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
+  paintScores(b); axisSay();
+  const T=Math.min(R.hour,b.t.at(-1)??0); $$("#fMon .maxis span:first-child,#fCmp .maxis span:first-child").forEach(e=>e.textContent=`${Math.round(spanOf(b,T))} ${phoneW()?"h":"hours"} ago`);
   const on=byAI()&&b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status), tr=on?trendOf(b.risks||[]):""; $("#aiBar").classList.toggle("over",!!on&&b.risk>=b.level); $("#fTrend").hidden=!on; $("#aiBar").hidden=isSim()&&b.risk==null;
   $("#fRisk").innerHTML=on?`<p class="fbig"><b>${pc1(b.risk)}</b></p><p class="flim">sepsis risk${tr?", "+tr:""}</p>`:`<p class="flim">${b.status==="SEPSIS"?"The SI predicts sepsis before it begins, so it gives no risk after that.":b.status==="ENDED"?"This patient's record has ended.":"No risk from the SI for this hour."}</p>`;
   const full=on&&b.ai&&aiOn(b), n=full?votesOver(b.ai.votes,b.level):0; $("#aiBar").classList.toggle("off",!on); $("#fWhySi").innerHTML=!on?"":`<b>${b.risk>=b.level?"Over":"Under"} the ${pc1(b.level)} alert line.</b>${full?justOver(b)?" ALERT if it stays there next hour.":" "+(verdictOf(b,aiName).split(". ")[1]||""):""}`;
   $("#fVotes").innerHTML=full?`<p class="dots" aria-hidden="true">${b.ai.votes.map(v=>`<i class="${v>=b.level?"yes":""}"></i>`).join("")}</p><p class="flim">${n} of ${b.ai.votes.length} models at the alert level</p>`:"";
+  const al=byAI()?(b.alerts||[]).filter(t=>t<=R.hour):[]; $("#fAlerts").innerHTML=al.length?`<p class="flim">ALERTs so far</p><p>${al.map(t=>`<button type="button" data-t="${t}" title="Go to hour ${t}">Hour ${t}</button>`).join("")}</p>`:"";
+  $("#fSpan").hidden=isSim()||b.status==="WAITING"; $$("#fSpan button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.h===(R.span||SPAN)));
   const nw=$("#fNews"), [name,todo]=b.score==null||b.status==="ENDED"?["",""]:newsBand(b); nw.hidden=!name; nw.className=b.score>=5?"hi":""; nw.innerHTML=name?`<p class="ftitle"><b>NEWS2</b><span>hospital score</span></p><p class="fbig"><b>${b.score}</b><span>${name}</span></p><p class="flim">${todo}</p>`:"";
   layout();
 }
@@ -223,7 +231,7 @@ function drawScores(b, t0, T, span){
 const VSHORT = {hr:["Heart rate","a minute"],rr:["Breathing","a minute"],spo2:["Oxygen","%"],temp:["Temperature","°C"],sbp:["Blood pressure","mmHg"]};
 const LHEAD = {hr:["Heart rate","/min"],rr:["Breathing","/min"],spo2:["Oxygen","%"],temp:["Temp","°C"],sbp:["Systolic BP","mmHg"]};
 const usualText = (k,r) => { if(!r) return MUNIT[k]; const d=PV[k].d, u=k==="spo2"?"%":k==="temp"?" °C":""; return k==="spo2"&&r[1]>=100?`usual ${r[0].toFixed(d)}% or more`:`usual ${r[0].toFixed(d)} to ${r[1].toFixed(d)}${u}`; };
-const MUNIT = {hr:"beats a minute",rr:"breaths a minute",spo2:"%",temp:"°C",sbp:"mmHg"}, spanOf = (b, T) => Math.max(4,Math.min(SPAN,T-(isSim()?b.t[0]??0:1)));
+const MUNIT = {hr:"beats a minute",rr:"breaths a minute",spo2:"%",temp:"°C",sbp:"mmHg"}, spanOf = (b, T) => Math.max(4,Math.min(R.span||SPAN,T-(isSim()?b.t[0]??0:1)));
 // What the Royal College of Physicians' NEWS2 chart asks for at each score. -> [short name, what to do]
 function newsBand(b){ const n=b.score, three=Object.values(b.points||{}).some(p=>p>=3); return n>=7?["High","Emergency assessment. Watch the vital signs all the time."]:n>=5?["Medium","Urgent review. Check at least every hour."]:three?["Low-med","One reading scores 3: urgent ward review. Check at least every hour."]:n>=1?["Low","Nurse review. Check at least every 4 to 6 hours."]:["Low","Routine checks, at least every 12 hours."]; }
 // A newly urgent patient is always announced, also for screen readers.
@@ -265,7 +273,7 @@ function mark(g, x, y, s, w, h){ g.save(); g.globalAlpha=1; g.fillStyle=M.ink; g
 function peek(g, b, k, X, Y, w, h, t0, T){ const i=peekAt(b,t0,T); if(i<0) return; const v=b.f[k][i]; mark(g,X(b.t[i]),v==null?null:Y(v),v==null?"no reading":v.toFixed(PV[k].d),w,h); }
 let PEEKOFF=0;
 function peekTo(e){ clearTimeout(PEEKOFF); const cv=[...$$("#fMon canvas,#fCmp canvas")].find(c=>c.offsetWidth), r=cv?.getBoundingClientRect(), was=R.peek; R.peek=e&&r?.width&&e.clientX>=r.left&&e.clientX<=r.right?Math.min(1,Math.max(0,(e.clientX-r.left-6)/(r.width-14))):null; if(R.peek===was) return; drawFocus(); axisSay(); }
-const axisSay = () => { for(const [id,t] of [["#fMon","Shaded: usual range"],["#fCmp","Dashed: each one's alert line"]]){ const m=$(id+" .maxis span:nth-child(2)"); if(m) m.textContent=R.peek==null?t:hourText(R.peekAt); } };
+const axisSay = () => { for(const [id,t] of [["#fMon","Shaded: usual range. Red line: ALERT raised"],["#fCmp","Dashed: each one's alert line"]]){ const m=$(id+" .maxis span:nth-child(2)"); if(m) m.textContent=R.peek==null?t:hourText(R.peekAt); } };
 // With a finger, the values stay for a moment after you let go.
 for(const id of ["#fMon","#fCmp"]){ const e=$(id); e.addEventListener("pointerdown",peekTo); e.addEventListener("pointermove",peekTo); e.addEventListener("pointerleave",x=>{ if(x.pointerType==="touch") PEEKOFF=setTimeout(()=>peekTo(null),2500); else peekTo(null); }); }
 $$("#fTabs button").forEach(x=>x.onclick=()=>setView(x.dataset.v)); $("#fCmp").addEventListener("click",e=>{ const x=e.target.closest("button[data-k]"); if(x){ setView("vitals"); lightRow(x.dataset.k); $("#fTabs button").focus({preventScroll:true}); } });
@@ -273,7 +281,7 @@ function drawFocus(){
   const bed=R.painted, b=R.cur.beds.find(x=>x.bed===bed); if(!b||$("#focus").hidden||!b.t.length) return; const d=longer(bed), T=Math.min(R.T,d.t.at(-1)), span=spanOf(d,T), t0=T-span, onset=(g,X,h)=>{ if(b.onset==null||b.onset<t0||b.onset>T) return; g.save(); g.strokeStyle=M.ink; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.moveTo(X(b.onset),0); g.lineTo(X(b.onset),h); g.stroke(); g.restore(); };
   if(!$("#fCmp").hidden) drawScores(d,t0,T,span);
   for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, cv=e.querySelector("canvas"), q=sheet(cv); if(!q) continue; const [g,w,h]=q, [lo,hi]=closeScale(k,d,t0,T), X=t=>6+(t-t0)/span*(w-14), Y=v=>h-7-(v-lo)/(hi-lo)*(h-14), main=k===b.main;
-    g.save(); g.beginPath(); g.rect(0,0,w,h); g.clip(); g.fillStyle=M.band; band(g,d,k,X,Y,0,w,0,h,lo,hi); g.fillStyle=M.ink; g.globalAlpha=.13; for(let t=Math.ceil(t0/4)*4;t<T;t+=4) g.fillRect(Math.round(X(t)),0,1,h); g.globalAlpha=1; if(!main||R.fly!==bed) line(g,d,k,X,Y,T,{lw:main?3.5:2.5,r:isSim()?0:main?3:2.2,big:main?6.5:5,alpha:b.status==="ENDED"?.55:1}); onset(g,X,h); peek(g,d,k,X,Y,w,h,t0,T); g.restore(); cv._map={X,Y,k,t0,span}; }
+    g.save(); g.beginPath(); g.rect(0,0,w,h); g.clip(); g.fillStyle=M.band; band(g,d,k,X,Y,0,w,0,h,lo,hi); g.fillStyle=M.ink; g.globalAlpha=.13; const ev=span>30?12:4; for(let t=Math.ceil(t0/ev)*ev;t<T;t+=ev) g.fillRect(Math.round(X(t)),0,1,h); g.globalAlpha=1; if(byAI()){ g.fillStyle=M.alert; for(const t of b.alerts||[]) if(t>=t0&&t<=T){ const x=X(t); g.fillRect(x-.75,0,1.5,h); if(k===R.keys[0]){ g.beginPath(); g.moveTo(x-6,0); g.lineTo(x+6,0); g.lineTo(x,8); g.fill(); } } } if(!main||R.fly!==bed) line(g,d,k,X,Y,T,{lw:main?3.5:2.5,r:isSim()?0:main?3:2.2,big:main?6.5:5,alpha:b.status==="ENDED"?.55:1}); onset(g,X,h); peek(g,d,k,X,Y,w,h,t0,T); g.restore(); cv._map={X,Y,k,t0,span}; }
   const cv=$("#fTrend"), q=!cv.hidden&&sheet(cv); if(!q) return; const [g,w,h]=q, ink=getComputedStyle($("#aiBar")).color, r=d.risks||[], top=Math.max(b.level*2,...r.filter((v,i)=>v!=null&&d.t[i]>=t0-1&&d.t[i]<=T))*1.1, X=t=>3+(t-t0)/span*(w-10), Y=v=>h-5-v/top*(h-10);
   g.strokeStyle=g.fillStyle=ink; g.globalAlpha=.7; g.lineWidth=1.5; g.setLineDash([5,4]); g.beginPath(); g.moveTo(0,Y(b.level)); g.lineTo(w,Y(b.level)); g.stroke(); g.setLineDash([]); g.globalAlpha=1; const f={...d,f:{x:r}}; line(g,f,"x",X,Y,T,{lw:2.5,r:0,big:5,c:ink});
 }
@@ -401,7 +409,8 @@ addEventListener("keydown",e=>{
 },true);
 addEventListener("keyup",e=>{ if(e.code==="Space"&&e.target.matches?.(".bt .open")) e.preventDefault(); },true);      // on a bed, Space plays and Enter opens
 $("#pastCare").onclick=()=>go("care");
-$("#fSeen").onclick=markSeen; $("#fOpen").onclick=()=>isSim()?openBed(R.painted):openPast(R.painted); $("#fCare").onclick=()=>{ if(isSim()) return openBed(R.painted,{tab:"care"}); R.bed=R.painted; go("care"); };
+$("#fSeen").onclick=markSeen; $("#nextUnseen").onclick=nextUnseen; $("#fAlerts").onclick=e=>{ const x=e.target.closest("button"); if(x){ runPlay(false); askHour(+x.dataset.t); } };
+$$("#fSpan button").forEach(x=>x.onclick=()=>{ R.span=+x.dataset.h; paintFocus(); }); $("#fOpen").onclick=()=>isSim()?openBed(R.painted):openPast(R.painted); $("#fCare").onclick=()=>{ if(isSim()) return openBed(R.painted,{tab:"care"}); R.bed=R.painted; go("care"); };
 $("#skip").onclick=()=>{ runPlay(false); askHour(R.hour+6); };
 addEventListener("resize",layout);
 // Starts the Ward. Without the records on this computer it says so. It never fills the beds with invented patients.

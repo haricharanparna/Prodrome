@@ -46,7 +46,7 @@
   <div class="wtop">
     <div class="whead"><h1 id="nowHead" role="status">Loading the patients…</h1><p class="rlabel" id="boardLabel"></p></div>
     <div class="rhead"><h1 id="wardTitle">All past records</h1><span class="sim" id="dataBadge">real ICU records</span></div>
-    <button class="b" type="button" id="skip" hidden>Skip 6 hours</button><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button>
+    <button class="b" type="button" id="nextUnseen" hidden>Next unseen</button><button class="b" type="button" id="skip" hidden>Skip 6 hours</button><button class="b" type="button" id="toolsBtn" aria-haspopup="dialog">Find or compare</button>
     <div id="wardView" role="group" aria-label="Which patients"><button class="on" type="button" data-v="now" aria-pressed="true">Ward</button><button type="button" data-v="real" aria-pressed="false">All records</button><button type="button" data-v="sim" id="liveBtn" aria-pressed="false" hidden>Live beds</button></div>
   </div>
   <div id="board">
@@ -66,11 +66,13 @@
           <div id="fRisk"></div>
           <div class="sitrend"><canvas id="fTrend" aria-hidden="true"></canvas><p id="fWhySi"></p></div>
           <div class="sivote"><div id="fVotes"></div><div class="flinks"><button type="button" id="aiBtn" hidden>How the SI works</button><a class="watch" id="aiWatch" href="/si#ai" data-boom="24" hidden>Watch it think</a></div></div>
+          <div id="fAlerts"></div>
           <p class="fnote"><span id="nowNote"></span> <span id="aiCount"></span></p></div>
         <div id="fMon"></div>
         <div id="fLabs" hidden></div>
         <div id="fCmp" hidden></div>
         <div id="fNews"></div>
+        <div id="fSpan" role="group" aria-label="How far back the chart goes">Show<button type="button" data-h="6">6 h</button><button type="button" data-h="12">12 h</button><button type="button" data-h="24">24 h</button><button type="button" data-h="72">All</button></div>
       </section>
     </div>
   </div>

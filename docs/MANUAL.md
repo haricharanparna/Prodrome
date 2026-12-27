@@ -90,17 +90,21 @@ vital sign at the same hour. Until you choose, it shows the most urgent patient.
 up and down arrows, then Enter.
 
 **Click a bed's NEWS2 or SI number** (or the "SI and NEWS2" button on the chart) to see both scores over the same hours, each with its alert line.
+Beside each one is what is behind it now: the points that make up NEWS2, and how many times each reading raises the SI's risk. Click a vital sign
+there to see its line.
 
 **Blood tests**, on the same chart, puts the results most linked to sepsis first. An arrow means outside the typical adult range, and "not taken" means no result in the last 24 hours. Each hospital's lab has its own ranges.
 
 **Mark as seen** shows that somebody has looked at a warning, and when. It doesn't switch the warning off, and a new warning has to be seen again. Press it again to undo. It is forgotten when the page closes.
-Beside each one is what is behind it now: the points that make up NEWS2, and how many times each reading raises the SI's risk. Click a vital sign
-there to see its line.
+
+**How far back:** under the chart, choose 6, 12 or 24 hours, or All. A red line across the chart marks when an ALERT was raised. "+8 in 4 h" beside a number means it rose by 8 in 4 hours.
+
+**ALERTs so far**, in the navy panel on taller screens, lists the hours. Click one to go there. **Next unseen**, at the top, opens the next patient whose warning nobody has marked as seen.
 
 | In the chart | Meaning |
 |---|---|
 | Large sentence | What to do. The line under it is the main reason |
-| One row per vital sign | The line over up to 12 hours, with the usual range shaded, and the latest number. **High** or **Low** is written beside it. "2 h ago" means that reading is 2 hours old, and **no reading** means there is none |
+| One row per vital sign | The line over the last 12 hours, or as far back as you choose, with the usual range shaded, and the latest number. **High** or **Low** is written beside it. "2 h ago" means that reading is 2 hours old, and **no reading** means there is none |
 | Navy panel marked SI | The SI's sepsis risk, whether it is rising, the level where it alerts (the dashed line), what raises it most, and how many of its five models are at that level. The navy column in the list is the same risk (white in the black theme) |
 | NEWS2 | The hospital score, and what it asks for |
 
