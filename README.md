@@ -9,8 +9,8 @@ ALERT with the readings that caused it.
 records, against 47% without it, so it is off for real patients. Comparing patients with their own normal didn't improve detection on real
 hourly records, and it is untested on 5-minute readings. Only live beds still use both.
 
-> **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** It hasn't been tested
-> on real sensors, and its network has no valid real-patient result. A simpler model took one [final test on past ICU records](results_final/report.md).
+> **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** Its sensors aren't
+> validated: only the webcam has had one early check on a Raspberry Pi 3 (64 beats a minute, 60 counted by hand). Its network has no valid real-patient result. A simpler model took one [final test on past ICU records](results_final/report.md).
 
 ## Run it
 

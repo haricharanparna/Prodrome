@@ -17,6 +17,7 @@
 
   const cellBtn=btn("","",()=>isOpen()?shut():open()); cellBtn.id="askBtn"; cellBtn.setAttribute("aria-label","Ask the SI"); cellBtn.setAttribute("aria-expanded","false"); cellBtn.setAttribute("aria-controls","ask");
   cellBtn.innerHTML=`<span class="askTag">Ask the SI</span><span class="askCell">${cell()}<b>Ask</b>${icon("M6 6l12 12M18 6L6 18")}</span>`;
+  setTimeout(()=>cellBtn.classList.add("quiet"),location.pathname==="/app"?3000:7000);
   const box=el("section"); box.id="ask"; box.hidden=true; box.setAttribute("role","dialog"); box.setAttribute("aria-labelledby","askT");
   box.innerHTML=`<div class="askH">${cell()}<div><h2 id="askT">Ask the SI</h2><p>Our own trained model</p></div><button type="button" class="askNew">Start over</button><button type="button" class="askX" aria-label="Close">${icon("M6 6l12 12M18 6L6 18")}</button></div>
     <div class="askL" id="askL" role="log" aria-live="polite" tabindex="0" aria-label="Questions and answers"></div>

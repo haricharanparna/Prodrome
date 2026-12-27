@@ -172,7 +172,7 @@
    "need": "This part is mostly signal processing, not SI.",
    "alternatives": "Using everything; a trained quality network.",
    "checked": "Sensor stress tests, and 53 real recordings for pulse and breathing.",
-   "limits": "Not yet tested on our own hardware."
+   "limits": "On our own hardware, only the webcam has been tried."
   },
   {
    "name": "Camera heart rate and breathing",
@@ -183,8 +183,8 @@
    "gives": "Heart rate, breathing rate and movement.",
    "need": "Signal processing, not a trained model.",
    "alternatives": "A pulse board or an ECG.",
-   "checked": "Planned comparison with an oximeter and breaths counted by hand.",
-   "limits": "Light, movement and skin tone can affect it. Not yet tested on people."
+   "checked": "One early check on a teammate, on our Raspberry Pi 3: it read 64 beats a minute and we counted 60. A comparison with an oximeter is planned.",
+   "limits": "Light, movement and skin tone can affect it. One check on one person proves very little."
   }
  ],
  "novelty": {
@@ -479,7 +479,7 @@
   "On real records, version 4 of a simpler model ranked patients better than NEWS2 in the final test (AUROC 0.77 against 0.67). It missed 42% of sepsis patients at the Ward's setting.",
   "At a hospital it didn't learn from it does less well. It ranked patients better than NEWS2 in a swap between two hospitals, but not on a small set from other US hospitals, and its alert level must be set again.",
   "It uses blood tests and blood pressure, which are close to how sepsis is defined. Part of the gain may be seeing sepsis as it starts, not before.",
-  "Not yet tested with our own sensors on people.",
+  "Our own sensors are not validated. Only the webcam has been tried, once with a pulse counted by hand.",
   "The personal baseline did not improve detection on real hourly records.",
   "Trained again without the personal baseline, small networks did about as well on practice patients (AUROC 0.873 against 0.895, no clear difference)."
  ],
@@ -571,12 +571,12 @@
    "title": "Bedside hardware",
    "items": [
     {
-     "what": "Running on the Raspberry Pi",
-     "missing": "The code is written, but it has only run on a laptop."
+     "what": "All sensors on the Raspberry Pi",
+     "missing": "The webcam runs on the Pi. The temperature, movement and pulse boards still have to be connected."
     },
     {
-     "what": "Real sensor readings",
-     "missing": "The Pi starts, and the software was tested with a pretend one. No real sensor has been compared with a reference device."
+     "what": "Sensors checked against a reference",
+     "missing": "The webcam read 64 beats a minute when we counted 60 by hand. No sensor has been compared with a medical device."
     },
     {
      "what": "Power use on the Raspberry Pi 3",

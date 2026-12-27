@@ -217,7 +217,7 @@ function Limits() {
   return (
     <section id="s-limits" className="flex min-h-screen items-center bg-[#140205] bg-[radial-gradient(ellipse_70%_75%_at_28%_30%,#6a0b12_0%,transparent_100%)] pb-[18vh] pt-[16vh]"><div className={PAD}>
       <h2 className={`head m-0 mb-[7vh] ${BIG}`}>What it can't do yet.</h2>
-      {[["It hasn't been used in a hospital yet.", "The numbers above come from past patient records."], ["It hasn't been tested on real sensors.", "The software is written. The bedside kit still has to be built and checked."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#6e2229] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-mute md:text-[18px]">{b}</p></div>)}
+      {[["It hasn't been used in a hospital yet.", "The numbers above come from past patient records."], ["Its sensors are not validated yet.", "The webcam runs on our Raspberry Pi 3. In one early check it read 64 beats a minute when we counted 60. The other sensors come next."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#6e2229] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-mute md:text-[18px]">{b}</p></div>)}
     </div></section>
   );
 }

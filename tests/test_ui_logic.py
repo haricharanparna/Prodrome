@@ -64,7 +64,7 @@ def test_time_step_with_one_record():
 def test_simulated_data_label(state, simulated):
     text = js("dataLabel(%s)" % json.dumps(state))
     assert ("demo data" in text) is simulated and "not for clinical use" in text
-    assert "not a medical device" in text and "not tested on real sensors" in text and "Research prototype" in text
+    assert "not a medical device" in text and "sensors not validated" in text and "Research prototype" in text
     assert ("demo data" in js("dataBadge(%s)[0]" % json.dumps(state))) is simulated
     if not state.get("isLive"):
         assert "real, de-identified records of past ICU patients" in text

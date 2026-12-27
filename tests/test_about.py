@@ -21,7 +21,7 @@ def test_the_team_file_is_complete():
 
 
 def test_an_empty_line_says_so_and_words_are_shown_as_text():
-    assert "is still writing this. Coming soon." in JS and "Photo soon" in JS
+    assert "is still writing this. Coming soon." in JS and "Photo soon" not in JS and all(p["photo"] or p["id"]+":'" in JS for p in team.people())
     assert "esc(words)" in JS and "esc(p.name)" in JS and "esc(p.photo)" in JS
 
 

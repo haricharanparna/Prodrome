@@ -3,7 +3,7 @@
 This guide explains what Prodrome shows and what to do with it. You don't need any medical or computer background.
 
 > **Research prototype.** The patients in the ward are real people from past hospital records, with names and dates removed. They are not
-> being treated now. Prodrome is not a medical device, it hasn't been tested on real sensors, and it must never be used to make decisions about a real person.
+> being treated now. Prodrome is not a medical device, its sensors are not validated, and it must never be used to make decisions about a real person.
 
 **In this guide**
 

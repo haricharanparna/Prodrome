@@ -1730,7 +1730,7 @@ A No. Prodrome can't check you or your family. If you think someone may have sep
 
 = hardware | /lab#hardware
 Q What hardware does it use?
-A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a camera. It is meant to sit beside the bed and run without the internet.
+A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a webcam. It is meant to sit beside the bed and run without the internet. So far only the webcam has been tried: it read 64 beats a minute when we counted 60.
 - what hardware does it use
 - what is the jetson nano
 - what sensors do you use
@@ -1784,7 +1784,7 @@ A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathin
 
 = cost | /lab#hardware
 Q Is it low cost?
-A That is the goal. The kit uses a small computer and hobby sensors instead of expensive hospital monitors, and the software needs no cloud service. The Hardware page shows what is in it.
+A That is the goal. The three sensor boards cost about $70 in total. The kit uses a small computer and hobby sensors instead of expensive hospital monitors, and the software needs no cloud service. The Hardware page shows what is in it.
 - how much does it cost
 - is it cheap
 - is it expensive
@@ -1829,7 +1829,7 @@ A That is the goal. The kit uses a small computer and hobby sensors instead of e
 
 = team | /about
 Q Who made this?
-A FutureMinds SI: Haricharan Parna, Aajay Sutharsanam and Arnav Durai, a student team in the Presidential SI Challenge. Arnav led the hardware. We had help from AI tools, and we list how we used them.
+A FutureMinds SI: Haricharan Parna, Aajay Sutharsanam and Arnav Durai, a student team in the Presidential SI Challenge. Arnav led the hardware. We used SI tools, mainly Claude, to write much of the code, and we list how.
 - who made this
 - who are you
 - who is on the team

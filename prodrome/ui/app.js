@@ -273,7 +273,7 @@ const stepH = recs => { const d=recs.length>1?recs[1].t-recs[0].t:0; return d>0?
 const dataLabel = ({patientTab, isLive, liveSimulated, wardTab, hasLive, trainedOnReal, realRecords}) => {
   if(wardTab&&realRecords) return "Research prototype · real, de-identified ICU records of past patients, not live · Prodrome's own risk is not shown · not for clinical use";
   const what = patientTab&&isLive ? (liveSimulated?"demo data from a test of the sensor link":"live sensor readings")+(trainedOnReal?"":" · model trained on practice patients") : "real, de-identified records of past ICU patients";
-  return "Research prototype · "+what+" · not a medical device · not tested on real sensors · not for clinical use"; };
+  return "Research prototype · "+what+" · not a medical device · sensors not validated · not for clinical use"; };
 // The badge beside the name in the header: same rule, shorter.
 const dataBadge = ({patientTab, isLive, liveSimulated}) =>
   !(patientTab&&isLive) ? ["real ICU records","De-identified records of past ICU patients, from open research datasets"]

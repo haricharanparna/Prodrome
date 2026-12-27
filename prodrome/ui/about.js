@@ -1,5 +1,5 @@
 /* About us: walk up to a portrait, read the card beside it, or turn the lights off and look around with a torch.
-   The words and photos come from ui/team (see team.json). Anything not written yet says so; nothing about a person is made up. */
+   The words and photos come from ui/team (see team.json). A line that isn't written yet says so; nothing about a person is made up. */
 "use strict";
 (()=>{
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -8,7 +8,12 @@
   const TABS=[["about","About me"],["built","What I made"],["why","Why sepsis"],["fun","Fun fact"]];
   const G=$("#gallery"), room=$("#room"), card=$("#card"), lamps=$("#lamps"), how=$("#how"); let T=[], at=-1, tab="about";
   const touch=matchMedia("(hover:none)").matches;
-  const face=p=>p.photo?`<img src="${esc(p.photo)}" alt="Photo of ${esc(p.name)}">`:`<svg viewBox="0 0 80 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="bust" cx="40" cy="38" r="16"/><path class="bust" d="M10 100c0-26 12-40 30-40s30 14 30 40z"/><path class="beat" d="M0 73h24l4-7 6 15 7-27 6 19h33"/></svg><small>Photo soon</small>`;
+  // Until there is a photo, the frame shows a drawing of what the person works on.
+  const MARK={hari:'<rect x="10" y="24" width="60" height="50" rx="5"/><path d="M10 36h60M17 30h.1M23 30h.1"/><path class="beat" d="M16 57h13l4-7 6 15 7-25 5 17h13"/>',
+    aajay:'<path d="M14 20v58h54"/><path d="M26 78V58M40 78V46M54 78V34"/><path class="beat" d="M20 52l14-12 12 5 20-22"/>',
+    arnav:'<rect x="20" y="29" width="40" height="42" rx="4"/><path d="M29 29V17M40 29V17M51 29V17M29 83V71M40 83V71M51 83V71M20 39H8M20 50H8M20 61H8M72 39H60M72 50H60M72 61H60"/><path class="beat" d="M25 51h7l3-6 5 12 5-18 3 12h7"/>',
+    any:'<path class="beat" d="M4 52h24l4-7 6 15 7-27 6 19h25"/>'};
+  const face=p=>p.photo?`<img src="${esc(p.photo)}" alt="Photo of ${esc(p.name)}">`:`<svg class="mark" viewBox="0 0 80 100" aria-hidden="true">${MARK[p.id]||MARK.any}</svg>`;
   const first=p=>p.name.split(" ")[0];
   const tell=()=>{ how.textContent=at>=0?"Press Step back, or the Esc key, to see the whole room.":G.classList.contains("out")?(touch?"Drag your finger to point the torch.":"Move the pointer to shine the torch."):(touch?"Press a picture to walk up to it.":"Move the pointer to look around. Press a picture to walk up to it."); };
   function build(){
