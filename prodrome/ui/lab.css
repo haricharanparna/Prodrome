@@ -111,3 +111,4 @@ html[data-motion=reduce] :is(.here,.copen,#tGo){animation:none}@media (prefers-r
 .kpic .on>*{stroke:var(--ai)}.kpic .on>:is(rect,circle):not(.lens,.chip){fill:var(--ai)}.kpic .on .wire{stroke:var(--ai);stroke-width:3.5}.kpic .on .beam{stroke:none;opacity:.22}.kpic .on :is(.lens,.chip,.pins){stroke:var(--onai)}
 @media (max-width:900px){#kit{grid-template-columns:minmax(0,1fr)}#kitSay{min-height:0}}
 .lab section>.g4{margin:14px 0}
+#quick{display:none}@media (max-width:900px){#quick{display:flex;gap:18px;margin-left:auto}#crumb #kind{order:1}#quick a{color:var(--ink);padding:8px 2px}}@media print{#quick{display:none!important}}

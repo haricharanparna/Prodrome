@@ -2,15 +2,14 @@
 
 [![tests](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml/badge.svg)](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml)
 
-Early warning for sepsis from low-cost bedside sensors. Prodrome watches heart rate, breathing, oxygen and temperature, and raises an
-ALERT with the readings that caused it.
+Prodrome is an early warning system for sepsis, built by FutureMinds SI, a US high school team, for the Presidential SI Challenge. Its SI (Super
+Intelligence) watches heart rate, breathing, oxygen, temperature and blood tests, and raises an ALERT with the readings that caused it.
 
-**Two ideas we tested that didn't help.** Asking for a second look when the model is unsure (REVIEW) caught 23% of sepsis patients in past ICU
-records, against 47% without it, so it is off for real patients. Comparing patients with their own normal didn't improve detection on real
-hourly records, and it is untested on 5-minute readings. Only live beds still use both.
+**What we found:** on 14,933 past ICU patients kept back for one final test, it warned for 58% of sepsis patients. NEWS2, a score hospitals
+use today, warned for 40% at the same number of calls. [See the full results](#what-we-found-so-far).
 
-> **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** Its sensors aren't
-> validated: only the webcam has had one early check on a Raspberry Pi 3 (64 beats a minute, 60 counted by hand). Its network has no valid real-patient result. A simpler model took one [final test on past ICU records](results_final/report.md).
+> **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** The SI in the Ward is five
+> models that vote. The bedside sensors aren't validated: only the webcam has had one early check on a Raspberry Pi 3 (64 beats a minute, 60 counted by hand).
 
 ## Run it
 
@@ -62,6 +61,12 @@ again at each hospital.
 
 Reports: [the final test](results_final/report.md), [earlier validation](results_v4_validation/report.md) and [new hospitals](results_outside_hospitals/report.md).
 
+**Two ideas we tested that didn't help.** Asking for a second look when the model is unsure (REVIEW) caught 23% of sepsis patients in past ICU
+records, against 47% without it, so it is off for real patients. Comparing patients with their own normal didn't improve detection on real
+hourly records, and it is untested on 5-minute readings. Only live beds still use both.
+
+Live beds use a separate network, trained on simulated patients. It has no valid real-patient result.
+
 ## What you'll see
 
 **The Ward needs real records, which can't be shared in this repository.** Without them it says so, and the other pages still work.
@@ -86,8 +91,8 @@ New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minute
 - [What is built and what isn't](docs/FEATURES.md)
 - [Every feature, and how it was tested](docs/FEATURE_CHECKLIST.md)
 - [Technical details](docs/DETAILS.md): commands, model, code map and data credits
-- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. [the final test](FINAL_TEST_PLAN.md) is done
-- [How AI tools were used](AI_USAGE.md)
+- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. The [final test](FINAL_TEST_PLAN.md) is done
+- [How SI tools were used](AI_USAGE.md)
 
 ## For developers
 

@@ -33,3 +33,17 @@ def test_the_app_links_to_the_manual_where_it_is():
 def test_readme_starts_with_how_to_run_it():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert text.index("## Run it") < 1200 and "**Windows**" in text and "**Mac**" in text
+
+
+def test_small_screens_keep_the_numbers_clear_and_the_way_back():
+    ui = ROOT / "prodrome" / "ui"
+    ask, lab = ((ui / n).read_text(encoding="utf-8") for n in ("ask.css", "lab.css"))
+    assert "body:has(#replay:not([hidden])){--askbot:7px}" in ask                    # the Ask cell sits in the time bar, not on a bed's risk
+    html = (ui / "lab.html").read_text(encoding="utf-8")
+    assert '<span id="quick"><a href="/app#ward">Ward</a><a href="/si">SI</a></span>' in html and "#quick{display:flex" in lab
+
+
+def test_readme_leads_with_what_works():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert text.index("**What we found:**") < text.index("## Run it") < text.index("didn't help") and "How AI tools" not in text
+    assert "Not a medical device" in text[:text.index("## Run it")]                  # the limits still come first too

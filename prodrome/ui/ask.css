@@ -29,3 +29,6 @@
 @media (max-width:880px){.askTag{display:none}.askCell{width:62px;height:62px}.askCell>b{font-size:16px}.askCell>.ic{inset:17px}.askBit{left:21px;top:21px}}
 @media (max-width:640px){.askCell{width:54px;height:54px}.askCell>b{font-size:15px}.askBeds{margin-left:-39px;width:calc(100% + 39px);max-width:none!important;gap:6px 4px;justify-content:space-between}#ask{inset:0;width:auto;height:auto;border:0;border-radius:0;transform-origin:90% 90%}.asking #askBtn{display:none}}
 @media print{#askBtn,#ask{display:none!important}}
+/* Small screens: the cell sits inside the time bar, so it never covers a patient's numbers */
+@media (max-width:880px){body:has(#replay:not([hidden])){--askbot:7px}body:has(#replay:not([hidden])) .askCell{width:54px;height:54px}body:has(#replay:not([hidden])) .askCell>b{font-size:15px}#replay{padding-right:calc(var(--askside) + 68px)}}
+@media (max-width:480px){#replay{padding-right:16px}#replay #pace{margin-right:62px}body:has(#replay:not([hidden])){--askbot:4px}body:has(#replay:not([hidden])) .askCell{width:50px;height:50px}}
