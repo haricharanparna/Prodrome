@@ -123,8 +123,8 @@
    "gives": "A risk from 0 to 100%.",
    "need": "Sepsis shows as a mix of small changes over time. Fixed cutoffs look at one number at a time.",
    "alternatives": "Logistic regression, random forest, gradient boosting, NEWS2, qSOFA and SIRS, all available in the Research Lab.",
-   "checked": "Experiments on new simulated patients, with intervals from redrawing whole patients.",
-   "limits": "Trained only on simulated patients. Simpler models can score about as well there, so the transformer isn't shown to be better."
+   "checked": "Experiments on new practice patients, with intervals from redrawing whole patients.",
+   "limits": "Trained only on practice patients. Simpler models can score about as well there, so the transformer isn't shown to be better."
   },
   {
    "name": "Ensemble of three",
@@ -136,7 +136,7 @@
    "need": "One network can be confidently wrong.",
    "alternatives": "One network; dropout sampling; more members.",
    "checked": "Each network is scored alone in the Research Lab.",
-   "limits": "All three learned from the same simulated patients, so they can share a mistake."
+   "limits": "All three learned from the same practice patients, so they can share a mistake."
   },
   {
    "name": "Conformal \"I don't know\"",
@@ -202,7 +202,7 @@
      "boussina",
      "wong"
     ],
-    "prodrome": "Version 4 checked on past ICU records. The networks only on simulated patients.",
+    "prodrome": "Version 4 checked on past ICU records. The networks only on practice patients.",
     "new": "No"
    },
    {
@@ -211,7 +211,7 @@
     "refs": [
      "shashi"
     ],
-    "prodrome": "REVIEW, for simulated patients. It didn't help on real records.",
+    "prodrome": "REVIEW, for practice patients. It didn't help on real records.",
     "new": "No"
    },
    {
@@ -246,7 +246,7 @@
     "refs": [
      "sjoding"
     ],
-    "prodrome": "Checked on simulated patients, with ways to close gaps tried.",
+    "prodrome": "Checked on practice patients, with ways to close gaps tried.",
     "new": "No, but often left out"
    },
    {
@@ -275,7 +275,7 @@
     },
     {
      "what": "Says when it isn't sure",
-     "state": "Simulated only",
+     "state": "Practice patients only",
      "how": "REVIEW, with a reason. On real records it didn't help, so real patients don't get it"
     },
     {
@@ -284,7 +284,7 @@
      "how": "Shown on the research pages. It doesn't change an alert"
     },
     {
-     "what": "Simulated and real are kept apart",
+     "what": "Practice and real patients are kept apart",
      "state": "Built",
      "how": "A label on every page and chart. Real past patients use their own model"
     },
@@ -423,7 +423,7 @@
  ],
  "datasets": [
   {
-   "name": "Simulated patients",
+   "name": "Practice patients",
    "holds": "Vital signs every 5 minutes, sepsis timing, sensor faults",
    "patients": "As many as needed",
    "licence": "Ours",
@@ -474,20 +474,20 @@
   }
  ],
  "limits": [
-  "The networks were trained and tested only on simulated patients.",
+  "The networks were trained and tested only on practice patients.",
   "The networks have no valid result on real patients.",
   "On real records, version 4 of a simpler model ranked patients better than NEWS2 in the final test (AUROC 0.77 against 0.67). It missed 42% of sepsis patients at the Ward's setting.",
   "At a hospital it didn't learn from it does less well. It ranked patients better than NEWS2 in a swap between two hospitals, but not on a small set from other US hospitals, and its alert level must be set again.",
   "It uses blood tests and blood pressure, which are close to how sepsis is defined. Part of the gain may be seeing sepsis as it starts, not before.",
   "Not yet tested with our own sensors on people.",
   "The personal baseline did not improve detection on real hourly records.",
-  "Trained again without the personal baseline, small networks did about as well on simulated patients (AUROC 0.873 against 0.895, no clear difference)."
+  "Trained again without the personal baseline, small networks did about as well on practice patients (AUROC 0.873 against 0.895, no clear difference)."
  ],
  "failures": [
   "The networks lean heavily on the slow drift score. On real hourly records that score did not help, so this may not carry over to real patients.",
   "Very fast sepsis: the alert can come late or after onset.",
   "Many missing readings: more REVIEWs, then few useful answers.",
-  "Patients unlike the simulated ones: the risk can be wrong while looking sure.",
+  "Patients unlike the practice ones: the risk can be wrong while looking sure.",
   "Medicines that hide fever or a fast pulse.",
   "Weak pulse signal on darker skin: more missing readings.",
   "Several networks sharing the same mistake."

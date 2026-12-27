@@ -37,13 +37,13 @@ python3 -m venv .venv
 
 Then open **http://localhost:8765**. Press `Ctrl+C` in the window to stop it. Next time, run only the `cd` line and the last line.
 
-The home page opens first. Scroll to see what sepsis is, how Prodrome works and one simulated patient's night. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
+The home page opens first. Scroll to see what sepsis is, how Prodrome works and one example patient's night. To go straight to the app, press **Open the ward** or open **http://localhost:8765/app**.
 
 ## What we found so far
 
 **One final test, on 14,933 past ICU patients, 530 of them with sepsis.** They were locked away until every choice was made. The numbers in brackets are 95% ranges.
 
-| | Calls a day for each patient | Sepsis patients caught | Caught beyond luck |
+| | Calls a day for each patient | Sepsis patients caught | Caught minus false alarms |
 |---|---|---|---|
 | **Prodrome, the Ward's setting** | 0.44 | 58% (54 to 63) | 33% (28 to 36) |
 | NEWS2, tuned to the same number of calls | 0.44 | 40% (36 to 44) | 18% (13 to 22) |
@@ -51,9 +51,9 @@ The home page opens first. Scroll to see what sepsis is, how Prodrome works and 
 | **Prodrome, about as many calls as NEWS2** | 1.60 | 87% (85 to 90) | 25% (23 to 28) |
 | NEWS2 at 5 or more, the usual rule | 1.65 | 74% (70 to 78) | 22% (18 to 26) |
 
-"Caught" means an ALERT in the 12 hours before sepsis. "Beyond luck" takes away the alarms that would have landed in those hours by chance.
+"Caught" means an ALERT in the 12 hours before sepsis. "Minus false alarms" takes away the share of patients without sepsis who had an ALERT in the same hours.
 
-**The answer:** version 4 catches more sepsis patients than NEWS2 at about the same number of calls, but beyond luck that gap is not clear. At the Ward's quieter setting it is clearly ahead both ways.
+**The answer:** version 4 catches more sepsis patients than NEWS2 at about the same number of calls, but once false alarms are taken away that gap is not clear. At the Ward's quieter setting it is clearly ahead both ways.
 
 **Read these with care.** At the Ward's setting it missed 42% of the sepsis patients. The model reads blood tests, which our sensor kit can't take, and at a new hospital it does less well.
 

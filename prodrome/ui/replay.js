@@ -42,7 +42,7 @@ const RR = {now:board(12,PKEYS), sim:board(0,["hr","rr","spo2","temp"])}; let R 
 const isSim = () => R===RR.sim, headOf = beds => headline(beds,isSim());
 function useBoard(){                                           // past patients or live beds: the same board, one at a time
   const to=RR[S.wardView==="sim"?"sim":"now"];
-  $("#boardLabel").textContent=(to===RR.now?"Real ICU patients from past hospital records, replayed hour by hour.":Object.values(S.lives||{}).some(j=>j.info.simulated)?"Simulated live bed. These are not real sensor readings.":"Live beds: readings from the sensors.")+" Research prototype, not a medical device.";
+  $("#boardLabel").textContent=(to===RR.now?"Real ICU patients from past hospital records, replayed hour by hour.":Object.values(S.lives||{}).some(j=>j.info.simulated)?"Demo live bed. These are not real sensor readings.":"Live beds: readings from the sensors.")+" Research prototype, not a medical device.";
   if(to===R&&$("#beds").dataset.src===S.wardView) return; if(R.playing) runPlay(false); R.glide=null; R=to; $("#beds").dataset.src=S.wardView; $("#beds").innerHTML=""; $("#focus").hidden=true; $("#fMon").innerHTML=""; R.seen={}; R.painted=null;
   $("#nowNote").textContent=statusNote(); if(R.cur){ R.T=R.hour; setHour(R.cur); } else $("#skip").hidden=true;      // nothing of the other group stays on screen while this one loads
 }

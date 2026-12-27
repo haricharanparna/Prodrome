@@ -99,7 +99,7 @@ def versions():
     except (OSError, subprocess.SubprocessError):
         commit, changed = "", False
     return {"model": model_id(str(app.RESULTS)), "commit": commit or None, "uncommitted_changes": changed, "python": platform.python_version(), "numpy": np.__version__,
-            "torch": torch.__version__, "data": "simulated patients (simulate.py)"}
+            "torch": torch.__version__, "data": "practice patients, made by computer (simulate.py)"}
 
 
 def _pick(v, allowed, default):
@@ -563,7 +563,7 @@ METRIC = {"auroc": "AUROC", "auprc": "AUPRC", "fpr": "false-positive rate", "fnr
 
 def experiment_report(e):
     r = e["results"]
-    L = ["# " + e["name"], "", "**Simulated patients only. These results say nothing about real patients.**", ""]
+    L = ["# " + e["name"], "", "**Practice patients made by computer. These results say nothing about real patients.**", ""]
     if e.get("restored"):
         L += ["Restored from a backup file. Repeat the experiment to check its results.", ""]
     for k in ("question", "hypothesis", "notes"):
@@ -580,7 +580,7 @@ def experiment_report(e):
         L += ["## Alerts", "", "Prodrome's own alert rules: %s of sepsis patients caught, %s false alarms and %s REVIEWs per patient per day." % (
             "none" if a["patients_detected"] is None else "%.0f%%" % (100 * a["patients_detected"]), _p(a["false_alarms_per_patient_day"]), _p(a["reviews_per_patient_day"])), ""]
     elif e["kind"] == "fairness":
-        L += ["%d comparisons were made, so about %.0f would look clear by luck alone." % (r["comparisons"], .05 * r["comparisons"]), "", "## Groups", ""] + _rows(
+        L += ["%d comparisons were made, so about %.0f would look clear even if the groups were the same." % (r["comparisons"], .05 * r["comparisons"]), "", "## Groups", ""] + _rows(
             ["Group", "Patients", "With sepsis", "AUROC", "Sensitivity", "Specificity", "Prodrome was sure"],
             [[g["kind"] + ": " + g["group"], g["patients"], g["septic"]] + [_ci(g["metrics"][k]) if g.get("metrics") else "" for k in ("auroc", "sensitivity", "specificity", "coverage")] for g in r["rows"]])
         L += ["## Gaps flagged", ""] + (["- %s, %s, %s: %s against everyone else, %d patients" % (f["kind"], f["group"], METRIC.get(f["metric"], f["metric"]), _ci(f["gap"]), f["patients"]) for f in r["flags"]] or ["None were clear. That doesn't show the system is fair."]) + [
@@ -588,7 +588,7 @@ def experiment_report(e):
         if r.get("sensor_sets"):
             L += ["", "## With different sensors", ""] + _rows(["Sensors", "Skin tone", "Patients", "AUROC", "Sensitivity"], [[s["label"], g["group"], g["patients"], _ci(g["auroc"]), _ci(g["sensitivity"])] for s in r["sensor_sets"] for g in s["groups"]])
     elif e["kind"] == "retrain":
-        L += ["Each row is %d small network(s) trained from the start on %d simulated patients and tested on %d others." % (r["networks"], r["trained_on"], r["patients"]), ""] + _rows(
+        L += ["Each row is %d small network(s) trained from the start on %d practice patients and tested on %d others." % (r["networks"], r["trained_on"], r["patients"]), ""] + _rows(
             ["Trained", "AUROC", "Sensitivity", "Full version's AUROC minus this"], [[m["label"], _ci(m["auroc"]), _ci(m["sensitivity"]), _ci(m["full_minus_this"]) if m["full_minus_this"] else ""] for m in r["rows"]])
     elif e["kind"] == "stress":
         for f, rows in r["faults"].items():
@@ -600,7 +600,7 @@ def experiment_report(e):
         L += _rows(["Version", "Time for one answer (ms)", "Size (MB)", "Average change in risk"], [[q["name"], _p(q.get("ms"), 1), _p(q.get("size_mb")), _p(q.get("difference"), 4)] for q in r["rows"]])
     else:
         a = r["alerts"]
-        L += ["%d simulated versions of one scenario. An ALERT came in %.0f%% of them." % (r["patients"], 100 * r["any_alert"]), ""]
+        L += ["%d practice versions of one scenario. An ALERT came in %.0f%% of them." % (r["patients"], 100 * r["any_alert"]), ""]
     L += ["## How to repeat it", "", "Settings and versions:", "", "```", json.dumps({"kind": e["kind"], "config": e["config"], "versions": e["versions"]}, indent=1), "```", ""]
     for q in e.get("reproduced") or []:
         L.append("Run again on %s: %s." % (time.strftime("%d %B %Y", time.localtime(q["at"])), "same result" if q["same"] else "the results differ"))
@@ -612,8 +612,8 @@ def model_card():
     R, P = st["results"], st["results"]["test_siteA"]["Prodrome"]
     v = versions()
     return "\n".join(["# Model card: the networks", "", "**Research prototype. Not a medical device.**", "", "- **What it is:** %d small transformers (%s parameters each) whose answers are averaged." % (len(st["ens"].members), format(n_params(st["ens"].members[0]), ",")),
-        "- **What it estimates:** the chance that sepsis starts within 6 hours.", "- **Trained on:** %d simulated patients. No real patients." % R["config"]["patients"], "- **Model fingerprint:** `%s`" % v["model"], "- **Code version:** `%s`" % v["commit"], "",
-        "## Results on simulated patients", ""] + _rows(["", "Prodrome", "NEWS2"], [[n, _p(P[k]), _p(R["test_siteA"]["NEWS2"][k])] for n, k in (("AUROC", "AUROC"), ("Sepsis patients caught (share)", "patients_detected"),
+        "- **What it estimates:** the chance that sepsis starts within 6 hours.", "- **Trained on:** %d practice patients. No real patients." % R["config"]["patients"], "- **Model fingerprint:** `%s`" % v["model"], "- **Code version:** `%s`" % v["commit"], "",
+        "## Results on practice patients", ""] + _rows(["", "Prodrome", "NEWS2"], [[n, _p(P[k]), _p(R["test_siteA"]["NEWS2"][k])] for n, k in (("AUROC", "AUROC"), ("Sepsis patients caught (share)", "patients_detected"),
         ("False alarms per patient per day", "false_alarms_per_patient_day"), ("REVIEWs per patient per day", "reviews_per_patient_day"))]) + ["## Limits", ""] + ["- " + t for t in CONTENT["limits"]] + ["", "## Not for", "", "- Diagnosis, treatment decisions or medicines.", "- Any decision about a real person.", ""])
 
 
@@ -638,7 +638,13 @@ def _real():
             out[n] = read("results_outside_hospitals", n + ".json")
         except OSError:
             pass
-    old = {"curves": c, "luck": l["validation"], "model": model, "outside": out, "final": None}
+    try:                                                                                  # the published scores on the same validation patients. The final test compared NEWS2 only
+        h = read("results_real_validation", "results.json")["held_out"]["A and B"]
+        scores = {"septic": h["septic"], "methods": {n: {"caught": q["detected"], "calls_per_day": q["workload_per_day"]["value"], "auroc": q["auroc"]}
+                                                     for n, q in h["methods"].items() if n in ("NEWS2", "qSOFA", "SIRS")}}
+    except OSError:
+        scores = None
+    old = {"curves": c, "luck": l["validation"], "model": model, "outside": out, "scores": scores, "final": None}
     try:
         f, c2, l2 = (read("results_final", n + ".json") for n in ("final", "curves", "luck_all"))
     except OSError:
@@ -657,7 +663,7 @@ def beyond_say(r):
     m, V = r["luck"]["NEWS2"], r["model"]
     a, b, d = m[V], m["NEWS2 at 5 or more"], m.get("%s minus NEWS2 at 5 or more" % V, {}).get("beyond_luck")
     how = "no better than" if a["beyond_luck"]["value"] <= b["beyond_luck"]["value"] else "clearly ahead of" if d and d["ci95"][0] > 0 else "ahead of, but not clearly,"
-    return "At NEWS2's workload, %s alarms on %.0f%% of patients and NEWS2 on %.0f%%. Beyond luck, it is %s the usual NEWS2 there (%.0f%% against %.0f%%)." % (
+    return "At NEWS2's workload, %s alarms on %.0f%% of patients and NEWS2 on %.0f%%. After taking away false alarms, it is %s the usual NEWS2 there (%.0f%% against %.0f%%)." % (
         V.lower(), 100 * a["any_alarm"]["all patients"]["value"], 100 * b["any_alarm"]["all patients"]["value"], how, 100 * a["beyond_luck"]["value"], 100 * b["beyond_luck"]["value"])
 
 
@@ -667,7 +673,7 @@ def model_card_real():
     c, l, V, new, last = r["curves"], r["luck"], r["model"], r["model"] != "Version 1", r["final"]
     pc = lambda q: "%.0f%% (%.0f to %.0f)" % tuple(100 * x for x in [q["value"]] + q["ci95"])
     row = lambda name, m: [name, pc(m["caught"]), pc(m["same_hours_without_sepsis"]), pc(m["beyond_luck"]), "%.2f" % m["calls_per_day"]]
-    head = ["", "Caught", "Same hours, no sepsis (luck)", "Beyond luck", "Calls per patient per day"]
+    head = ["", "Caught", "False alarms, same hours", "Caught minus false alarms", "Calls per patient per day"]
     k = c["ranking"]
     return "\n".join(["# Model card: %s" % V.lower(), "", "**Research prototype. Not a medical device.** Used for the real past patients on the Ward.", "",
         "- **What it is:** gradient boosting, five models averaged. It is not a neural network.", "- **What it estimates:** the chance that sepsis starts within 6 hours, once an hour.",
@@ -745,7 +751,7 @@ def hardware_report():
     L = ["# Hardware report", "", "This computer: %s, %s, %d cores.%s" % (s["system"], s["machine"], s["cores"], "" if s["is_jetson"] else " **It isn't the Jetson.**"), "", "## Sensors", ""] + _rows(
         ["Sensor", "Reads", "Address", "State"], [[q["name"], q["reads"], q["address"], q["state"]] for q in s["sensors"]])
     if s["live"]["simulated"]:
-        L += ["The live bed is a simulation, so these are not real sensor readings.", ""]
+        L += ["This is a demo live bed, so these are not real sensor readings.", ""]
     return "\n".join(L) + ("\n" + experiment_report(load(b["id"])).replace("# ", "## ", 1) if b else "\nNo speed test has been run yet.\n")
 
 
@@ -779,7 +785,7 @@ def _file(path, missing):
     return p.read_text(encoding="utf-8") if p.exists() else missing
 
 
-REPORTS = {"model_card_real": ("Model card: the model used for real past patients", model_card_real), "model_card": ("Model card: the networks, simulated patients only", model_card), "safety": ("Safety report", safety_report), "innovation": ("What is new, methods and references", innovation_report), "hardware": ("Hardware report", hardware_report),
+REPORTS = {"model_card_real": ("Model card: the model used for real past patients", model_card_real), "model_card": ("Model card: the networks, practice patients only", model_card), "safety": ("Safety report", safety_report), "innovation": ("What is new, methods and references", innovation_report), "hardware": ("Hardware report", hardware_report),
            "datasets": ("Dataset report", dataset_report), "notebook": ("Research notebook", notebook_report),
            "real": ("Real-patient validation (simple model)", lambda: _file("results_real_validation/report.md", "The report isn't in this copy of the project.")),
            "fairness_saved": ("Saved fairness audit", lambda: _file("results/fairness.md", "No saved audit.")), "bidmc": ("Pulse and breathing check on real recordings", lambda: _file("results_bidmc/report.md", "No saved report."))}

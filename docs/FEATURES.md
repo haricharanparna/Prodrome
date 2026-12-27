@@ -1,18 +1,18 @@
 # Feature specification: what is built
 
 This lists every part of the team's feature specification and says plainly what works, what works partly and what isn't built.
-Open the research pages with **Research** in the app, or go to `/lab`. Every page says whether its numbers come from simulated or real past patients.
+Open the research pages with **Research** in the app, or go to `/lab`. Every page says whether its numbers come from practice or real past patients.
 The [feature checklist](FEATURE_CHECKLIST.md) goes through them one by one, with how each was tested.
 
 | Module | Built | Partly built or not built |
 |---|---|---|
-| Real-patient results | ROC, precision-recall and calibration charts, patients caught beside the luck check, fairness by age and sex, model card | From the one [final test](../results_final/report.md). The records hold no skin tone or race |
-| Command Center | Census, statuses, urgency order, search, filter, sort, compare, rising risk, disagreement, missing readings, events, charts | Live beds beyond the first need `--bed NAME` on their recorder. Tested with simulated beds only |
+| Real-patient results | ROC, precision-recall and calibration charts, patients caught beside false alarms, fairness by age and sex, model card | From the one [final test](../results_final/report.md). The records hold no skin tone or race |
+| Command Center | Census, statuses, urgency order, search, filter, sort, compare, rising risk, disagreement, missing readings, events, charts | Live beds beyond the first need `--bed NAME` on their recorder. Tested with practice beds only |
 | Patient Intelligence | The Patient page, personal and usual ranges, distance from normal, history, baseline restart on a live bed | A restart is refused during ALERT or REVIEW |
 | The bedside SI (SI) | Step diagram, each network alone, disagreement, conformal limits, unfamiliar inputs, horizon, quiet time, ablations | These ablations hide an input. The Research Laboratory can train again without it |
 | Research Laboratory | Experiments, 10 methods, intervals, curves, comparison, copy, reproduce, export, versions, training again without an ingredient, training a whole new model | A new model is saved as a version. The app never switches by itself |
-| Fairness and Equity | 10 measures by skin tone, age, sex, conditions, medicines, signal quality and combinations; warnings; attempts to close gaps; four sets of sensors | Simulated patients only |
-| Simulation Studio | Presets, custom patients, 8 courses, 9 sensor problems, play and pause, speed, comparison, 60 bodies, stress tests | |
+| Fairness and Equity | 10 measures by skin tone, age, sex, conditions, medicines, signal quality and combinations; warnings; attempts to close gaps; four sets of sensors | Practice patients only |
+| Practice Studio | Presets, custom patients, 8 courses, 9 sensor problems, play and pause, speed, comparison, 60 bodies, stress tests | |
 | Dataset Explorer | Catalogue, CSV, JSON and Parquet checks, column matching, quality report, past patients, simple models tested on your own labelled table | Prodrome's networks are never run on it. Challenge 2019 files are refused, because final-test patients are locked |
 | Hardware and Edge SI | This computer's processor, memory, storage and temperature; sensor states; speed of full, single, small and 8-bit models | Power is read only where the computer has a power chip. The Nano 2GB is thought to have none, so use a USB power meter. **Nothing here has been run on the Jetson yet** |
 | Question the bedside SI (SI) | Exact Shapley values, pairs, agreement, missing sensors, memory length, noise, any past moment | The tests are on the model, not on real causes |

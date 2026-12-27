@@ -101,7 +101,9 @@ def test_the_line_you_draw_uses_the_wards_rule():
 def test_every_si_page_is_a_room_and_none_is_left_in_research():
     rooms = re.findall(r'\["(\w+)","[^"]+","[^"]+","[^"]+"\]', SI[SI.index("const ROOMS="):SI.index("Object.assign(KIND")])
     pages = re.findall(r"^P\.(\w+)=\{", SI, re.M)
-    assert sorted(rooms) == sorted(pages) and len(set(rooms)) == 12
+    assert sorted(rooms) == sorted(pages) and len(set(rooms)) == 13
+    steps = [re.findall(r"\w+", p) for p in re.findall(r"p:\[([^\]]+)\]", SI[SI.index("const STEPS="):SI.index("stepOf=")])]
+    assert sorted(sum(steps, [])) == sorted(rooms) and len(steps) == 6                      # every page is in exactly one step
     assert not set(rooms) & set(re.findall(r"^P\.(\w+)=\{", LAB, re.M))
     menu = re.search(r"const MENU=(.*);", LAB).group(1)
     assert not any('"%s"' % r in menu for r in rooms) and 'href="/si"' in LAB

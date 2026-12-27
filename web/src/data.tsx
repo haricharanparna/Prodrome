@@ -1,4 +1,4 @@
-// The page's charts. Every number comes from the saved output of the app: two simulated beds and the Evidence page.
+// The page's charts. Every number comes from the saved output of the app: two example beds made by computer, and the final test on real past patients.
 import { sound } from "./sound";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as Pointer, type RefObject } from "react";
 import { animate, motion, useInView, useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
@@ -10,8 +10,9 @@ import { LANES } from "./night";
 export const ALERT = bed.first_alert, ONSET = bed.onset, REVIEW = six.t[six.status.indexOf("REVIEW")], AGREE = six.t[six.status.lastIndexOf("REVIEW") + 1];
 const END = bed.t[bed.t.length - 1], at = (t: number) => Math.max(0, Math.min(bed.t.length - 1, Math.floor(t * 12 + 1e-3))), I = at(ALERT);
 export const BREATH = bed.v.resp_rate[I] as number, LIMIT = bed.normal.resp_rate[I][1];
-const P1 = tested.prodrome, N2 = tested.news2;
-export const RESULT = { septic: tested.septic, patients: tested.patients, caught: [Math.round(P1.patients_detected * tested.septic), Math.round(N2.patients_detected * tested.septic)], hours: [P1.median_hours_warning, N2.median_hours_warning], alarms: [Math.round(P1.false_alarms_per_patient_day * 100), Math.round(N2.false_alarms_per_patient_day * 100)], checks: Math.round(P1.reviews_per_patient_day * 100) };
+const U = tested.usual, Q = tested.quiet, both = (f: (r: typeof U.prodrome) => number, from: typeof U) => [f(from.prodrome), f(from.news2)];
+/** The one final test: real past ICU patients the model had never seen. */
+export const RESULT = { septic: tested.septic, patients: tested.patients.toLocaleString("en-US"), usual: both((r) => Math.round(r.caught * tested.septic), U), quiet: both((r) => Math.round(r.caught * tested.septic), Q), alarmed: both((r) => Math.round(r.false * 100), Q), calls: Math.round(Q.prodrome.calls_per_day * 100) };
 
 function useSize(el: RefObject<HTMLElement | null>) {
   const [s, set] = useState({ w: 0, h: 0 }); useLayoutEffect(() => { const e = el.current!, f = () => set({ w: e.clientWidth, h: e.clientHeight }); f(); const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, [el]); return s;

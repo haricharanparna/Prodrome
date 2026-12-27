@@ -269,7 +269,7 @@ def investigate(ens, policy, kept, recs, t, seed=0):
     learned = min(1.0, kept["t"][i] / 24.0)
     lim = []
     if fam >= 99:
-        lim.append("This input is unlike the simulated patients the networks learned from.")
+        lim.append("This input is unlike the practice patients the networks learned from.")
     if members.max() - members.min() > 0.25:
         lim.append("The networks give clearly different answers.")
     if float(observed_fraction(x)[0]) < 0.6:

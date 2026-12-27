@@ -47,7 +47,7 @@ export function Home() {
         {!reduce && <Card id="c-why" lines={["This is what", "it's up against."]} />}
         <Why reduce={reduce} />
         <Steps reduce={reduce} />
-        {!reduce && <Card id="c-night" lines={["One night.", "One simulated patient."]} />}
+        {!reduce && <Card id="c-night" lines={["One night.", "One example patient."]} />}
         <OneNight reduce={reduce} />
         <Unsure />
         {!reduce && <Card id="c-results" lines={["So we", "tested it."]} bright />}
@@ -73,7 +73,7 @@ function Menu({ shown, toWard, reduce, playing }: { shown: boolean; toWard: (e: 
     <>
       <header className={`fixed inset-x-0 top-0 z-30 px-5 pt-4 transition-opacity duration-300 md:px-12 md:pt-5 ${top && !playing ? "" : "pointer-events-none opacity-0"}`} inert={!top || playing}>
         <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold max-md:hidden">Prodrome</span><span className="flex items-center gap-3 max-md:text-[14px] md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/lab">Research</a><a className="link whitespace-nowrap" href="/app">Skip and open the ward</a></span></div>
-        <p className={`m-0 text-balance text-[15px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}><span className={`inline-block rounded-full transition-colors ${shown ? "bg-[#1f0306] px-3 py-0.5 max-md:rounded-lg" : ""}`}>Simulated patient, research prototype. Not a medical device.</span></p>
+        <p className={`m-0 text-balance text-[15px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}><span className={`inline-block rounded-full transition-colors ${shown ? "bg-[#1f0306] px-3 py-0.5 max-md:rounded-lg" : ""}`}>Example patient, research prototype. Not a medical device.</span></p>
       </header>
       <nav aria-label="Parts of this page" inert={!shown || playing} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#8a3038] bg-[#1f0306] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown && !playing ? "" : "-translate-y-20 opacity-0"}`}>
         <span className="px-4 font-semibold max-md:hidden">Prodrome</span>
@@ -168,11 +168,11 @@ const TALE = [
   { from: 0, hour: 9, stop: "Learning", title: "Nothing looks wrong.", text: "The shaded bands are what Prodrome has learned is normal for this patient." },
   { from: 0.3, hour: 12.2, stop: "12 h check", title: "The routine check looks fine.", text: "NEWS2, a score hospitals use, is 1. Urgent starts at 5." },
   { from: 0.52, hour: ALERT + 0.05, stop: `${ALERT.toFixed(1)} h alert`, title: "Prodrome shows ALERT.", text: `Breathing is ${BREATH.toFixed(1)} a minute. This patient's normal stops at ${LIMIT}. NEWS2 is still 1.` },
-  { from: 0.76, hour: 18.5, stop: `${ONSET.toFixed(1)} h sepsis`, title: `${(Math.round((ONSET - ALERT) * 12) / 12).toFixed(1)} hours later, sepsis starts.`, text: "The alert came first, for this one simulated patient." },
+  { from: 0.76, hour: 18.5, stop: `${ONSET.toFixed(1)} h sepsis`, title: `${(Math.round((ONSET - ALERT) * 12) / 12).toFixed(1)} hours later, sepsis starts.`, text: "The alert came first, for this example patient." },
 ];
 /** The room turns red behind the chart when the alert comes. */
 function Wash({ k }: { k: P }) { return <motion.div aria-hidden="true" style={{ opacity: useTransform(k, [0.548, 0.556, 0.58, 0.66, 1], [0, 1, 0.45, 0.9, 0.6]) }} className="pointer-events-none absolute inset-0"><div className="sticky top-0 h-screen bg-[radial-gradient(ellipse_70%_60%_at_74%_56%,#c9151f_0%,transparent_100%)]" /></motion.div>; }
-/** One simulated night. Scrolling moves the clock; pointing reads any hour that has passed. */
+/** One example night. Scrolling moves the clock; pointing reads any hour that has passed. */
 function OneNight({ reduce }: { reduce: boolean }) {
   const [el, k] = useThrough(reduce), hour = useTransform(k, [0, 0.24, 0.3, 0.4, 0.52, 0.56, 0.76, 0.9], [2.5, 9, 10.5, 12.2, ALERT - 0.4, ALERT, ALERT, 18.5]), pick = (v: number) => TALE.reduce((a, t, i) => (v >= t.from ? i : a), 0), [i, setI] = useState(pick(k.get())); useMotionValueEvent(k, "change", (v) => setI(pick(v)));
   useCues(k, [[0.555, sound.alert], [0.87, sound.sink]], !reduce);
@@ -184,7 +184,7 @@ function OneNight({ reduce }: { reduce: boolean }) {
         <div className="relative min-h-[132px] md:min-h-[clamp(116px,17vh,190px)]" aria-live="polite"><motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }} className="grid items-end gap-x-12 gap-y-3 md:grid-cols-[1fr_minmax(0,36ch)]"><h2 className="head m-0 text-[clamp(28px,4vw,72px)]">{TALE[i].title}</h2><p className="m-0 md:text-[18px]">{TALE[i].text}</p></motion.div></div>
         <div className="mt-[3vh] min-h-0 flex-1"><Night hour={hour} /></div>
         {!reduce && <div className="mt-[2.5vh] grid grid-cols-4 gap-2 md:ml-[188px]">{TALE.map((t, n) => <button key={t.stop} type="button" onClick={() => jump(n)} aria-current={n === i ? "step" : undefined} className={`border-0 border-t-2 bg-transparent px-0 pt-2 text-left text-[14px] transition-colors md:text-[15px] ${n <= i ? "border-white" : "border-[#8a3038]"} ${n === i ? "text-white" : "text-mute hover:text-white"}`}>{t.stop}</button>)}</div>}
-        <p className="mb-0 mt-[1.5vh] text-[15px] text-mute">Bed 4 is a simulated patient. A thin line means a sensor gave no reading.<span className="max-lg:hidden"> Point at the chart to read any hour.</span></p>
+        <p className="mb-0 mt-[1.5vh] text-[15px] text-mute">Bed 4 is an example patient, made by computer. A thin line means a sensor gave no reading.<span className="max-lg:hidden"> Point at the chart to read any hour.</span></p>
       </div>
     </section>
   );
@@ -194,8 +194,8 @@ function Unsure() {
   return (
     <section id="s-unsure" className="flex min-h-screen items-center bg-[#1f0408] py-[16vh]"><div className={`${PAD} grid items-center gap-x-20 gap-y-14 lg:grid-cols-[5fr_7fr]`}>
       <div><h2 className={`head m-0 ${BIG}`}>We tried a second look.</h2><p className="mb-0 mt-6 max-w-[42ch] md:text-[19px]">At {REVIEW.toFixed(1)} h one of the three models stops agreeing. Prodrome shows REVIEW and asks for one check: take a blood pressure. By {AGREE.toFixed(1)} h they agree again.</p>
-        <p className="mb-0 mt-5 max-w-[42ch] font-semibold md:text-[19px]">On past ICU records it didn't help: it caught 23% of sepsis patients. Without it, 47%. So we switched it off, and only simulated patients still show it.</p>
-        <p className="mb-0 mt-5 max-w-[48ch] text-[15px] text-mute">The ICU numbers come from training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. They are not a final result. Bed 6, also a simulated patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
+        <p className="mb-0 mt-5 max-w-[42ch] font-semibold md:text-[19px]">On past ICU records it didn't help: it caught 23% of sepsis patients. Without it, 47%. So we switched it off, and only our example patients still show it.</p>
+        <p className="mb-0 mt-5 max-w-[48ch] text-[15px] text-mute">The ICU numbers come from training patients the model hadn't seen, with a blood pressure check, at up to 0.5 calls per patient per day. They are not a final result. Bed 6 is also an example patient. Asking for a check is a prototype rule that hasn't been tested. Bed 6 had been on ALERT before, so it still needs a clinician.</p></div>
       <Models /></div></section>
   );
 }
@@ -203,11 +203,11 @@ function Unsure() {
 function Results() {
   return (
     <section id="s-results" className="bg-[#fdf3f1] pb-[max(12vh,120px)] pt-[18vh] text-[#2b0508]"><div className={PAD}>
-      <h2 className={`head m-0 mb-[9vh] max-w-[16ch] ${BIG}`}>Tested on {RESULT.patients} simulated patients.</h2>
-      <Compare title={`It caught all ${RESULT.caught[0]}.`} text={`${RESULT.septic} of the patients got sepsis. NEWS2 caught ${RESULT.caught[1]} of them.`} values={RESULT.caught} most={RESULT.septic} say={(n) => `${n} of ${RESULT.septic}`} marks="dots" />
-      <Compare title={`${RESULT.hours[0].toFixed(1)} hours of warning.`} text="The typical time from the first alert to sepsis." values={RESULT.hours} most={RESULT.hours[0]} digits={1} say={(n) => `${n} h`} />
-      <Compare title="Three times the false alarms." text={`Here NEWS2 is better. This is how many you would get watching 100 patients for a day. Prodrome also asks for ${RESULT.checks} checks.`} values={RESULT.alarms} most={RESULT.alarms[0]} say={(n) => n} marks="ticks" />
-      <p className="m-0 max-w-[80ch] border-t border-[#e3c8c8] pt-6 text-[15px] text-[#6b4246]">There is no valid accuracy figure for real patients yet. This test also used a finger temperature sensor, which the demo ward doesn't have. NEWS2 levels come from the <a className="link" href={NEWS2}>Royal College of Physicians chart</a>.</p>
+      <h2 className={`head m-0 mb-[9vh] max-w-[16ch] ${BIG}`}>Tested on {RESULT.patients} real past patients.</h2>
+      <Compare title={`It caught ${RESULT.usual[0]} of ${RESULT.septic}.`} text={`${RESULT.septic} of these ICU patients got sepsis. NEWS2 caught ${RESULT.usual[1]} of them, making about as many calls.`} values={RESULT.usual} most={RESULT.septic} say={(n) => `${n} of ${RESULT.septic}`} />
+      <Compare title="With fewer calls, it leads by more." text={`At the Ward's quieter setting, both make about ${RESULT.calls} calls a day for every 100 patients.`} values={RESULT.quiet} most={RESULT.septic} say={(n) => `${n} of ${RESULT.septic}`} />
+      <Compare title="Fewer false alarms." text="At that setting, how many of every 100 patients without sepsis got an alarm at some point." values={RESULT.alarmed} most={100} say={(n) => `${n} of 100`} marks="ticks" />
+      <p className="m-0 max-w-[80ch] border-t border-[#e3c8c8] pt-6 text-[15px] text-[#6b4246]">Caught means an ALERT in the 12 hours before sepsis began. These are past records from the two hospitals it learned from. NEWS2 levels come from the <a className="link" href={NEWS2}>Royal College of Physicians chart</a>.</p>
     </div></section>
   );
 }
@@ -216,7 +216,7 @@ function Limits() {
   return (
     <section id="s-limits" className="flex min-h-screen items-center bg-[#140205] bg-[radial-gradient(ellipse_70%_75%_at_28%_30%,#6a0b12_0%,transparent_100%)] pb-[18vh] pt-[16vh]"><div className={PAD}>
       <h2 className={`head m-0 mb-[7vh] ${BIG}`}>What it can't do yet.</h2>
-      {[["It has never watched a real patient.", "The numbers above come from simulated ones."], ["It hasn't been tested on real sensors.", "The software is written. The bedside kit still has to be built and checked."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#6e2229] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-mute md:text-[18px]">{b}</p></div>)}
+      {[["It hasn't been used in a hospital yet.", "The numbers above come from past patient records."], ["It hasn't been tested on real sensors.", "The software is written. The bedside kit still has to be built and checked."], ["It isn't a medical device.", "Never use it to make decisions about a real person."]].map(([a, b]) => <div key={a} className="grid items-baseline gap-x-12 gap-y-2 border-t border-[#6e2229] py-8 md:grid-cols-[7fr_5fr] md:py-10"><h3 className="m-0 text-[clamp(21px,2.3vw,38px)] font-semibold leading-tight">{a}</h3><p className="m-0 text-mute md:text-[18px]">{b}</p></div>)}
     </div></section>
   );
 }
@@ -233,7 +233,7 @@ function Close({ toWard, reduce, again }: { toWard: (e: MouseEvent) => void; red
       <svg viewBox="0 -4 1000 108" preserveAspectRatio="none" className="relative mt-[6vh] block h-[18vh] w-full" aria-hidden="true" fill="none"><motion.path d={line.replace("M0 0", "M0")} stroke="#ff4d52" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ clipPath: reduce ? "inset(-10% 0% -10% 0)" : "inset(-10% 100% -10% 0)" }} whileInView={{ clipPath: "inset(-10% 0% -10% 0)" }} viewport={{ once: true }} transition={{ duration: 2.2, ease: [0.4, 0, 0.2, 1] }} /></svg>
       <footer className={`${PAD} relative grid gap-x-16 gap-y-4 pb-24 pt-[6vh] text-[15px] text-mute md:grid-cols-[1fr_2fr]`}>
         <div><p className="m-0 text-[17px] font-semibold text-white">FutureMinds SI</p><p className="m-0 mt-1">A student research project, built with help from AI tools.</p></div>
-        <p className="m-0 max-w-[90ch]">Bed 4 and Bed 6 are simulated patients, and every reading above is their saved output. The heartbeat, the hand, the kit and the blood cells are drawings. The hand is shaped from Blender's <a className="link" href="https://www.blender.org/download/demo-files/">Human Base Meshes</a> (CC0). Made with React, Motion, Three.js, Tailwind and Vite (MIT), and the fonts Archivo and IBM Plex Sans (OFL).</p>
+        <p className="m-0 max-w-[90ch]">Bed 4 and Bed 6 are example patients made by computer, not real people, and their readings above are saved output. The test results come from real past patients. The heartbeat, the hand, the kit and the blood cells are drawings. The hand is shaped from Blender's <a className="link" href="https://www.blender.org/download/demo-files/">Human Base Meshes</a> (CC0). Made with React, Motion, Three.js, Tailwind and Vite (MIT), and the fonts Archivo and IBM Plex Sans (OFL).</p>
       </footer>
     </section>
   );
@@ -441,7 +441,7 @@ function Screening({ on, setOn, toWard }: { on: boolean; setOn: (v: boolean) => 
   return (
     <>
       <div ref={veil} aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 opacity-0" />
-      <div inert={!on} className={`fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-4 bg-black px-4 text-[15px] md:justify-center md:text-center leading-tight text-mute transition-transform duration-700 ease-[cubic-bezier(.2,0,0,1)] ${on ? "" : "-translate-y-full"}`} aria-hidden={!on}><span className="max-md:text-[13px]">Simulated patient, research prototype. Not a medical device.</span><a href="/app" onClick={toWard} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6] md:absolute md:right-12">Skip and open the ward</a></div>
+      <div inert={!on} className={`fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-4 bg-black px-4 text-[15px] md:justify-center md:text-center leading-tight text-mute transition-transform duration-700 ease-[cubic-bezier(.2,0,0,1)] ${on ? "" : "-translate-y-full"}`} aria-hidden={!on}><span className="max-md:text-[13px]">Example patient, research prototype. Not a medical device.</span><a href="/app" onClick={toWard} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6] md:absolute md:right-12">Skip and open the ward</a></div>
       <div ref={bar} className={`fixed inset-x-0 bottom-0 z-30 flex h-[76px] items-center gap-4 px-5 transition-colors duration-700 md:gap-6 md:px-12 ${on ? "bg-black" : "pointer-events-none"}`}>
         <button ref={first} type="button" onClick={() => setOn(!on)} className={`${round} pointer-events-auto shrink-0`}><svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">{on ? <path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /> : <path d="M3.5 1.8v12.4L14 8z" />}</svg><span className={on ? "max-md:sr-only" : ""}>{on ? "Pause" : "Play"}</span></button>
         {on && <>

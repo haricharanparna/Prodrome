@@ -275,12 +275,12 @@ one final test.
 | Result | Meaning |
 |---|---|
 | Sepsis patients caught | The share who had an ALERT in the 12 hours before sepsis |
-| Flagged by luck | The share of patients without sepsis who had one in the same hours. Lower is better |
-| Caught beyond luck | The first number minus the second |
+| False alarms | The share of patients without sepsis who had one in the same hours. Lower is better |
+| Caught minus false alarms | The first number minus the second |
 | Calls per patient per day | How often staff are called. Lower is better |
 
-At about the same number of calls, Prodrome caught 87% and NEWS2 74%. Beyond luck that was 25% against 22%, which is not a clear gap. At the Ward's quieter
-setting Prodrome was clearly ahead: 33% against 18% beyond luck. The full numbers are in the [final test report](../results_final/report.md).
+At about the same number of calls, Prodrome caught 87% and NEWS2 74%. With false alarms taken away that was 25% against 22%, which is not a clear gap. At the Ward's quieter
+setting Prodrome was clearly ahead: 33% against 18% with false alarms taken away. The full numbers are in the [final test report](../results_final/report.md).
 
 **Fairness by age and sex** shows the same numbers for each group. These records don't hold skin tone, so fairness for it is unknown.
 
@@ -366,12 +366,12 @@ right laptop. The laptop runs the SI. In **Ward**, press **Live beds** to find i
 - **Lost Wi-Fi.** The Jetson keeps up to a day of readings and sends them later with their own times. After 15 minutes without any, the bed asks you to
   check the sensors.
 
-**No sensors yet?** A pretend Jetson sends a simulated patient, marked as simulated, and can break things on purpose:
+**No sensors yet?** A pretend Jetson sends a demo patient, marked as a demo, and can break things on purpose:
 `python -m prodrome.jetson_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10`
 
 ### The older way: the model on the Jetson
 
-`prodrome-record --camera csi --continuous --sink model` runs the model trained on simulated patients on the Jetson itself, and
+`prodrome-record --camera csi --continuous --sink model` runs the model trained on practice patients on the Jetson itself, and
 `prodrome-app --host 0.0.0.0 --live` shows it there. That page isn't encrypted, so use a network you trust. This model has no valid result on real
 patients. If readings stop, the bed changes to **NO SIGNAL** within about 90 seconds, or longer without `--continuous`.
 
@@ -383,7 +383,7 @@ With the older way, a bed with a camera and one chest temperature sensor, but no
 patients they catch more sepsis than the normal settings, with more false alarms ([results](../results/kit_policy.json)). They haven't been
 tested on real patients. After retraining the model, run `python -m prodrome.kit_policy` again; until then the normal settings are used.
 
-**No sensors at all?** `python -m prodrome.jetson_sensors --simulate --sink model` plays a simulated patient as a live bed, as if only the
+**No sensors at all?** `python -m prodrome.jetson_sensors --simulate --sink model` plays a demo patient as a live bed, as if only the
 camera, chest temperature and motion boards were connected. Add `--pulse-board` to include the pulse board.
 
 ## 12. Privacy
@@ -423,7 +423,7 @@ camera, chest temperature and motion boards were connected. Add `--pulse-board` 
 | Onset | The moment sepsis starts |
 | Oxygen (SpO₂) | How much oxygen the blood carries |
 | Shock index | Heart rate divided by systolic blood pressure. 1 or more is worrying |
-| Simulated | Made up by a computer |
+| Practice or demo patient | Made by a computer, not a real person |
 | Systolic | The top number of a blood pressure |
 | Vasopressors | Medicines that raise blood pressure |
 | Vital signs | Heart rate, breathing rate, oxygen, temperature and blood pressure |
@@ -447,18 +447,20 @@ Press **Research** at the top of the app. The Ward shows what the SI says. Resea
 
 | To do this | Open |
 |---|---|
+| Ask a question about Prodrome or a bed | The **Ask the SI** button, on every page |
 | Learn how to use the app | User guide |
 | Learn about sepsis | What sepsis is |
 | See the strongest results | What it does well |
 | Learn what NEWS2 is, try it, and compare it with the SI | NEWS2 and the SI |
-| See the results of both | SI against the hospital score |
+| Compare Prodrome with NEWS2, qSOFA and SIRS | Prodrome and other scores |
+| See the final test against NEWS2 | SI against the hospital score |
 | See how the SI does at hospitals it never learned from | At a new hospital |
 | See each claim, its range and what could prove it wrong | How sure are we? |
 | See how it did on real past patients | Real-patient results |
 | See the whole ward and what stands out | Command Center |
-| Compare Prodrome with other methods on new simulated patients | Research Laboratory |
+| Compare Prodrome with other methods on new practice patients | Research Laboratory |
 | Check whether it works equally well for different people | Fairness and Equity |
-| Make a patient, or break a sensor | Simulation Studio |
+| Make a patient, or break a sensor | Practice Studio |
 | Check whether new patients differ from the old ones | Model Monitoring |
 | Check your own table of vital signs, or test simple models on it | Dataset Explorer |
 | Compare a live bed with the patients the model learned from | Model Monitoring |
@@ -498,7 +500,7 @@ Start each extra recorder with its own name, such as `prodrome-record --sink mod
 ## 16. How the SI works
 
 Press **SI** at the top of the app. Everything about how the SI works is here, in eleven steps. Press **Next** at the bottom of each page, or pick a step at the top.
-Steps 1 to 9 use real past patients. Steps 10 and 11 are about the bedside SI, which learned from simulated patients.
+Steps 1 to 9 use real past patients. Steps 10 and 11 are about the bedside SI, which learned from practice patients.
 
 | Step | What you can do |
 |---|---|

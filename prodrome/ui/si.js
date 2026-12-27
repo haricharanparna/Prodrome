@@ -2,18 +2,27 @@
    It uses lab.js for its helpers. The trees, clues and risks come from the real model (prodrome/museum.py), never typed in here. */
 "use strict";
 const ROOMS=[["lobby","Overview","Pick a patient and start.","Overview"],
-  ["inputs","What it reads","Vital signs and blood tests. Click one to see what it means.","Readings"],
-  ["clues","The 143 clues","How a few readings become 143 clues.","Clues"],
+  ["inputs","What it reads","Vital signs and blood tests. Click one to see what it means.","The readings"],
+  ["clues","The 143 clues","How a few readings become 143 clues.","The 143 clues"],
   ["trees","The decision trees","See all 4,000 real trees at once and open any one.","Trees"],
   ["ai","The vote","Watch five models read a patient and vote.","Vote"],
   ["line","The alert line","Draw a risk with your finger and see when it alerts.","Alert line"],
   ["reasons","The reasons","Take a reading away or change it, and the risk moves.","Reasons"],
-  ["jobs","Its jobs in the app","Switch the SI off and see what disappears.","Jobs"],
-  ["versions","How it got better","Three versions, and the ideas we dropped.","Versions"],
+  ["jobs","Its jobs in the app","Switch the SI off and see what disappears.","Its jobs"],
+  ["versions","How it got better","Three versions, and the ideas we dropped.","How it got better"],
   ["spot","Beat the SI","Six real patients. Guess who gets sepsis.","Beat the SI"],
   ["engine","The bedside SI","A second SI, made for the sensor kit.","Bedside SI"],
-  ["explain","Question the bedside SI","Open any answer it gives on a made-up patient.","Question it"]];
-Object.assign(KIND,{lobby:"Real past ICU patients",clues:"Real past ICU patients",trees:"Real past ICU patients",reasons:"Real past ICU patients",jobs:"Real past ICU patients",line:"The real rule. You draw the risk"});
+  ["explain","Question the bedside SI","Open any answer it gives on a practice patient.","Question the bedside SI"],
+  ["helper","Ask the SI","Ask a question and watch five small networks work out what you mean.","Ask"]];
+Object.assign(KIND,{lobby:"Real past ICU patients",clues:"Real past ICU patients",trees:"Real past ICU patients",reasons:"Real past ICU patients",jobs:"Real past ICU patients",line:"The real rule. You draw the risk",helper:"Trained on questions we wrote"});
+
+/* The steps at the top. A step can hold a few pages, shown as small tabs under it. */
+const STEPS=[{n:"Overview",t:"Pick a patient and start.",p:["lobby"]},
+  {n:"What it reads",t:"Vital signs and blood tests, turned into 143 clues.",p:["inputs","clues"]},
+  {n:"How it decides",t:"4,000 trees, five votes, one alert line, and the reasons.",p:["trees","ai","line","reasons"]},
+  {n:"In the app",t:"Everything it does here, and the second SI for the sensor kit.",p:["jobs","engine","explain"]},
+  {n:"Test it",t:"Try to beat it, and see how it got better.",p:["spot","versions"]},
+  {n:"Ask the SI",t:"Our helper: ask it a question and see how it works.",p:["helper"]}], stepOf=k=>STEPS.findIndex(q=>q.p.includes(k));
 
 /* pure:start (tests/test_museum.py runs this block in Node) */
 const BASE={HR:"hr",Resp:"rr",O2Sat:"spo2",Temp:"temp",SBP:"sbp",MAP:"sbp",DBP:"sbp",WBC:"wbc",Platelets:"platelets",Creatinine:"creatinine",BUN:"urea",Bilirubin_total:"bilirubin",Lactate:"lactate",Glucose:"glucose",HCO3:"bicarbonate",pH:"ph",PaCO2:"co2",Hgb:"haemoglobin",Potassium:"potassium",FiO2:"fio2",AST:"ast",Alkalinephos:"alp",BaseExcess:"base",Calcium:"calcium",Chloride:"chloride",Magnesium:"magnesium",Phosphate:"phosphate",PTT:"ptt",Hct:"haematocrit",SaO2:"sao2",EtCO2:"etco2",Bilirubin_direct:"bilirubin_direct",TroponinI:"troponin",Fibrinogen:"fibrinogen"};
@@ -70,11 +79,11 @@ function cloud(cv,F,{pick,hint}={}){
 
 /* ---------------- Overview */
 P.lobby={name:"How the SI works",async draw(){
-  const been=new Set(store("prodrome-rooms")||[]), all=ROOMS.slice(1);
+  const been=new Set(store("prodrome-rooms")||[]), all=STEPS.slice(1), seen=q=>q.p.some(k=>been.has(k));
   main.innerHTML=`<div class="grand"><canvas id="lob" aria-hidden="true"></canvas><div class="gtext"><h1>How the SI works</h1><p>SI stands for Super Intelligence. It watches past patients in the Ward and warns when sepsis may be starting. See every step it takes.</p><div class="row"><a class="b gbtn" href="#inputs" data-boom="40">Start with step 1</a><a class="glink" href="#trees">Go to the decision trees</a></div></div><p class="gnote" id="lNote">Each dot is one real decision tree. Drag to turn it.</p></div>
   <div class="gfacts" id="lFacts"></div>
-  <h2 class="ask">Every step</h2><p id="lBeen" class="hint">${been.size?`You have seen ${all.filter(r=>been.has(r[0])).length} of ${all.length}.`:"Go in order, or open any one."}</p>
-  <div class="plan">${all.map(([k,n,t],i)=>`<a href="#${k}" class="${been.has(k)?"been":""}"><i>${i+1}</i><b>${n}</b><span>${t}</span>${been.has(k)?"<em>Seen</em>":""}</a>`).join("")}</div>
+  <h2 class="ask">Five steps</h2><p id="lBeen" class="hint">${all.some(seen)?`You have seen ${all.filter(seen).length} of ${all.length}.`:"Go in order, or open any one."}</p>
+  <div class="plan">${all.map((q,i)=>`<a href="#${q.p[0]}" class="${seen(q)?"been":""}"><i>${i+1}</i><b>${q.n}</b><span>${q.t}</span>${seen(q)?"<em>Seen</em>":""}</a>`).join("")}</div>
   <p>Looking for the results? They are in <a href="/lab#final">Research</a>. The SI is a student research prototype, and a clinician always decides.</p>`;
   try{ let hour=CARRY.hour, D=await ward(hour), b=D.beds[CARRY.bed-1]; if(!thinks(b)){ keepCarry(5,24); hour=24; D=await ward(24); b=D.beds.find(thinks); } if(!b) throw new Error(whyNot(D.beds[0],D)); const F=await siGet("forest",{bed:b.bed,hour}); if(PAGE!=="lobby") return; cloud($("#lob"),F);
     const f=[[16890,"past patients it learned from"],[F.clues.length,"clues for every hour"],[F.push.length,"decision trees"],[F.voters,"models that vote"]]; $("#lFacts").innerHTML=f.map(([,t])=>`<p><b></b>${t}</p>`).join(""); $$("#lFacts b").forEach((e,i)=>FX.count(e,0,f[i][0],v=>Math.round(v).toLocaleString("en-US"),1100)); $("#lNote").textContent=`Each dot is one real decision tree, looking at ${b.bed}. Pale red dots push the risk up. Drag to turn it.`;
@@ -152,7 +161,7 @@ P.reasons={name:"The reasons",draw(){ return room("reasons","The SI must say why
 
 /* ---------------- Its jobs in the app: the Ward with the SI on and off */
 P.jobs={name:"Its jobs in the app",async draw(){
-  const J=[["Works out a risk","Ward","Every hour, for every bed, from the readings so far.","/app#ward"],["Raises the ALERT","Ward","When the risk stays over the line. This is the only solid red in the app.","/app#ward"],["Says why","Ward and Patient","It names the readings that raised the risk most.","/app#patient"],["Shows if it's sure","Ward and Patient","You see how many of the five models agree.","/app#ward"],["Answers what if","Patient","Change a reading and it thinks again.","/app#patient"],["Stands beside NEWS2","Ward","Both scores on one chart, so you see when they agree.","/app#ward"],["Goes in the handover note","Care","Its status and risk are written into the note for the next team.","/app#care"],["Gets tested","Evidence","How many it caught, how many it missed, and the false alarms.","/app#evidence"],["Watches the sensor kit","Research","A second SI, for bedside sensors. So far it has only been tested on made-up patients.","#engine"]];
+  const J=[["Works out a risk","Ward","Every hour, for every bed, from the readings so far.","/app#ward"],["Raises the ALERT","Ward","When the risk stays over the line. This is the only solid red in the app.","/app#ward"],["Says why","Ward and Patient","It names the readings that raised the risk most.","/app#patient"],["Shows if it's sure","Ward and Patient","You see how many of the five models agree.","/app#ward"],["Answers what if","Patient","Change a reading and it thinks again.","/app#patient"],["Stands beside NEWS2","Ward","Both scores on one chart, so you see when they agree.","/app#ward"],["Goes in the handover note","Care","Its status and risk are written into the note for the next team.","/app#care"],["Gets tested","Evidence","How many it caught, how many it missed, and the false alarms.","/app#evidence"],["Watches the sensor kit","Research","A second SI, for bedside sensors. So far it has only been tested on practice patients.","#engine"]];
   const NO=["Choose a medicine or a dose","Decide the treatment","Learn from new patients by itself","Send patient data over the internet","See anything from later than the hour shown","Know the hospital, the unit or how long the stay has been"];
   main.innerHTML=`<h1>Its jobs in the app</h1><p class="lead">The SI works all over Prodrome. Switch it off to see what it adds.</p><section class="feature"><div class="thead"><h2>The Ward at hour ${CARRY.hour}</h2><button type="button" id="jSw" class="sisw" role="switch" aria-checked="true"><i></i><span>SI on</span></button></div><div id="jW"><p class="hint">Loading…</p></div><p id="jS" class="bigline" role="status"></p></section>
   <h2 class="ask">Everything it does</h2><div class="plan jobs">${J.map(([t,w,s,u])=>`<a href="${u}"><em>${w}</em><b>${t}</b><span>${s}</span></a>`).join("")}</div><section><h2>What it never does</h2><ul class="never">${NO.map(t=>`<li>${t}</li>`).join("")}</ul></section>`;
@@ -162,11 +171,29 @@ P.jobs={name:"Its jobs in the app",async draw(){
   $("#jSw").onclick=()=>{ on=!on; if(!on) $$(".jsi").forEach(x=>x.textContent.trim()&&FX.from(x,10)); show(); }; show();
 }};
 
+/* ---------------- The helper: our own small model that answers questions. The bars are its real votes for the question typed */
+P.helper={name:"Ask the SI",async draw(){
+  main.innerHTML=`<h1>Ask the SI</h1><p class="lead">We trained a second, smaller model to answer questions about Prodrome. Type one and watch it work out what you mean.</p>
+  <section class="feature"><form class="hform" id="heF"><input id="heQ" type="text" maxlength="300" autocomplete="off" aria-label="Your question" placeholder="Ask anything about Prodrome"><button class="b primary">Ask</button></form><div class="stepper" id="heT" role="group" aria-label="Questions to try"></div><p class="bigline" id="heA" role="status"></p><p class="hint" id="heP"></p><h3 id="heH" hidden>What the five networks think you mean</h3><div class="hbars" id="heB"></div></section>
+  <div class="g4" id="heS"></div>
+  <section><h2>How it works</h2><div class="g3"><p><b class="k">1. It breaks up your words</b>Your question becomes words, pairs of words and short bits of letters, so a spelling mistake still looks familiar.</p><p><b class="k">2. Five networks vote</b>Each small neural network gives every topic a score. We average the five.</p><p><b class="k">3. It answers or says it isn't sure</b>If the best topic is under the line, it doesn't guess.</p></div></section>
+  <section><h2>What it can and can't do</h2><p>The answers were written ahead of time. The model picks the right one, so it can pick a wrong answer but can't invent a fact. For a bed, it reads the Ward at the hour you are looking at. It isn't a chatbot like ChatGPT, it never gives medical advice, and it doesn't save your questions.</p></section>`;
+  let me=0; const go=async q=>{ if(!q.trim()) return; const n=++me; try{ const d=await ASKSI.send(q); if(n!==me||PAGE!=="helper") return; $("#heA").textContent=d.answer; $("#heP").innerHTML=(d.topic?`It took this as: ${esc(d.topic)} `:"")+(d.page?`<a href="${d.page}">See more</a>`:""); $("#heH").hidden=!d.guesses.length;
+      $("#heB").innerHTML=d.guesses.map(g=>`<div><span>${esc(g.q)}</span><i><i style="width:${(100*g.p).toFixed(1)}%"></i></i><b>${pct(g.p)}</b><u role="img" aria-label="${g.votes} of 5 networks chose this">${[0,1,2,3,4].map(i=>`<s class="${i<g.votes?"on":""}"></s>`).join("")}</u></div>`).join(""); }catch(e){ if(n===me&&PAGE==="helper") $("#heA").textContent=why(e); } };
+  $("#heF").onsubmit=e=>{ e.preventDefault(); go($("#heQ").value); };
+  try{ const r=await fetch("/api/helper"), c=await r.json(); if(!r.ok) throw new Error(c.error); if(PAGE!=="helper") return;
+    $("#heT").innerHTML=c.try.slice(0,5).map(q=>`<button type="button" class="b small">${esc(q)}</button>`).join(""); $$("#heT button").forEach(b=>b.onclick=()=>{ $("#heQ").value=b.textContent; go(b.textContent); });
+    $("#heS").innerHTML=stat(c.trained_on.toLocaleString("en-US"),"example questions it learned from")+stat(c.topics,"topics it knows")+stat(`${c.right} of ${c.tested_on}`,"new test questions it got right")+stat(c.wrong,`wrong. It said "not sure" to the other ${c.unsure}`);
+    $("#heQ").value=c.try[0]; go(c.try[0]); }catch(e){ if(PAGE==="helper") $("#heS").innerHTML=fail(e); }
+}};
+
 /* ---------------- the way round: named tabs at the top, and the next and previous page at the bottom */
 const showStop=()=>$("#stops [aria-current]")?.scrollIntoView({block:"nearest",inline:"center"}); if($("#stops")) new ResizeObserver(showStop).observe($("#stops"));      // again when the label beside the tabs changes width
-function hall(id){ const at=ROOMS.findIndex(r=>r[0]===id), been=new Set(store("prodrome-rooms")||[]); if(at>0){ been.add(id); store("prodrome-rooms",[...been]); }
-  $("#stops").innerHTML=ROOMS.map(([k,n,,short],i)=>`<a href="#${k}" title="${esc(n)}" class="${been.has(k)?"been":""}"${i===at?' aria-current="page"':""}>${esc(short)}</a>`).join(""); showStop(); $("#path").textContent=at?`${at} of ${ROOMS.length-1}`:"";
-  const door=(r,t,c)=>r?`<a class="${c}" href="#${r[0]}">${c?"":'<i aria-hidden="true">←</i>'}<span>${t}<b>${r[1]}</b></span>${c?'<i aria-hidden="true">→</i>':""}</a>`:""; $("#doors").innerHTML=at?door(ROOMS[at-1],"Previous",""): ""; $("#doors").innerHTML+=door(ROOMS[at+1]||ROOMS[0],at===ROOMS.length-1?"Back to the start":"Next","on"); }
+function hall(id){ const at=stepOf(id), S=STEPS[at], been=new Set(store("prodrome-rooms")||[]); if(at>0){ been.add(id); store("prodrome-rooms",[...been]); }
+  $("#stops").innerHTML=STEPS.map((q,i)=>`<a href="#${q.p[0]}"${i===at?' aria-current="page"':""}>${esc(q.n)}</a>`).join(""); showStop(); $("#path").textContent=at?`Step ${at} of ${STEPS.length-1}`:"";
+  $("#parts").hidden=!S||S.p.length<2; $("#parts").innerHTML=S?S.p.map(k=>`<a href="#${k}"${k===id?' aria-current="true"':""}>${esc(ROOMS.find(r=>r[0]===k)[3])}</a>`).join(""):"";
+  const p=STEPS[at-1], n=STEPS[at+1]||STEPS[0], arrow=d=>`<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></i>`;
+  $("#doors").innerHTML=`${p?`<a class="back" href="#${p.p[0]}" aria-label="Previous: ${esc(p.n)}">${arrow("M19 12H5m6-6-6 6 6 6")}<span>${esc(p.n)}</span></a>`:""}<a class="on" href="#${n.p[0]}"><span><small>${STEPS[at+1]?"Up next":"Back to the start"}</small><b>${esc(n.n)}</b><em>${esc(n.t)}</em></span>${arrow("M5 12h14m-6-6 6 6-6 6")}</a>`; }
 
 /* ---------------- pages that used to be Research pages */
 P.inputs={name:"What it reads",draw(){ let last="rr";
@@ -233,10 +260,10 @@ P.engine={name:"The bedside SI",async draw(){
    ["feat","Trends and personal baseline","What is normal for this patient, and slow drift",`Adds ${n.inputs.derived.map(f=>esc(n.labels[f]).toLowerCase()).join(", ")}. Compares each reading with this patient's own normal, and keeps 12 hourly summaries.`],
    ["nets"],["join","Average, disagreement and \"I don't know\"","One risk, and how far to trust it",`The three risks are averaged and calibrated. If the networks differ by more than ${num(p.max_spread,2)}, or both answers are still possible, an ALERT becomes a REVIEW.`],
    ["out","Answer","OK, REVIEW or ALERT, with reasons",`ALERT level ${pct(p.threshold,1)}, held for ${p.sustain*5} minutes, then ${p.refractory/12} hours of quiet.`]];
-  main.innerHTML=`<h1>The bedside SI</h1><p class="lead">This second SI is for the sensor kit. It learned from made-up patients, and it can say "I don't know".</p>
+  main.innerHTML=`<h1>The bedside SI</h1><p class="lead">This second SI is for the sensor kit. It learned from practice patients, and it can say "I don't know".</p>
   <section><h2>The path from sensor to answer</h2><p class="hint">Press a step to see more.</p><div class="flow">${steps.map((x,i)=>(i?'<div class="down"></div>':"")+(x[0]==="nets"?`<div class="trio">${n.parameters.map((c,k)=>`<button type="button" aria-expanded="false" data-m="One of three transformers with the same design. ${c.toLocaleString()} parameters, ${bench?"timed below":"not timed on this computer yet"}. Each was trained from a different random start."><b>Transformer ${"ABC"[k]||k+1}</b>${c.toLocaleString()} parameters</button>`).join("")}</div>`:`<button type="button" aria-expanded="false" data-m="${esc(x[3])}"><b>${esc(x[1])}</b>${esc(x[2])}</button>`)).join("")}</div></section>
   <section><h2>How well each part does on its own</h2><p>${bench?"":"Run the speed test to time each version on this computer. "}Run an experiment to score the three networks one by one.</p><div class="row" style="margin-top:10px"><button class="b primary" id="eExp" type="button">Score each network</button><button class="b" id="eSpeed" type="button">Run the speed test</button></div><div id="eBench">${bench?"<p class='hint'>Loading…</p>":""}</div></section>
-  <section><h2>Saved training results</h2><p>Simulated patients. Training again with one ingredient removed gave these AUROCs. 1 is perfect and 0.5 is guessing.</p>${Object.entries(s.ablations).map(([k,v])=>hbar(k,v,1,x=>num(x,3))).join("")}</section>
+  <section><h2>Saved training results</h2><p>Practice patients. Training again with one ingredient removed gave these AUROCs. 1 is perfect and 0.5 is guessing.</p>${Object.entries(s.ablations).map(([k,v])=>hbar(k,v,1,x=>num(x,3))).join("")}</section>
   <section><h2>"I don't know" limits</h2>${tbl(["Group","Largest risk still called \"no sepsis\"","Smallest risk still called \"sepsis\""],Object.entries(n.conformal).map(([g,q])=>[g==="all"?"Everyone":"Skin tone "+esc(g),pct(q[0],1),pct(1-q[1],1)]))}<p class="hint">A skin-tone group gets its own limits only when enough patients support them. Between or across the limits, the answer is "not sure".</p></section>
   <section><h2>Methods</h2>${OV.content.methods.map(m=>`<details class="more"><summary>${esc(m.name)}</summary>${tbl(["",""],[["What it does",m.does],["Why we chose it",m.why],["How it works",m.how],["Uses",m.uses],["Gives",m.gives],["Why SI is needed",m.need],["Alternatives",m.alternatives],["How we check it",m.checked],["Limits",m.limits]].map(r=>r.map(esc)))}</details>`).join("")}</section>`;
   $$(".flow button").forEach(b=>b.onclick=()=>{ const o=b.getAttribute("aria-expanded")==="true"; $$(".flow .more").forEach(x=>x.remove()); $$(".flow button").forEach(x=>x.setAttribute("aria-expanded","false")); if(!o){ b.setAttribute("aria-expanded","true"); (b.closest(".trio")||b).insertAdjacentHTML("afterend",`<div class="more">${esc(b.dataset.m)}</div>`); } });
@@ -246,7 +273,7 @@ P.engine={name:"The bedside SI",async draw(){
 
 P.explain={name:"Question the bedside SI",async draw(){
   if(!LOOK){ main.innerHTML="<h1>Question the bedside SI</h1><p class='hint'>Loading a bed…</p>"; try{ const d=await post("command",{at:25.8334}); if(PAGE!=="explain") return; const b=sortBeds(d.beds,"urgent").find(x=>x.params); LOOK={name:b.bed,params:b.params,t:b.t}; }catch(e){ main.innerHTML=fail(e); return; } }
-  const me=++TOKEN, max=LOOK.params.hours||36; main.innerHTML=`<h1>Question the bedside SI</h1><p class="lead">Open any prediction and see what it rests on. Simulated patients.</p><div class="g2">${field("Patient",pick("iBed",[["",LOOK.name],...[1,2,3,4,5,6].map(i=>"Bed "+i).filter(b=>b!==LOOK.name).map(b=>[b,b])],""))}${field(`Hour <b id="iT">${num(LOOK.t,1)}</b>`,`<input type="range" id="iAt" min="1" max="${max}" step="0.0833" value="${LOOK.t}">`)}</div><div id="iv"><p class="hint">Working it out…</p></div>`;
+  const me=++TOKEN, max=LOOK.params.hours||36; main.innerHTML=`<h1>Question the bedside SI</h1><p class="lead">Open any prediction and see what it rests on. Practice patients.</p><div class="g2">${field("Patient",pick("iBed",[["",LOOK.name],...[1,2,3,4,5,6].map(i=>"Bed "+i).filter(b=>b!==LOOK.name).map(b=>[b,b])],""))}${field(`Hour <b id="iT">${num(LOOK.t,1)}</b>`,`<input type="range" id="iAt" min="1" max="${max}" step="0.0833" value="${LOOK.t}">`)}</div><div id="iv"><p class="hint">Working it out…</p></div>`;
   const load=async()=>{ const k=++TOKEN; LOOK.t=+$("#iAt").value; $("#iT").textContent=num(LOOK.t,1); try{ const r=await post("investigate",{...LOOK.params,t:LOOK.t}); if(k===TOKEN&&PAGE==="explain") $("#iv").innerHTML=look(r), wire(r); }catch(e){ if(PAGE==="explain"&&$("#iv")) $("#iv").innerHTML=fail(e); } };
   let w; $("#iAt").oninput=()=>{ $("#iT").textContent=num($("#iAt").value,1); clearTimeout(w); w=setTimeout(load,250); }; $("#iBed").onchange=async e=>{ if(!e.target.value) return; const d=await post("command",{at:25.8334}), b=d.beds.find(x=>x.bed===e.target.value); LOOK={name:b.bed,params:b.params,t:b.t}; P.explain.draw(); };
   const wire=r=>$("#iNote").onclick=()=>{ NOTE={title:`${LOOK.name}, hour ${num(r.t,1)}`,observations:`Risk ${pct(r.risk)}, ${kindOf(r.status)}. Networks: ${r.members.map(m=>pct(m)).join(", ")}.`}; location.hash="publish/notebook"; };

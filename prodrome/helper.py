@@ -1,0 +1,290 @@
+"""The SI helper: a small model of our own that answers questions about Prodrome.
+
+It learned from the example questions in helper_questions.txt. Five small neural networks each say which topic a question is
+about, and the average picks the answer. The answers were written ahead of time, so it can choose a wrong topic but can't make
+up a fact. When it isn't sure, it says so. Questions about a bed are answered from the Ward's own data at the hour on screen.
+
+    python -m prodrome.helper            train it again (needs torch) and test it on the questions kept out of training
+    python -m prodrome.helper "question" ask it one question
+It answers with numpy only, on this computer. Questions are never saved or sent anywhere.
+"""
+import json
+import re
+import sys
+import threading
+import zlib
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+WIDTH, HIDDEN, MODELS = 2048, 48, 5
+FILLER = set("a an the is are was do does did it its this that of to in on for i you your me my we can could would will be and or so please just".split())
+ALIKE = """cost price money cheap expensive afford affordable budget dollar dollars spend buy; team people makers maker creators member members names students built created coded made;
+false wrong nothing unnecessary fake; alarm alarms alert alerts warning warnings warn; miss missed misses slip slipped fail fails; better beat advantage compare best versus vs wins against;
+hospital hospitals clinic; doctor doctors nurse nurses staff clinician; test tested testing tests validated evaluate evaluated; train trained training learn learned taught teach;
+medicine drug drugs antibiotic antibiotics dose treatment treat prescribe; sick ill unwell fever pain; fast faster speed rewind pause forward; reason reasons why explain because;
+sure certain confident uncertain unsure uncertainty agree disagree; private privacy secure safe cloud internet wifi offline upload; bias biased fair fairness race women men skin older elderly age ages;
+model algorithm method; sensor sensors device kit camera jetson hardware electronics; accurate accuracy right correct reliable perform; symptoms symptom signs sign; contest competition challenge;
+limit limits weakness weaknesses weak flaws downsides disadvantages bad cons; danger risk risky worst sickest; dark theme font text bigger look; quiz game games fun play; missing blank empty gap gaps"""
+GROUP = {w: "g%d" % i for i, g in enumerate(ALIKE.split(";")) for w in g.split()}      # words that mean nearly the same here
+LIVE = ("ward_now", "bed_now")
+_lock, _box = threading.Lock(), {}
+
+
+def topics(path=HERE / "helper_questions.txt"):
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        kind, text = line[:1], line[1:].strip()
+        if kind == "=":
+            name, page = (x.strip() for x in text.split("|"))
+            out.append({"id": name, "page": page, "q": "", "a": "", "train": [], "test": []})
+        elif kind in ("Q", "A") and line[1:2] == " ":
+            out[-1][kind.lower()] = text
+        elif kind in ("-", "?"):
+            out[-1]["train" if kind == "-" else "test"].append(text)
+    return out
+
+
+def tidy(text):
+    text = text.lower().replace("news 2", "news2").replace("%", " percent ").replace("'", "").replace("\u2019", "")
+    return re.findall(r"[a-z0-9]+", re.sub(r"\b(bed|patient)\s*(\d+)", r"\1 number", text))
+
+
+def pieces(text):
+    """Words, pairs of words and short runs of letters, so a spelling mistake still looks familiar."""
+    w = tidy(text)
+    out = [("w" + x, .4 if x in FILLER else 1.6) for x in w] + [("p" + a + " " + b, 1.) for a, b in zip(w, w[1:])] + [(GROUP[x], 1.2) for x in w if x in GROUP]
+    for x in w:
+        if x not in FILLER:
+            y = "<" + x + ">"
+            out += [("c" + y[i:i + n], .5) for n in (3, 4) for i in range(len(y) - n + 1)]
+    return out
+
+
+def numbers(text):
+    v = np.zeros(WIDTH, np.float32)
+    for p, weight in pieces(text):
+        h = zlib.crc32(p.encode("utf-8"))
+        v[h % WIDTH] += weight if h >> 31 else -weight
+    return v / max(float(np.linalg.norm(v)), 1e-6)
+
+
+def _model():
+    with _lock:
+        if not _box:
+            with np.load(str(HERE / "helper_model.npz")) as z:
+                _box.update({k: z[k].astype(np.float32) if z[k].dtype == np.float16 else z[k] for k in z.files})
+            _box["topics"] = topics()
+            if [t["id"] for t in _box["topics"]] != [str(x) for x in _box["ids"]]:
+                _box.clear()
+                raise RuntimeError("The helper's questions changed. Train it again: python -m prodrome.helper")
+        return _box
+
+
+def votes(text, m=None):
+    """One row for each network: how likely it thinks each topic is."""
+    m = m or _model()
+    x = numbers(text)
+    h = np.maximum(np.einsum("mhw,w->mh", m["w1"], x) + m["b1"], 0)
+    z = np.einsum("mth,mh->mt", m["w2"], h) + m["b2"]
+    z = np.exp(z - z.max(1, keepdims=True))
+    return z / z.sum(1, keepdims=True)
+
+
+def facts():
+    """The numbers inside the answers, straight from the saved final test."""
+    root = HERE.parent / "results_final"
+    luck = json.loads((root / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
+    f = json.loads((root / "final.json").read_text(encoding="utf-8"))
+    pc = lambda level, who, what="caught": round(100 * luck[level][who][what]["value"])
+    never = lambda who: round(100 * luck["0.5"][who]["any_alarm"]["without sepsis"]["value"])
+    return {"main": pc("NEWS2", "Version 4"), "main_news": pc("NEWS2", "NEWS2 at 5 or more"), "ward": pc("0.5", "Version 4"), "ward_news": pc("0.5", "NEWS2 tuned"),
+            "missed": 100 - pc("0.5", "Version 4"), "missed_news": 100 - pc("0.5", "NEWS2 tuned"), "false": never("Version 4"), "false_news": never("NEWS2 tuned"),
+            "patients": format(f["patients"], ","), "septic": f["alerts"]["Version 4"]["0.5"]["septic"]}
+
+
+def _percent(x):
+    return "%.1f%%" % (100 * x)
+
+
+def about_bed(b, hour):
+    name = b["bed"]
+    if b["status"] == "ENDED":
+        return "%s's record has ended, so there is nothing new to say at hour %d." % (name, hour)
+    if b["status"] == "SEPSIS":
+        return "Sepsis has already begun for %s, at hour %d. The SI only looks for sepsis before it starts." % (name, b["onset"])
+    if b.get("risk") is None:
+        return "At hour %d, %s has a NEWS2 of %d. The SI has no risk for this patient right now." % (hour, name, b["score"])
+    over = b["risk"] >= b["level"]
+    said = "At hour %d, %s %s. The SI's risk is %s, %s the alert line of %s." % (hour, name, "is on ALERT" if b["status"] == "URGENT" else "has no ALERT now", _percent(b["risk"]), "over" if over else "under", _percent(b["level"]))
+    if b.get("ai"):
+        n = sum(v >= b["level"] for v in b["ai"]["votes"])
+        said += " %d of 5 models are over the line." % n
+    if b["status"] == "NEWS2":
+        said += " NEWS2 is %d, so staff should check." % b["score"]
+    return said
+
+
+def live(kind, text, hour, state):
+    """An answer from the Ward itself, at the hour on screen. Nothing from later is used."""
+    now = state(hour)
+    hour, beds = now["hour"], now["beds"]
+    if kind == "bed_now":
+        n = re.search(r"\b(?:bed|patient)\s*(\d+)", text.lower())
+        b = next((b for b in beds if n and b["bed"] == "Bed " + n.group(1)), None)
+        return about_bed(b, hour) if b else "The Ward has Bed 1 to Bed 6. Ask me about one of them, such as Bed 5."
+    calls = [b["bed"] for b in beds if b["status"] == "URGENT"]
+    checks = [b["bed"] for b in beds if b["status"] == "NEWS2"]
+    risky = [b for b in beds if b.get("risk") is not None]
+    said = "At hour %d, %s." % (hour, (" and ".join(calls) + (" is" if len(calls) == 1 else " are") + " on ALERT, so see %s first" % ("that patient" if len(calls) == 1 else "those patients")) if calls else "nobody is on ALERT")
+    if checks:
+        said += " NEWS2 also asks for a check of %s." % " and ".join(checks)
+    if risky:
+        top = max(risky, key=lambda b: b["risk"])
+        said += " The highest risk is %s, at %s." % (top["bed"], _percent(top["risk"]))
+    return said
+
+
+def ask(text, hour=30, state=None):
+    text = " ".join(str(text).split())[:300]
+    m = _model()
+    each = votes(text, m)
+    p = each.mean(0)
+    order = np.argsort(-p)
+    T, best = m["topics"], int(order[0])
+    named = re.search(r"\bbed\s*\d+", text.lower()) is not None
+    if named and p[[t["id"] for t in T].index("bed_now")] > .15:                    # a bed was named, and that topic is in the running
+        best = [t["id"] for t in T].index("bed_now")
+    ids = [t["id"] for t in T]
+    if re.search(r"\b(i|im|me|my)\b", text.lower()) and p[ids.index("sick")] > .08 and T[best]["id"] != "treat":      # someone may be asking about themselves: always the safe answer
+        return {"sure": True, "p": round(float(p[ids.index("sick")]), 4), "agree": int((each.argmax(1) == ids.index("sick")).sum()), "guesses": [], "more": [], "answer": T[ids.index("sick")]["a"], "page": T[ids.index("sick")]["page"], "topic": T[ids.index("sick")]["q"]}
+    sure = bool(p[best] >= float(m["least"]) and T[best]["id"] != "off") and bool(tidy(text))
+    guesses = [{"q": T[i]["q"], "p": round(float(p[i]), 4), "votes": int((each.argmax(1) == i).sum())} for i in order[:4]]
+    more = [T[i]["q"] for i in order[:6] if (i != best or not sure) and (p[i] > .01 or not sure) and T[i]["id"] not in ("off", "hello")][:3]
+    out = {"sure": sure, "p": round(float(p[best]), 4), "agree": int((each.argmax(1) == best).sum()), "guesses": guesses, "more": more}
+    if not sure:
+        return dict(out, answer="I'm not sure about that one. I only know about Prodrome, so I won't guess. You could try one of these.", page="", topic=None)
+    t = T[best]
+    answer = t["a"]
+    if t["id"] in LIVE:
+        try:
+            answer = live(t["id"], text, hour, state)
+        except Exception as e:                                                       # the past patients aren't in every copy of the project
+            if type(e).__name__ != "Unavailable" and state is not None:
+                raise
+            answer = "I can't see the Ward's patients in this copy of the project."
+    elif "{" in answer:
+        try:
+            answer = answer.format(**facts())
+        except OSError:
+            answer = "Those results aren't in this copy of the project."
+    return dict(out, answer=answer, page=t["page"], topic=t["q"])
+
+
+def card():
+    """What the SI page says about the helper itself."""
+    m = _model()
+    T = m["topics"]
+    return {"topics": len(T) - 1, "trained_on": sum(len(t["train"]) for t in T), "networks": MODELS, "weights": int(sum(m[k].size for k in ("w1", "b1", "w2", "b2"))),
+            "tested_on": int(m["tested"][0]), "right": int(m["tested"][1]), "wrong": int(m["tested"][2]), "unsure": int(m["tested"][3]), "least": float(m["least"]),
+            "try": [t["q"] for t in T if t["id"] in ("howsi", "better", "ward_now", "bed_now", "sepsis", "accuracy", "helper", "limits")]}
+
+
+# ------------------------------------------------------------------ training
+ANY = ["what is %s", "who is %s", "how do i %s", "tell me about %s", "where is %s", "why is %s so popular", "how does %s work", "can you explain %s", "what do you think about %s", "how much is %s", "show me %s", "is %s good"]
+THING = """football, pizza, london, minecraft, homework, shakespeare, einstein, coffee, japan, mathematics, the moon, a volcano, my cat, a bicycle, the ocean, netflix, a guitar, chess, gravity, the weather, a recipe,
+photosynthesis, basketball, music, a passport, tennis, the stock market, a laptop, space travel, gardening, history, a birthday present, fashion, a haircut, youtube, a sandwich, the pyramids, climate, politics"""
+THING = [t.strip() for t in THING.split(",")]
+
+
+def _spoil(text, rng):
+    """The same question asked a little differently: a word left out, or a spelling mistake."""
+    w = text.split()
+    if len(w) > 3 and rng.random() < .5:
+        w.pop(int(rng.integers(len(w))))
+    if rng.random() < .6:
+        i = int(rng.integers(len(w)))
+        s = w[i]
+        if len(s) > 3:
+            j = int(rng.integers(1, len(s) - 1))
+            w[i] = (s[:j] + s[j + 1:], s[:j] + s[j + 1] + s[j] + s[j + 2:], s[:j] + s[j] + s[j:])[int(rng.integers(3))]
+    lead = ("", "", "", "", "please tell me ", "can you tell me ", "i want to know ", "um ", "hey ")
+    return lead[int(rng.integers(len(lead)))] + " ".join(w)
+
+
+def _fit(T, seed, copies=6, rounds=40):
+    import torch
+    rng = np.random.default_rng(seed)
+    x, y = [], []
+    for k, t in enumerate(T):
+        base = t["train"] + ([t["q"]] if t["id"] != "off" else [])
+        n = max(1, round(copies * 18 / len(base)))                                    # every topic gets about the same weight
+        for q in base:
+            for i in range(n if t["id"] != "off" else copies):
+                x.append(numbers(_spoil(q, rng) if i else q))
+                y.append(k)
+    for _ in range(160):                                                              # made-up questions about other things, so it learns to say "I'm not sure"
+        x.append(numbers(ANY[int(rng.integers(len(ANY)))] % THING[int(rng.integers(len(THING)))]))
+        y.append(len(T) - 1)
+    torch.manual_seed(seed)
+    x, y = torch.tensor(np.array(x)), torch.tensor(y)
+    net = torch.nn.Sequential(torch.nn.Linear(WIDTH, HIDDEN), torch.nn.ReLU(), torch.nn.Dropout(.3), torch.nn.Linear(HIDDEN, len(T)))
+    opt = torch.optim.AdamW(net.parameters(), 3e-3, weight_decay=.02)
+    loss = torch.nn.CrossEntropyLoss(label_smoothing=.05)
+    for _ in range(rounds):
+        for i in torch.randperm(len(x)).split(256):
+            opt.zero_grad()
+            loss(net(x[i]), y[i]).backward()
+            opt.step()
+    return [p.detach().numpy() for p in net.parameters()]                             # w1, b1, w2, b2
+
+
+def _join(fits):
+    return dict(zip(("w1", "b1", "w2", "b2"), (np.stack(p) for p in zip(*fits))))
+
+
+def score(m, T, asked, least):
+    """Right topic, wrong topic, or 'not sure'. A question about something else is right when it isn't answered."""
+    off, right, wrong, unsure = len(T) - 1, 0, 0, 0
+    for k, q in asked:
+        p = votes(q, m).mean(0)
+        best = int(p.argmax())
+        said = best != off and p[best] >= least
+        if k == off:
+            right, wrong = right + (not said), wrong + said
+        else:
+            right, wrong, unsure = right + (said and best == k), wrong + (said and best != k), unsure + (not said)
+    return right, wrong, unsure
+
+
+def train():
+    T = topics()
+    # The "not sure" line is chosen on training questions left out in turn. The test questions are never used for it.
+    seen = []
+    for fold in range(4):
+        part = [dict(t, train=[q for i, q in enumerate(t["train"]) if i % 4 != fold]) for t in T]
+        seen.append((_join([_fit(part, 100 + fold)]), [(k, q) for k, t in enumerate(T) for i, q in enumerate(t["train"]) if i % 4 == fold]))
+    results = {}
+    for least in np.arange(.1, .61, .05):
+        got = np.sum([score(m, T, q, least) for m, q in seen], 0)
+        results[round(float(least), 2)] = tuple(int(x) for x in got)
+    least = max(results, key=lambda s: results[s][0] - 2 * results[s][1])            # a wrong answer costs twice as much as "I'm not sure"
+    print("left-out training questions (right, wrong, not sure):", results, "-> line", least)
+    m = _join([_fit(T, s) for s in range(MODELS)])
+    asked = [(k, q) for k, t in enumerate(T) for q in t["test"]]
+    got = score(m, T, asked, least)
+    print("test questions, never trained on: %d. Right %d, wrong %d, not sure %d" % ((len(asked),) + got))
+    np.savez_compressed(str(HERE / "helper_model.npz"), ids=np.array([t["id"] for t in T]), least=np.float64(least), tested=np.array((len(asked),) + got), **{k: v.astype(np.float16) for k, v in m.items()})
+    for k, q in asked:
+        p = votes(q, m).mean(0)
+        if p.argmax() != k or p.max() < least:
+            print("  ", q, "->", T[int(p.argmax())]["id"], round(float(p.max()), 2), "| should be", T[k]["id"])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        from . import past_ward
+        print(json.dumps(ask(" ".join(sys.argv[1:]), 30, past_ward.state), indent=1))
+    else:
+        train()

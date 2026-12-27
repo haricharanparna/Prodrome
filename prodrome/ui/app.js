@@ -272,12 +272,12 @@ const stepH = recs => { const d=recs.length>1?recs[1].t-recs[0].t:0; return d>0?
 // The label at the foot of the page: what the numbers on this page are.
 const dataLabel = ({patientTab, isLive, liveSimulated, wardTab, hasLive, trainedOnReal, realRecords}) => {
   if(wardTab&&realRecords) return "Research prototype · real, de-identified ICU records of past patients, not live · Prodrome's own risk is not shown · not for clinical use";
-  const what = patientTab&&isLive ? (liveSimulated?"simulated data from a test of the sensor link":"live sensor readings")+(trainedOnReal?"":" · model trained on simulated patients") : "real, de-identified records of past ICU patients";
+  const what = patientTab&&isLive ? (liveSimulated?"demo data from a test of the sensor link":"live sensor readings")+(trainedOnReal?"":" · model trained on practice patients") : "real, de-identified records of past ICU patients";
   return "Research prototype · "+what+" · not a medical device · not tested on real sensors · not for clinical use"; };
 // The badge beside the name in the header: same rule, shorter.
 const dataBadge = ({patientTab, isLive, liveSimulated}) =>
   !(patientTab&&isLive) ? ["real ICU records","De-identified records of past ICU patients, from open research datasets"]
-  : liveSimulated ? ["simulated data","A test of the sensor link. These are not readings from a person"] : ["live sensors","Readings from the sensors on this bed"];
+  : liveSimulated ? ["demo data","A test of the sensor link. These are not readings from a person"] : ["live sensors","Readings from the sensors on this bed"];
 // "Check one thing": the published qSOFA cutoff (systolic 100 or below). A suggestion only: it never changes a status or a risk.
 const bpAdvice = v => { const n=v===""||v==null?NaN:Number(v);
   return !(n>=40&&n<=300) ? {level:"bad", text:"Type the top number, between 40 and 300"}
@@ -765,16 +765,16 @@ async function renderSoFar(){
   if(!SOFAR) SOFAR=getJSON("/api/lab/real"); let d; try{ d=await SOFAR; }catch(e){ SOFAR=null; $("#sfSay").textContent="The results couldn't be loaded: "+e.message; return; }
   const c=d.curves, V=d.model, N="NEWS2 at 5 or more", A=d.luck.NEWS2[V], B=d.luck.NEWS2[N], p=x=>Math.round(100*x)+"%", n1=x=>x.toFixed(1);
   $("#sfSay").textContent=`Checked on ${c.patients.toLocaleString("en")} real past ICU patients from two hospitals. ${c.septic} of them got sepsis. ${d.final?"This was our one final test: they were locked away until every choice was made.":"This isn't the final test."} ${A.calls_per_day<.9*B.calls_per_day?"Prodrome makes fewer calls here.":"Both methods make about the same number of calls here."}`;
-  const box=$("#evCrowd"); if(!box.children.length){ const view=(m,k,name)=>{ const a=d.luck[m][k], hit=Math.round(a.caught.value*c.septic); return {name,hit,yes:"warned in the 12 hours before sepsis",no:"no warning in those 12 hours",note:`${p(hit/c.septic)} caught. Some of that is luck: ${p(a.same_hours_without_sepsis.value)} of patients without sepsis also had an alarm in the same hours.`}; }; FX.crowd(box,{total:c.septic,ask:`${c.septic} real sepsis patients. Click to see who was caught`,views:[view("0.5",V,"The SI in the Ward"),view("NEWS2",V,"The SI, calling as often as NEWS2"),view("NEWS2",N,"NEWS2")]}); }
+  const box=$("#evCrowd"); if(!box.children.length){ const view=(m,k,name)=>{ const a=d.luck[m][k], hit=Math.round(a.caught.value*c.septic); return {name,hit,yes:"warned in the 12 hours before sepsis",no:"no warning in those 12 hours",note:`${p(hit/c.septic)} caught. ${p(a.same_hours_without_sepsis.value)} of patients without sepsis had a false alarm in the same hours.`}; }; FX.crowd(box,{total:c.septic,ask:`${c.septic} real sepsis patients. Click to see who was caught`,views:[view("0.5",V,"The SI in the Ward"),view("NEWS2",V,"The SI, calling as often as NEWS2"),view("NEWS2",N,"NEWS2")]}); }
   const row=(name,sub,a,b,f,up,range)=>{ const top=up?1:Math.max(a,b)||1, bar=(who,v,k)=>`<div class="vsb ${k}"><span>${who}</span><span><i style="width:${v/top*82}%"></i>${f(v)}</span></div>`; return `<div class="vsr"><div>${name}<span class="hint">${sub}</span></div><div class="bars">${bar("Prodrome",a,"")}${bar("NEWS2",b,"nw")}</div><div>${f(a)===f(b)?"Same":range&&range[0]<=0&&range[1]>=0?"No clear gap":(a>b)===up?"Prodrome better":"NEWS2 better"}</div></div>`; };
-  $("#kpis").innerHTML=row("Sepsis patients caught","ALERT in the 12 hours before",A.caught.value,B.caught.value,p,true)+row("Flagged by luck","patients without sepsis, same hours. Lower is better",A.same_hours_without_sepsis.value,B.same_hours_without_sepsis.value,p,false)
-    +row("Caught beyond luck","the first line minus the second",A.beyond_luck.value,B.beyond_luck.value,p,true,d.final?.differences.main.beyond_luck.ci95)+row("Calls per patient per day","lower is better",A.calls_per_day,B.calls_per_day,n1,false);
-  const H=d.luck["1.0"][V], more=H.caught.value>=B.caught.value?`With fewer calls (${n1(H.calls_per_day)} a day against ${n1(B.calls_per_day)}), Prodrome caught ${p(H.caught.value)} and NEWS2 ${p(B.caught.value)}. Beyond luck: ${p(H.beyond_luck.value)} against ${p(B.beyond_luck.value)}. `:"";
+  $("#kpis").innerHTML=row("Sepsis patients caught","ALERT in the 12 hours before",A.caught.value,B.caught.value,p,true)+row("False alarms","patients without sepsis, same hours. Lower is better",A.same_hours_without_sepsis.value,B.same_hours_without_sepsis.value,p,false)
+    +row("Caught minus false alarms","the first line minus the second",A.beyond_luck.value,B.beyond_luck.value,p,true,d.final?.differences.main.beyond_luck.ci95)+row("Calls per patient per day","lower is better",A.calls_per_day,B.calls_per_day,n1,false);
+  const H=d.luck["1.0"][V], more=H.caught.value>=B.caught.value?`With fewer calls (${n1(H.calls_per_day)} a day against ${n1(B.calls_per_day)}), Prodrome caught ${p(H.caught.value)} and NEWS2 ${p(B.caught.value)}. After false alarms: ${p(H.beyond_luck.value)} against ${p(B.beyond_luck.value)}. `:"";
   $("#sfNote").textContent=more+"NEWS2 is a score hospitals already use, at its usual level of 5 or more. In the Ward, Prodrome is set to call less often: about once every two days for each patient.";
   const g=c.groups.filter(x=>x.alerts), ages=g.filter(x=>x.kind==="Age"), y=ages[0], o=ages.at(-1);
   $("#fairSay").textContent=`Prodrome caught ${p(o.alerts[V].caught.value)} of sepsis patients aged ${o.group.toLowerCase()}, against ${p(y.alerts[V].caught.value)} ${y.group.toLowerCase()}. ${o.alerts[V].caught.ci95[1]<y.alerts[V].caught.ci95[0]?"That is a clear gap.":"The groups are small, so the true gap is uncertain."} This is at the Ward's setting.`;
   const ci=x=>`${p(x.value)} <span class="hint">${p(x.ci95[0])} to ${p(x.ci95[1])}</span>`;
-  $("#fTable").innerHTML=`<thead><tr><th>Group</th><th>Patients</th><th>With sepsis</th><th>Caught</th><th>Flagged by luck</th></tr></thead><tbody>${g.map(x=>`<tr><td><b>${esc(x.group)}</b></td><td>${x.patients.toLocaleString("en")}</td><td>${x.septic}</td><td>${ci(x.alerts[V].caught)}</td><td>${ci(x.alerts[V].same_hours_without_sepsis)}</td></tr>`).join("")}</tbody>`;
+  $("#fTable").innerHTML=`<thead><tr><th>Group</th><th>Patients</th><th>With sepsis</th><th>Caught</th><th>False alarms</th></tr></thead><tbody>${g.map(x=>`<tr><td><b>${esc(x.group)}</b></td><td>${x.patients.toLocaleString("en")}</td><td>${x.septic}</td><td>${ci(x.alerts[V].caught)}</td><td>${ci(x.alerts[V].same_hours_without_sepsis)}</td></tr>`).join("")}</tbody>`;
 }
 
 /* ---------------- when sepsis might start (Why) */
@@ -785,7 +785,7 @@ function renderProg(){
 }
 
 /* ---------------- live bed (Jetson recordings) */
-const liveName=(key,j)=>(j.info.simulated?"Simulated live bed":"Live bed")+(key?" "+key:"");
+const liveName=(key,j)=>(j.info.simulated?"Demo live bed":"Live bed")+(key?" "+key:"");
 async function checkLive(){
   try{ const get=async k=>{ const r=await fetch("/api/live"+(k?"?bed="+encodeURIComponent(k):"")); if(r.status===401){ location.href="/login"; throw 0; } if(!r.ok) throw 0; return r.json(); };
     const first=await get(""), L={"":first}, more=(first.beds||[]).filter(Boolean), got=await Promise.allSettled(more.map(get)); more.forEach((k,i)=>{ const v=got[i].value||S.lives?.[k]; if(v) L[k]=v; });
@@ -939,7 +939,7 @@ function renderCare(){
   const past=pastCare(), st=CARE(), t=careNow(), fa=firstAlertT(), o=latestObs(), k=past?null:nowKind(S.data.records[S.now].status,stale()), pb=past?pastBed():null, info=past?{}:S.data.info;
   const hypot=o.sbp!=null&&o.sbp<90, lac4=o.lactate!=null&&o.lactate>=4, need={fluids:hypot||lac4, pressors:hypot&&st.done.fluids!=null};
   const urgent=past?pb.status==="URGENT"||pb.status==="SEPSIS":k==="ALERT", on=urgent||fa!=null||st.go||Object.keys(st.done).length>0, name=past?R.bed:S.name||"Your patient"; if(on&&!st.opened) st.opened=Date.now();
-  $("#careName").textContent=name; $("#careLabel").textContent=past?"For practice only. This is a past patient, so nothing you do here changes their care.":S.isLive&&!info.simulated?"Live bed. Research prototype, not a medical device.":"For practice only. This patient is simulated. Research prototype, not a medical device.";
+  $("#careName").textContent=name; $("#careLabel").textContent=past?"For practice only. This is a past patient, so nothing you do here changes their care.":S.isLive&&!info.simulated?"Live bed. Research prototype, not a medical device.":"For practice only. This is a demo patient, made by computer. Research prototype, not a medical device.";
   if(past){ const h=`<span class="${pb.status}"><span class="pst">${markOf(pb)}</span></span>`, p=$("#carePill"); if(p.dataset.h!==h){ p.dataset.h=h; p.innerHTML=h; } } else paintPill();
   const warn=k==="LOST"||k==="UNKNOWN"; $("#careBanner").hidden=!warn; $("#careBanner").textContent=warn?`${KTEXT[k]}: check the sensors and the patient.`:"";
   const next=nextStep(BUNDLE,st,need), done=BUNDLE.filter(b=>st.done[b.id]!=null).length, left=BUNDLE.filter(b=>st.done[b.id]==null&&!st.skip[b.id]&&(!b.cond||need[b.cond])).length;
@@ -1009,12 +1009,12 @@ function sbar(){
     : "Continue routine monitoring. Re-check if the trend changes.";
   return [
 `S  ${S.name||"Patient"}: Prodrome status ${KTEXT[face(k,f)]}${k==="ALERT"&&stale()?" (no signal since)":""} at ${cur.t.toFixed(1)} h, ${k==="LOST"?"last ":""}risk ${pctOf(cur.risk)}.${fa!=null?` First alert at ${fa.toFixed(1)} h.`:""}`,
-`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):i.simulated?"A pretend Jetson with a simulated patient":"Live sensors"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
+`B  ${i.age!=null?Math.round(i.age)+" y, "+(i.sex?"male":"female"):i.simulated?"A pretend Jetson with a demo patient":"Live sensors"}. Conditions and medicines: ${ctx}.${i.source?` Suspected source: ${i.source}.`:""}`,
 `A  HR ${reading(f.hr,0)}, RR ${reading(f.resp_rate,0)}, SpO2 ${f.spo2==null?(fitted(f,"spo2")?"no reading":"not measured: no sensor, check by hand"):reading(f.spo2,0)+"%"}, temp ${f.t_core==null?missing(f,"t_core"):reading(f.t_core,1)+" °C"}. Last ward obs: BP ${fmt(o.sbp,0)}, NEWS2 ${o.news2??"–"}, qSOFA ${o.qsofa??"–"}, lactate ${o.lactate!=null?fmt(o.lactate,1):"not measured"}.${bp?` Blood pressure typed in: systolic ${bp.v} at ${bp.t.toFixed(1)} h.`:""}${(x=>x?" "+x:"")(k==="LOST"||k==="UNKNOWN"?"":outlook(S.data.records,S.now,k))}`,
 log,
 `R  ${rec}`,
 ``,
-`Generated by Prodrome, a research prototype${S.isLive&&!i.simulated?"":" using simulated data"}. Not for clinical decisions.`].join("\n");
+`Generated by Prodrome, a research prototype${S.isLive&&!i.simulated?"":" using demo data"}. Not for clinical decisions.`].join("\n");
 }
 $("#sbarCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("#sbar").textContent); $("#sbarCopy").textContent="Copied"; setTimeout(()=>$("#sbarCopy").textContent="Copy",1500);}catch{} };
 $("#sbarPrint").onclick=()=>{ document.body.classList.add("print-sbar"); print(); document.body.classList.remove("print-sbar"); };

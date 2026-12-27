@@ -1,4 +1,4 @@
-"""The home page's saved data: it must match the project's own results and contain only simulated patients."""
+"""The home page's saved data: it must match the project's own results, and its two beds are made by computer."""
 import json
 import re
 from pathlib import Path
@@ -13,14 +13,17 @@ def _load(name):
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
-def test_results_on_the_home_page_match_the_evidence_numbers():
-    ours, real = _load("evidence.json"), json.loads((ROOT / "results" / "results.json").read_text(encoding="utf-8"))["test_siteA"]
-    for who, name in (("prodrome", "Prodrome"), ("news2", next(k for k in real if k.startswith("NEWS2")))):
-        for k, v in ours[who].items():
-            assert v == pytest.approx(real[name].get(k, 0), abs=6e-4), (who, k)
-    p, n = ours["prodrome"], ours["news2"]
-    assert (round(p["patients_detected"] * ours["septic"]), round(n["patients_detected"] * ours["septic"])) == (40, 21)
-    assert 2.9 < p["false_alarms_per_patient_day"] / n["false_alarms_per_patient_day"] < 3.1            # "Three times the false alarms"
+def test_results_on_the_home_page_match_the_final_test():
+    ours, luck = _load("evidence.json"), json.loads((ROOT / "results_final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
+    for part, level, news in (("usual", "NEWS2", "NEWS2 at 5 or more"), ("quiet", "0.5", "NEWS2 tuned")):
+        for who, name in (("prodrome", "Version 4"), ("news2", news)):
+            real = luck[level][name]
+            assert ours[part][who]["caught"] == pytest.approx(real["caught"]["value"], abs=6e-5)
+            assert ours[part][who]["beyond_luck"] == pytest.approx(real["beyond_luck"]["value"], abs=6e-5)
+            assert ours[part][who]["false"] == pytest.approx(real["any_alarm"]["without sepsis"]["value"], abs=6e-5)
+    assert (ours["patients"], ours["septic"]) == (14933, 530)
+    assert luck["NEWS2"]["Version 4 minus NEWS2 at 5 or more"]["beyond_luck"]["ci95"][0] < 0 < luck["0.5"]["Version 4 minus NEWS2 tuned"]["beyond_luck"]["ci95"][0]      # why the page claims the catches and the calls, not more
+    assert set(ours) == {"patients", "septic", "usual", "quiet"}                              # totals only, never a patient's readings
 
 
 def test_the_beds_are_simulated_and_bed_4_warns_when_the_page_says():
@@ -53,8 +56,8 @@ def test_the_home_page_sounds_need_no_files_and_can_be_turned_off():
 def test_home_page_works_offline_and_says_what_it_is():
     page, code = (HOME / "index.html").read_text(encoding="utf-8"), (HOME / "home.js").read_text(encoding="utf-8")
     assert not re.search(r'(src|<link[^>]*href)="https?:', page) and "fetch(\"http" not in code
-    assert "Simulated patient, research prototype. Not a medical device." in code
-    assert "There is no valid accuracy figure for real patients yet." in code and "finger temperature sensor" in code
+    assert "Example patient, research prototype. Not a medical device." in code
+    assert "made by computer, not real people" in code and not re.search("simulated (patient|night|bed)", code, re.I)
 
 
 def test_the_film_stops_at_the_end_and_offers_the_ward_or_another_watch():

@@ -13,6 +13,6 @@
  "quiet": {
   "n": 9943
  },
- "compare": "This is the Ward's quiet setting. NEWS2, tuned to call as often, caught 40%, against 58% for Prodrome. The main question was asked at NEWS2's usual number of calls: there, version 4 catches more sepsis patients than NEWS2 (87% against 74%), but beyond luck the gap is not clear.",
+ "compare": "This is the Ward's quiet setting. NEWS2, tuned to call as often, caught 40%, against 58% for Prodrome. The main question was asked at NEWS2's usual number of calls: there, version 4 catches more sepsis patients than NEWS2 (87% against 74%), but once false alarms are taken away the gap is not clear.",
  "source": "The one final test, run on 26 December 2026: 14,933 past ICU patients from two hospitals (Challenge 2019). 306 whose sepsis came after their records end are left out of the squares. Full numbers: results_final/report.md."
 }

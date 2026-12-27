@@ -2,7 +2,7 @@
 
   python web/save_beds.py          # writes bed4.json, bed6.json and evidence.json in web/src/saved/
 
-Beds 4 and 6 of the demo ward (seed 11), and the numbers on the Evidence page. No training, no real patients.
+Beds 4 and 6 of the demo ward (seed 11), and the totals of the final test on real past patients. No training, and no real patient's readings.
 """
 import json
 import sys
@@ -65,9 +65,14 @@ def saved_review(name="Bed 6", span=REVIEW_H):
 
 
 def evidence():
-    r = json.loads((ROOT / "results" / "results.json").read_text(encoding="utf-8"))["test_siteA"]
-    keys = ("patients_detected", "median_hours_warning", "false_alarms_per_patient_day", "reviews_per_patient_day")
-    return {"patients": 120, "septic": 40, "prodrome": {k: round(r["Prodrome"][k], 4) for k in keys}, "news2": {k: round(r["NEWS2"][k], 4) for k in keys}}
+    """The one final test on real past patients. Totals only: no patient's own readings are ever saved here."""
+    luck, final = (json.loads((ROOT / "results_final" / n).read_text(encoding="utf-8")) for n in ("luck_all.json", "final.json"))
+    luck = luck["final_test"]
+    one = lambda r: {"caught": round(r["caught"]["value"], 4), "beyond_luck": round(r["beyond_luck"]["value"], 4),
+                     "calls_per_day": round(r["calls_per_day"], 4), "false": round(r["any_alarm"]["without sepsis"]["value"], 4)}
+    pair = lambda level, news: {"prodrome": one(luck[level]["Version 4"]), "news2": one(luck[level][news])}
+    return {"patients": final["patients"], "septic": final["alerts"]["Version 4"]["0.5"]["septic"],
+            "usual": pair("NEWS2", "NEWS2 at 5 or more"), "quiet": pair("0.5", "NEWS2 tuned")}
 
 
 if __name__ == "__main__":

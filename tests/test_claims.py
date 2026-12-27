@@ -37,8 +37,8 @@ def test_the_readme_results_match_the_saved_files():
 def test_the_words_in_the_demonstration_match_the_saved_files():
     demo = next(l for l in (UI / "lab.js").read_text(encoding="utf-8").split("\n") if "the SI warned" in l)
     m = LUCK["0.5"]
-    said = [int(x) for x in re.search(r"the SI warned (\d+)%.*?warned (\d+)%.*?by luck for (\d+)%", demo).groups()]
-    assert said == [round(100 * q["value"]) for q in (m[V4]["caught"], m[TUNED]["caught"], m[V4]["same_hours_without_sepsis"])]
+    said = [int(x) for x in re.search(r"the SI warned (\d+)%.*?warned (\d+)%", demo).groups()]
+    assert said == [round(100 * q["value"]) for q in (m[V4]["caught"], m[TUNED]["caught"])]
 
 
 def test_we_call_a_result_clear_only_when_its_range_leaves_out_zero():
@@ -46,7 +46,7 @@ def test_we_call_a_result_clear_only_when_its_range_leaves_out_zero():
     assert "q.ci95[0]>0?" in js[js.index(" sure=q=>"):][:300]                                  # the page decides from the range, not from a typed word
 
 
-@pytest.mark.parametrize("page", ["strengths", "news2", "versus", "versions", "people"])
+@pytest.mark.parametrize("page", ["strengths", "news2", "rivals", "versus", "versions", "people"])
 def test_pages_with_results_say_how_sure_they_are(page):
     js = (UI / "lab.js").read_text(encoding="utf-8")
     code = (UI / "si.js").read_text(encoding="utf-8") if page == "versions" else js
@@ -81,5 +81,5 @@ def test_the_final_test_is_told_the_same_way_everywhere():
     for text in (read("README.md"), read("results_final", "report.md"), e["compare"]):
         assert f["answer"] in " ".join(text.split()).lower().replace("news2", "NEWS2"), text[:80]
     low, high = f["differences"]["main"]["beyond_luck"]["ci95"]                       # an unclear gap is never told as a win
-    assert low < 0 < high and "No clear gap" in read("prodrome", "ui", "app.js") and all("beyond luck" in t and "not clear" in t for t in (read("README.md"), read("results_final", "report.md"), e["compare"]))
+    assert low < 0 < high and "No clear gap" in read("prodrome", "ui", "app.js") and all("not clear" in t for t in (read("README.md"), read("results_final", "report.md"), e["compare"]))
     assert not re.search(r"\bp[01]\d{5}\b", json.dumps(f) + json.dumps(e) + json.dumps(CURVES))

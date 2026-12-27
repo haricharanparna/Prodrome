@@ -396,3 +396,9 @@ The team reported that the compare view was broken and asked for a Ward doctors 
 Claude then added how far back the chart goes, a line where each ALERT was raised, the change over 4 hours, and "Next unseen" to the Ward.
 
 Claude then made the Ward lead with Prodrome and moved NEWS2 to the background, and went through every page to find and fix layout bugs.
+
+Claude then put the final test on real past patients in the intro, and relabelled computer-made patients as example, practice or demo patients.
+
+Claude then added a Research page comparing Prodrome with NEWS2, qSOFA and SIRS, using saved results on the same past patients.
+
+Claude then built the Ask the SI helper: it wrote the example questions, the answers and the test questions, and trained five small neural networks on them (`prodrome/helper.py`). On 106 questions kept out of training it got 77 right, 3 wrong, and said "not sure" to 26. The team should read every answer. It was trained three times. After each round the old test questions became training examples and Claude wrote new ones, so scores from different rounds can't be compared directly. On the last test, the round before it got 67 right. Claude also grouped the SI pages into six steps and reworded the results without the word luck.

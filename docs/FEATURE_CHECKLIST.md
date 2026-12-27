@@ -9,7 +9,7 @@ compare this page with the outline before calling it complete.
 **How to read it**
 
 - **B** means its page was opened and its buttons were pressed in a browser. Names like `test_lab` are automatic tests in the `tests` folder.
-- **R** means real past ICU patients. **S** means simulated patients.
+- **R** means real past ICU patients. **S** means practice patients.
 - "Works" means it does what it says on a laptop. It doesn't mean it helps patients. No clinician has reviewed any of it, and nothing has run on
   real sensors, a real Jetson or a real phone.
 
@@ -31,7 +31,7 @@ compare this page with the outline before calling it complete.
 | Play all six beds through time, and press a total to show those beds | Works | B | S |
 | Search every page and bed (Ctrl+K), on a computer | Works | B, `test_shared_script_only_finds_and_sorts` | S |
 | Sort tables, and hide lines in charts | Works | B | S and R |
-| More than one live bed | Works with simulated beds only | `test_two_live_beds_linked_records_and_restart` | S |
+| More than one live bed | Works with practice beds only | `test_two_live_beds_linked_records_and_restart` | S |
 
 ## Patient Intelligence
 
@@ -91,9 +91,9 @@ compare this page with the outline before calling it complete.
 | By age and sex on real patients | Works. Groups are small | B, `test_real_results_are_totals_that_match_the_saved_ones` | R |
 | By skin tone or race on real patients | **Not built.** The records don't hold it | None | None |
 
-## Simulation Studio
+## Practice Studio
 
-**Where:** Research › Simulation Studio
+**Where:** Research › Practice Studio
 
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|
@@ -172,7 +172,7 @@ compare this page with the outline before calling it complete.
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|
 | Changes in inputs, missing readings and risk | Works | B, `test_psi_sees_a_shift_and_ignores_none` | S |
-| Check a live bed every 10 minutes | Works with simulated beds only | `test_live_beds_are_checked_by_themselves` | S |
+| Check a live bed every 10 minutes | Works with practice beds only | `test_live_beds_are_checked_by_themselves` | S |
 
 ## SI Innovation Center
 

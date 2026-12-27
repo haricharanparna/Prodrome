@@ -47,7 +47,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/si": ("si.html", "text/html"), "/si.css": ("si.css", "text/css"), "/si.js": ("si.js", "text/javascript"),      # how the SI works
          "/about": ("about.html", "text/html"), "/about.css": ("about.css", "text/css"), "/about.js": ("about.js", "text/javascript"),      # who made it
          "/login": ("login.html", "text/html"),
-         "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
+         "/ask.js": ("ask.js", "text/javascript"), "/ask.css": ("ask.css", "text/css"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}
 PAGES.update({"/fonts/" + f: ("fonts/" + f, "font/woff2") for f in ("IBMPlexSans-Regular.woff2", "IBMPlexSans-SemiBold.woff2", "Archivo-Variable.woff2")})
 VITALS = ("hr", "resp_rate", "spo2", "t_core")
 STARTED = time.time()
@@ -435,6 +435,19 @@ def replay_at(q):
         return {"unavailable": str(e), "beds": []}
 
 
+def ask_helper(b):
+    """A question for the SI helper (helper.py): {"q": ..., "hour": ...}. The question isn't saved or logged."""
+    from . import helper
+    if not str(b.get("q") or "").strip():
+        raise BadRequest("Type a question first.")
+    return helper.ask(b["q"], _num(b, "hour", 1, records.HOURS, 30), past_ward.state)
+
+
+def helper_card(_q=None):
+    from . import helper
+    return helper.card()
+
+
 def what_if(q):
     """The SI's answer if one hour's readings had been different: ?bed=Bed 1&hour=12&hr=120. Nothing is saved."""
     try:
@@ -486,9 +499,9 @@ def _lab(name, body=None, user=None):
 class Handler(BaseHTTPRequestHandler):
     timeout = 30                                            # drop connections that stall
     GET = {"/api/meta": meta, "/api/health": health, "/api/status": status, "/api/team": team_list}
-    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at, "/api/whatif": what_if, "/api/si/forest": si_forest, "/api/si/tree": si_tree}     # these take ?name=value
+    QUERY = {"/api/live": live, "/api/records": record_list, "/api/record": record_one, "/api/replay": replay_at, "/api/whatif": what_if, "/api/si/forest": si_forest, "/api/si/tree": si_tree, "/api/helper": helper_card}     # these take ?name=value
     NEEDS = {"/api/typed": "care"}                          # with accounts: the role a change needs
-    POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed}
+    POST = {"/api/simulate": simulate, "/api/ward": ward, "/api/typed": typed, "/api/ask": ask_helper}
 
     OPEN = ("/login", "/app.css") + tuple(p for p in PAGES if p.startswith("/fonts/"))      # needed to sign in
     QUIET = ("/api/live", "/api/health", "/api/status", "/api/lab/jobs", "/api/lab/system")     # pages ask for these by themselves

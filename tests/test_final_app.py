@@ -127,7 +127,7 @@ def test_the_beyond_luck_sentence_follows_the_numbers():
 
 def test_model_card_for_real_patients():
     t = lab.report({"kind": "model_card_real"})["markdown"]
-    assert "Not a medical device" in t and "used once" in t and lab._real()["final"]["answer"] in t and "same hours" in t.lower() and lab.beyond_say(lab._real()) in t and "Beyond luck" in t
+    assert "Not a medical device" in t and "used once" in t and lab._real()["final"]["answer"] in t and "same hours" in t.lower() and lab.beyond_say(lab._real()) in t and "minus false alarms" in t
 
 
 def test_backup_holds_research_only():
@@ -228,7 +228,7 @@ def test_research_has_its_own_sidebar_with_every_page_in_one_group():
     listed = [k for part in re.findall(r"\[((?:\"\w+\",?)+)\]\]", menu) for k in re.findall(r"\w+", part)]
     assert sorted(listed) == sorted(pages)                                                 # each page once
     guides = set(re.findall(r"(\w+):\[\"", re.search(r"const GUIDE=\{(.*?)\};", lab_js, re.S).group(1)))
-    assert guides == pages - {"sepsis", "strengths", "news2", "versus", "people", "proof", "final", "hospitals"}      # those explain themselves
+    assert guides == pages - {"sepsis", "strengths", "news2", "rivals", "versus", "people", "proof", "final", "hospitals"}      # those explain themselves
 
 
 def test_moving_parts_make_up_no_numbers_and_respect_reduced_motion():
@@ -267,16 +267,28 @@ def test_the_patient_tab_opens_a_patient_even_from_all_records():
 
 def test_new_research_pages_work_out_their_results_and_link_to_the_limits():
     lab_js = (UI / "lab.js").read_text(encoding="utf-8")
-    for page in ("strengths", "news2", "versus", "versions", "people"):
+    for page in ("strengths", "news2", "rivals", "versus", "versions", "people"):
         code = si_js if page == "versions" else lab_js
         part = code[code.index("P.%s={" % page):].split("\n}};")[0]
         assert 'real("%s"' % page in part and "${CHECKED}" in part, page
     assert 'href="#proof"' in lab_js[lab_js.index("CHECKED="):][:500] and 'href="#safety"' in lab_js[lab_js.index("P.proof={"):lab_js.index("P.people={")]
 
 
+def test_the_page_of_other_scores_uses_the_saved_results_and_says_what_is_unfair():
+    r, m = lab._real(), json.loads((ROOT / "results_real_validation" / "results.json").read_text(encoding="utf-8"))["held_out"]["A and B"]
+    for n in ("NEWS2", "qSOFA", "SIRS"):
+        assert r["scores"]["methods"][n]["caught"] == m["methods"][n]["detected"] and r["scores"]["methods"][n]["calls_per_day"] == m["methods"][n]["workload_per_day"]["value"]
+    assert r["scores"]["septic"] == r["before"]["curves"]["septic"]                          # the same patients as the SI's own numbers
+    assert abs(r["before"]["luck"]["NEWS2"]["NEWS2 at 5 or more"]["caught"]["value"] - m["methods"]["NEWS2"]["detected"]["value"]) < 1e-9      # and the same rules
+    js = (UI / "lab.js").read_text(encoding="utf-8")
+    page = js[js.index("P.rivals={"):js.index("P.versus={")]
+    for words in ("how alert a patient was", "can flatter Prodrome", "Only NEWS2 was in our final test"):
+        assert words in page
+
+
 def test_the_news2_page_scores_like_the_app_and_shows_both_sides():
     lab_js, scores = (UI / "lab.js").read_text(encoding="utf-8"), (UI.parent / "scores.py").read_text(encoding="utf-8")
-    page = lab_js[lab_js.index("P.news2={"):lab_js.index("P.versus={")]
+    page = lab_js[lab_js.index("P.news2={"):lab_js.index("P.rivals={")]
     for js_rule, py_rule in (("[8,11,20,24],[3,1,0,2,3]", "[8, 11, 20, 24], [3, 1, 0, 2, 3]"), ("[91,93,95],[3,2,1,0]", "[91, 93, 95], [3, 2, 1, 0]"),
                              ("[90,100,110,219],[3,2,1,0,3]", "[90, 100, 110, 219], [3, 2, 1, 0, 3]"), ("[40,50,90,110,130],[3,1,0,1,2,3]", "[40, 50, 90, 110, 130], [3, 1, 0, 1, 2, 3]"),
                              ("[35,36,38,39],[3,1,0,1,2]", "[35.0, 36.0, 38.0, 39.0], [3, 1, 0, 1, 2]")):

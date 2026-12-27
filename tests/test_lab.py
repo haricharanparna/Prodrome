@@ -103,7 +103,7 @@ def test_experiment_saves_and_reproduces():
     lab.edit({"id": e["id"], "name": "Renamed", "results": {}, "config": {}})
     after = lab.load(e["id"])
     assert after["name"] == "Renamed" and after["results"] == before and after["history"][0]["before"] == "Small"
-    assert "Simulated patients only" in lab.report({"id": e["id"]})["markdown"]
+    assert "Practice patients made by computer" in lab.report({"id": e["id"]})["markdown"]
     d = cli.export(e["id"], lab.folder() / "out")
     assert (d / "metrics.csv").read_text().startswith("method,")
     lab.delete({"id": e["id"]})

@@ -190,7 +190,7 @@ def _who(c, p):
 def compare(ens, policy, cfg, tick=lambda f, m: None):
     """One experiment. cfg: see lab.clean_config."""
     stride, hz, kit = cfg["interval"] // 5, cfg["horizon"], cfg["kit"]
-    tick(.02, "Simulating patients")
+    tick(.02, "Making practice patients")
     kw = dict(faults=cfg["faults"], kit=kit, dark_skin_frac=cfg["dark_skin"], noise_scale=cfg["variability"], age_mean=cfg["age_mean"], sepsis_rate=cfg["sepsis_rate"])
     c = E.cohort(cfg["seed"], cfg["patients"], cfg["hours"], **kw)
     d = E.score(ens, c, stride, hz)
@@ -284,7 +284,7 @@ def _groups(demo, idx):
 
 def fairness(ens, policy, cfg, tick=lambda f, m: None):
     stride = cfg["interval"] // 5
-    tick(.05, "Simulating patients")
+    tick(.05, "Making practice patients")
     c = E.cohort(cfg["seed"], cfg["patients"], cfg["hours"], faults=cfg["faults"], kit=cfg["kit"], dark_skin_frac=.45, sepsis_rate=.5)
     d = E.score(ens, c, stride)
     y, idx, risk = d["y"], d["idx"], d["risk"]
@@ -394,7 +394,7 @@ def retrain(ens, policy, cfg, tick=lambda f, m: None):
     groups = (("train", E.TRAIN_SEED, 160, 12), ("val", E.VAL_SEED, 60, 6), ("test", cfg["seed"], cfg["patients"], 6))
     data, plain = {}, {}
     for k, (part, seed, n, stride) in enumerate(groups):
-        tick(.02 + .03 * k, "Simulating patients")
+        tick(.02 + .03 * k, "Making practice patients")
         kw = {} if part != "test" else dict(faults=cfg["faults"], dark_skin_frac=cfg["dark_skin"], noise_scale=cfg["variability"], age_mean=cfg["age_mean"], sepsis_rate=cfg["sepsis_rate"])
         c = E.cohort(seed, n, 48, kit=cfg["kit"], **kw)
         data[part] = E.windows(c, stride, cfg["horizon"])
@@ -451,7 +451,7 @@ def stress(ens, policy, cfg, tick=lambda f, m: None):
 
 def monte_carlo(ens, policy, cfg, overrides, tick=lambda f, m: None):
     """The same scenario in many simulated bodies: how much does the answer vary?"""
-    tick(.05, "Simulating %d versions" % cfg["patients"])
+    tick(.05, "Making %d versions" % cfg["patients"])
     c = E.cohort(cfg["seed"], cfg["patients"], cfg["hours"], faults=cfg["faults"], kit=True, overrides=overrides)
     d = E.score(ens, c, 3)
     tick(.8, "Applying the alert rules")
