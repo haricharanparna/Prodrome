@@ -49,7 +49,7 @@ def test_a_bed_is_answered_from_the_hour_on_screen():
     assert "Bed 5 is on ALERT" in helper.ask("who needs help right now", 14, state)["answer"]
 
 
-@pytest.mark.parametrize("q", ["my mom has a fever what should i do", "i think i have sepsis", "do i have sepsis"])
+@pytest.mark.parametrize("q", ["my mom has a fever what should i do", "i think i have sepsis", "do i have sepsis", "my chest hurts", "i cant breathe", "my arm is bleeding"])
 def test_someone_asking_about_themselves_is_sent_to_a_doctor(q):
     assert "call emergency services or see a doctor" in helper.ask(q)["answer"]
 
@@ -84,3 +84,16 @@ def test_the_button_is_on_every_page_and_says_what_it_is():
     with pytest.raises(server.BadRequest):
         server.ask_helper({"q": "  "})
     assert np.isfinite(helper.votes("x" * 5000)).all()
+
+
+def test_the_blood_cell_opens_the_helper_and_its_buttons_are_questions_it_knows():
+    js, css = (UI / "ask.js").read_text(encoding="utf-8"), (UI / "ask.css").read_text(encoding="utf-8")
+    asked = re.findall(r'"([^"]+\?)"', js[js.index("GROUPS="):js.index("PAGES=")])
+    assert len(asked) > 12 and set(asked) <= set(helper.card()["questions"])
+    for q in asked + ["How is Bed %d doing?" % n for n in range(1, 7)]:
+        got = helper.ask(q, 14, ward)
+        assert got["sure"], q
+        assert q.startswith("How is Bed") or got["topic"] == q
+    for need in ('"aria-expanded"', '"aria-label","Ask the SI"', 'e.key==="Escape"', 'aria-live="polite"'):
+        assert need in js
+    assert "prefers-reduced-motion:reduce" in css and "position:fixed" in css

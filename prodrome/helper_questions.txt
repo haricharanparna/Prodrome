@@ -38,9 +38,20 @@ A Prodrome is an early warning system for sepsis. It reads a patient's vital sig
 - whats this
 - sum up the app for me
 - what does this product do
-? what have you all created
-? what is the goal of this app
-? give me the short version of what prodrome is
+- what have you all created
+- what is the goal of this app
+- give me the short version of what prodrome is
+- short version of what this is
+- what is this software
+- what is it for
+- what is this meant to do
+- whats prodrome
+- whats this website about
+- tell me what this app is
+- prodrome explained
+? yo what even is this app
+? wats prodrome
+? so like what does this thing do
 
 = start | /lab#guide
 Q How do I use it?
@@ -80,8 +91,17 @@ A Open the Ward and press play at the bottom. Hours pass and the list changes. P
 - walk me through the app
 - guide me
 - what should i look at first
-? how do i operate this
-? what button starts the ward
+- how do i operate this
+- what button starts the ward
+- which button starts it
+- how do i begin using it
+- what is the first step
+- where do i go first
+- how can i use this website
+- how do you work this thing
+? ok im on the page now what
+? how do u use this
+? i dont get how to use it
 
 = colors | /lab#guide
 Q What do the colors mean?
@@ -115,8 +135,18 @@ A Red is an ALERT: a clinician should see the patient now. Amber means the hospi
 - explain the colors
 - what does the colored label mean
 - is red bad
-? what do the different colors tell me
-? what is amber supposed to mean
+- what do the different colors tell me
+- what is amber supposed to mean
+- what does each color mean
+- why is that row pink
+- what does the red label mean
+- why is there a yellow label
+- what do red amber and navy stand for
+- color code
+- color key
+? whats the red one mean
+? y is it yellow
+? what do these colours mean on the list
 
 = sepsis | /lab#sepsis
 Q What is sepsis?
@@ -154,8 +184,20 @@ A Sepsis is when the body's reaction to an infection starts to damage its own or
 - describe sepsis
 - sepsis in simple words
 - how does sepsis start
-? how deadly is sepsis
-? can an infection become sepsis
+- how deadly is sepsis
+- can an infection become sepsis
+- whats sepsis
+- what is sepsis exactly
+- is sepsis bad
+- can sepsis kill you
+- what type of illness is sepsis
+- can kids get sepsis
+- sepsis definition
+- how long does sepsis take
+- what is blood poisoning
+? whats sepsis in easy words
+? is sepsis like really bad
+? what even is sepsis
 
 = signs | /lab#sepsis
 Q What are the early signs of sepsis?
@@ -187,8 +229,19 @@ A Common early signs are a fast heartbeat, fast breathing, fever or a low temper
 - how do you recognise sepsis
 - which signs are most important
 - how would i know a patient has sepsis
-? how do you notice sepsis in a patient
-? what happens to vital signs before sepsis
+- how do you notice sepsis in a patient
+- what happens to vital signs before sepsis
+- how do you notice sepsis
+- what do you notice first in sepsis
+- how can sepsis be spotted
+- what are symptoms
+- what vital signs change before sepsis
+- what does a septic patient look like
+- do you get a fever with sepsis
+- sepsis warning signs
+? whats the first sign of sepsis
+? how can u tell its sepsis
+? what happens to your heart rate when you get sepsis
 
 = early | /lab#sepsis
 Q Why does finding sepsis early matter?
@@ -221,8 +274,20 @@ A Sepsis can get worse within hours, and treatment works best when it starts soo
 - what happens if you wait too long
 - how many hours of warning do you get
 - why do minutes matter
-? why should we find sepsis fast
-? what good is an early alert
+- why should we find sepsis fast
+- what good is an early alert
+- why find sepsis fast
+- why does sooner matter
+- why is catching it early good
+- benefit of catching sepsis early
+- what difference does an hour make
+- does it help to be early
+- why do you need to be quick
+- what if treatment is late
+- why predict it before it happens
+? why does it matter if u find it early
+? does finding it a few hours sooner really help
+? whats the big deal about catching it early
 
 = whysepsis | /about
 Q Why did you choose sepsis?
@@ -253,8 +318,19 @@ A Sepsis is common, dangerous and easy to miss early, because the first signs ar
 - how did this project start
 - why build an app about sepsis
 - why do you care about sepsis
-? what inspired you to make this
-? why is your project on sepsis
+- what inspired you to make this
+- why is your project on sepsis
+- why this project
+- what made you pick sepsis
+- why not cancer
+- why not another illness
+- how did you decide on sepsis
+- what is the story behind prodrome
+- why did you want to build this
+- who gave you the idea
+? why sepsis tho
+? how come you picked sepsis
+? what made yall do a project on this
 
 = whatsi | /si#lobby
 Q What does SI mean?
@@ -287,8 +363,19 @@ A SI stands for Super Intelligence. It is the word the Presidential SI Challenge
 - what do you call ai here
 - is it ai or si
 - why do you call it si
-? explain the term si
-? is super intelligence the same as ai
+- explain the term si
+- is super intelligence the same as ai
+- what is an si
+- whats si
+- what does s i stand for
+- meaning of si
+- is super intelligence ai
+- why si not ai
+- si means what
+- what do you mean by si
+? whats si mean
+? isnt si just ai
+? what does the s in si stand for
 
 = howsi | /si#lobby
 Q How does the SI work?
@@ -325,8 +412,21 @@ A Every hour it turns the readings into 143 clues, such as how fast the heart ra
 - tell me how the prediction is made
 - how does it turn readings into a risk
 - how does it know
-? how does prodrome know sepsis is coming
-? what process does the si follow
+- how does prodrome know sepsis is coming
+- what process does the si follow
+- how does prodrome know
+- how does prodrome find sepsis early
+- how does it do the prediction
+- what is the process
+- how are predictions made
+- how does your ai work
+- what happens after it reads the data
+- how does it go from vitals to a risk
+- describe the method
+- how does the technology work
+? how does it even know someone will get sepsis
+? whats going on behind the scenes
+? how do u predict it
 
 = uses | /si#jobs
 Q Where does the app use SI?
@@ -363,8 +463,21 @@ A In many places: it works out each patient's risk, raises the ALERT, gives the 
 - tell me all the jobs of the si
 - what tasks does the si do
 - what role does si play
-? what is si doing in this app
-? which parts of prodrome run on si
+- what is si doing in this app
+- which parts of prodrome run on si
+- which parts of prodrome use si
+- what in this app is si
+- where do you use machine learning
+- what is powered by ai
+- how does si help in the app
+- what does si do here
+- list the si features
+- everything the si does
+- what are all the ways si is used
+- is the si important in this app
+? where is the ai in all this
+? what stuff does the si do
+? how much of the app is actually si
 
 = clues | /si#clues
 Q What are the 143 clues?
@@ -397,8 +510,19 @@ A They are numbers made from the readings: the latest value, how high or low it 
 - which clue matters most
 - how are the readings processed
 - what does the model get as input numbers
-? what counts as a clue
-? why does the si need so many clues
+- what counts as a clue
+- why does the si need so many clues
+- why so many clues
+- what kind of clues
+- clues meaning
+- which clues are there
+- how is a clue made
+- what are features
+- what numbers does the model read
+- is 143 a lot
+? whats a clue
+? why 143 of them
+? how do u get 143 clues from a few readings
 
 = trees | /si#trees
 Q What are the decision trees?
@@ -436,8 +560,21 @@ A A decision tree asks simple yes or no questions, like "is the breathing rate a
 - why not a neural network
 - what are the 4000 trees
 - what ml technique is this
-? is this a neural network or something else
-? why did you use decision trees
+- is this a neural network or something else
+- why did you use decision trees
+- did you use a neural network
+- is this a neural network
+- why decision trees
+- what are decision trees
+- how does one tree work
+- what is boosting
+- which ml model
+- is it gradient boosting
+- what does each dot in the ball mean
+- what is the ball of dots
+? what kinda model is it
+? whats a decision tree
+? are those dots trees
 
 = vote | /si#ai
 Q Why are there five models?
@@ -475,8 +612,20 @@ A Five models each read the same patient and give their own risk. When they agre
 - how do i know it is certain
 - show me how sure it is
 - what does 3 of 5 mean
-? what do the five models do
-? how does it tell me it is not sure
+- what do the five models do
+- how does it tell me it is not sure
+- how does it say it is not sure
+- does it tell you when it is unsure
+- why five and not one
+- what does 4 of 5 models mean
+- what is model agreement
+- do they vote
+- how do the votes work
+- what if only one model says yes
+- is it sure
+? why is there 5 models
+? what if they dont agree
+? how sure is it about its answer
 
 = number | /si#line
 Q What does the risk number mean?
@@ -512,8 +661,20 @@ A It is the SI's estimate of the chance that sepsis starts within about 6 hours.
 - the number next to si
 - 2 percent does not seem high
 - chance of sepsis within how many hours
-? is a 3 percent risk bad
-? what does the si number tell me
+- is a 3 percent risk bad
+- what does the si number tell me
+- is 3 percent bad
+- what does the risk percent tell me
+- is this a high risk
+- what is the scale of the risk
+- out of what is the risk
+- what is considered high
+- how should i read the percentage
+- is 5 percent high
+- why is the number so small
+? why is 2% bad thats tiny
+? whats the % mean
+? is 1.8 percent a lot
 
 = line | /si#line
 Q When does it raise an ALERT?
@@ -551,8 +712,21 @@ A When the risk stays over the alert line for 2 hours in a row. After that it st
 - what makes it go red
 - when does a bed get an alert
 - two hours in a row
-? at what point does it call staff
-? what risk level sets off an alert
+- at what point does it call staff
+- what risk level sets off an alert
+- when does it call staff
+- at what risk does it alert
+- what level triggers an alert
+- how does it know when to alert
+- what is the line on the chart
+- why did it not alert
+- when do you get an alert
+- how long must the risk be high
+- alert rule
+- what is the alert threshold set to
+? when does it go off
+? whats the line for
+? how high does it gotta be to alert
 
 = reasons | /si#reasons
 Q Does it explain its answers?
@@ -589,8 +763,21 @@ A Yes. It asks what the risk would be if one reading had been usual, and names t
 - is it explainable
 - can doctors see the reasoning
 - what does main reason mean
-? which reading made the risk rise
-? does it show its reasoning
+- which reading made the risk rise
+- does it show its reasoning
+- what made the risk rise
+- which reading raised the risk
+- does it show the reason
+- why does it say alert
+- show the reasoning
+- what is behind this warning
+- how does it explain itself
+- can it tell me why
+- what is driving the risk
+- reason for alert
+? can it tell u why it said that
+? whats making the risk go up
+? how do i know the reason for an alert
 
 = whatif | /si#reasons
 Q Can I change a reading and see what happens?
@@ -625,8 +812,21 @@ A Yes. Open a patient or the SI's Reasons page and move a slider, such as heart 
 - change a vital sign
 - can i see what a different reading would do
 - play with the sliders
-? what would happen if breathing was faster
-? can i adjust the vitals myself
+- what would happen if breathing was faster
+- can i adjust the vitals myself
+- can i adjust the vitals
+- what if breathing was faster
+- what would happen if the pulse went up
+- what if the oxygen was lower
+- let me change the readings
+- try a different heart rate
+- can i move the sliders
+- what happens if i raise the lactate
+- can i change the numbers
+- see what happens with other values
+? what if i make the heart rate 150
+? can i mess with the numbers
+? lemme change the oxygen
 
 = reads | /si#inputs
 Q What readings does it use?
@@ -664,8 +864,21 @@ A Heart rate, breathing rate, oxygen, temperature, blood pressure, age, and bloo
 - does it read lab results
 - what is in the input
 - does it need blood tests
-? what information about the patient does it need
-? which vitals and labs go in
+- what information about the patient does it need
+- which vitals and labs go in
+- which vitals and labs does it use
+- what does it need to know about the patient
+- what vitals does it read
+- what labs does it read
+- what data goes in
+- does it check blood pressure
+- does it use the white blood cell count
+- what info does it need
+- which measurements are used
+- does it use age
+? what does it look at
+? what info does it use to decide
+? does it need blood tests or just vitals
 
 = missing | /si#inputs
 Q What if a reading is missing?
@@ -699,8 +912,21 @@ A Prodrome shows the gap and never makes up a reading. The model fills in the us
 - what if data is incomplete
 - no blood test available
 - what does it do without a reading
-? what happens if a patient has no blood tests
-? some numbers are blank why
+- what happens if a patient has no blood tests
+- some numbers are blank why
+- what if a patient has no blood tests
+- why are some numbers blank
+- why is there nothing there
+- what if a value is not known
+- how does it handle gaps
+- does it make up readings
+- what if you do not have all the data
+- no reading what does that mean
+- why is blood pressure empty
+- what if a sensor stops working
+? why does it say no reading for bp
+? what if theres no blood test
+? some of the numbers arent there
 
 = learned | /lab#data
 Q How was the SI trained?
@@ -737,8 +963,20 @@ A It learned from 16,890 real past intensive care patients at two US hospitals, 
 - did you collect the data yourselves
 - what hospitals is the data from
 - source of the data
-? who gave you the data
-? how many patients did the model study
+- who gave you the data
+- how many patients did the model study
+- how many patients did it study
+- what patients did the model see
+- which data set
+- where is the data from
+- what is the data source
+- how was the model taught
+- did it learn from real patients
+- training patients
+- how much training data was there
+? where did yall get the data
+? how many patients did it learn from
+? what was the ai trained on
 
 = real | /lab#data
 Q Are these real patients?
@@ -775,8 +1013,21 @@ A Yes. The Ward shows real past intensive care patients from open research data,
 - is this happening right now
 - do these patients exist
 - are you showing real records
-? is the ward showing actual patients
-? are those beds fake
+- is the ward showing actual patients
+- are those beds fake
+- does the ward show actual patients
+- are the beds fake
+- did you invent these patients
+- are these real cases
+- is it real
+- are those actual people
+- is it real data
+- real patients or simulated
+- is this a live hospital
+- are they alive
+? are these ppl real
+? is this happening live rn
+? did u make these patients up
 
 = privacy | /lab#safety
 Q Is patient data kept private?
@@ -815,8 +1066,19 @@ A Names were removed before we got the data. The app runs on this computer, need
 - is it online
 - do you keep personal data
 - is it confidential
-? could someone find out who the patients are
-? does any data leave the computer
+- could someone find out who the patients are
+- does any data leave the computer
+- can people see private data
+- does data leave the computer
+- is it on the cloud
+- do you know the names of the patients
+- is this offline
+- what about privacy
+- where is my data stored
+- is anything uploaded
+- does the camera save video
+? does it send stuff to the internet
+? can u see the patients names
 
 = better | /lab#rivals
 Q Is it better than other scores?
@@ -860,8 +1122,23 @@ A In our tests, yes. In the final test, with about as many calls, Prodrome caugh
 - what is your advantage
 - which is better prodrome or news2
 - are you better than hospitals
-? does prodrome catch more than news2
-? why is prodrome better than the tools hospitals have
+- does prodrome catch more than news2
+- why is prodrome better than the tools hospitals have
+- why is yours better than what hospitals have
+- is prodrome better
+- how does it compare
+- does it beat the hospital score
+- is it better
+- what is better about it
+- why choose prodrome
+- how does it stack up
+- compared to news2 how good is it
+- better than doctors
+- prodrome versus sirs
+- prodrome versus qsofa
+? is urs better than news2
+? why not just use what hospitals already have
+? does it beat qsofa
 
 = news2 | /lab#news2
 Q What is NEWS2?
@@ -895,8 +1172,19 @@ A NEWS2 is a points chart many hospitals use. Staff check seven things, such as 
 - what does a score of 5 mean
 - what is national early warning score
 - why do you show news2
-? how are news2 points added up
-? who uses news2
+- how are news2 points added up
+- who uses news2
+- how are news2 points counted
+- what is this news2 thing
+- what does the score mean
+- how is news2 scored
+- what is the news2 number for
+- what is a normal news2
+- what does news2 measure
+- why is news2 there
+? whats news2
+? what does a news2 of 6 mean
+? how do they count the news2 points
 
 = qsofa | /lab#rivals
 Q What are qSOFA and SIRS?
@@ -930,8 +1218,19 @@ A They are two quick bedside checks. qSOFA looks at breathing, blood pressure an
 - what are the sirs rules
 - tell me about sirs
 - tell me about qsofa
-? how is qsofa scored
-? what do the sirs criteria include
+- how is qsofa scored
+- what do the sirs criteria include
+- what is in sirs
+- what is in qsofa
+- qsofa points
+- sirs points
+- what are the other scores
+- what does q sofa mean
+- whats sirs
+- is qsofa a score
+? whats qsofa
+? whats sirs mean
+? what do they check for qsofa
 
 = accuracy | /lab#final
 Q How accurate is it?
@@ -972,8 +1271,21 @@ A At the Ward's setting it caught {ward}% of sepsis patients in the 12 hours bef
 - what did you find
 - how strong is the model
 - sensitivity
-? how many septic patients does it catch
-? what is the success rate
+- how many septic patients does it catch
+- what is the success rate
+- how accurate are you
+- how accurate is prodrome
+- percent of sepsis caught
+- how good is prodrome
+- what are the numbers
+- how did it do
+- what results did you get
+- is it good
+- how effective is it
+- how well did it perform
+? how good is it really
+? whats the accuracy
+? how many did it catch
 
 = final | /lab#final
 Q What was the final test?
@@ -1008,8 +1320,21 @@ A We locked away {patients} real past patients, {septic} of them with sepsis, un
 - what does locked away mean
 - did you peek at the test
 - test set size
-? how did you make sure the test was fair
-? what did you do for the final test
+- how did you make sure the test was fair
+- what did you do for the final test
+- how did you make the test fair
+- how did you do the final test
+- what is the final test
+- how big was the final test
+- was the test fair
+- did you test it on patients it had not seen
+- did the model see the test patients before
+- how many patients in the test
+- what does tested once mean
+- how do you know the results are honest
+? how did yall test it
+? did it see the test patients before
+? how many ppl was it tested on
 
 = misses | /lab#final
 Q How often does it miss sepsis?
@@ -1044,8 +1369,18 @@ A At the Ward's setting it missed {missed}% of the patients who got sepsis. NEWS
 - can it fail
 - what is the miss rate
 - percent missed
-? how many patients did it fail to catch
-? is it ever wrong
+- how many patients did it fail to catch
+- is it ever wrong
+- what percent does it miss
+- does it miss any
+- how many slipped by
+- what about missed cases
+- is it ever wrong about a patient
+- does it miss a lot
+- why does it miss some
+- can you rely on it completely
+? does it miss ppl
+? how many did it miss
 
 = false | /lab#final
 Q How many false alarms does it make?
@@ -1079,8 +1414,20 @@ A In the final test, about {false}% of patients who never got sepsis had an ALER
 - how many alerts were not sepsis
 - do healthy patients set it off
 - is it noisy
-? how many of the alerts are false
-? does it go off when nothing is wrong
+- how many of the alerts are false
+- does it go off when nothing is wrong
+- does it go off for no reason
+- does it alarm for no reason
+- how many false alerts
+- alerts that were wrong
+- does it alert on healthy people
+- what percent are false alarms
+- is there alarm fatigue
+- does it alert too often
+- are the alerts annoying
+? does it go off for no reason a lot
+? how many alarms are fake
+? wont nurses get annoyed by all the alerts
 
 = limits | /lab#safety
 Q What are its limits?
@@ -1117,8 +1464,18 @@ A It hasn't been used in a hospital, it does less well at hospitals it didn't le
 - where does it struggle
 - what do you still need to do
 - is there anything it cannot do
-? what are the drawbacks of prodrome
-? what does it struggle with
+- what are the drawbacks of prodrome
+- what does it struggle with
+- what are the cons
+- what cannot it do
+- what is the biggest weakness
+- what is the catch
+- what is not finished
+- what are you worried about
+- known problems
+? whats bad about it
+? whats the catch
+? what cant it do
 
 = hospital | /lab#hospitals
 Q Would it work at another hospital?
@@ -1149,8 +1506,19 @@ A Less well. When we trained it at one hospital and tested it at the other, it s
 - does it work outside the us
 - how does it do at a hospital it never saw
 - does it transfer
-? does it do as well at a hospital it has never seen
-? would it work in another country
+- does it do as well at a hospital it has never seen
+- would it work in another country
+- does it do well at a hospital it has never seen
+- would it work at my hospital
+- does it work anywhere
+- can other hospitals use the same model
+- how well does it work at new places
+- did you try it at a third hospital
+- what changes at a different hospital
+- does it work outside of these hospitals
+? would it work at a diff hospital
+? what if you take it to another hospital
+? will it work in mexico
 
 = ready | /lab#safety
 Q Can a hospital use it today?
@@ -1187,8 +1555,21 @@ A Not yet. It is a student research prototype, not a medical device. It would ne
 - is it safe to use
 - what would it take to use it for real
 - is it a real product
-? can i use this in my hospital now
-? has it been approved for patients
+- can i use this in my hospital now
+- has it been approved for patients
+- can i use this in my hospital
+- is it approved for patients
+- is it out yet
+- is it available
+- can we install it in a hospital
+- is this a real medical device
+- could a doctor use this tomorrow
+- has it helped a real patient
+- is it on the market
+- do doctors use it
+? can hospitals use it rn
+? is it fda approved yet
+? has anyone actually used it
 
 = fair | /lab#people
 Q Is it fair to everyone?
@@ -1224,8 +1605,21 @@ A We checked four age groups, women and men, and it scored higher than NEWS2 in 
 - did you test different groups
 - is it racist
 - does it discriminate
-? does it work equally well for everyone
-? is it worse for any group of people
+- does it work equally well for everyone
+- is it worse for any group of people
+- does it work equally well
+- is it worse for any group
+- is it the same for men and women
+- is it good for old people
+- does it work for all races
+- did you check different ages
+- is it fair to old people
+- is there any bias
+- how do you know it is fair
+- who does it work worse for
+? does it work for every race
+? is it worse for old ppl
+? is it biased against women
 
 = treat | /si#jobs
 Q Does it choose a treatment?
@@ -1264,8 +1658,20 @@ A No. It never picks a medicine or a dose. It only says who to check and why, an
 - what is the cure for sepsis
 - does it order drugs
 - can it act on its own
-? does the si decide what medicine to give
-? will doctors lose their jobs
+- does the si decide what medicine to give
+- will doctors lose their jobs
+- does it decide the medicine
+- does it recommend treatment
+- what is the treatment for sepsis
+- how is sepsis treated
+- what medicine cures sepsis
+- does it give advice to doctors
+- can it replace a doctor
+- who has the final say
+- should i give fluids
+? what meds should they get
+? is this gonna replace doctors
+? how do u treat sepsis
 
 = sick | /lab#sepsis
 Q Can I use this to check myself?
@@ -1305,8 +1711,22 @@ A No. Prodrome can't check you or your family. If you think someone may have sep
 - my mother is breathing fast
 - am i going to be ok
 - my temperature is 39
-? my grandpa has a fever and is confused
-? could i have sepsis
+- my grandpa has a fever and is confused
+- could i have sepsis
+- my grandpa has a fever
+- i am sick
+- my dad is sick what do i do
+- my son has an infection
+- i have chills
+- i think my mom has sepsis
+- is my fever bad
+- can you help me i am sick
+- my wound looks infected
+- what should i do if i feel ill
+- my daughter has a fever
+? my dad is really sick what do i do
+? i got a fever do i have sepsis
+? my cut looks infected
 
 = hardware | /lab#hardware
 Q What hardware does it use?
@@ -1347,8 +1767,20 @@ A A small computer called a Jetson Nano, low-cost sensors for pulse, breathing a
 - which parts are in it
 - does it use a camera
 - what is a jetson
-? what equipment does it need
-? what is the device by the bed
+- what equipment does it need
+- what is the device by the bed
+- what is by the bed
+- what machine is it
+- what device do you use
+- which sensors
+- what is the jetson
+- what kind of camera
+- how does the hardware work
+- what physical parts are there
+- is there a machine
+? what sensors does it use
+? whats the jetson thing
+? is there an actual device
 
 = cost | /lab#hardware
 Q Is it low cost?
@@ -1381,8 +1813,19 @@ A That is the goal. The kit uses a small computer and hobby sensors instead of e
 - how much did it cost you
 - price of the device
 - can anyone afford it
-? how much would it cost a hospital
-? is the kit low cost
+- how much would it cost a hospital
+- is the kit low cost
+- is it low cost
+- whats the price
+- is it free
+- what does the kit cost
+- do you have to pay
+- how much for one
+- is it cheaper than monitors
+- total price
+? how much is it
+? is it expensive to make
+? whats it cost
 
 = team | /about
 Q Who made this?
@@ -1425,8 +1868,18 @@ A FutureMinds SI: Haricharan Parna, Aajay Sutharsanam and Arnav Durai, a student
 - what did arnav do
 - how many people are on the team
 - which students made it
-? tell me the names of the people on the team
-? who worked on prodrome
+- tell me the names of the people on the team
+- who worked on prodrome
+- names of the people on the team
+- who are you guys
+- who made prodrome
+- who is in your group
+- tell me about the makers
+- how many of you are there
+- who designed it
+- who did the software
+? who r u guys
+? whos on ur team
 
 = challenge | /about
 Q What is the Presidential SI Challenge?
@@ -1456,8 +1909,20 @@ A It is the student contest we built Prodrome for. Teams use SI to solve a real 
 - is this for a science fair
 - what event is this for
 - which challenge are you in
-? is this project for a contest or for school
-? what is the presidential si contest
+- is this project for a contest or for school
+- what is the presidential si contest
+- is this for a contest or for school
+- what is the si contest
+- presidential challenge
+- what are you competing in
+- is this a class project
+- why was this made is it a contest
+- what is the event
+- what is the challenge about
+- did you enter a competition
+? is this for a school project
+? what contest is this
+? whats the presidential challenge
 
 = helper | /si#helper
 Q How do you answer my questions?
@@ -1499,8 +1964,22 @@ A I am a small machine learning model trained on example questions for this app.
 - how many questions do you know
 - do you learn from my questions
 - can you be wrong
-? how was this helper trained
-? do you make up your answers
+- how was this helper trained
+- do you make up your answers
+- do you make up answers
+- are you a bot
+- what is this helper
+- how does ask the si work
+- are you an ai
+- can you learn
+- do you remember what i ask
+- who wrote your answers
+- are you made by openai
+- what topics do you know
+- how accurate are you at answering
+? r u a bot
+? are u chatgpt
+? how do u know the answers
 
 = game | /si#spot
 Q Is there something I can try?
@@ -1534,8 +2013,19 @@ A Yes. In Beat the SI you look at six real patients and guess who gets sepsis. Y
 - what is the coolest part
 - how do i play beat the si
 - i am bored
-? can i try to beat it
-? what is the most fun page
+- can i try to beat it
+- what is the most fun page
+- is there a mini game
+- guess who gets sepsis
+- let me guess
+- play a game
+- what is fun here
+- can i draw something
+- what else can i do here
+- what should i try
+? got any games
+? whats fun to do here
+? can i guess who gets sick
 
 = research | /lab
 Q What is on the Research page?
@@ -1569,8 +2059,20 @@ A Everything behind the app: what sepsis is, our results, how Prodrome compares 
 - where are the graphs
 - link to research
 - how do i open research
-? which page shows the evidence
-? where do i go to learn more about the project
+- which page shows the evidence
+- where do i go to learn more about the project
+- where can i learn more
+- where is the data page
+- where are the numbers
+- where is your research
+- show me your findings
+- where do you explain the results
+- is there a paper
+- can i see the reports
+- open research
+? wheres the research
+? where can i see the results
+? is there more info somewhere
 
 = replay | /lab#guide
 Q How do I change the hour?
@@ -1607,8 +2109,21 @@ A Use the bar at the bottom of the Ward. Press play or drag the slider, and use 
 - how do i see a later hour
 - how do i see earlier hours
 - what is 0.5x
-? how do i move to a different hour
-? can i pause it
+- how do i move to a different hour
+- can i pause it
+- can i pause
+- how do i make it play
+- how do i skip hours
+- change the speed
+- make it slower
+- how do i drag the time
+- go to hour 50
+- what does the bar at the bottom do
+- time slider
+- go back to the start
+? how do i go back
+? how do u pause it
+? can i make it go faster
 
 = settings | /app#settings
 Q Can I change how it looks?
@@ -1642,8 +2157,20 @@ A Yes. Open Settings to choose a light or dark theme, bigger text and less motio
 - my eyes hurt it is too bright
 - i cannot read the text
 - reset settings
-? the screen is too bright
-? can i make the words larger
+- the screen is too bright
+- can i make the words larger
+- make the words larger
+- bigger font
+- can i get dark mode
+- how do i change the theme
+- text size
+- how do i make it easier to read
+- turn off motion
+- high contrast
+- where do i change the font
+? can u make the text bigger
+? is there dark mode
+? its too bright
 
 = versions | /si#versions
 Q How did the model get better?
@@ -1678,8 +2205,19 @@ A We made four versions and kept the ones that helped. We added blood pressure a
 - what did you drop
 - how did it change over time
 - history of the project
-? what was the first version like
-? what improvements did you make
+- what was the first version like
+- what improvements did you make
+- why did you make version 4
+- how many times did you change it
+- what is different now
+- which ideas failed
+- what did you improve
+- did the model improve
+- what went wrong along the way
+- earlier versions
+? what did u change in the new version
+? whats version 4
+? did u try stuff that didnt work
 
 = ward_now | /app#ward
 Q Who needs help right now?
@@ -1725,8 +2263,22 @@ A {live}
 - any patients at risk
 - what is going on in the ward
 - who has the most risk
-? which patients should i worry about
-? is anyone on alert at the moment
+- which patients should i worry about
+- is anyone on alert at the moment
+- who should i worry about
+- is anyone on alert
+- which patient is in the most danger
+- who is the most sick
+- which patients are red
+- what do i need to do on the ward now
+- who needs attention
+- is the ward ok
+- who do i check
+- current alerts
+- which bed needs a nurse
+? whos the sickest
+? who do i go to first
+? is anybody on alert rn
 
 = bed_now | /app#patient
 Q How is Bed 5 doing?
@@ -1769,9 +2321,20 @@ A {live}
 - how sick is bed 5
 - look at bed 2
 - is bed 5 on alert
-? does bed 2 need a doctor
-? how risky is bed 6
-? what happened to bed 4
+- does bed 2 need a doctor
+- how risky is bed 6
+- what happened to bed 4
+- how is patient 2 doing
+- bed 2
+- bed 6
+- whats wrong with bed 1
+- is bed 3 ok
+- why is bed 1 so low
+- bed 4 update
+- is bed 4 on alert
+- how high is bed 5
+? hows bed 5
+? whats up with bed 2
 
 = hello | /lab#guide
 Q Hello
@@ -1812,8 +2375,20 @@ A Hi. Ask me anything about Prodrome, such as how the SI works, how well it did,
 - awesome
 - see you later
 - whats up
-? hello helper
-? ok thank you
+- hello helper
+- ok thank you
+- hola
+- good day
+- yes
+- no
+- nevermind
+- that helps
+- perfect
+- got it
+- you are helpful
+- test
+? ok thanks
+? heyy
 
 = off |
 Q Something else
@@ -1905,11 +2480,54 @@ A
 - how much is a car
 - how much does a house cost
 - what is the price of a phone
-? how do i play the piano
-? who wrote harry potter
-? what is the longest river
-? how much is a plane ticket
-? what is a good name for a dog
-? when did rome fall
-? how do i learn french
-? what is the best pizza topping
+- how do i play the piano
+- who wrote harry potter
+- what is the longest river
+- how much is a plane ticket
+- what is a good name for a dog
+- when did rome fall
+- how do i learn french
+- what is the best pizza topping
+- what is the best pizza
+- who is messi
+- how do i train my dog
+- what is the score of the game
+- how do i draw anime
+- what is the best school
+- how do i fix my phone
+- who made iphones
+- who made minecraft
+- what is a computer
+- how does a car work
+- how does the internet work
+- what is love
+- why is the sky blue
+- why do cats purr
+- how many people live in india
+- how many days in a year
+- what is the date
+- how is the weather
+- is it raining
+- who is your favorite singer
+- what is the time in tokyo
+- how much does a dog weigh
+- where is my phone
+- can you help me with math
+- what does gg mean
+- what does lol mean
+- how do i pass my test
+- when is my test
+- how old is the president
+- what is a leap year
+? whats 9 times 8
+? who is lebron james
+? how do i make slime
+? why is the ocean salty
+? how do i get better at fortnite
+? what does yolo mean
+? who made tiktok
+? can u write my essay
+? how many states are there
+? whats the best phone
+? how do volcanoes work
+? where can i get tacos

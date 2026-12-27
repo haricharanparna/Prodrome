@@ -18,7 +18,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-WIDTH, HIDDEN, MODELS = 2048, 48, 5
+WIDTH, HIDDEN, MODELS = 2048, 96, 5
+LEAST = .75          # below this it says "not sure". Chosen on practice questions left out of training, never on the test questions
 FILLER = set("a an the is are was do does did it its this that of to in on for i you your me my we can could would will be and or so please just".split())
 ALIKE = """cost price money cheap expensive afford affordable budget dollar dollars spend buy; team people makers maker creators member members names students built created coded made;
 false wrong nothing unnecessary fake; alarm alarms alert alerts warning warnings warn; miss missed misses slip slipped fail fails; better beat advantage compare best versus vs wins against;
@@ -28,6 +29,8 @@ sure certain confident uncertain unsure uncertainty agree disagree; private priv
 model algorithm method; sensor sensors device kit camera jetson hardware electronics; accurate accuracy right correct reliable perform; symptoms symptom signs sign; contest competition challenge;
 limit limits weakness weaknesses weak flaws downsides disadvantages bad cons; danger risk risky worst sickest; dark theme font text bigger look; quiz game games fun play; missing blank empty gap gaps"""
 GROUP = {w: "g%d" % i for i, g in enumerate(ALIKE.split(";")) for w in g.split()}      # words that mean nearly the same here
+SHORT = dict(x.strip().split("=") for x in """u=you; ur=your; r=are; y=why; whats=what is; whos=who is; wheres=where is; hows=how is; wats=what is; dont=do not; cant=can not; isnt=is not; didnt=did not; doesnt=does not; wont=will not; ppl=people; rn=right now; gonna=going to; gotta=has to; kinda=kind of; yall=you; lemme=let me; tho=; diff=different; theres=there is; thats=that is; im=i am; colour=color; colours=colors; coloured=colored; meds=medicine; bp=blood pressure; vs=versus""".split(";"))                       # texting words, written out
+HURT = re.compile(r"\b(hurts?|hurting|pains?|painful|bleeding|dizzy|faint\w*|vomit\w*|breathless|unconscious|dying|emergency|infected|fever|chills)\b|can ?(no|')?t breathe")      # with "I" or "my", always the doctor answer
 LIVE = ("ward_now", "bed_now")
 _lock, _box = threading.Lock(), {}
 
@@ -51,20 +54,39 @@ def tidy(text):
     return re.findall(r"[a-z0-9]+", re.sub(r"\b(bed|patient)\s*(\d+)", r"\1 number", text))
 
 
-def pieces(text):
+def words(text):
+    return " ".join(SHORT.get(w, w) for w in tidy(text)).split()
+
+
+def stem(word):
+    """alerts, alerted and alerting all become alert."""
+    for end in ("ing", "ed", "es", "s"):
+        if len(word) > len(end) + 3 and word.endswith(end):
+            return word[:-len(end)]
+    return word
+
+
+def known(T):
+    """Every word in the training questions about Prodrome. A word outside this list is a hint that the question is about something else."""
+    return {w for t in T if t["id"] != "off" for q in t["train"] for w in tidy(q) + words(q)}
+
+
+def pieces(text, seen):
     """Words, pairs of words and short runs of letters, so a spelling mistake still looks familiar."""
-    w = tidy(text)
-    out = [("w" + x, .4 if x in FILLER else 1.6) for x in w] + [("p" + a + " " + b, 1.) for a, b in zip(w, w[1:])] + [(GROUP[x], 1.2) for x in w if x in GROUP]
+    w = words(text)
+    out = [("w" + stem(x), 1. if x in FILLER else 1.2) for x in w] + [("p" + a + " " + b, 1.) for a, b in zip(["<"] + w, w + [">"])] + [(GROUP[x], 1.8) for x in w if x in GROUP]
     for x in w:
         if x not in FILLER:
             y = "<" + x + ">"
             out += [("c" + y[i:i + n], .5) for n in (3, 4) for i in range(len(y) - n + 1)]
+            if x not in seen:
+                out.append(("newword", 3.))
     return out
 
 
-def numbers(text):
+def numbers(text, seen):
     v = np.zeros(WIDTH, np.float32)
-    for p, weight in pieces(text):
+    for p, weight in pieces(text, seen):
         h = zlib.crc32(p.encode("utf-8"))
         v[h % WIDTH] += weight if h >> 31 else -weight
     return v / max(float(np.linalg.norm(v)), 1e-6)
@@ -76,6 +98,7 @@ def _model():
             with np.load(str(HERE / "helper_model.npz")) as z:
                 _box.update({k: z[k].astype(np.float32) if z[k].dtype == np.float16 else z[k] for k in z.files})
             _box["topics"] = topics()
+            _box["seen"] = known(_box["topics"])
             if [t["id"] for t in _box["topics"]] != [str(x) for x in _box["ids"]]:
                 _box.clear()
                 raise RuntimeError("The helper's questions changed. Train it again: python -m prodrome.helper")
@@ -85,7 +108,7 @@ def _model():
 def votes(text, m=None):
     """One row for each network: how likely it thinks each topic is."""
     m = m or _model()
-    x = numbers(text)
+    x = numbers(text, m["seen"])
     h = np.maximum(np.einsum("mhw,w->mh", m["w1"], x) + m["b1"], 0)
     z = np.einsum("mth,mh->mt", m["w2"], h) + m["b2"]
     z = np.exp(z - z.max(1, keepdims=True))
@@ -157,7 +180,7 @@ def ask(text, hour=30, state=None):
     if named and p[[t["id"] for t in T].index("bed_now")] > .15:                    # a bed was named, and that topic is in the running
         best = [t["id"] for t in T].index("bed_now")
     ids = [t["id"] for t in T]
-    if re.search(r"\b(i|im|me|my)\b", text.lower()) and p[ids.index("sick")] > .08 and T[best]["id"] != "treat":      # someone may be asking about themselves: always the safe answer
+    if re.search(r"\b(i|im|me|my)\b", text.lower()) and (p[ids.index("sick")] > .08 or HURT.search(text.lower()) and not named and not (T[best]["id"] == "settings" and p[best] >= float(m["least"]))) and T[best]["id"] != "treat":      # someone may be asking about themselves: always the safe answer
         return {"sure": True, "p": round(float(p[ids.index("sick")]), 4), "agree": int((each.argmax(1) == ids.index("sick")).sum()), "guesses": [], "more": [], "answer": T[ids.index("sick")]["a"], "page": T[ids.index("sick")]["page"], "topic": T[ids.index("sick")]["q"]}
     sure = bool(p[best] >= float(m["least"]) and T[best]["id"] != "off") and bool(tidy(text))
     guesses = [{"q": T[i]["q"], "p": round(float(p[i]), 4), "votes": int((each.argmax(1) == i).sum())} for i in order[:4]]
@@ -188,6 +211,7 @@ def card():
     T = m["topics"]
     return {"topics": len(T) - 1, "trained_on": sum(len(t["train"]) for t in T), "networks": MODELS, "weights": int(sum(m[k].size for k in ("w1", "b1", "w2", "b2"))),
             "tested_on": int(m["tested"][0]), "right": int(m["tested"][1]), "wrong": int(m["tested"][2]), "unsure": int(m["tested"][3]), "least": float(m["least"]),
+            "questions": [t["q"] for t in T if t["id"] not in ("off", "hello", "sick")],
             "try": [t["q"] for t in T if t["id"] in ("howsi", "better", "ward_now", "bed_now", "sepsis", "accuracy", "helper", "limits")]}
 
 
@@ -198,8 +222,17 @@ photosynthesis, basketball, music, a passport, tennis, the stock market, a lapto
 THING = [t.strip() for t in THING.split(",")]
 
 
+SAME = (("patients", "people"), ("how do i", "how can i", "how do you"), ("what is", "whats", "what exactly is"), ("does it", "can it", "will it"))
+
+
 def _spoil(text, rng):
     """The same question asked a little differently: a word left out, or a spelling mistake."""
+    if rng.random() < .3:
+        same = SAME[int(rng.integers(len(SAME)))]
+        for a in same:
+            if re.search(r"\b" + a + r"\b", text):
+                text = re.sub(r"\b" + a + r"\b", same[int(rng.integers(len(same)))], text, count=1)
+                break
     w = text.split()
     if len(w) > 3 and rng.random() < .5:
         w.pop(int(rng.integers(len(w))))
@@ -210,33 +243,41 @@ def _spoil(text, rng):
             j = int(rng.integers(1, len(s) - 1))
             w[i] = (s[:j] + s[j + 1:], s[:j] + s[j + 1] + s[j] + s[j + 2:], s[:j] + s[j] + s[j:])[int(rng.integers(3))]
     lead = ("", "", "", "", "please tell me ", "can you tell me ", "i want to know ", "um ", "hey ")
-    return lead[int(rng.integers(len(lead)))] + " ".join(w)
+    text = lead[int(rng.integers(len(lead)))] + " ".join(w)
+    if rng.random() < .08:                                                            # a word it has never seen
+        w = text.split()
+        w.insert(int(rng.integers(len(w) + 1)), "zq%d" % rng.integers(999))
+        text = " ".join(w)
+    return text
 
 
-def _fit(T, seed, copies=6, rounds=40):
+def _fit(T, seed, each=120, rounds=25):
     import torch
-    rng = np.random.default_rng(seed)
+    rng, seen = np.random.default_rng(seed), known(T)
     x, y = [], []
     for k, t in enumerate(T):
-        base = t["train"] + ([t["q"]] if t["id"] != "off" else [])
-        n = max(1, round(copies * 18 / len(base)))                                    # every topic gets about the same weight
+        off = t["id"] == "off"
+        base = t["train"] + ([] if off else [t["q"]])
+        n = max(2, round(1.5 * each / len(base))) if off else max(1, round(each / len(base)))      # every topic gets about the same weight
         for q in base:
-            for i in range(n if t["id"] != "off" else copies):
-                x.append(numbers(_spoil(q, rng) if i else q))
+            for i in range(n):
+                x.append(numbers(_spoil(q, rng) if i else q, seen))
                 y.append(k)
-    for _ in range(160):                                                              # made-up questions about other things, so it learns to say "I'm not sure"
-        x.append(numbers(ANY[int(rng.integers(len(ANY)))] % THING[int(rng.integers(len(THING)))]))
+    for _ in range(80):                                                               # made-up questions about other things, so it learns to say "I'm not sure"
+        x.append(numbers(ANY[int(rng.integers(len(ANY)))] % THING[int(rng.integers(len(THING)))], seen))
         y.append(len(T) - 1)
     torch.manual_seed(seed)
     x, y = torch.tensor(np.array(x)), torch.tensor(y)
-    net = torch.nn.Sequential(torch.nn.Linear(WIDTH, HIDDEN), torch.nn.ReLU(), torch.nn.Dropout(.3), torch.nn.Linear(HIDDEN, len(T)))
-    opt = torch.optim.AdamW(net.parameters(), 3e-3, weight_decay=.02)
-    loss = torch.nn.CrossEntropyLoss(label_smoothing=.05)
+    net = torch.nn.Sequential(torch.nn.Dropout(.1), torch.nn.Linear(WIDTH, HIDDEN), torch.nn.ReLU(), torch.nn.Dropout(.4), torch.nn.Linear(HIDDEN, len(T)))
+    opt = torch.optim.AdamW(net.parameters(), 6e-3, weight_decay=.01)
+    slower = torch.optim.lr_scheduler.CosineAnnealingLR(opt, rounds)
+    loss = torch.nn.CrossEntropyLoss()
     for _ in range(rounds):
         for i in torch.randperm(len(x)).split(256):
             opt.zero_grad()
             loss(net(x[i]), y[i]).backward()
             opt.step()
+        slower.step()
     return [p.detach().numpy() for p in net.parameters()]                             # w1, b1, w2, b2
 
 
@@ -260,25 +301,14 @@ def score(m, T, asked, least):
 
 def train():
     T = topics()
-    # The "not sure" line is chosen on training questions left out in turn. The test questions are never used for it.
-    seen = []
-    for fold in range(4):
-        part = [dict(t, train=[q for i, q in enumerate(t["train"]) if i % 4 != fold]) for t in T]
-        seen.append((_join([_fit(part, 100 + fold)]), [(k, q) for k, t in enumerate(T) for i, q in enumerate(t["train"]) if i % 4 == fold]))
-    results = {}
-    for least in np.arange(.1, .61, .05):
-        got = np.sum([score(m, T, q, least) for m, q in seen], 0)
-        results[round(float(least), 2)] = tuple(int(x) for x in got)
-    least = max(results, key=lambda s: results[s][0] - 2 * results[s][1])            # a wrong answer costs twice as much as "I'm not sure"
-    print("left-out training questions (right, wrong, not sure):", results, "-> line", least)
-    m = _join([_fit(T, s) for s in range(MODELS)])
+    m = dict(_join([_fit(T, s) for s in range(MODELS)]), seen=known(T))
     asked = [(k, q) for k, t in enumerate(T) for q in t["test"]]
-    got = score(m, T, asked, least)
+    got = score(m, T, asked, LEAST)
     print("test questions, never trained on: %d. Right %d, wrong %d, not sure %d" % ((len(asked),) + got))
-    np.savez_compressed(str(HERE / "helper_model.npz"), ids=np.array([t["id"] for t in T]), least=np.float64(least), tested=np.array((len(asked),) + got), **{k: v.astype(np.float16) for k, v in m.items()})
+    np.savez_compressed(str(HERE / "helper_model.npz"), ids=np.array([t["id"] for t in T]), least=np.float64(LEAST), tested=np.array((len(asked),) + got), **{k: v.astype(np.float16) for k, v in m.items() if k != "seen"})
     for k, q in asked:
         p = votes(q, m).mean(0)
-        if p.argmax() != k or p.max() < least:
+        if p.argmax() != k or p.max() < LEAST:
             print("  ", q, "->", T[int(p.argmax())]["id"], round(float(p.max()), 2), "| should be", T[k]["id"])
 
 

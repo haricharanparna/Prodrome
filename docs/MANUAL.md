@@ -447,7 +447,7 @@ Press **Research** at the top of the app. The Ward shows what the SI says. Resea
 
 | To do this | Open |
 |---|---|
-| Ask a question about Prodrome or a bed | The **Ask the SI** button, on every page |
+| Ask a question about Prodrome or a bed | The red blood cell in the bottom right corner of every page after the intro |
 | Learn how to use the app | User guide |
 | Learn about sepsis | What sepsis is |
 | See the strongest results | What it does well |
