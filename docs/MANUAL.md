@@ -78,8 +78,8 @@ whatever the screen says.
 **Research is in the menu on every page** (or press 6). The foot of each page links to the research behind it. **Help** has common questions you
 can search, and the same list is in Research under Questions and answers.
 
-**One list, one row per bed, in bed order.** Click **NEWS2** or **SI sepsis risk** at the top of the list to put the highest first, or **Bed** to go back. The line at the top says how many patients need help. Each row shows the status, the
-main reason, the latest vital signs, NEWS2 and the SI's sepsis risk. An arrow marks a reading that is too high or too low for a usual adult, and
+**One list, one row per bed, in bed order.** Click **Prodrome sepsis risk** at the top of the list to put the highest first, or **Bed** to go back. The line at the top says how many patients need help. Each row shows the status, the
+main reason, the latest vital signs and the SI's sepsis risk, with how it compares with the alert line. An arrow marks a reading that is too high or too low for a usual adult, and
 a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a colour. On a phone, the vital signs are in the chart below.
 
 Under the reason, "Raised at hour 10" says when the warning began. On a laptop, the small line in the navy column is the SI's risk over the
@@ -89,7 +89,7 @@ last 12 hours, and the dashed line is its alert line.
 vital sign at the same hour. Until you choose, it shows the most urgent patient. On the keyboard, use Tab or the
 up and down arrows, then Enter.
 
-**Click a bed's NEWS2 or SI number** (or the "SI and NEWS2" button on the chart) to see both scores over the same hours, each with its alert line.
+**Click a bed's SI number** (or the "SI risk" button on the chart) to see the SI's risk hour by hour, with NEWS2, a hospital score, below it to compare. Each has its alert line.
 Beside each one is what is behind it now: the points that make up NEWS2, and how many times each reading raises the SI's risk. Click a vital sign
 there to see its line.
 
@@ -106,7 +106,7 @@ there to see its line.
 | Large sentence | What to do. The line under it is the main reason |
 | One row per vital sign | The line over the last 12 hours, or as far back as you choose, with the usual range shaded, and the latest number. **High** or **Low** is written beside it. "2 h ago" means that reading is 2 hours old, and **no reading** means there is none |
 | Navy panel marked SI | The SI's sepsis risk, whether it is rising, the level where it alerts (the dashed line), what raises it most, and how many of its five models are at that level. The navy column in the list is the same risk (white in the black theme) |
-| NEWS2 | The hospital score, and what it asks for |
+| Prodrome | When it first raised an ALERT, and how many so far. If a check comes from NEWS2, a hospital score, it says so |
 
 The risk numbers look small because sepsis is rare in any one hour. What matters is whether the risk passes the alert line. **How the SI works**
 explains it in four steps.

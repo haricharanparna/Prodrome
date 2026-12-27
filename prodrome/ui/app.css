@@ -333,3 +333,11 @@ header>#siLink{align-self:stretch;display:flex;align-items:center;margin:0;paddi
 @media (min-width:1101px) and (max-width:1240px){.bgrid{grid-template-columns:62px 78px 138px minmax(100px,1fr) repeat(var(--n,5),62px) 54px 190px;column-gap:8px}}
 @media (max-width:480px){.setrow{flex-wrap:wrap}.setrow .row{flex-wrap:wrap;min-width:0}}
 @media (max-width:365px){#topnav{flex-wrap:wrap}#topnav a{flex:none!important}#aiBar{display:flex;flex-direction:column;align-items:stretch}.sivote{flex-direction:column}}
+/* ---------- the Ward leads with Prodrome. NEWS2 has its own column only when the SI isn't on this computer */
+.bx{display:none}.led .bgrid>.bn,.led #bhead button.bn{display:none}.led .vsrow.si{flex:2.2}.led .vsrow.nw .dval{font-size:20px}.led .vsrow.nw :is(.dlab p,.dwhy){font-size:14px;font-weight:400}.led .vsrow.nw{min-height:70px}
+@media (min-width:881px){.led .bgrid{grid-template-columns:68px 84px 142px minmax(120px,1fr) repeat(var(--n,5),72px) 290px}.led .bt .brisk{grid-template-columns:auto 112px minmax(0,1fr);gap:0 12px}.led .bt .brisk>:is(.aimark,svg,span){grid-row:1/3;align-self:center}.led .bt .brisk>.aimark+b{grid-column:2;grid-row:1;text-align:left;font-size:20px;line-height:1.1;align-self:end}.led .bx{display:block;grid-column:2;grid-row:2;font-size:12px;line-height:1.15;align-self:start;white-space:nowrap}.led .bt.URGENT .bx{font-weight:600}.led .bt .brisk>svg{grid-column:3}}
+@media (min-width:1101px) and (max-width:1240px){.led .bgrid{grid-template-columns:62px 78px 138px minmax(100px,1fr) repeat(var(--n,5),62px) 256px}}
+@media (min-width:881px) and (max-width:1100px){.led .bgrid{grid-template-columns:62px 146px repeat(var(--n,5),minmax(56px,1fr)) 256px}}
+@media (max-width:880px){.led .bgrid{grid-template:"bid pst si" auto "who say si" auto/80px minmax(0,1fr) 150px}}
+@media (max-width:480px){.led .bgrid{grid-template-columns:62px minmax(0,1fr) 112px}}
+#bhead .wide{font-style:normal}@media (max-width:880px){#bhead .wide{display:none}}

@@ -394,3 +394,5 @@ The team then asked for the museum theme to go. Claude renamed the page "How the
 The team reported that the compare view was broken and asked for a Ward doctors would use. Claude found two styles sharing one name, fixed it, and added blood tests and "Mark as seen" to the Ward. The typical adult ranges came from Claude's general knowledge, so a clinician should check them.
 
 Claude then added how far back the chart goes, a line where each ALERT was raised, the change over 4 hours, and "Next unseen" to the Ward.
+
+Claude then made the Ward lead with Prodrome and moved NEWS2 to the background, and went through every page to find and fix layout bugs.

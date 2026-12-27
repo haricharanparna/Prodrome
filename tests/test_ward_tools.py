@@ -61,3 +61,14 @@ def test_larger_text_changes_the_layout_like_a_narrower_screen():
     assert got == ["(max-width: 1144px)", "(min-width:1266.15px) and (max-height:1012px)", "(prefers-reduced-motion: reduce)"]
     for name in ("app.js", "about.js", "lab.js"):
         assert "FX.fit(" in (UI / name).read_text(encoding="utf-8")
+
+
+def test_the_ward_leads_with_prodrome_and_still_says_when_a_check_is_from_news2():
+    line = next(x for x in REPLAY.splitlines() if x.startswith("const lineSay"))
+    say = REPLAY[REPLAY.index("function proSay"):REPLAY.index("function whenOf")]
+    got = run(line + say + """const b=(status,alerts)=>({status,alerts}); console.log(JSON.stringify([lineSay({risk:.004,level:.01}),lineSay({risk:.0102,level:.01}),lineSay({risk:.026,level:.01}),
+      proSay(b("URGENT",[25,28,40]),30),proSay(b("URGENT",[30]),30),proSay(b("OK",[]),30),proSay(b("NEWS2",[]),30),proSay(b("NEWS2",[3]),30)]))""")
+    assert got[:3] == ["under alert line", "at alert line", "2.6× alert line"]
+    assert got[3:6] == ["First ALERT at hour 25, 5 hours ago. 2 ALERTs so far.", "First ALERT at hour 30, now.", "No ALERT so far. The SI checks again every hour."]
+    assert all("This check comes from NEWS2" in x for x in got[6:])
+    assert 'classList.toggle("led",byAI())' in REPLAY           # without the SI, NEWS2 keeps its column

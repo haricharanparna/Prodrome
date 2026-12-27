@@ -148,6 +148,11 @@ const seenAt = b => { const a=R.ack?.[b.bed], t=raisedOf(b); return a&&t!=null&&
 // Warnings nobody has marked as seen, ALERTs first. The button goes round them.
 const unseen = () => R.cur.beds.filter(b=>raisedOf(b)!=null&&seenAt(b)==null).sort((a,b)=>(b.status==="URGENT")-(a.status==="URGENT")||(a.bed<b.bed?-1:1)).map(b=>b.bed);
 function nextUnseen(){ const u=unseen(); if(u.length) pickBed(u[(u.indexOf(R.painted)+1)%u.length]); }
+// The SI's risk next to its own alert line, in words.
+const lineSay = b => { const x=b.risk/b.level; return x<1?"under alert line":x<1.05?"at alert line":`${x.toFixed(1)}× alert line`; };
+// What Prodrome has said about this patient so far. When a check comes from NEWS2 and not from the SI, it says so.
+function proSay(b,hour){ const al=(b.alerts||[]).filter(t=>t<=hour), ago=al.length?hour-al[0]:0; if(b.status==="NEWS2") return `${al.length?"No ALERT from the SI now":"No ALERT from the SI so far"}. This check comes from NEWS2, a hospital score.`;
+  return al.length?`First ALERT at hour ${al[0]}${ago?`, ${ago} hour${ago===1?"":"s"} ago`:", now"}.${al.length>1?` ${al.length} ALERTs so far.`:""}`:"No ALERT so far. The SI checks again every hour."; }
 function whenOf(b){ const t=raisedOf(b), s=seenAt(b); return t==null?"":s!=null?`Raised hour ${Math.round(t)}, seen hour ${Math.round(s)}`:`Raised at hour ${Math.round(t)}`; }
 function markSeen(){ const b=R.cur.beds.find(x=>x.bed===R.painted), t=b&&raisedOf(b); if(t==null) return; R.ack??={}; const s=seenAt(b); if(s!=null) delete R.ack[b.bed]; else R.ack[b.bed]={t,at:R.hour}; paintRows(); $("#announce").textContent=s!=null?`${b.bed} is not marked as seen.`:`${b.bed}: warning marked as seen.`; }
 // The SI's risk over the last 12 hours, with its alert line dashed: a small picture of what the number has been doing.
@@ -157,7 +162,7 @@ function paintRows(first){
   const box=$("#beds"), j=R.cur; if(!j) return;
   for(const e of [...box.children]) if(!j.beds.some(b=>b.bed===e.dataset.bed)) e.remove();
   const seq=[...j.beds].sort((a,b)=>a.bed<b.bed?-1:1); seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); });
-  R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<button type="button" class="bid" data-sort="bed" aria-label="Sort by bed">Bed</button><span class="bwho" aria-hidden="true">Patient</span><span class="pst" aria-hidden="true">Status</span><span class="bmain" aria-hidden="true">Main reason</span>${R.keys.map(k=>`<span class="bv" aria-hidden="true">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<button type="button" class="bn" data-sort="news2" aria-label="Sort by NEWS2, highest first">NEWS2</button><button type="button" class="brisk" data-sort="risk" aria-label="Sort by SI sepsis risk, highest first"><b class="aimark">SI</b> sepsis risk</button>`; hd.querySelectorAll("[data-sort]").forEach(x=>x.onclick=()=>{ R.sort=x.dataset.sort; sortRows(); }); }
+  R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<button type="button" class="bid" data-sort="bed" aria-label="Sort by bed">Bed</button><span class="bwho" aria-hidden="true">Patient</span><span class="pst" aria-hidden="true">Status</span><span class="bmain" aria-hidden="true">Main reason</span>${R.keys.map(k=>`<span class="bv" aria-hidden="true">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<button type="button" class="bn" data-sort="news2" aria-label="Sort by NEWS2, highest first">NEWS2</button><button type="button" class="brisk" data-sort="risk" aria-label="Sort by SI sepsis risk, highest first"><b class="aimark">SI</b> <span><i class="wide">Prodrome </i>sepsis risk</span></button>`; hd.querySelectorAll("[data-sort]").forEach(x=>x.onclick=()=>{ R.sort=x.dataset.sort; sortRows(); }); }
   const h=$("#nowHead"), late=unseen().length, head=headOf(j.beds).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
   $("#nextUnseen").hidden=!late; $("#nextUnseen").textContent=`Next unseen (${late})`;
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=isSim()||!(over>3&&over<j.beds.length);
@@ -169,7 +174,7 @@ function paintRows(first){
     li.querySelector(".bwhen").textContent=whenOf(b);
     for(const e of li.querySelectorAll(".bv")){ const k=e.dataset.k, v=b.status==="ENDED"?null:b.now[k], out=v==null?0:outside(v,rangeOf(b,k),PV[k].d), age=b.age_h[k]; e.className="bv"+(out?" out":""); e.innerHTML=v==null?"–":`${v.toFixed(PV[k].d)}${out?`<i>${out>0?"↑":"↓"}</i>`:""}${age>=1?`<small>${age} h</small>`:""}`; }
     const n=li.querySelector(".bn"), has=b.score!=null&&b.status!=="ENDED"; n.innerHTML=has?`<b>${b.score}</b><small>${newsBand(b)[0]}</small>`:"–"; n.classList.toggle("hi",has&&b.score>=5);
-    const risk=b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status); li.querySelector(".brisk").innerHTML=`<b class="aimark">SI</b>${risk?`<b>${pc1(b.risk)}</b>${aiMeter(b.risk,b.level)}${riskLine(b)}`:"<span>–</span>"}`;
+    const risk=b.risk!=null&&b.level&&!["SEPSIS","ENDED","WAITING"].includes(b.status); li.querySelector(".brisk").innerHTML=`<b class="aimark">SI</b>${risk?`<b>${pc1(b.risk)}</b>${aiMeter(b.risk,b.level)}${riskLine(b)}<small class="bx">${lineSay(b)}</small>`:"<span>–</span>"}`;
     li.querySelector(".open").setAttribute("aria-label",`${b.bed}. ${word}. ${b.say}`); }
   sortRows(first); paintFocus(first); window.aiWard?.(); tellWard(fresh,first); layout();
 }
@@ -178,7 +183,7 @@ function paintFocus(first){
   const bed=focusOf(), b=R.cur.beds.find(x=>x.bed===bed), F=$("#focus"); F.hidden=!b; if(!b) return; const same=R.painted===bed; R.painted=bed;
   $$("#beds .bt").forEach(e=>{ const on=e.dataset.bed===bed; e.classList.toggle("sel",on); e.querySelector(".open").setAttribute("aria-pressed",on); });
   F.className=b.status; $("#fName").textContent=b.bed; $("#fWho").textContent=b.age==null?"":personOf(b); $("#fTag").innerHTML=markOf(b);
-  $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"NEWS2 asks for a check.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
+  $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"Check this patient.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
   const up=raisedOf(b), sn=seenAt(b), sb=$("#fSeen"); sb.hidden=up==null; sb.setAttribute("aria-pressed",sn!=null); sb.textContent=sn!=null?"Seen":"Mark as seen"; sb.title=sn!=null?"Press again to undo":"Shows that somebody has looked at this warning. It doesn't switch the warning off.";
   const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small><small class="md"></small></p></div>`).join("")+`<p class="maxis"><span></span><span></span><span>Now</span></p>`; }
   for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
@@ -191,7 +196,9 @@ function paintFocus(first){
   $("#fVotes").innerHTML=full?`<p class="dots" aria-hidden="true">${b.ai.votes.map(v=>`<i class="${v>=b.level?"yes":""}"></i>`).join("")}</p><p class="flim">${n} of ${b.ai.votes.length} models at the alert level</p>`:"";
   const al=byAI()?(b.alerts||[]).filter(t=>t<=R.hour):[]; $("#fAlerts").innerHTML=al.length?`<p class="flim">ALERTs so far</p><p>${al.map(t=>`<button type="button" data-t="${t}" title="Go to hour ${t}">Hour ${t}</button>`).join("")}</p>`:"";
   $("#fSpan").hidden=isSim()||b.status==="WAITING"; $$("#fSpan button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.h===(R.span||SPAN)));
-  const nw=$("#fNews"), [name,todo]=b.score==null||b.status==="ENDED"?["",""]:newsBand(b); nw.hidden=!name; nw.className=b.score>=5?"hi":""; nw.innerHTML=name?`<p class="ftitle"><b>NEWS2</b><span>hospital score</span></p><p class="fbig"><b>${b.score}</b><span>${name}</span></p><p class="flim">${todo}</p>`:"";
+  $("#stage").classList.toggle("led",byAI());
+  const nw=$("#fNews"); if(byAI()){ nw.hidden=b.status==="ENDED"||b.status==="WAITING"; nw.className=""; nw.innerHTML=`<p class="ftitle"><b>Prodrome</b></p><p class="flim">${b.status==="SEPSIS"?esc(b.say):proSay(b,R.hour)}</p>`; return layout(); }
+  const [name,todo]=b.score==null||b.status==="ENDED"?["",""]:newsBand(b); nw.hidden=!name; nw.className=b.score>=5?"hi":""; nw.innerHTML=name?`<p class="ftitle"><b>NEWS2</b><span>hospital score</span></p><p class="fbig"><b>${b.score}</b><span>${name}</span></p><p class="flim">${todo}</p>`:"";
   layout();
 }
 /* The two scores side by side: the SI's risk and NEWS2 over the same hours, and what is behind each one now. */
