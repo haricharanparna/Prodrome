@@ -46,7 +46,7 @@ The Ward doesn't use them. Only a live bed still does, with the neural networks,
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
-   The home page opens. Hold the red cell, or scroll, to start the story. **Play the film** at the top plays the whole page by itself in about two minutes; any key, or scrolling, stops it. **Open the ward** opens the app. Sound is off until you turn it on.
+   The home page opens. Press the play button on the red cell to play the whole page as a film, or scroll through it yourself. The film runs by itself in about two minutes; any key, or scrolling, stops it. **Open the ward** opens the app. Sound is off until you turn it on.
 2. **Look at the Ward page.** Each card is one bed. Red means ALERT, amber means a check. If it says there are no patient records on this
    computer, follow [Add the real patients](#add-the-real-patients) first.
 3. **Press the play button** at the bottom. Time moves an hour at a time, and the cards change as each patient gets better or worse.
