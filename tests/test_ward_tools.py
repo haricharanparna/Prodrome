@@ -51,3 +51,13 @@ def test_the_chart_can_look_further_back_and_marks_each_alert():
     assert re.findall(r'data-h="(\d+)"', page[page.index('id="fSpan"'):page.index("</div>", page.index('id="fSpan"'))]) == ["6", "12", "24", "72"]
     assert "Red line: ALERT raised" in REPLAY and 'id="nextUnseen"' in page
     assert "b.alerts||[]) if(t>=t0&&t<=T)" in REPLAY         # only alerts already raised at the hour on screen
+
+
+def test_larger_text_changes_the_layout_like_a_narrower_screen():
+    """At a large text size the SI column used to run off the side of the Ward, because the layout rules only knew the real screen."""
+    fx = (UI / "fx.js").read_text(encoding="utf-8")
+    code = next(x for x in fx.splitlines() if x.strip().startswith("const scaleQuery"))
+    got = run(code + """console.log(JSON.stringify([scaleQuery("(max-width: 880px)",1.3), scaleQuery("(min-width:1101px) and (max-height:880px)",1.15), scaleQuery("(prefers-reduced-motion: reduce)",1.3)]))""")
+    assert got == ["(max-width: 1144px)", "(min-width:1266.15px) and (max-height:1012px)", "(prefers-reduced-motion: reduce)"]
+    for name in ("app.js", "about.js", "lab.js"):
+        assert "FX.fit(" in (UI / name).read_text(encoding="utf-8")

@@ -39,9 +39,9 @@ const whyNot=(b,D)=>D.source!=="Prodrome"?"The SI isn't on this computer, so thi
 /* Draws a page that needs the patient: a heading, the patient bar, and the interactive part, which is drawn again when the patient changes. */
 async function room(id,lead,show){
   main.innerHTML=`<h1>${P[id].name}</h1><p class="lead">${lead}</p><div class="pickbar" id="cBar"><b>Your patient</b><div id="cBeds" role="group" aria-label="Patient">${[1,2,3,4,5,6].map(n=>`<button class="b small" type="button" data-n="${n}">Bed ${n}</button>`).join("")}</div><label>Hour <b id="cH">${CARRY.hour}</b><input type="range" id="cAt" min="2" max="72" value="${CARRY.hour}"></label></div><p id="cSay" class="hint" role="status"></p><div id="rm"><p class="hint">Loading…</p></div>`;
-  const load=async()=>{ const me=++TOKEN; $$("#cBeds button").forEach(x=>{ const on=+x.dataset.n===CARRY.bed; x.setAttribute("aria-pressed",on); x.classList.toggle("primary",on); });
-    try{ const D=await ward(CARRY.hour), b=D.beds[CARRY.bed-1], F=thinks(b)?await siGet("forest",{bed:b.bed,hour:CARRY.hour}):null; if(PAGE!==id||me!==TOKEN||!$("#rm")) return;
-      $("#cSay").textContent=F?`${b.bed}: ${person(b)}, a real past patient. The SI's risk at hour ${CARRY.hour} was ${pc(b.risk)}.`:""; if(F) show($("#rm"),{D,b,F}); else $("#rm").innerHTML=`<div class="note">${esc(whyNot(b,D))}</div>`; }
+  const load=async()=>{ const me=++TOKEN, bed=CARRY.bed, hour=CARRY.hour; $$("#cBeds button").forEach(x=>{ const on=+x.dataset.n===CARRY.bed; x.setAttribute("aria-pressed",on); x.classList.toggle("primary",on); });
+    try{ const D=await ward(hour), b=D.beds[bed-1]; if(me!==TOKEN) return; const F=thinks(b)?await siGet("forest",{bed:b.bed,hour}):null; if(PAGE!==id||me!==TOKEN||!$("#rm")) return;
+      $("#cSay").textContent=F?`${b.bed}: ${person(b)}, a real past patient. The SI's risk at hour ${hour} was ${pc(b.risk)}.`:""; if(F) show($("#rm"),{D,b,F}); else $("#rm").innerHTML=`<div class="note">${esc(whyNot(b,D))}</div>`; }
     catch(e){ if(PAGE===id&&me===TOKEN) $("#rm").innerHTML=fail(e); } };
   $$("#cBeds button").forEach(x=>x.onclick=()=>{ keepCarry(+x.dataset.n,CARRY.hour); load(); }); $("#cAt").oninput=e=>$("#cH").textContent=e.target.value; $("#cAt").onchange=e=>{ keepCarry(CARRY.bed,+e.target.value); load(); };
   await load();
@@ -76,7 +76,7 @@ P.lobby={name:"How the SI works",async draw(){
   <h2 class="ask">Every step</h2><p id="lBeen" class="hint">${been.size?`You have seen ${all.filter(r=>been.has(r[0])).length} of ${all.length}.`:"Go in order, or open any one."}</p>
   <div class="plan">${all.map(([k,n,t],i)=>`<a href="#${k}" class="${been.has(k)?"been":""}"><i>${i+1}</i><b>${n}</b><span>${t}</span>${been.has(k)?"<em>Seen</em>":""}</a>`).join("")}</div>
   <p>Looking for the results? They are in <a href="/lab#final">Research</a>. The SI is a student research prototype, and a clinician always decides.</p>`;
-  try{ let D=await ward(CARRY.hour), b=D.beds[CARRY.bed-1]; if(!thinks(b)){ keepCarry(5,24); D=await ward(24); b=D.beds.find(thinks); } if(!b) throw new Error(whyNot(D.beds[0],D)); const F=await siGet("forest",{bed:b.bed,hour:CARRY.hour}); if(PAGE!=="lobby") return; cloud($("#lob"),F);
+  try{ let hour=CARRY.hour, D=await ward(hour), b=D.beds[CARRY.bed-1]; if(!thinks(b)){ keepCarry(5,24); hour=24; D=await ward(24); b=D.beds.find(thinks); } if(!b) throw new Error(whyNot(D.beds[0],D)); const F=await siGet("forest",{bed:b.bed,hour}); if(PAGE!=="lobby") return; cloud($("#lob"),F);
     const f=[[16890,"past patients it learned from"],[F.clues.length,"clues for every hour"],[F.push.length,"decision trees"],[F.voters,"models that vote"]]; $("#lFacts").innerHTML=f.map(([,t])=>`<p><b></b>${t}</p>`).join(""); $$("#lFacts b").forEach((e,i)=>FX.count(e,0,f[i][0],v=>Math.round(v).toLocaleString("en-US"),1100)); $("#lNote").textContent=`Each dot is one real decision tree, looking at ${b.bed}. Pale red dots push the risk up. Drag to turn it.`;
   }catch(e){ if(PAGE==="lobby") $("#lNote").textContent=why(e); }
 }};

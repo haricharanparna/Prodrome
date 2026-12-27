@@ -4,6 +4,13 @@
 const FX=(()=>{
   const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches||document.documentElement.dataset.motion==="reduce";
   const ink=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||"#c4161c";
+  /* Larger text leaves less room, so the page has to choose its layout as a narrower screen would. Media queries only know the real
+     screen, so each one is rewritten: at 1.3 times the text, "max-width:880px" becomes 1144px. */
+  let sized=1; const zoom=()=>+document.documentElement.style.getPropertyValue("--zoom")||1;
+  const scaleQuery=(q,z)=>q.replace(/((?:min|max)-(?:width|height)\s*:\s*)([\d.]+)px/g,(_,a,n)=>a+Math.round(n*z*100)/100+"px");
+  function fit(z){ z=+z||1; document.documentElement.style.setProperty("--zoom",z); if(z===sized) return; sized=z;
+    const walk=rules=>{ for(const r of rules){ if(r.media){ r._q??=r.media.mediaText; r.media.mediaText=scaleQuery(r._q,z); } if(r.cssRules) walk(r.cssRules); } };
+    for(const s of document.styleSheets) try{ walk(s.cssRules); }catch{} }
   /* a burst of red cells from a point on the screen */
   let cv=null, bits=[], going=0, last=0;
   function burst(x,y,n=42,colours=["#e8232b","#ff6d66","#b3141b","#ffe9e6"]){
@@ -40,5 +47,5 @@ const FX=(()=>{
   addEventListener("hashchange",()=>{ bits=[]; });
   // any button marked data-boom lets go a small burst when pressed
   addEventListener("click",e=>{ const b=e.target.closest?.("[data-boom]"); if(b&&!b.disabled) from(b,+b.dataset.boom||24); },true);
-  return {burst,from,count,crowd,still,ink};
+  return {burst,from,count,crowd,still,ink,fit,zoom};
 })();

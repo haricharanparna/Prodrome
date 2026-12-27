@@ -221,7 +221,7 @@ function hookHover(cv, tipFn){
     const recs=S.data.records; if(t<0||t>recs.at(-1).t){S.hover=null;$("#tip").style.display="none";renderAll();return;}
     const i=Math.min(recs.length-1,Math.max(0,Math.round(t/stepH(recs)))); S.hover=recs[i].t; renderAll();
     const tip=$("#tip"); tip.innerHTML=tipFn(recs[i],i); tip.style.display="block";
-    tip.style.left=Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8)+"px"; tip.style.top=(e.clientY+14)+"px"; });
+    const z=FX.zoom(); tip.style.left=Math.min(e.clientX/z+14,innerWidth/z-tip.offsetWidth-8)+"px"; tip.style.top=(e.clientY/z+14)+"px"; });
   cv.addEventListener("mouseleave",()=>{S.hover=null;$("#tip").style.display="none";renderAll();});
   cv.addEventListener("click",()=>{ if(S.hover!=null){ play(false); setNow(Math.round(S.hover/stepH(S.data.records))); }});
 }
@@ -712,7 +712,7 @@ function drawRecord(){
 }
 function recHover(cv,pts,name,unit,d){
   cv.onmousemove=e=>{ const b=cv.getBoundingClientRect(), t=cv._x2t(e.clientX-b.left); let p=null; for(const q of pts()) if(!p||Math.abs(q[0]-t)<Math.abs(p[0]-t)) p=q; if(!p) return;
-    const tip=$("#tip"); tip.textContent=`${p[0].toFixed(1)} h: ${name} ${p[1].toFixed(d)} ${unit}`; tip.style.display="block"; tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px"; tip.style.top=(e.clientY+14)+"px"; };
+    const tip=$("#tip"); tip.textContent=`${p[0].toFixed(1)} h: ${name} ${p[1].toFixed(d)} ${unit}`; tip.style.display="block"; const z=FX.zoom(); tip.style.left=Math.min(e.clientX/z+14,innerWidth/z-tip.offsetWidth-8)+"px"; tip.style.top=(e.clientY/z+14)+"px"; };
   cv.onmouseleave=()=>$("#tip").style.display="none";
 }
 const pick=(box,key)=>$$(`#${box} button`).forEach(b=>b.onclick=()=>{ REC[key]=b.dataset.v; REC.page=0; $$("#recBrowse .fbar").forEach(f=>f.querySelectorAll("button").forEach(x=>{ const on=x.dataset.v===REC[f.dataset.k]; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); })); loadRecords(); });
@@ -819,7 +819,7 @@ function applySettings(){
   const r = document.documentElement;
   r.dataset.theme = SET.theme==="auto" ? "" : SET.theme;
   if(SET.theme==="auto") delete r.dataset.theme;
-  r.style.setProperty("--zoom", SET.zoom);
+  FX.fit(SET.zoom);
   r.dataset.contrast = SET.contrast ? "high" : "";
   r.dataset.cb = SET.cb ? "on" : "";
   r.dataset.font = SET.font ? "readable" : "";

@@ -100,7 +100,7 @@ function runPlay(on){
 
 /* ---------------- the board: a patient list, one row per bed, and the chosen patient's chart under it.
    Every bed keeps its place, so only its status and numbers change. */
-const PHONE = matchMedia("(max-width:880px)"), phoneW = () => PHONE.matches;
+const phoneW = () => innerWidth/FX.zoom()<=880;
 const shown = (k,v) => v==null?"no reading":v.toFixed(PV[k].d)+PV[k].u;
 const CV = {hr:"chr",rr:"crr",spo2:"cox",temp:"ctp",sbp:"cbp"}, NICE = {URGENT:"Urgent",CHECK:"Check soon",SENSOR:"No recent reading"};
 const SHAPE = {URGENT:'<path d="M12 1.5 23 21.5H1z" fill="#fff"/><path d="M10.9 8.2h2.2v7h-2.2zM10.9 16.8h2.2v2.2h-2.2z" fill="#c4161c"/>', CHECK:'<path d="M12 1 23 12 12 23 1 12z" fill="#0a0a0a"/>',

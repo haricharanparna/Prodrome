@@ -4,7 +4,7 @@
 (()=>{
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
-  try{ const s=JSON.parse(localStorage.getItem("prodrome-settings"))||{}, r=document.documentElement; if(s.theme==="auto") delete r.dataset.theme; else if(s.theme) r.dataset.theme=s.theme; r.style.setProperty("--zoom",s.zoom||1); if(s.contrast) r.dataset.contrast="high"; if(s.cb) r.dataset.cb="on"; if(s.motion) r.dataset.motion="reduce"; if(s.font) r.dataset.font="readable"; }catch{}
+  try{ const s=JSON.parse(localStorage.getItem("prodrome-settings"))||{}, r=document.documentElement; if(s.theme==="auto") delete r.dataset.theme; else if(s.theme) r.dataset.theme=s.theme; FX.fit(s.zoom); if(s.contrast) r.dataset.contrast="high"; if(s.cb) r.dataset.cb="on"; if(s.motion) r.dataset.motion="reduce"; if(s.font) r.dataset.font="readable"; }catch{}
   const TABS=[["about","About me"],["built","What I made"],["why","Why sepsis"],["fun","Fun fact"]];
   const G=$("#gallery"), room=$("#room"), card=$("#card"), lamps=$("#lamps"), how=$("#how"); let T=[], at=-1, tab="about";
   const touch=matchMedia("(hover:none)").matches;
