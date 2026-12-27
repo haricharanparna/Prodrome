@@ -112,12 +112,14 @@ const DEEPER = {ward:[["Watch the five models vote","ai"],["NEWS2 and the SI","n
 function deeper(tab){ $("#deeper").innerHTML=`<b>Research behind this page</b>${[...(DEEPER[tab]||[]),["Questions and answers","faq"]].map(([n,h])=>`<a href="${pageOf(h)}">${n}</a>`).join("")}`; }
 const TABS = ["ward","patient","care","evidence","settings"];
 const tabNow = () => $$("main>section").find(x=>!x.hidden)?.id;
+let BACK="";      // the page the Back button asked for, until it has been drawn: nothing is added to the history meanwhile
+for(const k of ["pointerdown","keydown"]) addEventListener(k,()=>{ BACK=""; },true);
 function showTab(id){
-  const [tab,part]=PART_OF[id]||[id];
+  const [tab,part]=PART_OF[id]||[id], before=tabNow();
   $$("nav button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===tab));
   $$("main>section").forEach(s=>s.hidden = s.id!==tab); 
   const fold=part&&document.getElementById(part); if(fold?.tagName==="DETAILS") fold.open=true; const more=fold?.querySelector(":scope>div>details.more"); if(more&&part==="why") more.open=true;
-  history.replaceState(null,"","#"+id); PAINTED.clear(); deeper(tab);
+  if(BACK){ if(BACK===id) BACK=""; } else history[before&&before!==tab&&location.hash!=="#"+id?"pushState":"replaceState"](null,"","#"+id); PAINTED.clear(); deeper(tab);      // each page is a step the Back button can return to
   scrollTo(0,0); renderAll(); if(tab==="patient") reveal();
   const el=part&&document.getElementById(part); if(el&&el.offsetParent) el.scrollIntoView();
 }
@@ -144,7 +146,7 @@ function go(id){
   travel(()=>showTab(id),to);
 }
 $$("nav button[data-tab]").forEach(b=>b.onclick=()=>go(b.dataset.tab));
-addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(S.meta&&(TABS.includes(h)||PART_OF[h])) go(h); });      // a link or a typed address
+addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(S.meta&&(TABS.includes(h)||PART_OF[h])){ BACK=h; go(h); } });      // a link or a typed address
 
 // What has been ticked, given or typed in for each patient. It stays in this tab only, and opening another page or patient doesn't lose it.
 const newCare = () => ({done:{}, meds:[], bp:[], skip:{}, opened:null}), CARES = {};

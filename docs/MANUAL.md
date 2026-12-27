@@ -64,7 +64,7 @@ To go back at any time, click **Ward**. For a short reminder, press **Help** at 
 | **SEPSIS BEGAN** (black) | The record says sepsis has started. | Look at whether Prodrome warned first. |
 | **REVIEW** (amber) | Live beds only. The models disagree, or a signal is poor. We tested this on past records and it didn't help. | Look at the patient and do the one check it asks for. |
 | **NO SIGNAL** (black) | The sensors aren't giving usable readings. | Check the sensors and the patient. |
-| **CHECK STATUS** (black) | The page received a status it doesn't recognise. | Don't treat it as OK. Check the patient. |
+| **CHECK STATUS** (black) | The page received a status it doesn't recognize. | Don't treat it as OK. Check the patient. |
 | **CHECK SENSOR** (outlined) | No warning, but a sensor has no reading right now. | Fix the sensor the bed names. |
 | **NO RECENT READING** (outlined) | Past patients only: a vital sign wasn't recorded for hours. | Don't treat it as OK. There is no sensor to check in an old record. |
 | **LEARNING** (plain text) | Prodrome is still learning this patient's normal. This takes about an hour. | Carry on with routine checks. |
@@ -80,7 +80,7 @@ can search, and the same list is in Research under Questions and answers.
 
 **One list, one row per bed, in bed order.** Click **Prodrome sepsis risk** at the top of the list to put the highest first, or **Bed** to go back. The line at the top says how many patients need help. Each row shows the status, the
 main reason, the latest vital signs and the SI's sepsis risk, with how it compares with the alert line. An arrow marks a reading that is too high or too low for a usual adult, and
-a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a colour. On a phone, the vital signs are in the chart below.
+a small "2 h" means it is 2 hours old. Status is shown by a shape and a word as well as a color. On a phone, the vital signs are in the chart below.
 
 Under the reason, "Raised at hour 10" says when the warning began. On a laptop, the small line in the navy column is the SI's risk over the
 last 12 hours, and the dashed line is its alert line.
@@ -162,7 +162,7 @@ This page shows the patient chosen in the Ward, or the most urgent one. At the t
 All the vital signs share one time scale, with one "now" line through them.
 
 **Real past patients** show heart rate, oxygen, breathing, temperature and blood pressure, one reading an hour, with the NEWS2 score underneath.
-The vital sign that matters most is on top and larger. The grey bands are the usual adult range. The page shows when sepsis began only once the
+The vital sign that matters most is on top and larger. The gray bands are the usual adult range. The page shows when sepsis began only once the
 replay gets there.
 
 **Beside the chart** are the SI's answer and the **NEWS2 score**, with the points for each reading and what the published chart asks staff to do.
@@ -520,7 +520,7 @@ The patient and hour you pick stay with you from page to page. Changing a readin
 
 ## 17. About us
 
-Press **About** at the top of the app. It is a small gallery with one framed picture for each of us. Press a frame to walk up to it, or switch the lights off to look around with a torch.
+Press **About** at the top of the app. It is a small gallery with one framed picture for each of us. Press a frame to walk up to it, or switch the lights off to look around with a flashlight.
 
 To add your words and photo:
 

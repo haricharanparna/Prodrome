@@ -499,3 +499,16 @@ def test_evidence_shows_both_settings_and_never_mixes_them():
     pairs = js[js.index("const PAIRS="):js.index("const pair=n=>")]
     assert "The Ward's setting" in pairs and '["NEWS2 tuned"]' in pairs and "This was our main question" in pairs
     assert page.index('id="evCrowd"') < page.index('id="pairs"') < page.index('id="kpis"') and "gap)+row(" in js
+
+
+def test_the_back_button_returns_to_the_last_page_of_the_app():
+    js = (UI / "app.js").read_text(encoding="utf-8")
+    show = js[js.index("function showTab(id){"):js.index("function swap(")]
+    assert "before=tabNow()" in show and show.index("before=tabNow()") < show.index("s.hidden = s.id!==tab") and '"pushState":"replaceState"' in show
+
+
+def test_a_lost_connection_is_said_and_old_readings_are_never_shown_as_a_new_hour():
+    js, page = (UI / "replay.js").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
+    lost = js[js.index("function lost(h){"):js.index("function setHour(j){")]
+    assert "runPlay(false)" in lost and '$("#hour").value=R.hour' in lost and "This is still" in lost and "askHour(h)" in lost
+    assert 'id="lost" role="alert" hidden' in page and '$("#lost").hidden=true' in js[js.index("function setHour(j){"):]

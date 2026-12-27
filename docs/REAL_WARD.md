@@ -46,7 +46,7 @@ NEWS2's status instead ([Royal College of Physicians, 2017](https://www.rcp.ac.u
 CHECK SOON at 5 or 6 or when one reading scores 3. The page says so.
 
 The first status in this table that anyone has decides who fills the screen: up to two URGENT patients, or else one patient. The others wait at
-the edge in bed order. Two patients with the same red or amber status change places in the centre only when the other's risk is clearly higher (odds
+the edge in bed order. Two patients with the same red or amber status change places in the center only when the other's risk is clearly higher (odds
 1.5 times, or 2 NEWS2 points), so nearly equal patients don't jump around every hour.
 
 "Up from 24 an hour ago" is said only when a reading is further outside its usual range than at any time in the last 6 hours.

@@ -146,7 +146,7 @@
    "uses": "The risk, skin-tone group where there was enough data, and signal quality.",
    "gives": "Sure or not sure, with a reason.",
    "need": "A single risk number hides how reliable it is.",
-   "alternatives": "A fixed grey zone; the ensemble's disagreement alone.",
+   "alternatives": "A fixed gray zone; the ensemble's disagreement alone.",
    "checked": "Coverage and errors with and without REVIEW, in the Research Lab.",
    "limits": "The guarantee holds only for patients like those used to set the limits."
   },
@@ -178,7 +178,7 @@
    "name": "Camera heart rate and breathing",
    "does": "Measures without touching the patient.",
    "why": "Fewer parts, less cost, and nothing to fall off.",
-   "how": "Tiny skin colour changes give the pulse. Chest movement gives breathing. No pictures are kept.",
+   "how": "Tiny skin color changes give the pulse. Chest movement gives breathing. No pictures are kept.",
    "uses": "Webcam video, used and dropped at once.",
    "gives": "Heart rate, breathing rate and movement.",
    "need": "Signal processing, not a trained model.",

@@ -69,12 +69,18 @@ const ease = p => 1-(1-p)**3;
 /* ---------------- time: ask for an hour, then glide to it */
 async function askHour(h){
   const me=R; me.want=Math.max(1,Math.min(me.cur?.end||72,Math.round(h))); if(me.busy) return; me.busy=true;
-  try{ while(me.want!=null){ const w=me.want; me.want=null; let j; if(me===RR.sim) j=simState(); else j=await getJSON("/api/replay?hour="+w);
+  let asked=null; try{ while(me.want!=null){ const w=asked=me.want; me.want=null; let j; if(me===RR.sim) j=simState(); else j=await getJSON("/api/replay?hour="+w);
     if(j.unavailable) throw new Error(j.unavailable); if(me===R) setHour(j); else { me.cur=j; me.hour=me.T=j.hour; } } }
+  catch(e){ if(!me.cur||me!==R) throw e; lost(asked); }      // the first load has its own message
   finally{ me.busy=false; }
 }
+// No answer: the readings on screen are still the old hour's, so the clock goes back to it and the page says so.
+function lost(h){
+  runPlay(false); $("#hour").value=R.hour; paintRange($("#hour")); $("#lostSay").textContent=`Prodrome isn't answering. This is still ${hourText(R.hour).toLowerCase()}. Check that it's running, then try again.`;
+  $("#lost").hidden=false; $("#lostTry").onclick=()=>askHour(h);
+}
 function setHour(j){
-  R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...(byAI()?["risk"]:[]),...PKEYS,"score"]; $("#nowNote").textContent=statusNote(); const first=!R.old;
+  $("#lost").hidden=true; R.old=R.cur; R.cur=j; R.hour=j.hour; if(!isSim()) LANE=[...(byAI()?["risk"]:[]),...PKEYS,"score"]; $("#nowNote").textContent=statusNote(); const first=!R.old;
   $("#hour").max=j.end; $("#hour").value=j.hour; paintRange($("#hour")); $("#hourNow").textContent=hourText(j.hour); $("#hour").setAttribute("aria-valuetext",`${hourText(j.hour)}. ${headOf(j.beds)}`);
   for(const b of j.beds){ const v=R.view[b.bed]||(R.view[b.bed]={main:b.main,was:null}); v.was=v.main!==b.main?v.main:null; v.main=b.main; if(b.status==="URGENT") R.urgent[b.bed]=Math.min(R.urgent[b.bed]??1e9,j.hour); else if(R.urgent[b.bed]>j.hour) delete R.urgent[b.bed]; }
   paintRows(first); if(pastTab(tabNow())) paintPast(); else if(tabNow()==="care"&&!isSim()) renderCare();

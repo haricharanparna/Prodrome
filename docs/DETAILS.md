@@ -71,7 +71,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `drivers.py`, `pi_sensors.py` | Sensor chip drivers; wired recorder |
 | `outputs.py` | Record / features / model outputs shared by the recorder and receiver |
 | `gateway.py`, `server.py` | Live gateway runtime; web app server |
-| `ui/` | The dashboard: `index.html` (page), `app.css` (look and motion), `app.js` (behaviour); `lab.html`, `lab.css`, `lab.js` (research pages) |
+| `ui/` | The dashboard: `index.html` (page), `app.css` (look and motion), `app.js` (behavior); `lab.html`, `lab.css`, `lab.js` (research pages) |
 | `records.py` | Real ICU records for the Ward tab, with the final test patients locked |
 | `bedside.py` | The "What changed" sentence, "Check one thing" and time since the last good reading |
 | `research/` | The research pages: `engine.py` (faults, scoring, explanations), `experiments.py`, `datacheck.py`, `lab.py` (runs, saved work, reports), `cli.py` |
@@ -85,7 +85,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
   git-ignored.
 - **Volunteer recordings:** personal health data. they save to `prodrome-recordings` in your home folder, outside
   the project (set `PRODROME_RECORDINGS` to change it). Follow your ethics approval.
-- The camera keeps two numbers per frame (chest position, average face colour). No images or video are stored.
+- The camera keeps two numbers per frame (chest position, average face color). No images or video are stored.
 
 ## Real-data results and credit
 

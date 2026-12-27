@@ -343,3 +343,4 @@ header>#siLink{align-self:stretch;display:flex;align-items:center;margin:0;paddi
 #bhead .wide{font-style:normal}@media (max-width:880px){#bhead .wide{display:none}}
 #pairH{margin:26px 0 8px}#pairs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}#pairSay{margin-bottom:12px}
 @media (max-width:360px){header>#tabs{flex:1 1 100%}}
+#lost{position:absolute;left:0;right:0;bottom:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px var(--pad);background:var(--review);color:var(--onreview);font-weight:600}#lost[hidden]{display:none}#lost .b{background:#000;color:#fff;border-color:#000}

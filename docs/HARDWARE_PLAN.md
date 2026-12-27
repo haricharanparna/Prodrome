@@ -30,7 +30,7 @@ prices: check each listing before ordering.
 | Chest skin temperature (±0.1 °C) | **SparkFun TMP117 (Qwiic)** | I2C, address 0x48 (ADD0 to GND, the default) | $15 |
 | Movement, breathing backup, motion cancelling | **Adafruit LIS3DH** (SKU 008896; solder the header pins). An MPU-6050 or LSM6DSO also works | I2C, address 0x18 | $4.95 |
 | Wiring | Adafruit 40-pin female-female jumpers + break-away male headers | | $10 |
-| Steady light for camera heart rate | Small dimmable USB LED light, daylight colour | USB | $15 |
+| Steady light for camera heart rate | Small dimmable USB LED light, daylight color | USB | $15 |
 | SpO2 reference for the accuracy and fairness tests | Basic fingertip pulse oximeter: the listing must say **FDA cleared** | | $25 |
 | Heart-rate reference | Bluetooth chest strap (e.g. Coospo H6); logs to a phone app | | $25 |
 | **Total** | | | **~$125** |
@@ -95,7 +95,7 @@ python3 -m prodrome.pi_sensors --check              # OK / NOT FOUND per sensor
 3. Check the framing: `python3 -m prodrome.camera --preview` saves `camera_check.jpg` with the
    chest box drawn. Then `python3 -m prodrome.camera` measures for 30 s and prints breathing
    rate, movement and heart rate with a quality score.
-4. The camera keeps only two numbers per frame (chest position, average face colour). No images
+4. The camera keeps only two numbers per frame (chest position, average face color). No images
    or video are stored.
 
 ## Step 4: First recordings on yourself

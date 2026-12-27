@@ -132,7 +132,7 @@ def check(cols, rows, mapping=None, time_unit="hours"):
         elif bad:
             out["problems"].append("%s has %d impossible values." % (m[k], bad))
     if not done:
-        out["problems"].append("No vital signs were recognised. Match the columns by hand.")
+        out["problems"].append("No vital signs were recognized. Match the columns by hand.")
     out["completeness"] = float(np.mean(done)) if done else 0.0
     if m["label"]:
         y = np.array([_number(r.get(m["label"])) for r in rows])

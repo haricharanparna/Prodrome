@@ -1,4 +1,4 @@
-/* About us: walk up to a portrait, read the card beside it, or turn the lights off and look around with a torch.
+/* About us: walk up to a portrait, read the card beside it, or turn the lights off and look around with a flashlight.
    The words and photos come from ui/team (see team.json). A line that isn't written yet says so; nothing about a person is made up. */
 "use strict";
 (()=>{
@@ -15,7 +15,7 @@
     any:'<path class="beat" d="M4 52h24l4-7 6 15 7-27 6 19h25"/>'};
   const face=p=>p.photo?`<img src="${esc(p.photo)}" alt="Photo of ${esc(p.name)}">`:`<svg class="mark" viewBox="0 0 80 100" aria-hidden="true">${MARK[p.id]||MARK.any}</svg>`;
   const first=p=>p.name.split(" ")[0];
-  const tell=()=>{ how.textContent=at>=0?"Press Step back, or the Esc key, to see the whole room.":G.classList.contains("out")?(touch?"Drag your finger to point the torch.":"Move the pointer to shine the torch."):(touch?"Press a picture to walk up to it.":"Move the pointer to look around. Press a picture to walk up to it."); };
+  const tell=()=>{ how.textContent=at>=0?"Press Step back, or the Esc key, to see the whole room.":G.classList.contains("out")?(touch?"Drag your finger to point the flashlight.":"Move the pointer to shine the flashlight."):(touch?"Press a picture to walk up to it.":"Move the pointer to look around. Press a picture to walk up to it."); };
   function build(){
     room.innerHTML=`<div class="awall"></div><div class="afloor"></div><p class="atitle" aria-hidden="true">FutureMinds SI</p><div class="hang${T.length>2?" many":""}">${T.map((p,i)=>`<button type="button" class="frame" data-i="${i}" aria-label="Meet ${esc(p.name)}"><span class="pic">${face(p)}</span><span class="plate">${esc(p.name)}</span></button>`).join("")}</div>
     <div class="rope" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 3${T.map((p,i)=>`Q${(i+.5)*100/T.length} 56 ${(i+1)*100/T.length} 3`).join("")}"/></svg>${[0,...T.map((p,i)=>(i+1)*100/T.length)].map(x=>`<i style="left:${x}%"></i>`).join("")}</div>`;
