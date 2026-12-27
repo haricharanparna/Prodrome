@@ -140,7 +140,11 @@ function sortRows(first){
 // The list has room for a few words. The chart below always gives the whole sentence.
 const shortWhy = q => { const s=q.split(". ")[0].split(/, but |: /)[0].replace(/\.$/,"").replace(/^The risk comes mostly from (.+)$/,"Mostly $1").replace(/^(.+) raised the risk most$/,"Mostly $1"); return s?s.replace(/^Mostly (.)(?=[a-z])/,(m,c)=>"Mostly "+c.toLowerCase())+".":""; };
 // When the warning on this row was raised, from the record itself.
-function whenOf(b){ const l=b.status==="URGENT"?b.alerts:b.status==="NEWS2"?b.checks:null, t=l?.filter(x=>x<=R.hour).at(-1); return t==null?"":`Raised at hour ${Math.round(t)}`; }
+const raisedOf = b => (b.status==="URGENT"?b.alerts:b.status==="NEWS2"?b.checks:null)?.filter(x=>x<=R.hour).at(-1)??null;
+// "Seen" belongs to one warning: a new warning on the same bed has to be seen again. It never changes the warning itself, and it is kept only while this page is open.
+const seenAt = b => { const a=R.ack?.[b.bed], t=raisedOf(b); return a&&t!=null&&a.t===t&&a.at<=R.hour?a.at:null; };
+function whenOf(b){ const t=raisedOf(b), s=seenAt(b); return t==null?"":s!=null?`Raised hour ${Math.round(t)}, seen hour ${Math.round(s)}`:`Raised at hour ${Math.round(t)}`; }
+function markSeen(){ const b=R.cur.beds.find(x=>x.bed===R.painted), t=b&&raisedOf(b); if(t==null) return; R.ack??={}; const s=seenAt(b); if(s!=null) delete R.ack[b.bed]; else R.ack[b.bed]={t,at:R.hour}; paintRows(); $("#announce").textContent=s!=null?`${b.bed} is not marked as seen.`:`${b.bed}: warning marked as seen.`; }
 // The SI's risk over the last 12 hours, with its alert line dashed: a small picture of what the number has been doing.
 function riskLine(b){ const T=b.t.at(-1), p=b.t.map((t,i)=>[t,b.risks?.[i]]).filter(([t,v])=>v!=null&&t>=T-12); if(p.length<2) return ""; const top=Math.max(b.level*2,...p.map(q=>q[1]))*1.08, X=t=>(2+(t-T+12)/12*92).toFixed(1), Y=v=>(26-v/top*24).toFixed(1);
   return `<svg class="rl${b.risk>=b.level?" over":""}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path class="lim" d="M0 ${Y(b.level)}H100"/><path d="M${p.map(([t,v])=>X(t)+" "+Y(v)).join("L")}"/></svg>`; }
@@ -149,7 +153,7 @@ function paintRows(first){
   for(const e of [...box.children]) if(!j.beds.some(b=>b.bed===e.dataset.bed)) e.remove();
   const seq=[...j.beds].sort((a,b)=>a.bed<b.bed?-1:1); seq.forEach(b=>{ if(!rowOf(b.bed)) box.append(makeBed(b)); });
   R.centre=centreOf(j.beds,2); const hd=$("#bhead"); if(hd.dataset.keys!==R.keys.join()){ hd.dataset.keys=R.keys.join(); $("#list").style.setProperty("--n",R.keys.length); hd.innerHTML=`<button type="button" class="bid" data-sort="bed" aria-label="Sort by bed">Bed</button><span class="bwho" aria-hidden="true">Patient</span><span class="pst" aria-hidden="true">Status</span><span class="bmain" aria-hidden="true">Main reason</span>${R.keys.map(k=>`<span class="bv" aria-hidden="true">${LHEAD[k][0]}<small>${LHEAD[k][1]}</small></span>`).join("")}<button type="button" class="bn" data-sort="news2" aria-label="Sort by NEWS2, highest first">NEWS2</button><button type="button" class="brisk" data-sort="risk" aria-label="Sort by SI sepsis risk, highest first"><b class="aimark">SI</b> sepsis risk</button>`; hd.querySelectorAll("[data-sort]").forEach(x=>x.onclick=()=>{ R.sort=x.dataset.sort; sortRows(); }); }
-  const h=$("#nowHead"), head=headOf(j.beds).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
+  const h=$("#nowHead"), late=j.beds.filter(b=>raisedOf(b)!=null&&seenAt(b)==null).length, head=(headOf(j.beds)+(late?` ${late} not seen yet.`:"")).replace(/Bed (\d)/g,"Bed\u00a0$1"); if(h.textContent!==head) h.textContent=head;
   const over=j.beds.filter(b=>b.status==="ENDED").length; $("#skip").hidden=isSim()||!(over>3&&over<j.beds.length);
   const fresh=[];
   for(const b of seq){ const li=rowOf(b.bed), was=R.seen[b.bed], st=li.querySelector(".pst"), word=wordOf(b), r=reasonOf(b), q=r.text, quiet=["OK","WAITING","ENDED"].includes(b.status);
@@ -169,6 +173,7 @@ function paintFocus(first){
   $$("#beds .bt").forEach(e=>{ const on=e.dataset.bed===bed; e.classList.toggle("sel",on); e.querySelector(".open").setAttribute("aria-pressed",on); });
   F.className=b.status; $("#fName").textContent=b.bed; $("#fWho").textContent=b.age==null?"":personOf(b); $("#fTag").innerHTML=markOf(b);
   $("#fSay").textContent=b.status==="ENDED"?"Record ended.":b.status==="NEWS2"?"NEWS2 asks for a check.":sayOf(b); $("#fWhy").textContent=reasonOf(b).text;
+  const up=raisedOf(b), sn=seenAt(b), sb=$("#fSeen"); sb.hidden=up==null; sb.setAttribute("aria-pressed",sn!=null); sb.textContent=sn!=null?"Seen":"Mark as seen"; sb.title=sn!=null?"Press again to undo":"Shows that somebody has looked at this warning. It doesn't switch the warning off.";
   const mon=$("#fMon"); if(mon.dataset.keys!==R.keys.join()||!mon.children.length){ mon.dataset.keys=R.keys.join(); mon.innerHTML=R.keys.map(k=>`<div class="mrow" data-k="${k}" style="--c:var(--${CV[k]})"><p class="mn"><b>${PV[k].name}</b><small></small></p><canvas aria-hidden="true"></canvas><p class="mv"><b></b><small></small></p></div>`).join("")+`<p class="maxis"><span></span><span>Shaded: usual range</span><span>Now</span></p>`; }
   for(const e of $$("#fMon .mrow")){ const k=e.dataset.k, v=b.now[k], r=rangeOf(b,k), out=v==null?0:outside(v,r,PV[k].d), age=b.age_h[k], n=e.querySelector(".mv b"); num(n,v,PV[k].d,"",first||!same,"–"); e.className=`mrow${k===b.main&&b.status!=="OK"?" main":""}${out?" out":""}`;
     e.querySelector(".mn small").textContent=usualText(k,r); e.querySelector(".mv small").textContent=v==null?age==null?"no reading":`last ${age} h ago`:out?out>0?"High":"Low":age?`${age} h ago`:""; }
@@ -182,7 +187,7 @@ function paintFocus(first){
   layout();
 }
 /* The two scores side by side: the SI's risk and NEWS2 over the same hours, and what is behind each one now. */
-const viewNow = () => R.cur.beds[0]?.scores&&byAI()&&R.view2==="scores"?"scores":"vitals";
+const viewNow = () => R.cur.beds[0]?.scores&&byAI()&&["scores","labs"].includes(R.view2)?R.view2:"vitals";
 function setView(v){ R.view2=v; if(R.painted) paintFocus(); }
 function lightRow(k){ const e=$(`#fMon .mrow[data-k="${k}"]`); if(e&&!calm()) e.animate([{background:"var(--soft)"},{background:"var(--tint)",offset:.3},{background:"transparent"}],{duration:900}); }
 // NEWS2's points, one entry for each thing that scores. What the vital signs don't explain is extra oxygen, which is always 2.
@@ -192,7 +197,7 @@ function compareSay(b, limit){ const i=b.scores.findIndex((s,q)=>s!=null&&s>=lim
   const live=!["SEPSIS","ENDED","WAITING"].includes(b.status), now=!live||b.risk==null||b.score==null?"":over&&high?"Both are over their lines now. ":over?"Only the SI is over its line now. ":high?"Only NEWS2 is over its line now. ":"Both are under their lines now. ";
   return now+(si&&n!=null?`The SI first raised an ALERT at hour ${a}. NEWS2 first reached ${limit} at hour ${n}.`:si?`The SI first raised an ALERT at hour ${a}. NEWS2 has not reached ${limit}.`:n!=null?`NEWS2 first reached ${limit} at hour ${n}. The SI has raised no ALERT.`:"Neither has called for help so far."); }
 function paintScores(b){
-  const v=viewNow(), can=!!b.scores&&byAI(); $("#fTabs").hidden=!can; $$("#fTabs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v)); $("#fMon").hidden=v==="scores"; const box=$("#fCmp"); box.hidden=v!=="scores"; $("#focus").classList.toggle("cmp",v==="scores"); if(box.hidden) return;
+  const v=viewNow(), can=!!b.scores&&byAI(); $("#fTabs").hidden=!can; $$("#fTabs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v)); $("#fMon").hidden=v!=="vitals"; $("#fLabs").hidden=v!=="labs"; if(v==="labs") paintLabs(b); const box=$("#fCmp"); box.hidden=v!=="scores"; $("#focus").classList.toggle("cmp",v==="scores"); if(box.hidden) return;
   if(!box.children.length) box.innerHTML=`<div class="vsrow si"><div class="dlab"><p><b class="aimark">SI</b><b class="dval"></b></p><small></small></div><canvas aria-hidden="true"></canvas><div class="dwhy"><h3>Raising it now</h3><ul></ul></div></div><div class="vsrow nw"><div class="dlab"><p><span>NEWS2</span><b class="dval"></b></p><small></small></div><canvas aria-hidden="true"></canvas><div class="dwhy"><h3>Points now</h3><ul></ul></div></div><p class="maxis"><span></span><span></span><span>Now</span></p><p class="csay"></p>`;
   const L=NEWS_LIMIT(), on=aiOn(b), S=box.querySelector(".vsrow.si"), N=box.querySelector(".vsrow.nw"), chip=(k,name,t)=>`<li>${PV[k]&&R.keys.includes(k)?`<button type="button" data-k="${k}" title="See this line">`:"<span>"}${name} <b>${t}</b>${PV[k]&&R.keys.includes(k)?"</button>":"</span>"}</li>`;
   S.querySelector(".dval").textContent=on?pc1(b.risk):"–"; S.querySelector("small").textContent=on?`${b.risk>=b.level?"over":"under"} its ${pc1(b.level)} line`:"no risk now"; const up=on&&b.ai?movesOf(b).filter(m=>m.times>=1.05).sort((a,c)=>c.times-a.times).slice(0,3):[];
@@ -200,6 +205,14 @@ function paintScores(b){
   const has=b.score!=null&&b.status!=="ENDED", pts=has?pointsOf(b):[]; N.querySelector(".dval").textContent=has?b.score:"–"; N.querySelector("small").textContent=has?`${newsBand(b)[0]}`:"no score now"; N.classList.toggle("hi",has&&b.score>=L);
   N.querySelector("ul").innerHTML=pts.map(([k,n])=>chip(k,k==="o2"?"Extra oxygen":PV[k].name,"+"+n)).join("")||`<li class="nil">${has?"No points.":"No score here."}</li>`;
   box.querySelector(".csay").textContent=compareSay(b,L); axisSay();
+}
+/* Blood tests on the Ward: the ones most linked to sepsis first, even when nobody took them, then the rest. */
+const LABFIRST = ["lactate","wbc","creatinine","urea","bilirubin","platelets","ptt"];
+function paintLabs(b){
+  const T=b.status==="ENDED"?{}:b.tests||{}, rest=Object.keys(LAB).filter(k=>T[k]&&!LABFIRST.includes(k)), num=(k,v)=>(k==="fio2"&&v<=1?v*100:v).toFixed(LAB[k][2]);
+  const cell=k=>{ const q=T[k]; if(!q) return `<div class="lb nil"><dt>${LAB[k][0]}</dt><dd>not taken<small>in the last 24 hours</small></dd></div>`; const [v,h,was]=q, r=labUsual(k,b), o=labOut(k,v,b), a=num(k,v), z=was==null?a:num(k,was);
+    return `<div class="lb${o?" out":""}"><dt>${LAB[k][0]}<small>${r?`usual ${num(k,r[0])} to ${num(k,r[1])}`:LAB[k][1]}</small></dt><dd title="${LAB[k][1]}${r?`, usual ${num(k,r[0])} to ${num(k,r[1])}`:""}"><b>${a}${o?`<i aria-hidden="true">${o>0?"↑":"↓"}</i><span class="sr">${o>0?"high":"low"}</span>`:""}</b><small>${z!==a?`was ${z}, `:""}${h?`${h} h ago`:"this hour"}</small></dd></div>`; };
+  $("#fLabs").innerHTML=b.status==="ENDED"?`<p class="hint">This patient's record has ended.</p>`:`<h3>Most linked to sepsis</h3><dl>${LABFIRST.map(cell).join("")}</dl>${rest.length?`<h3>Other results</h3><dl class="more">${rest.map(cell).join("")}</dl>`:""}<p class="hint">Ranges are typical for adults. Each hospital's lab has its own.</p>`;
 }
 function drawScores(b, t0, T, span){
   const si=$("#fCmp .si canvas"), nw=$("#fCmp .nw canvas"), L=NEWS_LIMIT(), ink=getComputedStyle($("#fCmp .si .aimark")).color, X=w=>t=>6+(t-t0)/span*(w-14), i=peekAt(b,t0,T), seen=b.t.map((t,q)=>q).filter(q=>b.t[q]>=t0-1&&b.t[q]<=T);
@@ -388,7 +401,7 @@ addEventListener("keydown",e=>{
 },true);
 addEventListener("keyup",e=>{ if(e.code==="Space"&&e.target.matches?.(".bt .open")) e.preventDefault(); },true);      // on a bed, Space plays and Enter opens
 $("#pastCare").onclick=()=>go("care");
-$("#fOpen").onclick=()=>isSim()?openBed(R.painted):openPast(R.painted); $("#fCare").onclick=()=>{ if(isSim()) return openBed(R.painted,{tab:"care"}); R.bed=R.painted; go("care"); };
+$("#fSeen").onclick=markSeen; $("#fOpen").onclick=()=>isSim()?openBed(R.painted):openPast(R.painted); $("#fCare").onclick=()=>{ if(isSim()) return openBed(R.painted,{tab:"care"}); R.bed=R.painted; go("care"); };
 $("#skip").onclick=()=>{ runPlay(false); askHour(R.hour+6); };
 addEventListener("resize",layout);
 // Starts the Ward. Without the records on this computer it says so. It never fills the beds with invented patients.

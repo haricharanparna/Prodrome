@@ -1,4 +1,4 @@
-"""The SI museum (/si): what it shows is the real model, up to the chosen hour, and every page of the SI is a room there."""
+"""How the SI works (/si): what it shows is the real model, up to the chosen hour, and every page of the SI is there."""
 import json
 import math
 import re
@@ -99,7 +99,7 @@ def test_the_line_you_draw_uses_the_wards_rule():
 
 
 def test_every_si_page_is_a_room_and_none_is_left_in_research():
-    rooms = re.findall(r'\["(\w+)","[^"]+","[^"]+"\]', SI[SI.index("const ROOMS="):SI.index("Object.assign(KIND")])
+    rooms = re.findall(r'\["(\w+)","[^"]+","[^"]+","[^"]+"\]', SI[SI.index("const ROOMS="):SI.index("Object.assign(KIND")])
     pages = re.findall(r"^P\.(\w+)=\{", SI, re.M)
     assert sorted(rooms) == sorted(pages) and len(set(rooms)) == 12
     assert not set(rooms) & set(re.findall(r"^P\.(\w+)=\{", LAB, re.M))
@@ -115,3 +115,15 @@ def test_the_museum_has_no_sound_or_video_and_keeps_its_patient_in_the_tab():
     assert not re.search(r"<video|<audio|new Audio|AudioContext|autoplay", page + SI)
     assert 'localStorage' not in SI and re.findall(r'sessionStorage\.setItem\("([\w-]+)"', SI) == ["prodrome-si"]
     assert "FX.still()" in SI and "What it never does" in SI
+
+
+def test_research_loads_without_the_si_page_parts():
+    """Both pages load si.js. Whatever it does straight away must not need a part that only the SI page has."""
+    lab, si = ((UI / f).read_text(encoding="utf-8") for f in ("lab.html", "si.html"))
+    assert "si.js" in lab
+    only = set(re.findall(r'id="(\w+)"', si)) - set(re.findall(r'id="(\w+)"', lab))
+    assert "stops" in only
+    for line in SI.splitlines():
+        if line.startswith(("const showStop", "$(", "new ")):
+            for i in only:
+                assert '$("#%s"))' % i not in line or 'if($("#%s"))' % i in line, line[:80]

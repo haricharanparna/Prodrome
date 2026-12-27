@@ -44,7 +44,7 @@ PAGES = {"/": ("home/index.html", "text/html"),                              # t
          "/home/hand-solid.bin": ("home/hand-solid.bin", "application/octet-stream"),
          "/app": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
          "/lab": ("lab.html", "text/html"), "/lab.css": ("lab.css", "text/css"), "/lab.js": ("lab.js", "text/javascript"),
-         "/si": ("si.html", "text/html"), "/si.css": ("si.css", "text/css"), "/si.js": ("si.js", "text/javascript"),      # the SI museum
+         "/si": ("si.html", "text/html"), "/si.css": ("si.css", "text/css"), "/si.js": ("si.js", "text/javascript"),      # how the SI works
          "/about": ("about.html", "text/html"), "/about.css": ("about.css", "text/css"), "/about.js": ("about.js", "text/javascript"),      # who made it
          "/login": ("login.html", "text/html"),
          "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/replay.js": ("replay.js", "text/javascript"), "/ai.js": ("ai.js", "text/javascript"), "/tools.js": ("tools.js", "text/javascript"), "/tour.js": ("tour.js", "text/javascript"), "/live.js": ("live.js", "text/javascript"), "/fx.js": ("fx.js", "text/javascript")}

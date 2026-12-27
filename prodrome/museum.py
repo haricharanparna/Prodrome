@@ -11,7 +11,7 @@ from . import icu, past_ward
 
 _lock = threading.Lock()
 _model = {}                                                 # {model key: its trees as plain lists}
-_seen = OrderedDict()                                       # the last few answers, so moving between rooms is instant
+_seen = OrderedDict()                                       # the last few answers, so moving between pages is instant
 
 
 def _trees(m):

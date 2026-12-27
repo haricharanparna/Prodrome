@@ -1,18 +1,18 @@
-/* The SI museum (/si): one room for each thing the SI does. You carry one real past patient from room to room.
+/* How the SI works (/si): one page for each thing the SI does. You carry one real past patient from page to page.
    It uses lab.js for its helpers. The trees, clues and risks come from the real model (prodrome/museum.py), never typed in here. */
 "use strict";
-const ROOMS=[["lobby","Entrance","Pick a patient and start."],
-  ["inputs","What it reads","Vital signs and blood tests. Click one to see what it means."],
-  ["clues","The wall of clues","How a few readings become 143 clues."],
-  ["trees","The forest","Fly through 4,000 real decision trees and open any one."],
-  ["ai","The vote","Watch five models read a patient and vote."],
-  ["line","The alert line","Draw a risk with your finger and see when it alerts."],
-  ["reasons","The reasons","Take a reading away or change it, and the risk moves."],
-  ["jobs","Its jobs in the app","Switch the SI off and see what disappears."],
-  ["versions","How it got better","Three versions, and the ideas we dropped."],
-  ["spot","Beat the SI","Six real patients. Guess who gets sepsis."],
-  ["engine","The bedside SI","A second SI, made for the sensor kit."],
-  ["explain","Question the bedside SI","Open any answer it gives on a made-up patient."]];
+const ROOMS=[["lobby","Overview","Pick a patient and start.","Overview"],
+  ["inputs","What it reads","Vital signs and blood tests. Click one to see what it means.","Readings"],
+  ["clues","The 143 clues","How a few readings become 143 clues.","Clues"],
+  ["trees","The decision trees","See all 4,000 real trees at once and open any one.","Trees"],
+  ["ai","The vote","Watch five models read a patient and vote.","Vote"],
+  ["line","The alert line","Draw a risk with your finger and see when it alerts.","Alert line"],
+  ["reasons","The reasons","Take a reading away or change it, and the risk moves.","Reasons"],
+  ["jobs","Its jobs in the app","Switch the SI off and see what disappears.","Jobs"],
+  ["versions","How it got better","Three versions, and the ideas we dropped.","Versions"],
+  ["spot","Beat the SI","Six real patients. Guess who gets sepsis.","Beat the SI"],
+  ["engine","The bedside SI","A second SI, made for the sensor kit.","Bedside SI"],
+  ["explain","Question the bedside SI","Open any answer it gives on a made-up patient.","Question it"]];
 Object.assign(KIND,{lobby:"Real past ICU patients",clues:"Real past ICU patients",trees:"Real past ICU patients",reasons:"Real past ICU patients",jobs:"Real past ICU patients",line:"The real rule. You draw the risk"});
 
 /* pure:start (tests/test_museum.py runs this block in Node) */
@@ -35,8 +35,8 @@ let CARRY=(()=>{ try{ const c=JSON.parse(sessionStorage.getItem("prodrome-si"));
 const keepCarry=(bed,hour)=>{ CARRY={bed,hour}; try{ sessionStorage.setItem("prodrome-si",JSON.stringify(CARRY)); }catch{} };
 async function siGet(what,q){ const r=await fetch(`/api/si/${what}?`+new URLSearchParams(q)), d=await r.json(); if(r.status===401) location.href="/login"; if(!r.ok||d.unavailable) throw new Error(d.error||d.unavailable); return d; }
 const thinks=b=>b&&b.risk!=null&&b.ai&&!["SEPSIS","ENDED","WAITING"].includes(b.status);
-const whyNot=(b,D)=>D.source!=="Prodrome"?"The SI isn't on this computer, so this room can't open.":b.status==="SEPSIS"?`${b.bed} already has sepsis at this hour. The SI only warns before it begins, so pick an earlier hour.`:b.status==="ENDED"?`${b.bed}'s record has ended. Pick an earlier hour.`:"The SI has no answer for this hour. Pick another one.";
-/* Draws a room that needs the patient: a heading, the patient bar, and the exhibit, which is drawn again when the patient changes. */
+const whyNot=(b,D)=>D.source!=="Prodrome"?"The SI isn't on this computer, so this page can't open.":b.status==="SEPSIS"?`${b.bed} already has sepsis at this hour. The SI only warns before it begins, so pick an earlier hour.`:b.status==="ENDED"?`${b.bed}'s record has ended. Pick an earlier hour.`:"The SI has no answer for this hour. Pick another one.";
+/* Draws a page that needs the patient: a heading, the patient bar, and the interactive part, which is drawn again when the patient changes. */
 async function room(id,lead,show){
   main.innerHTML=`<h1>${P[id].name}</h1><p class="lead">${lead}</p><div class="pickbar" id="cBar"><b>Your patient</b><div id="cBeds" role="group" aria-label="Patient">${[1,2,3,4,5,6].map(n=>`<button class="b small" type="button" data-n="${n}">Bed ${n}</button>`).join("")}</div><label>Hour <b id="cH">${CARRY.hour}</b><input type="range" id="cAt" min="2" max="72" value="${CARRY.hour}"></label></div><p id="cSay" class="hint" role="status"></p><div id="rm"><p class="hint">Loading…</p></div>`;
   const load=async()=>{ const me=++TOKEN; $$("#cBeds button").forEach(x=>{ const on=+x.dataset.n===CARRY.bed; x.setAttribute("aria-pressed",on); x.classList.toggle("primary",on); });
@@ -68,13 +68,13 @@ function cloud(cv,F,{pick,hint}={}){
   return {mode(m){ mode=m; aim(); wake(); },cut(r){ cut=r; wake(); },mark(n){ mark=n; wake(); }};
 }
 
-/* ---------------- Entrance */
-P.lobby={name:"The SI museum",async draw(){
+/* ---------------- Overview */
+P.lobby={name:"How the SI works",async draw(){
   const been=new Set(store("prodrome-rooms")||[]), all=ROOMS.slice(1);
-  main.innerHTML=`<div class="grand"><canvas id="lob" aria-hidden="true"></canvas><div class="gtext"><h1>Step inside the SI</h1><p>SI stands for Super Intelligence. It watches past patients in the Ward and warns when sepsis may be starting. Walk through every step it takes.</p><div class="row"><a class="b gbtn" href="#inputs" data-boom="40">Start in room 1</a><a class="glink" href="#trees">Go straight to the forest</a></div></div><p class="gnote" id="lNote">Each dot is one real decision tree. Drag to turn it.</p></div>
+  main.innerHTML=`<div class="grand"><canvas id="lob" aria-hidden="true"></canvas><div class="gtext"><h1>How the SI works</h1><p>SI stands for Super Intelligence. It watches past patients in the Ward and warns when sepsis may be starting. See every step it takes.</p><div class="row"><a class="b gbtn" href="#inputs" data-boom="40">Start with step 1</a><a class="glink" href="#trees">Go to the decision trees</a></div></div><p class="gnote" id="lNote">Each dot is one real decision tree. Drag to turn it.</p></div>
   <div class="gfacts" id="lFacts"></div>
-  <h2 class="ask">Floor plan</h2><p id="lBeen" class="hint">${been.size?`You have visited ${all.filter(r=>been.has(r[0])).length} of ${all.length} rooms.`:"Go in order, or jump to any room."}</p>
-  <div class="plan">${all.map(([k,n,t],i)=>`<a href="#${k}" class="${been.has(k)?"been":""}"><i>${i+1}</i><b>${n}</b><span>${t}</span>${been.has(k)?"<em>Visited</em>":""}</a>`).join("")}</div>
+  <h2 class="ask">Every step</h2><p id="lBeen" class="hint">${been.size?`You have seen ${all.filter(r=>been.has(r[0])).length} of ${all.length}.`:"Go in order, or open any one."}</p>
+  <div class="plan">${all.map(([k,n,t],i)=>`<a href="#${k}" class="${been.has(k)?"been":""}"><i>${i+1}</i><b>${n}</b><span>${t}</span>${been.has(k)?"<em>Seen</em>":""}</a>`).join("")}</div>
   <p>Looking for the results? They are in <a href="/lab#final">Research</a>. The SI is a student research prototype, and a clinician always decides.</p>`;
   try{ let D=await ward(CARRY.hour), b=D.beds[CARRY.bed-1]; if(!thinks(b)){ keepCarry(5,24); D=await ward(24); b=D.beds.find(thinks); } if(!b) throw new Error(whyNot(D.beds[0],D)); const F=await siGet("forest",{bed:b.bed,hour:CARRY.hour}); if(PAGE!=="lobby") return; cloud($("#lob"),F);
     const f=[[16890,"past patients it learned from"],[F.clues.length,"clues for every hour"],[F.push.length,"decision trees"],[F.voters,"models that vote"]]; $("#lFacts").innerHTML=f.map(([,t])=>`<p><b></b>${t}</p>`).join(""); $$("#lFacts b").forEach((e,i)=>FX.count(e,0,f[i][0],v=>Math.round(v).toLocaleString("en-US"),1100)); $("#lNote").textContent=`Each dot is one real decision tree, looking at ${b.bed}. Pale red dots push the risk up. Drag to turn it.`;
@@ -82,7 +82,7 @@ P.lobby={name:"The SI museum",async draw(){
 }};
 
 /* ---------------- The wall of clues */
-P.clues={name:"The wall of clues",draw(){ let chosen="Resp mean", only="all"; return room("clues","The SI never looks at a reading just once. It asks how it moved, how low it went and how unusual it is. Each square is one clue.",(box,{b,F})=>{
+P.clues={name:"The 143 clues",draw(){ let chosen="Resp mean", only="all"; return room("clues","The SI never looks at a reading just once. It asks how it moved, how low it went and how unusual it is. Each square is one clue.",(box,{b,F})=>{
   const most=Math.max(...F.clues.map(c=>c[3])), known=F.clues.filter(c=>c[2]).length, best=new Set([...F.clues].sort((x,y)=>y[3]-x[3]).slice(0,15).map(c=>c[0]));
   box.innerHTML=`<div class="wallbox"><div><div class="stepper" id="wF" role="group" aria-label="Show">${[["all","All "+F.clues.length],["best","Asked about most"],["known","Known for "+b.bed+": "+known],["gap","Filled in: "+(F.clues.length-known)]].map(([k,n])=>`<button type="button" class="b small" data-f="${k}">${n}</button>`).join("")}</div>
     <div class="wall">${F.clues.map(([c,v,k,a],i)=>`<button type="button" data-i="${i}" class="s${a>most*.45?3:a>most*.2?2:1}${k?"":" gap"}" aria-label="${esc(clueOf(c).title)}" title="${esc(clueOf(c).title)}"></button>`).join("")}</div><p class="hint">Darker squares are asked about by more trees. Dashed squares weren't known, so the SI used the usual value.</p></div><div class="readout" id="wOut" role="status"></div></div>
@@ -97,17 +97,17 @@ function look24(b,q){ const v=b.f[q.key], now=b.t.at(-1), from=now-24, p=b.t.map
   return `<svg class="l24" viewBox="0 0 300 100" role="img" aria-label="${RN[q.key][0]} over the last 24 hours. The shaded part is what this clue looks at."><rect x="${X(now-q.back)}" y="4" width="${X(now)-X(now-q.back)}" height="80" rx="4"/><path d="M${p.map(([t,y])=>X(t).toFixed(1)+" "+Y(y).toFixed(1)).join("L")}"/>${pin?`<circle cx="${X(pin[0])}" cy="${Y(pin[1])}" r="5"/>`:""}<text x="6" y="97">24 hours ago</text><text x="294" y="97" text-anchor="end">Now</text></svg><p class="small">The shaded hours are what this clue looks at.</p>`; }
 
 /* ---------------- The forest */
-P.trees={name:"The forest",draw(){ let cut=null, timer=0, mode=0; return room("trees","The SI is made of small decision trees. Each asks a few yes or no questions, then nudges the risk up or down a tiny bit. Together they give the answer.",(box,{b,F})=>{
+P.trees={name:"The decision trees",draw(){ let cut=null, timer=0, mode=0; return room("trees","The SI is made of small decision trees. Each asks a few yes or no questions, then nudges the risk up or down a tiny bit. Together they give the answer.",(box,{b,F})=>{
   clearInterval(timer); const G=growth(F), last=G.length-1, ups=F.push.filter(p=>p>0).length, N=F.push.length, big=F.push.reduce((a,p,n)=>Math.abs(p)>Math.abs(F.push[a])?n:a,0); if(cut==null) cut=last;
   box.innerHTML=`<div class="forest"><canvas id="fo" role="img" aria-label="${N} dots, one for each decision tree"></canvas><div class="fmodes" role="group" aria-label="Arrange the trees">${["All together","Five models","Up or down"].map((t,i)=>`<button type="button" data-m="${i}">${t}</button>`).join("")}</div><div class="frisk" role="status"><b id="foR"></b><span id="foS"></span></div><p class="fhint" id="foH"></p></div>
-  <div class="grow"><button class="b primary" type="button" id="foP">Grow the forest</button><label>Trees counted <b id="foN"></b><input type="range" id="foC" min="0" max="${last}" value="${cut}"></label></div>
+  <div class="grow"><button class="b primary" type="button" id="foP">Add up the trees</button><label>Trees counted <b id="foN"></b><input type="range" id="foC" min="0" max="${last}" value="${cut}"></label></div>
   <p class="hint">Trees are trained one after another, and each new one works on what the earlier ones got wrong. Slide left to see the risk with only the first trees.</p>
   <section class="feature"><div class="thead"><h2 id="trT">Open a tree</h2><div class="row"><button class="b small" type="button" id="trB">Strongest tree</button><button class="b small" type="button" id="trA">Any tree</button></div></div><div id="tr"><p class="hint">Press a dot above, or one of these buttons.</p></div></section>`;
   const HINT=["Pale red pushes the risk up, the other color pulls it down. Bigger dots push harder.","Each model has 800 trees of its own, trained on a different random sample of hours.",`${ups.toLocaleString("en-US")} trees push ${b.bed}'s risk up, and ${(N-ups).toLocaleString("en-US")} pull it down or leave it.`]; HINT[1]=HINT[1].replace("800",N/F.voters);
   const base=()=>$("#foH").textContent=HINT[mode], c=cloud($("#fo"),F,{pick:n=>open1(n),hint:n=>{ if(n<0) return base(); const t=treeAt(n,F.rounds); $("#foH").textContent=`Tree ${t.round+1} of model ${t.voter+1}: ${F.push[n]>0?"pushes the risk up":"pulls the risk down"}. Press to open it.`; }});
   const arrange=m=>{ mode=m; $$(".fmodes button").forEach((x,i)=>x.setAttribute("aria-pressed",i===m)); c.mode(m); base(); }; $$(".fmodes button").forEach((x,i)=>x.onclick=()=>arrange(i));
   const count=v=>{ cut=v; $("#foC").value=v; c.cut(v); const n=F.rounds.reduce((a,r)=>a+Math.min(r,v),0)*F.voters; $("#foN").textContent=n.toLocaleString("en-US"); $("#foR").textContent=pc(G[v]); $("#foS").textContent=v===0?"where every patient starts":v===last?`the SI's answer for ${b.bed}`:"so far"; $(".frisk").classList.toggle("over",G[v]>=F.level); };
-  const stop=()=>{ clearInterval(timer); timer=0; $("#foP").textContent="Grow the forest"; };
+  const stop=()=>{ clearInterval(timer); timer=0; $("#foP").textContent="Add up the trees"; };
   $("#foC").oninput=e=>{ stop(); count(+e.target.value); }; $("#foP").onclick=()=>{ if(timer) return stop(); if(FX.still()) return count(last); count(0); $("#foP").textContent="Stop"; timer=setInterval(()=>{ if(!$("#foP")) return clearInterval(timer); count(Math.min(last,cut+3)); if(cut>=last){ stop(); FX.from($("#foR"),40); } },30); };
   let turn=0; const open1=async n=>{ const me=++turn; c.mark(n); let t; try{ t=await siGet("tree",{bed:b.bed,hour:F.hour,n}); }catch(e){ if($("#tr")) $("#tr").innerHTML=fail(e); return; } if(me!==turn||!box.isConnected||!$("#tr")) return;
     $("#trT").textContent=`Tree ${t.round+1} of model ${t.voter+1}`; $("#tr").innerHTML=treeHtml(t,b); const steps=$$("#tr .tq"), dots=$$("#tr svg [data-at]"), lit=i=>{ steps.forEach((s,j)=>s.classList.toggle("in",j<=i)); dots.forEach(d=>d.classList.toggle("on",t.path.indexOf(+d.dataset.at)>=0&&t.path.indexOf(+d.dataset.at)<=i)); };
@@ -162,13 +162,13 @@ P.jobs={name:"Its jobs in the app",async draw(){
   $("#jSw").onclick=()=>{ on=!on; if(!on) $$(".jsi").forEach(x=>x.textContent.trim()&&FX.from(x,10)); show(); }; show();
 }};
 
-/* ---------------- the way round: numbered stops at the top, doors at the bottom, and doors that open on a new room */
+/* ---------------- the way round: named tabs at the top, and the next and previous page at the bottom */
+const showStop=()=>$("#stops [aria-current]")?.scrollIntoView({block:"nearest",inline:"center"}); if($("#stops")) new ResizeObserver(showStop).observe($("#stops"));      // again when the label beside the tabs changes width
 function hall(id){ const at=ROOMS.findIndex(r=>r[0]===id), been=new Set(store("prodrome-rooms")||[]); if(at>0){ been.add(id); store("prodrome-rooms",[...been]); }
-  $("#stops").innerHTML=ROOMS.map(([k,n],i)=>`<a href="#${k}" title="${esc(n)}" aria-label="${i?`Room ${i}: `:""}${esc(n)}" class="${been.has(k)?"been":""}"${i===at?' aria-current="page"':""}>${i||"Entrance"}</a>`).join(""); $("#stops [aria-current]").scrollIntoView({block:"nearest",inline:"center"}); $("#path").textContent=at?`Room ${at} of ${ROOMS.length-1}`:"";
-  const door=(r,t,c)=>r?`<a class="${c}" href="#${r[0]}"><span>${t}</span><b>${r[1]}</b></a>`:""; $("#doors").innerHTML=at?door(ROOMS[at-1],at===1?"Back to the":"Back to",""): ""; $("#doors").innerHTML+=door(ROOMS[at+1]||ROOMS[0],at===ROOMS.length-1?"Back to the start":`Next, room ${at+1}`,"on");
-  if(!FX.still()&&hall.last&&hall.last!==id){ const d=document.createElement("div"); d.className="gates"; d.innerHTML="<i></i><i></i>"; document.body.append(d); setTimeout(()=>d.remove(),750); } hall.last=id; }
+  $("#stops").innerHTML=ROOMS.map(([k,n,,short],i)=>`<a href="#${k}" title="${esc(n)}" class="${been.has(k)?"been":""}"${i===at?' aria-current="page"':""}>${esc(short)}</a>`).join(""); showStop(); $("#path").textContent=at?`${at} of ${ROOMS.length-1}`:"";
+  const door=(r,t,c)=>r?`<a class="${c}" href="#${r[0]}">${c?"":'<i aria-hidden="true">←</i>'}<span>${t}<b>${r[1]}</b></span>${c?'<i aria-hidden="true">→</i>':""}</a>`:""; $("#doors").innerHTML=at?door(ROOMS[at-1],"Previous",""): ""; $("#doors").innerHTML+=door(ROOMS[at+1]||ROOMS[0],at===ROOMS.length-1?"Back to the start":"Next","on"); }
 
-/* ---------------- rooms that used to be Research pages */
+/* ---------------- pages that used to be Research pages */
 P.inputs={name:"What it reads",draw(){ let last="rr";
   const G=[["Vital signs",["hr","rr","spo2","temp","sbp"]],["Infection and blood",["wbc","platelets","haemoglobin","haematocrit","fibrinogen","ptt"]],["Kidneys and liver",["creatinine","urea","bilirubin","bilirubin_direct","ast","alp"]],["Oxygen and acid",["lactate","ph","co2","bicarbonate","base","fio2","sao2","etco2"]],["Salts, sugar and heart",["glucose","potassium","calcium","chloride","magnesium","phosphate","troponin"]]];
   const W={hr:"Heartbeats each minute. It often rises when the body fights an infection.",rr:"Breaths each minute. Fast breathing is one of the earliest warning signs.",spo2:"How much oxygen the blood carries.",temp:"Fever, or a temperature that is too low.",sbp:"The top blood pressure number. It can fall as sepsis gets worse.",wbc:"The cells that fight infection. Very high or very low can both be a sign.",platelets:"Tiny cells that help blood clot. They can fall in sepsis.",haemoglobin:"The part of blood that carries oxygen.",haematocrit:"How much of the blood is red cells.",fibrinogen:"A protein used for clotting.",ptt:"How long blood takes to clot.",creatinine:"Waste the kidneys clear. A rise can mean the kidneys are struggling.",urea:"Another kidney measure.",bilirubin:"Made when old red cells break down. A rise can mean the liver is struggling.",bilirubin_direct:"The part of bilirubin the liver has already handled.",ast:"Leaks out when the liver or muscles are hurt.",alp:"Another liver and bone measure.",lactate:"Builds up when parts of the body get too little oxygen. Doctors watch it closely in sepsis.",ph:"How acidic the blood is.",co2:"Carbon dioxide in the blood. It shows how well breathing clears waste gas.",bicarbonate:"Balances acid in the blood.",base:"How far the acid balance is from usual.",fio2:"How much extra oxygen the patient is given. Room air is 21%.",sao2:"Oxygen measured directly in a blood sample.",etco2:"Carbon dioxide in each breath out.",glucose:"Blood sugar. Stress and infection can push it up.",potassium:"A salt the heart needs to beat evenly.",calcium:"A mineral for muscles and nerves.",chloride:"A salt that shifts with fluids and acid.",magnesium:"A mineral for muscles and heartbeat.",phosphate:"A mineral cells use for energy.",troponin:"Rises when heart muscle is hurt."};

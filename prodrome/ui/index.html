@@ -60,14 +60,15 @@
       <div id="list"><div id="bhead" class="bgrid" role="group" aria-label="Sort the patients"></div><ol id="beds" aria-label="Patients"></ol></div>
       <section id="focus" aria-labelledby="fName" hidden>
         <div class="fhead"><div><p class="fwho"><b id="fName"></b><span id="fWho"></span><span class="pst" id="fTag"></span></p><h2 id="fSay"></h2><p id="fWhy"></p></div>
-          <div id="fTabs" role="group" aria-label="What the chart shows"><button type="button" data-v="vitals">Vital signs</button><button type="button" data-v="scores">SI and NEWS2</button></div>
-          <div class="fbtn"><button class="b primary" type="button" id="fOpen">Open full chart</button><button class="b" type="button" id="fCare">Sepsis checklist</button></div></div>
+          <div id="fTabs" role="group" aria-label="What the chart shows"><button type="button" data-v="vitals">Vital signs</button><button type="button" data-v="labs">Blood tests</button><button type="button" data-v="scores">SI and NEWS2</button></div>
+          <div class="fbtn"><button class="b" type="button" id="fSeen" aria-pressed="false" hidden>Mark as seen</button><button class="b primary" type="button" id="fOpen">Full chart</button><button class="b" type="button" id="fCare">Checklist</button></div></div>
         <div id="aiBar"><b class="aimark" title="Super Intelligence">SI</b>
           <div id="fRisk"></div>
           <div class="sitrend"><canvas id="fTrend" aria-hidden="true"></canvas><p id="fWhySi"></p></div>
           <div class="sivote"><div id="fVotes"></div><div class="flinks"><button type="button" id="aiBtn" hidden>How the SI works</button><a class="watch" id="aiWatch" href="/si#ai" data-boom="24" hidden>Watch it think</a></div></div>
           <p class="fnote"><span id="nowNote"></span> <span id="aiCount"></span></p></div>
         <div id="fMon"></div>
+        <div id="fLabs" hidden></div>
         <div id="fCmp" hidden></div>
         <div id="fNews"></div>
       </section>
@@ -114,7 +115,7 @@
       <section class="panel" id="newsBox"><h2>NEWS2 score</h2><p class="nwtop"><b id="nwScore"></b><span id="nwDo"></span></p><table id="nwRows"></table><p class="hint" id="nwNote"></p></section>
     </aside>
     <section class="panel" id="timeBox"><h2>Timeline</h2><ol id="pastEvents"></ol><p class="hint" id="pastWhy"></p></section>
-    <section class="panel" id="labBox" hidden><h2>Blood tests on file</h2><dl id="labRows"></dl><p class="hint">As recorded, up to 24 hours old. Not marked as high or low.</p></section>
+    <section class="panel" id="labBox" hidden><h2>Blood tests on file</h2><dl id="labRows"></dl><p class="hint">Up to 24 hours old. An arrow marks a result outside the typical adult range. Each hospital's lab has its own.</p></section>
     </div>
     <div id="aiWhy" hidden>
       <div class="part line"><h2>What moved the SI's risk</h2><div><p class="hint">For each reading, the SI worked out the risk again as if that reading had been usual all along.</p><ul id="aiMoves"></ul><p id="aiRest"></p><p class="hint" id="aiReadsSay">The SI only reads these four. It doesn't use blood pressure, age or sex.</p></div></div>
@@ -355,7 +356,7 @@
   <table class="keys"><tbody>
     <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Open Ward, Patient, Care, Evidence or Settings</td></tr>
     <tr><td><kbd>6</kbd></td><td>Open Research</td></tr>
-    <tr><td><kbd>7</kbd></td><td>Open the SI museum</td></tr>
+    <tr><td><kbd>7</kbd></td><td>Open How the SI works</td></tr>
     <tr><td><kbd>8</kbd></td><td>Meet the team</td></tr>
     <tr><td><kbd>Space</kbd></td><td>Play or pause the replay</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step back or forward 1 hour (hold <kbd>Shift</kbd> for 6 hours). With the monitor selected, step one reading</td></tr>

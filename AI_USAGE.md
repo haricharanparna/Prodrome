@@ -388,3 +388,7 @@ The team liked NEWS2 and the SI risk most and asked for a more interactive Ward.
 The team asked for everything about the SI on its own page, like a museum. Claude moved those pages out of Research and added rooms for the clues, the 4,000 trees, the alert line, the reasons and the SI's jobs. The rooms run the Ward's own model, and tests check that the trees add up to the Ward's risk.
 
 The team asked for an About page like a museum exhibit. Claude built the gallery. The team writes its own words and adds its own photos. Claude also drew six logo ideas (docs/logos) for the team to choose from.
+
+The team then asked for the museum theme to go. Claude renamed the page "How the SI works", gave its steps named tabs and removed the opening doors. The interactive parts didn't change.
+
+The team reported that the compare view was broken and asked for a Ward doctors would use. Claude found two styles sharing one name, fixed it, and added blood tests and "Mark as seen" to the Ward. The typical adult ranges came from Claude's general knowledge, so a clinician should check them.

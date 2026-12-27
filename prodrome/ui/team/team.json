@@ -5,8 +5,8 @@
       "id": "hari",
       "name": "Haricharan Parna",
       "role": "App, intro and research pages",
-      "about": "I'm Haricharan, one of the three students behind FutureMinds SI. On Prodrome I work on the app you're using now, from the opening scene to the Ward and the SI museum.",
-      "built": "I started the first working version of Prodrome. Since then I've worked on the red intro, the Ward layout, the Research pages, the SI museum and the plan for the bedside sensors.\n\nWe used SI coding tools to help us build it, and we list how in our project files.",
+      "about": "I'm Haricharan, one of the three students behind FutureMinds SI. On Prodrome I work on the app you're using now, from the opening scene to the Ward and the SI pages.",
+      "built": "I started the first working version of Prodrome. Since then I've worked on the red intro, the Ward layout, the Research pages, the SI pages and the plan for the bedside sensors.\n\nWe used SI coding tools to help us build it, and we list how in our project files.",
       "why": "Sepsis can start with small changes: a slightly faster heart, slightly faster breathing. Each one is easy to miss alone. A computer can watch them all together and tell a nurse when the pattern looks wrong.",
       "fun": "The intro takes you through a heart valve and into the bloodstream. It was rebuilt more than once before it felt right."
     },
@@ -26,7 +26,7 @@
       "about": "I'm Arnav, one of the three students behind FutureMinds SI. On Prodrome I work on the hardware: the small kit that sits beside the bed.",
       "built": "I work on the bedside kit. It brings together a small computer called a Jetson Nano, low-cost sensors and a camera, so Prodrome can take readings from a real person. The camera doesn't save any pictures.",
       "why": "Sepsis can look like an ordinary infection at first, so it's hard to spot early. That makes it a good problem for a tool that never stops watching and always shows its reasons.",
-      "fun": "Prodrome's SI isn't one model. Five models each give an answer, and you can watch them vote in the SI museum."
+      "fun": "Prodrome's SI isn't one model. Five models each give an answer, and you can watch them vote on the SI page."
     }
   ]
 }

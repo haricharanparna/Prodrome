@@ -22,7 +22,7 @@ This guide explains what Prodrome shows and what to do with it. You don't need a
 13. [If something goes wrong](#13-if-something-goes-wrong)
 14. [Word list](#14-word-list)
 15. [Research pages](#15-research-pages)
-16. [The SI museum](#16-the-si-museum)
+16. [How the SI works](#16-how-the-si-works)
 17. [About us](#17-about-us)
 
 ## 1. What Prodrome does
@@ -90,6 +90,10 @@ vital sign at the same hour. Until you choose, it shows the most urgent patient.
 up and down arrows, then Enter.
 
 **Click a bed's NEWS2 or SI number** (or the "SI and NEWS2" button on the chart) to see both scores over the same hours, each with its alert line.
+
+**Blood tests**, on the same chart, puts the results most linked to sepsis first. An arrow means outside the typical adult range, and "not taken" means no result in the last 24 hours. Each hospital's lab has its own ranges.
+
+**Mark as seen** shows that somebody has looked at a warning, and when. It doesn't switch the warning off, and a new warning has to be seen again. Press it again to undo. It is forgotten when the page closes.
 Beside each one is what is behind it now: the points that make up NEWS2, and how many times each reading raises the SI's risk. Click a vital sign
 there to see its line.
 
@@ -103,7 +107,7 @@ there to see its line.
 The risk numbers look small because sepsis is rare in any one hour. What matters is whether the risk passes the alert line. **How the SI works**
 explains it in four steps.
 
-**Open full chart** shows everything about the patient. **Sepsis checklist** opens the steps to work through.
+**Full chart** shows everything about the patient. **Checklist** opens the steps to work through.
 
 **Move through time.** Press play, choose a speed, or drag the slider. Red triangles on it are ALERTs so far, and a black bar is when sepsis
 began. Click one to go there. On the keyboard, use the left and right arrows and the space bar. When fewer than 3 patients are left, **Skip 6
@@ -167,7 +171,7 @@ replay gets there.
 - **Try it yourself:** move a slider, and the same SI answers for that reading. It is only a test. The patient's record doesn't change.
   A worse blood test, such as a higher lactate, can never lower the risk.
 
-**Blood tests on file**, under the timeline, lists the results from the last 24 hours. They are shown as recorded, not marked as high or low.
+**Blood tests on file**, under the timeline, lists the results from the last 24 hours. An arrow marks a result outside the typical adult range.
 
 The rest of this section is about live beds.
 
@@ -308,7 +312,7 @@ Status changes are announced to screen readers, and every page works without a m
 |---|---|
 | `1` to `5` | Open Ward, Patient, Care, Evidence or Settings |
 | `6` | Open Research |
-| `7` | Open the SI museum |
+| `7` | Open How the SI works |
 | `8` | Meet the team |
 | `Tab`, then `Enter` | Move to a bed or button and open it |
 | `←` `→` | Go back or forward 1 hour. Hold `Shift` for 6 hours. With the monitor selected, one reading at a time |
@@ -487,16 +491,16 @@ After 30 minutes without use a screen still shows its bed but can't change anyth
 Start each extra recorder with its own name, such as `prodrome-record --sink model --bed 2`. The bed appears on the Ward by itself.
 **Restart baseline**, beside the patient's name, makes Prodrome learn that patient's normal again. There is no risk for the next hour.
 
-## 16. The SI museum
+## 16. How the SI works
 
-Press **SI** at the top of the app. Everything about how the SI works is here, in eleven rooms. Follow the doors, or press a room's number.
-Rooms 1 to 9 use real past patients. Rooms 10 and 11 are about the bedside SI, which learned from simulated patients.
+Press **SI** at the top of the app. Everything about how the SI works is here, in eleven steps. Press **Next** at the bottom of each page, or pick a step at the top.
+Steps 1 to 9 use real past patients. Steps 10 and 11 are about the bedside SI, which learned from simulated patients.
 
-| Room | What you can do |
+| Step | What you can do |
 |---|---|
 | 1. What it reads | Press a reading to see what it means and what it does to the risk |
-| 2. The wall of clues | See all 143 clues the SI makes from the readings |
-| 3. The forest | Turn the 4,000 decision trees, watch them add up, and open any tree |
+| 2. The 143 clues | See all 143 clues the SI makes from the readings |
+| 3. The decision trees | Turn the 4,000 decision trees, watch them add up, and open any tree |
 | 4. The vote | Run the five models on one patient, then take a reading away |
 | 5. The alert line | Draw a risk and see when the real rule calls an ALERT |
 | 6. The reasons | Change a reading and run the real model again |
@@ -506,7 +510,7 @@ Rooms 1 to 9 use real past patients. Rooms 10 and 11 are about the bedside SI, w
 | 10. The bedside SI | Follow a reading from sensor to answer |
 | 11. Question the bedside SI | See why it gave one answer |
 
-The patient and hour you pick stay with you from room to room. Changing a reading here never changes the Ward.
+The patient and hour you pick stay with you from page to page. Changing a reading here never changes the Ward.
 
 ## 17. About us
 

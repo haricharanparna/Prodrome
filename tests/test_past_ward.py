@@ -203,7 +203,7 @@ def test_the_list_shows_only_what_the_record_holds_up_to_now():
     import json, subprocess
     from pathlib import Path
     js = (Path(__file__).parent.parent / "prodrome" / "ui" / "replay.js").read_text(encoding="utf-8")
-    part = js[js.index("function whenOf"):js.index("function paintRows(first)")]
+    part = js[js.index("const raisedOf"):js.index("function paintRows(first)")]
     out = subprocess.run(["node", "-e", "const R={hour:12};" + part + """
       const b=(x)=>({status:"URGENT",alerts:[3,10,15],checks:[4],t:[9,10,11,12],risks:[.002,null,.02,.03],risk:.03,level:.0099,...x});
       console.log(JSON.stringify([whenOf(b()),whenOf(b({status:"NEWS2"})),whenOf(b({status:"OK"})),whenOf(b({alerts:[]})),riskLine(b()),riskLine(b({risks:[null,null,null,.03]})),riskLine(b({risk:.002}))]))"""],

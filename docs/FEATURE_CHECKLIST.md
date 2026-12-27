@@ -50,7 +50,7 @@ compare this page with the outline before calling it complete.
 
 ## The bedside SI
 
-**Where:** SI › The bedside SI (room 10)
+**Where:** SI › The bedside SI (step 10)
 
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|
@@ -130,7 +130,7 @@ compare this page with the outline before calling it complete.
 
 ## Question the bedside SI
 
-**Where:** SI › Question the bedside SI (room 11)
+**Where:** SI › Question the bedside SI (step 11)
 
 | Feature | Does it work? | How it was tested | Data |
 |---|---|---|---|

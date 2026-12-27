@@ -9,6 +9,11 @@ const LAB = {lactate:["Lactate","mmol/L",1],creatinine:["Creatinine","mg/dL",1],
   glucose:["Glucose","mg/dL",0],bicarbonate:["Bicarbonate","mmol/L",0],ph:["Blood pH","",2],co2:["Carbon dioxide","mmHg",0],haemoglobin:["Hemoglobin","g/dL",1],potassium:["Potassium","mmol/L",1],fio2:["Oxygen support","% oxygen",0],
   ast:["AST","U/L",0],alp:["ALP","U/L",0],base:["Base excess","mmol/L",0],calcium:["Calcium","mg/dL",1],chloride:["Chloride","mmol/L",0],magnesium:["Magnesium","mg/dL",1],phosphate:["Phosphate","mg/dL",1],ptt:["Clotting time (PTT)","seconds",0],
   haematocrit:["Hematocrit","%",0],sao2:["Blood gas oxygen","%",0],etco2:["Breathed-out CO₂","mmHg",0],bilirubin_direct:["Direct bilirubin","mg/dL",1],troponin:["Troponin","ng/mL",2],fibrinogen:["Fibrinogen","mg/dL",0]};
+// Typical adult ranges, only as a guide: every hospital lab prints its own. Tests without one simple range are left out.
+const LABUSUAL = {lactate:[.5,2],creatinine:[.6,1.3],wbc:[4,11],platelets:[150,400],bilirubin:[.1,1.2],urea:[7,20],glucose:[70,140],bicarbonate:[22,29],ph:[7.35,7.45],co2:[35,45],potassium:[3.5,5],ast:[10,40],alp:[40,130],base:[-2,2],calcium:[8.5,10.5],chloride:[96,106],magnesium:[1.7,2.4],phosphate:[2.5,4.5],ptt:[25,35],etco2:[35,45],bilirubin_direct:[0,.3],fibrinogen:[200,400]};
+const labUsual = (k, b) => k==="haemoglobin"?b.sex?[13.5,17.5]:[12,16]:k==="haematocrit"?b.sex?[41,50]:[36,44]:LABUSUAL[k]||null;
+// 1 above the range, -1 below, 0 inside or no range. The value is rounded first, so it always agrees with the number shown.
+const labOut = (k, v, b) => { const r=labUsual(k,b), x=+(+v).toFixed(LAB[k][2]); return !r?0:x>r[1]?1:x<r[0]?-1:0; };
 const labText = (k, v) => `${(k==="fio2"&&v<=1?v*100:v).toFixed(LAB[k][2])}${LAB[k][1]?(LAB[k][1][0]==="%"?"":" ")+LAB[k][1]:""}`;
 const agoText = h => h?`${h} hour${h===1?"":"s"} ago`:"this hour";
 // The readings that moved the risk, and a sentence for the rest, so thirty readings don't become thirty rows.
@@ -32,7 +37,7 @@ const verdictOf = (b, name) => { const top=movesOf(b).filter(m=>m.times>=1.05).s
 const aiOn = b => byAI()&&b&&b.risk!=null&&!["SEPSIS","ENDED","WAITING"].includes(b.status);
 const aiMeter = (v, level, cls="") => `<i class="aim ${cls}${v>=level?" over":""}" aria-hidden="true"><i style="width:${Math.min(100,100*v/(level*3)).toFixed(1)}%"></i><u></u></i>`;
 
-// The SI museum shows the same model reading this patient at this hour
+// The SI pages show the same model reading this patient at this hour
 const watchLink = b => b?`/si#ai/${b.bed.replace(/\D/g,"")}-${R.hour}`:"/si#ai";
 
 /* ---------------- the Ward */
@@ -43,10 +48,10 @@ function aiWard(){
   $("#aiStep2").innerHTML=wide()?`<b>It reads what is on file every hour.</b> ${keys.filter(k=>PV[k]).length} vital signs, ${keys.filter(k=>LAB[k]).length?"blood tests, oxygen support ":""}and age, and how they have changed. A test nobody took counts as usual.`:"<b>It reads four things every hour.</b> Heart rate, breathing, oxygen and temperature, and how they have changed.";
   $("#aiFlaw").hidden=R.cur?.ai?.version!==3; $("#aiReadsSay").textContent=wide()?"It also uses age, but doesn't name it as a reason. It never uses sex, the hospital, or how long the patient has been in intensive care. A reading nobody took counts as usual.":"The SI only reads these four. It doesn't use blood pressure, age or sex.";
 }
-/* Blood tests on file at the hour on screen. Shown as recorded: the page doesn't say what is high or low. */
+/* Blood tests on file at the hour on screen. An arrow marks a result outside the typical adult range. */
 function labPaint(b){
   const box=$("#labBox"), have=Object.keys(LAB).filter(k=>b.tests?.[k]); box.hidden=!byAI()||!wide()||b.status==="ENDED"; if(box.hidden) return;
-  $("#labRows").innerHTML=have.map(k=>{ const [v,h,was]=b.tests[k], a=labText(k,v), z=was==null?"":labText(k,was); return `<div><dt>${LAB[k][0]}</dt><dd><b>${a}</b><span>${agoText(h)}${!z?"":z===a?", no change":`, was ${z}`}</span></dd></div>`; }).join("")||`<p class="empty">No blood test in the last 24 hours.</p>`;
+  $("#labRows").innerHTML=have.map(k=>{ const [v,h,was]=b.tests[k], a=labText(k,v), z=was==null?"":labText(k,was); const o=labOut(k,v,b); return `<div><dt>${LAB[k][0]}</dt><dd><b>${a}${o?`<span class="sr"> ${o>0?"high":"low"}</span><i aria-hidden="true"> ${o>0?"↑":"↓"}</i>`:""}</b><span>${agoText(h)}${!z?"":z===a?", no change":`, was ${z}`}</span></dd></div>`; }).join("")||`<p class="empty">No blood test in the last 24 hours.</p>`;
 }
 
 /* ---------------- the Patient page */
