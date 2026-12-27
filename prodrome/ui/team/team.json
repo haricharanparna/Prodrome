@@ -4,29 +4,29 @@
     {
       "id": "hari",
       "name": "Haricharan Parna",
-      "role": "",
-      "about": "",
-      "built": "",
-      "why": "",
-      "fun": ""
+      "role": "App, intro and bedside hardware",
+      "about": "I'm Haricharan, one of the three students behind FutureMinds SI. On Prodrome I work on the app you're using now and on the small bedside kit that goes with it.",
+      "built": "I started the first working version of Prodrome. Since then I've worked on the red intro, the Ward layout, the Research pages, the SI museum and the plan for the bedside sensors.\n\nWe used SI coding tools to help us build it, and we list how in our project files.",
+      "why": "Sepsis can start with small changes: a slightly faster heart, slightly faster breathing. Each one is easy to miss alone. A computer can watch them all together and tell a nurse when the pattern looks wrong.",
+      "fun": "The intro takes you through a heart valve and into the bloodstream. It was rebuilt more than once before it felt right."
     },
     {
       "id": "aajay",
       "name": "Aajay Sutharsanam",
-      "role": "",
-      "about": "",
-      "built": "",
-      "why": "",
-      "fun": ""
+      "role": "Design, data and testing",
+      "about": "I'm Aajay, one of the three students behind FutureMinds SI. On Prodrome I work on how the pages look and on making sure our results are fair.",
+      "built": "I've worked on the page designs, the Ward that replays real past patients, the live bed and the rules for our data. I also worked on the test plan that kept the final patients locked away until every choice was made.\n\nWe used SI coding tools to help us build it, and we list how in our project files.",
+      "why": "With sepsis, time matters. On a normal ward, vital signs can be hours apart, so a patient can get worse between checks. An earlier warning gives doctors and nurses more time to look.",
+      "fun": "The rule for picking the six real patients on the Ward was written before anyone looked at them, so nobody could choose the easy ones."
     },
     {
       "id": "arnav",
       "name": "Arnav Durai",
       "role": "",
-      "about": "",
+      "about": "I'm Arnav, one of the three students behind FutureMinds SI.",
       "built": "",
-      "why": "",
-      "fun": ""
+      "why": "Sepsis can look like an ordinary infection at first, so it's hard to spot early. That makes it a good problem for a tool that never stops watching and always shows its reasons.",
+      "fun": "Prodrome's SI isn't one model. Five models each give an answer, and you can watch them vote in the SI museum."
     }
   ]
 }
