@@ -97,7 +97,7 @@ def test_tested_ideas_and_security_are_stated():
 
 def test_roadmap_has_no_buttons():
     page = lab_js[lab_js.index("P.roadmap="):lab_js.index("/* ---------------- real patients")]
-    assert "<button" not in page and "Not built yet" in page and len(lab.CONTENT["roadmap"]) >= 4
+    assert all(i["next"] for g in lab.CONTENT["roadmap"] for i in g["items"]) and "<button" not in page and "Not built yet" in page and len(lab.CONTENT["roadmap"]) >= 4
 
 
 # ------------------------------------------------------------------ the real-patient page

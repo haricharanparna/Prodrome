@@ -18,7 +18,7 @@ USED_SEEDS = {0: "training the networks", 99: "the second test hospital", 611: "
               VAL_SEED: "choosing thresholds", REF_SEED: "the reference group for unfamiliar inputs"}
 SENSOR_COLS = {g: [BASE_FEATURES.index(f) for f in GROUPS[g]] for g in ("pulse", "temp", "breath")}
 FAULTS = {"missing": "Random missing readings", "intermittent": "Readings drop out for an hour at a time", "disconnected": "Pulse board disconnected part-way",
-          "noise": "Measurement noise", "motion": "Movement spoils the pulse signal", "drift": "Temperature sensor drifts upwards",
+          "noise": "Measurement noise", "motion": "Movement spoils the pulse signal", "drift": "Temperature sensor drifts upward",
           "delay": "Readings arrive late", "poor": "Poor signal quality", "implausible": "Impossible readings"}
 PLAYERS = GROUP_NAMES + ["history", "drift"]
 PLAYER_NAME = {"pulse": "Pulse and oxygen", "temp": "Temperature", "breath": "Breathing and movement", "derived": "Trends", "history": "Earlier hours", "drift": "Slow drift score"}

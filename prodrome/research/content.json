@@ -437,7 +437,7 @@
    "holds": "Hourly vital signs and blood tests from two US hospital systems",
    "patients": "About 40,000",
    "licence": "ODbL",
-   "used": "Real-patient check of a simpler model",
+   "used": "Teaching and testing the SI you see in the Ward",
    "limits": "Hourly, not from our sensors. Final test patients are locked",
    "url": "https://physionet.org/content/challenge-2019/",
    "key": "c2019"
@@ -555,15 +555,18 @@
    "items": [
     {
      "what": "Networks on real patients",
-     "missing": "Training them on hospital records takes days on a laptop, so it hasn't been done."
+     "missing": "Training them on hospital records takes days on a laptop, so it hasn't been done.",
+     "next": "Train them on a faster computer, then test them the same way as the Ward's SI."
     },
     {
      "what": "Fairness by skin tone or race on real patients",
-     "missing": "The hospital records we have don't include them."
+     "missing": "The hospital records we have don't include them.",
+     "next": "Look for an open dataset that records it, and publish the result either way."
     },
     {
      "what": "A new hospital in real time",
-     "missing": "Every result so far looks back at old records."
+     "missing": "Every result so far looks back at old records.",
+     "next": "Ask a US hospital to let it run silently beside normal care, with nobody acting on it."
     }
    ]
   },
@@ -572,19 +575,23 @@
    "items": [
     {
      "what": "All sensors on the Raspberry Pi",
-     "missing": "The webcam runs on the Pi. The temperature, movement and pulse boards still have to be connected."
+     "missing": "The webcam runs on the Pi. The temperature, movement and pulse boards still have to be connected.",
+     "next": "Connect the movement board first, then temperature, then pulse and oxygen."
     },
     {
      "what": "Sensors checked against a reference",
-     "missing": "The webcam read 64 beats a minute when we counted 60 by hand. No sensor has been compared with a medical device."
+     "missing": "The webcam read 64 beats a minute when we counted 60 by hand. No sensor has been compared with a medical device.",
+     "next": "Take more counted readings, then compare with an FDA-cleared fingertip oximeter."
     },
     {
      "what": "Power use on the Raspberry Pi 3",
-     "missing": "It is thought to have no power chip. A USB power meter is needed."
+     "missing": "Not measured yet. It needs a USB power meter.",
+     "next": "Measure an hour of use with the meter."
     },
     {
      "what": "Tests on people",
-     "missing": "These need approval first."
+     "missing": "These need approval first.",
+     "next": "Write the study plan and take it to our supervisor and a review board."
     }
    ]
   },
@@ -593,15 +600,18 @@
    "items": [
     {
      "what": "Connection to a hospital's records system",
-     "missing": "Staff type in oxygen, temperature and blood pressure instead."
+     "missing": "Staff type in oxygen, temperature and blood pressure instead.",
+     "next": "Read records in FHIR, the format US hospitals use to share data."
     },
     {
      "what": "Alerts on a phone when the page is closed",
-     "missing": "The page has to be open."
+     "missing": "The page has to be open.",
+     "next": "Add a small phone app that repeats the ALERT."
     },
     {
      "what": "Languages other than English",
-     "missing": "No translations."
+     "missing": "No translations.",
+     "next": "Start with Spanish."
     }
    ]
   },
@@ -610,15 +620,18 @@
    "items": [
     {
      "what": "Security review",
-     "missing": "Accounts, HTTPS and encryption work, but no security expert has reviewed them."
+     "missing": "Accounts, HTTPS and encryption work, but no security expert has reviewed them.",
+     "next": "Ask a security expert to try to break in."
     },
     {
      "what": "Clinician review",
-     "missing": "No nurse or doctor has tried Prodrome."
+     "missing": "No nurse or doctor has tried Prodrome.",
+     "next": "Show it to nurses first, since they would use it most."
     },
     {
      "what": "Literature review",
-     "missing": "We compared a few key papers, not all of them."
+     "missing": "We compared a few key papers, not all of them.",
+     "next": "Search the medical databases with fixed rules, and list every paper found."
     }
    ]
   }
