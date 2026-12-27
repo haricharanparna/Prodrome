@@ -34,8 +34,6 @@ HURT = re.compile(r"\b(hurts?|hurting|pains?|painful|bleeding|dizzy|faint\w*|vom
 LIVE = ("ward_now", "bed_now")
 # Checked answers for a few questions the networks weren't trained on. Used only when the networks aren't sure, and the page says so.
 CHECKED = [(re.compile(p), q, page, a) for p, q, page, a in (
-    (r"\b(claude|chatgpt|gpt|anthropic|openai)\b|\bhow much\b.*\b(ai|si)\b.*\b(do|did|write|wrote|help|helped|make|made)\b", "What did SI tools do?", "/about",
-     "SI tools wrote most of the code, tests and website text from the team's directions. The team chose the problem, made the decisions and is building the hardware. The tools are named in the project's credits."),
     (r"\block(ed|ing)?\b.*\b(patients?|people|records|data)\b", "Why were patients locked away?", "/lab#final",
      "If you keep checking the same patients, you can tune a model to them by accident. So {patients} patients stayed locked away until every choice was final, and we tested on them once."),
     (r"\b(auroc|auc|roc)\b", "What is AUROC?", "/lab#final", "AUROC says how well a method ranks patients by risk. 0.5 is guessing and 1.0 is perfect. In the final test Prodrome scored {auroc} and NEWS2 scored {auroc_news}."),
