@@ -208,7 +208,7 @@ html[data-motion=reduce] *,html[data-motion=reduce]::view-transition-group(*),ht
 /* ---------- the clinical layout: compact type, white panels on a light grey page. The wide display type is kept for the name only */
 body{background:var(--page)}html{background:var(--page)}
 h1,.open,dialog h2:first-child,#tour h2,#stepWhat,.airisk b,#aiTryOut>b,.evn .num{font-family:"IBM Plex Sans",Arial,sans-serif;font-weight:600!important;font-stretch:normal;letter-spacing:-.01em}
-.huge{font-size:28px;line-height:1.2}h2{font-size:17px;font-weight:600}.brand{display:inline-flex;align-items:center;gap:9px;font-size:18px}.logo{width:26px;height:26px;flex:none;fill:var(--red)}.logo path{fill:none;stroke:var(--bg);stroke-width:4}
+.huge{font-size:28px;line-height:1.2}h2{font-size:17px;font-weight:600}.brand{display:inline-flex;align-items:center;gap:9px;font-size:18px}.logo{width:26px;height:26px;flex:none;overflow:visible}.logo path{fill:none;stroke:currentColor;stroke-width:50;stroke-linecap:round;stroke-linejoin:round}.logo circle{fill:light-dark(#c8141e,#ff3b45)}a.brand,h1.brand{color:light-dark(#111,#fff);font-weight:700!important;font-stretch:118%}
 header{height:56px;gap:32px}nav{gap:4px}nav button,.lab nav a{padding:0 12px!important;font-size:16px}nav button:hover,.lab nav a:hover{background:var(--soft)}
 .b,input:not([type=checkbox]):not([type=radio]):not([type=range]),select,.choices button,.aiband button,#go,#play,.tag,#pastBody .phd .pst,.chip{border-radius:6px}.b,input:not([type=checkbox]):not([type=radio]):not([type=range]),select{border-color:var(--line2)}.b.primary{border-color:var(--btn)}.b{background:var(--bg);font-weight:600}
 dialog{border-radius:12px;border-color:var(--panel)}#tools{border-radius:0}input[type=checkbox]{border-radius:4px}

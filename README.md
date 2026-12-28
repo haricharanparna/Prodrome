@@ -1,3 +1,5 @@
+<img src="docs/logos/prodrome-icon.svg" alt="Prodrome logo" width="88">
+
 # Prodrome
 
 [![tests](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml/badge.svg)](https://github.com/haricharanparna/Prodrome/actions/workflows/tests.yml)

@@ -9,6 +9,9 @@ import { Kit, daylight, type Part } from "./kit";
 import { Timeline, clock, type Chapter } from "./timeline";
 import { AGREE, ALERT, BREATH, Compare, LIMIT, Models, Night, ONSET, RESULT, REVIEW } from "./data";
 
+/** The logo: one line that starts flat, rises into a P and ends in the warning dot. */
+const Mark = () => <svg viewBox="54 78 370 356" aria-hidden="true" style={{ display: "inline-block", width: "1.25em", height: "1.2em", marginRight: ".45em", verticalAlign: "-.22em" }}><path d="M84 404H140Q172 404 172 372V152Q172 108 216 108H292A96 96 0 0 1 292 300H262" fill="none" stroke="currentColor" strokeWidth="50" strokeLinecap="round" strokeLinejoin="round" /><circle cx="262" cy="300" r="44" fill="#ff3b45" /></svg>;
+
 const NEWS2 = "https://www.rcp.ac.uk/media/2acdezkd/news2-chart-2_news-thresholds-and-triggers_0.pdf", CDC = "https://www.cdc.gov/sepsis/about/index.html";
 type P = MotionValue<number>;
 /** How many screens of scrolling the opening takes. */
@@ -98,11 +101,11 @@ function Menu({ shown, toWard, reduce, playing }: { shown: boolean; toWard: (e: 
   return (
     <>
       <header className={`fixed inset-x-0 top-0 z-30 px-5 pt-4 transition-opacity duration-300 md:px-12 md:pt-5 ${top && !playing ? "" : "pointer-events-none opacity-0"}`} inert={!top || playing}>
-        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold max-md:hidden">Prodrome</span><span className="flex items-center gap-3 max-md:text-[14px] md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/lab">Research</a><a className="link whitespace-nowrap" href="/app">Skip and open the ward</a></span></div>
+        <div className={`flex items-center justify-between gap-6 transition-opacity duration-300 ${shown ? "opacity-0" : ""}`} inert={shown}><span className="font-semibold max-md:hidden"><Mark />Prodrome</span><span className="flex items-center gap-3 max-md:text-[14px] md:gap-5">{!reduce && <SoundButton words className="hover:underline" />}<a className="link whitespace-nowrap" href="/lab">Research</a><a className="link whitespace-nowrap" href="/app">Skip and open the ward</a></span></div>
         <p className={`m-0 text-balance text-[15px] text-mute transition-transform duration-500 md:text-[15px] ${shown ? "translate-y-9 text-center max-md:translate-y-10" : ""}`}><span className={`inline-block rounded-full transition-colors ${shown ? "bg-[#1f0306] px-3 py-0.5 max-md:rounded-lg" : ""}`}>Example patient, research prototype. Not a medical device.</span></p>
       </header>
       <nav aria-label="Parts of this page" inert={!shown || playing} className={`fixed left-1/2 top-3 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#8a3038] bg-[#1f0306] p-1 text-[15px] text-white transition-[transform,opacity] duration-500 max-md:w-[calc(100%-32px)] max-md:justify-between ${shown && !playing ? "" : "-translate-y-20 opacity-0"}`}>
-        <span className="px-4 font-semibold max-md:hidden">Prodrome</span>
+        <span className="px-4 font-semibold max-md:hidden"><Mark />Prodrome</span>
         <span className="hidden xl:flex">{PARTS.map((s) => <a key={s.id} href={`#${s.id}`} onClick={(e) => go(e, s.id)} aria-current={here === s.id ? "true" : undefined} className={`relative whitespace-nowrap rounded-full px-3 py-2 no-underline transition-colors ${here === s.id ? "text-white" : "text-mute hover:text-white"}`}>{here === s.id && <motion.span layoutId={reduce ? undefined : "here"} className="absolute inset-0 rounded-full bg-[#6e1a20]" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}<span className="relative">{s.name}</span></a>)}</span>
         <span className="flex items-center gap-1">{!reduce && <SoundButton className="hover:bg-[#6e1a20]" />}<a href="/lab" className="whitespace-nowrap rounded-full px-3 py-2 text-white no-underline hover:bg-[#6e1a20]">Research</a><a href="/app" onClick={toWard} className="whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6]">Skip and open the ward</a></span>
       </nav>
