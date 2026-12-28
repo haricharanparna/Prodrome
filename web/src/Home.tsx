@@ -370,14 +370,14 @@ function Opening({ q, failed, playing, play }: { q: P; failed: () => void; playi
   const over = useTransform(q, [0.05, 0.1, 0.7, 0.76], [0, 1, 1, 0]);                                              // keeps the bar at the top readable over the cells
   const under = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.75, 1]), 1 - part(v, [0.02, 0.07])));
   const shade = useTransform(q, [0.09, 0.14, 0.66, 0.72], [0, 1, 1, 0]);
-  const night = useTransform([wake, q], ([a, v]: number[]) => Math.max(1 - part(a, [0, 0.55]), 0.985 * dark(v))), bars = useTransform(q, (v) => 1 - part(v, [0.8, 0.9]));
+  const night = useTransform([wake, q], ([a, v]: number[]) => Math.max(1 - part(a, [0, 0.55]), 0.985 * dark(v))), edges = useTransform(q, (v) => 1 - part(v, [0.8, 0.9]));
   return (
     <motion.div ref={box} style={{ opacity, visibility }} className="absolute inset-0 bg-night">
       <canvas ref={cv} aria-hidden="true" className="absolute inset-0 h-full w-full" />
       <motion.div aria-hidden="true" style={{ opacity: shade }} className="absolute inset-0 bg-[linear-gradient(to_top,rgba(58,5,11,.92),rgba(58,5,11,.55)_28%,transparent_58%)]" />
       <motion.div aria-hidden="true" style={{ opacity: over }} className="absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(58,5,11,.88),rgba(58,5,11,.66)_50%,transparent)]" />
       <motion.div aria-hidden="true" style={{ opacity: night }} className="pointer-events-none absolute inset-0 bg-[#080001]" />
-      <motion.div aria-hidden="true" style={{ scaleY: bars }} className="pointer-events-none absolute inset-x-0 top-0 h-[max(7vh,76px)] origin-top max-md:h-[108px] bg-black" /><motion.div aria-hidden="true" style={{ scaleY: bars }} className="pointer-events-none absolute inset-x-0 bottom-0 h-[max(7vh,76px)] origin-bottom bg-black" />
+      <motion.div aria-hidden="true" style={{ opacity: edges }} className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(58,5,11,.92),rgba(58,5,11,.7)_50%,transparent)] max-md:h-48" /><motion.div aria-hidden="true" style={{ opacity: edges }} className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-[linear-gradient(to_top,rgba(58,5,11,.9),rgba(58,5,11,.6)_50%,transparent)]" />
       <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[max(7vh,84px)] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 text-right md:text-[19px]"><b className="font-semibold">Scroll</b><br />to begin</p></motion.div>
       <motion.p style={{ opacity: useTransform(q, [0.79, 0.82, 0.865, 0.885], [0, 1, 1, 0]) }} className="absolute inset-x-6 top-[63%] m-0 text-balance text-center text-[clamp(20px,2.1vw,36px)] leading-[1.3]">Sepsis shows small signs before it strikes.<br />Prodrome is built to catch them.</motion.p>
       <PlayCell held={held} q={q} wake={wake} playing={playing} play={play} />
