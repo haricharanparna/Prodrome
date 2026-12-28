@@ -165,20 +165,20 @@ function Why({ reduce }: { reduce: boolean }) {
   );
 }
 
-const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Learn.", "The first hours show it what is normal for this one patient."], ["Compare.", "Three SI models check each new reading against that normal."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When a sensor drops out, it asks you to check it instead of guessing."]];
+const DOES = [["Listen.", "Four signals, from a fingertip, the chest and a camera."], ["Score.", "Five SI models turn the latest readings into one sepsis risk."], ["Warn.", "When the risk climbs, it shows ALERT. A clinician decides what to do."], ["Ask.", "When a sensor drops out, it asks you to check it instead of guessing."]];
 /** Mixes two colours, 0 to 255 each. */
 const tint = (a: number[], b: number[], k: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(",")})`;
 /** One set for each word: the wall, and the colour of the words in front of it. The pearls match (PEARLS in scenes.tsx). */
-const SETS = [["#1a0306", "#fff"], ["#b3151c", "#fff"], ["#f6ece8", "#2b0508"], ["#d4141c", "#fff"], ["#1a0306", "#fff"]];
+const SETS = [["#1a0306", "#fff"], ["#f6ece8", "#2b0508"], ["#d4141c", "#fff"], ["#1a0306", "#fff"]];
 /** What Prodrome does, one word at a time. */
 function Steps({ reduce }: { reduce: boolean }) {
-  const [el, k] = useThrough(reduce), [set, setSet] = useState(0); useMotionValueEvent(k, "change", (v) => setSet(Math.min(4, Math.floor(v * 5))));
-  useCues(k, DOES.slice(1).map((_, i) => [(i + 1) / DOES.length, () => (i === 2 ? sound.braam(43.7) : sound.whoosh(0.9))]), !reduce);
+  const [el, k] = useThrough(reduce), [set, setSet] = useState(0); useMotionValueEvent(k, "change", (v) => setSet(Math.min(DOES.length - 1, Math.floor(v * DOES.length))));
+  useCues(k, DOES.slice(1).map((_, i) => [(i + 1) / DOES.length, () => (i === 1 ? sound.braam(43.7) : sound.whoosh(0.9))]), !reduce);
   if (reduce) return <section id="s-steps" className="bg-[#c4161c] py-28"><div className={`${PAD} grid gap-12`}>{DOES.map(([w, t]) => <div key={w}><h2 className={`head m-0 ${BIG}`}>{w}</h2><p className="mb-0 mt-3 text-[19px]">{t}</p></div>)}</div></section>;
   return (
-    <section ref={el} id="s-steps" className="relative" style={{ height: "480vh", backgroundColor: SETS[set][0], color: SETS[set][1] }}>
+    <section ref={el} id="s-steps" className="relative" style={{ height: "404vh", backgroundColor: SETS[set][0], color: SETS[set][1] }}>
       <div className="sticky top-0 h-screen overflow-hidden">
-        <div aria-hidden="true" className={`absolute inset-0 ${set === 2 ? "bg-[radial-gradient(ellipse_75%_85%_at_64%_36%,#fff_0%,transparent_70%)]" : "bg-[radial-gradient(ellipse_62%_72%_at_66%_36%,rgba(255,70,72,.42)_0%,transparent_62%),radial-gradient(ellipse_100%_100%_at_60%_40%,transparent_45%,rgba(20,0,4,.6)_100%)]"}`} />
+        <div aria-hidden="true" className={`absolute inset-0 ${set === 1 ? "bg-[radial-gradient(ellipse_75%_85%_at_64%_36%,#fff_0%,transparent_70%)]" : "bg-[radial-gradient(ellipse_62%_72%_at_66%_36%,rgba(255,70,72,.42)_0%,transparent_62%),radial-gradient(ellipse_100%_100%_at_60%_40%,transparent_45%,rgba(20,0,4,.6)_100%)]"}`} />
         <Picture make={(c, phone) => new Morph(c, phone)} k={k} />
         {DOES.map((d, i) => <Verb key={d[0]} k={k} i={i} word={d[0]} text={d[1]} />)}
         <div aria-hidden="true" className={`${PAD} absolute inset-x-0 bottom-[max(6vh,84px)] flex gap-2`}>{DOES.map((d, i) => <Bar key={d[0]} k={k} i={i} name={d[0]} />)}</div>
