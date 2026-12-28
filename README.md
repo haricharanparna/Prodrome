@@ -14,7 +14,7 @@ use today, warned for 40% at the same number of calls. [See the full results](#w
 ## Run it
 
 You need [Python](https://www.python.org/downloads/) 3.10 or newer and [Git](https://git-scm.com/downloads). The install downloads
-PyTorch, so it can take a few minutes. The trained model is included.
+PyTorch, so it can take a few minutes. The live bed model is included. The Ward's model isn't, because it was made from patient records.
 
 **Windows** (PowerShell)
 ```powershell
