@@ -40,7 +40,7 @@ CHECKED = [(re.compile(p), q, page, a) for p, q, page, a in (
     (r"\b(webcam|camera)\b.*\b(accurate|accuracy|right|correct|reliable|tested|good)\b|\b(accurate|reliable|good)\b.*\b(webcam|camera)\b", "Is the webcam accurate?", "/lab#hardware",
      "We don't know yet. In one early check on a teammate it read 64 beats a minute when we counted 60 by hand. One check isn't proof."),
     (r"\b(whole|entire|full)\b.*\b(kit|pi|system|hardware)\b|\b(kit|hardware)\b.*\b(work|works|working|finished|ready|done|complete)\b", "Does the whole kit work?", "/lab#hardware",
-     "Not yet. The webcam runs on the Raspberry Pi 3. The temperature, movement and pulse sensors haven't been tested. A live bed uses a smaller model that reads only vital signs, and it wasn't clearly better than NEWS2."),
+     "Not yet. The webcam runs on the Raspberry Pi 3. The movement and temperature sensors run on it too. We don't have the pulse and oxygen board yet, and nothing has been compared with a medical device. A live bed uses a smaller model that reads only vital signs, and it wasn't clearly better than NEWS2."),
     (r"\b(hurt|harm|dangerous|unsafe)\b", "Could it hurt someone?", "/lab#safety",
      "Yes, if someone trusted it too much. It missed {missed}% of sepsis patients in the final test, so it should never be a reason to skip a check. A nurse or doctor always decides."),
     (r"\b(new|novel|unique|original|special|innovative)\b.*\b(it|this|prodrome|project|idea|app|here)\b|\b(it|this|prodrome|project|idea|app)\b.*\b(new|novel|unique|original|special|innovative)$", "What is new about it?", "/lab#innovation",

@@ -1,0 +1,9 @@
+/* Sepsis check: a short form and one clear answer. Colors come from app.css. */
+.check main{max-width:1080px;margin:0 auto}.check .cwarn{max-width:none;margin:0 0 18px;padding:12px 16px;border:1.5px solid var(--red);border-radius:8px;font-size:18px}
+.cwarn b,.check #cres li b,.check #cres p b{font-weight:600}.check fieldset{border:0;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:4px 26px}.check legend{padding:0;margin-bottom:4px;font-weight:600}
+.cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 34px;margin-top:14px}.cf label{display:block;font-weight:600;margin-bottom:6px}.cf .hint{margin:6px 0 0}
+.cin{display:flex;align-items:center;gap:10px}.cin input{width:120px;font-size:20px;min-height:46px}.cin span{color:var(--mute)}.cin input[aria-invalid=true]{border-color:var(--red)}.cerr{margin:4px 0 0;color:var(--red);font-weight:600}.cerr:empty{display:none}
+.cs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px;margin-top:10px}.cy{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;font-size:17px}.cy input{width:22px;height:22px;flex:none;margin:0}
+.cgo2{margin:0 0 20px;gap:12px}.check #cres{border-left:8px solid var(--ai);scroll-margin-top:80px}.check #cres.c-now{border-color:var(--red)}.check #cres.c-soon{border-color:var(--review)}#cres h2{font-size:clamp(24px,3vw,34px);line-height:1.15}#cres.c-now h2{color:var(--red)}#cres .do{font-size:19px;font-weight:600}#cres ul{margin:6px 0 14px;padding-left:22px}
+@media (max-width:640px){.cg,.cs{grid-template-columns:minmax(0,1fr)}}
+@media print{.check form,.cwarn{display:none}}

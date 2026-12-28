@@ -1,7 +1,7 @@
 # Setting up the Raspberry Pi 3 for Prodrome (wired bedside setup)
 
 For a Raspberry Pi 3 Model B with Raspberry Pi OS 12 (Python 3.11). The Pi reads the sensors. A laptop runs the SI.
-Wiring and parts are in [HARDWARE_PLAN.md](HARDWARE_PLAN.md). **Only the webcam has been tried on a real Pi so far. The sensor boards haven't.**
+Wiring and parts are in [HARDWARE_PLAN.md](HARDWARE_PLAN.md). **The webcam, the LIS3DH and the TMP117 run on our Raspberry Pi 3. The pulse board hasn't been tried.**
 
 ## 1. The card and first start
 

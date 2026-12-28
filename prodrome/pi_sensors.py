@@ -29,7 +29,7 @@ The recommended way to run a live bed: the Raspberry Pi only sends vital signs, 
   python3 -m prodrome.pi_sensors --simulate --sink send --laptop 127.0.0.1 --fault no-temp:3-5 --fault no-wifi:7-9 --fault restart:10
 
 Needs: sudo apt install python3-smbus2 python3-spidev   (turn on I2C, and SPI for the ECG chip, in raspi-config)
-Python 3.6 compatible. NOT YET TESTED ON REAL CHIPS: register values follow the datasheets and
+Python 3.6 compatible. The LIS3DH and TMP117 have run on a Raspberry Pi 3; the other chips are untested. Register values follow the datasheets and
 public example code; confirm them against the datasheet of the exact breakout you buy.
 
 SAFETY: while any sensor touches a person, power the Raspberry Pi from a USB power bank, never the

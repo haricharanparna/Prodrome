@@ -66,6 +66,7 @@
     APP.forEach(([n,h,k])=>out.push([n,"Ward app",go("/app#"+h),k])); LABS.forEach(([n,h,k])=>out.push([n,IN_SI.has(h)?"SI":"Research",go(pageOf(h)),k]));
     if(!lab&&$("#replay")&&!$("#replay").hidden) out.push([$("#go").classList.contains("on")?"Pause the ward":"Play the ward","Action",()=>$("#go").click(),"start stop time replay"]);
     if(!lab) out.push(["Help","Action",()=>$("#helpBtn").click(),"how to use keys shortcuts"]);
+    out.push(["Sepsis check","Page",()=>{ location.href="/check"; },"am i at risk warning signs symptoms oximeter webcam temperature check myself"]);
     out.push(["About us","Page",()=>{ location.href="/about"; },"team who made it haricharan hari parna aajay sutharsanam arnav durai futureminds"]);
     out.push(["Watch the film","Home page",()=>{ location.href="/"; },"intro story website trailer"]); return out; }
   const box=document.createElement("dialog"); box.id="find"; box.setAttribute("aria-label","Search Prodrome");

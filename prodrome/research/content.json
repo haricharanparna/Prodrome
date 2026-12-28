@@ -172,7 +172,7 @@
    "need": "This part is mostly signal processing, not SI.",
    "alternatives": "Using everything; a trained quality network.",
    "checked": "Sensor stress tests, and 53 real recordings for pulse and breathing.",
-   "limits": "On our own hardware, only the webcam has been tried."
+   "limits": "On our own hardware, the webcam, movement and temperature sensors run. None has been compared with a medical device."
   },
   {
    "name": "Camera heart rate and breathing",
@@ -479,7 +479,7 @@
   "On real records, version 4 of a simpler model ranked patients better than NEWS2 in the final test (AUROC 0.77 against 0.67). It missed 42% of sepsis patients at the Ward's setting.",
   "At a hospital it didn't learn from it does less well. It ranked patients better than NEWS2 in a swap between two hospitals, but not on a small set from other US hospitals, and its alert level must be set again.",
   "It uses blood tests and blood pressure, which are close to how sepsis is defined. Part of the gain may be seeing sepsis as it starts, not before.",
-  "Our own sensors are not validated. Only the webcam has been tried, once with a pulse counted by hand.",
+  "Our own sensors are not validated. The webcam, movement and temperature sensors run on our Raspberry Pi 3. Only the webcam has been checked, once, against a pulse counted by hand.",
   "The personal baseline did not improve detection on real hourly records.",
   "Trained again without the personal baseline, small networks did about as well on practice patients (AUROC 0.873 against 0.895, no clear difference)."
  ],
@@ -575,8 +575,8 @@
    "items": [
     {
      "what": "All sensors on the Raspberry Pi",
-     "missing": "The webcam runs on the Pi. The temperature, movement and pulse boards still have to be connected.",
-     "next": "Connect the movement board first, then temperature, then pulse and oxygen."
+     "missing": "The webcam, movement and temperature sensors run on the Pi. The pulse and oxygen board still has to be added.",
+     "next": "Add the pulse and oxygen board."
     },
     {
      "what": "Sensors checked against a reference",

@@ -253,10 +253,10 @@ P.data={name:"Dataset Explorer",draw(){
 
 /* The bedside kit: a drawing to click. Prices are the ones in docs/HARDWARE_PLAN.md; "tried" only means what the team has really done. */
 const KIT=[["cam","Webcam","Finds the pulse from tiny color changes in the skin, and breathing from chest movement. It keeps two numbers for each picture, never the picture.","Already had one","Tried on the Raspberry Pi. It read 64 beats a minute when we counted 60."],
-  ["ppg","Pulse and oxygen","Shines a light into the finger to read pulse and oxygen. SparkFun SEN-15219.","$48.95","Not tried yet"],
-  ["temp","Temperature","Reads skin temperature on the chest. SparkFun TMP117.","$15.00","Not tried yet"],
-  ["move","Movement","Feels the patient move, and backs up the breathing rate. Adafruit LIS3DH.","$4.95","Not tried yet"],
-  ["pi","Raspberry Pi 3","A computer the size of a card. It reads the sensors beside the bed and doesn't need the internet.","Already had one","Set up, and running the webcam"]];
+  ["ppg","Pulse and oxygen","Shines a light into the finger to read pulse and oxygen. SparkFun SEN-15219.","$48.95","Not added yet. It is our next step."],
+  ["temp","Temperature","Reads skin temperature on the chest. SparkFun TMP117.","$15.00","Running on the Raspberry Pi. Not compared with a thermometer yet."],
+  ["move","Movement","Feels the patient move, and backs up the breathing rate. Adafruit LIS3DH.","$4.95","Running on the Raspberry Pi. Lying still it read 1.03 g, and gravity is 1 g."],
+  ["pi","Raspberry Pi 3","A computer the size of a card. It reads the sensors beside the bed and doesn't need the internet.","Already had one","Set up, and running the webcam, movement and temperature sensors"]];
 const KITPIC=`<svg viewBox="0 0 640 290" aria-hidden="true"><g class="bed"><rect x="40" y="214" width="410" height="16" rx="8"/><path d="M60 230v34M430 230v34"/><rect x="52" y="194" width="78" height="20" rx="10"/></g>
   <g class="who"><circle cx="112" cy="172" r="23"/><path d="M142 176h70q14 0 22 8l10 30H142z"/><path class="cover" d="M236 186q90-22 190 10v18H236z"/><path class="arm" d="M176 184q60 34 128 4"/></g>
   <g data-k="cam"><path class="beam" d="M112 66l-34 88h68z"/><rect x="92" y="34" width="40" height="28" rx="7"/><circle class="lens" cx="112" cy="48" r="7"/><path class="wire" d="M132 46h300q90 0 90 74"/></g>
@@ -350,7 +350,7 @@ const GUIDE={command:["Which patient needs help first?","Press Play and watch th
   hardware:["Will it run on a small, cheap computer?","Click each part of the kit. Then time the model on this computer.",".b"],tools:["How do I run or check Prodrome?","Copy a command, or read the log.",""],innovation:["What is new here, and what isn't?","Read the short version first. The papers are at the end.",""],publish:["Can I show this to somebody?","Start the demonstration. It walks through the project for you.","#pDemo"],safety:["How are people and data kept safe?","Read what is built, then what still has to be proved.",""],roadmap:["What is left to do?","Read across: the part, where it stands, and the next step.",""]};
 const groupOf=id=>MENU.find(g=>g[2].includes(id));
 function side(id){ if(SITE==="si") return hall(id); const g=groupOf(id), box=$("#tabs");
-  if(!box.children.length){ box.innerHTML=`<a class="first" href="#home">Start here</a><a class="first" href="/si">How the SI works</a><a class="first" href="#guide">User guide</a><a class="first" href="#faq">Questions and answers</a><a class="first" href="/about">About us</a>`+MENU.map(([n,t,a],i)=>`<div class="grp"><button type="button" aria-expanded="false" aria-controls="grp${i}"><span>${n}<small>${t}</small></span></button><ul id="grp${i}" hidden>${a.map(k=>`<li><a href="#${k}">${P[k].name}</a></li>`).join("")}</ul></div>`).join("");
+  if(!box.children.length){ box.innerHTML=`<a class="first" href="#home">Start here</a><a class="first" href="/si">How the SI works</a><a class="first" href="/check">Sepsis check</a><a class="first" href="#guide">User guide</a><a class="first" href="#faq">Questions and answers</a><a class="first" href="/about">About us</a>`+MENU.map(([n,t,a],i)=>`<div class="grp"><button type="button" aria-expanded="false" aria-controls="grp${i}"><span>${n}<small>${t}</small></span></button><ul id="grp${i}" hidden>${a.map(k=>`<li><a href="#${k}">${P[k].name}</a></li>`).join("")}</ul></div>`).join("");
     $$(".grp>button",box).forEach(b=>b.onclick=()=>openGroup(b,b.getAttribute("aria-expanded")!=="true")); }
   $$("a",box).forEach(a=>a.getAttribute("href")==="#"+id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   if(g) openGroup($$(".grp>button",box)[MENU.indexOf(g)],true); $("#path").textContent=g?g[0]:""; drawer(false); }

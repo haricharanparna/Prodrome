@@ -5,7 +5,7 @@
   MPU-6050             accelerometer, I2C 0x68    MAX32664 hub (SparkFun SEN-15219), I2C 0x55
 Each driver: probe() -> is the chip there?, setup(), read() -> samples waiting in its FIFO.
 Register values follow the datasheets and public example code: confirm them for your exact board.
-Python 3.6 compatible. NOT YET TESTED ON REAL CHIPS.
+Python 3.6 compatible. The LIS3DH and TMP117 have run on a Raspberry Pi 3; the other chips are untested.
 """
 import time
 
@@ -211,7 +211,7 @@ class LIS3DH:
 
     50 Hz, +/-2 g, high-resolution 12-bit mode, samples buffered in the 32-deep FIFO (stream mode).
     32 samples at 50 Hz is 0.64 s, so it must be read at least that often (the recorder polls every 0.1 s).
-    Wiring: VIN -> 3.3 V, GND, SDA, SCL (solder the header pins). NOT YET TESTED ON THE REAL BOARD.
+    Wiring: VIN -> 3.3 V, GND, SDA, SCL (solder the header pins). Run on a Raspberry Pi 3.
     """
     WHO = 0x33
     R_WHO, R_CTRL1, R_CTRL4, R_CTRL5, R_OUT, R_FIFO_CTRL, R_FIFO_SRC = 0x0F, 0x20, 0x23, 0x24, 0x28, 0x2E, 0x2F

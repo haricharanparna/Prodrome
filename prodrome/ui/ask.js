@@ -13,7 +13,7 @@
   const icon=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
   const GROUPS=[["This hour",["Who needs help right now?"]],["The SI",["How does the SI work?","Where does the app use SI?","When does it raise an ALERT?","Does it explain its answers?"]],["Results",["Is it better than other scores?","How accurate is it?","How often does it miss sepsis?","What are its limits?"]],["Sepsis",["What is sepsis?","What are the early signs of sepsis?","Why does finding sepsis early matter?"]],["Us",["Who made this?","Why did you choose sepsis?","Is it low cost?","What hardware does it use?"]]];
-  const PAGES={"/app":"the Ward","/si":"the SI page","/lab":"Research","/about":"About us"};
+  const PAGES={"/app":"the Ward","/si":"the SI page","/lab":"Research","/about":"About us","/check":"the Sepsis check"};
 
   const cellBtn=btn("","",()=>isOpen()?shut():open()); cellBtn.id="askBtn"; cellBtn.setAttribute("aria-label","Ask the SI"); cellBtn.setAttribute("aria-expanded","false"); cellBtn.setAttribute("aria-controls","ask");
   cellBtn.innerHTML=`<span class="askTag">Ask the SI</span><span class="askCell">${cell()}<b>Ask</b>${icon("M6 6l12 12M18 6L6 18")}</span>`;

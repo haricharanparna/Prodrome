@@ -139,7 +139,7 @@ Status: **Done** = built and tested, **Not done** = not started, **Future** = ou
 |---|---|---|---|
 | S1 | Read the pulse board (raw IR and red values plus the hub's own HR and SpO₂) at 100 Hz | P0 | Done; not yet run on the real board |
 | S2 | Read skin temperature at 1 Hz | P0 | Done |
-| S3 | Read motion at 50 Hz from whichever motion board is fitted (LIS3DH, MPU-6050 or LSM6DSO) | P1 | Done; not yet run on the real board |
+| S3 | Read motion at 50 Hz from whichever motion board is fitted (LIS3DH, MPU-6050 or LSM6DSO) | P1 | Done; the LIS3DH runs on our Raspberry Pi 3 |
 | S4 | Camera heart rate (POS rPPG) and breathing (chest movement), with no images stored | P1 | Done |
 | S5 | A quality score per sensor and window; reject bad readings before they reach the model | P0 | Done |
 | S6 | Cancel movement noise in the pulse signal using the motion sensor | P1 | Done |
@@ -256,7 +256,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 |---|---|---|
 | The model may not transfer to new hospitals | Overstated performance | No real-data score is quoted until the Phase 3 test |
 | Many sepsis patients are missed at a low alarm rate | Missed cases | Say so plainly: about half are caught at 0.5 calls per patient per day. REVIEW made this worse |
-| New drivers are untested on real boards | Problems on hardware day | Simulated-bus tests, automatic fallbacks, `--check` diagnostics |
+| The pulse board's driver is untested on the real board | Problems on hardware day | Simulated-bus tests, automatic fallbacks, `--check` diagnostics |
 | Optical sensors are less accurate on darker skin | Unfair care | Quality gating, per-skin-tone uncertainty, H5–H6 testing |
 | Labels are proxies (Sepsis-3 from records; antibiotic-only in eICU) | Noisy evaluation | Each label rule documented in the reports |
 | The Raspberry Pi's 1 GB of memory | Crashes when training on the device | The Pi only reads sensors. The laptop trains and runs the SI |

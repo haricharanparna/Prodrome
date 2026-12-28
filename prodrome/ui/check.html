@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sepsis check | Prodrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h48v48H0z' fill='%23b5121b'/%3E%3Cpath d='M4 28h12l4-8 6 18 6-28 4 18h8' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="ask.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="si.css">
+<link rel="stylesheet" href="check.css">
+</head>
+<body class="lab si check">
+<a class="skip" href="#main">Skip to content</a>
+<div class="sr" aria-live="polite" id="say"></div>
+<header>
+  <a class="brand" href="/" title="Back to the opening"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="9"/><path d="M5 28h11l4-8 6 18 6-28 4 18h7"/></svg>Prodrome</a>
+  <nav id="topnav" aria-label="Pages"><a href="/app#ward">Ward</a><a href="/app#patient">Patient</a><a href="/app#care">Care</a><a href="/app#evidence">Evidence</a><a href="/app#settings">Settings</a><a href="/si">SI</a><a href="/lab">Research</a></nav>
+  <button id="findBtn" type="button" title="Search (Ctrl K)">Search</button>
+  <a id="checkLink" href="/check" aria-current="page">Sepsis check</a>
+  <a id="aboutLink" href="/about">About</a>
+  <a id="helpBtn" href="/app?help">Help</a>
+</header>
+<main id="main" tabindex="-1">
+<h1>Sepsis check</h1><p class="lead">Put in what you measured and how the person feels. See if there are warning signs of sepsis, and what to do.</p>
+<p class="cwarn"><b>Very sick right now?</b> Don't use this page. Call 911.</p>
+<form id="cform" novalidate>
+<section><h2>1. About the person</h2>
+<fieldset class="cage"><legend>How old are they?</legend><label class="cy"><input type="radio" name="age" value="16" checked><span>16 or older</span></label><label class="cy"><input type="radio" name="age" value="0"><span>Under 16</span></label></fieldset>
+<label class="cy"><input type="checkbox" id="infect"><span>They have an infection, or think they might (cough, burning when they pee, a red or swollen cut)</span></label></section>
+<section><h2>2. What you measured</h2><p>Leave a box empty if you didn't measure it.</p><div class="cg">
+<div class="cf"><label for="hr">Heart rate</label><div class="cin"><input id="hr" type="number" inputmode="decimal" step="1" autocomplete="off" aria-describedby="hrF hrE"><span>beats a minute</span></div><p class="hint" id="hrF">From the webcam or the finger oximeter</p><p class="cerr" id="hrE" aria-live="polite"></p></div>
+<div class="cf"><label for="rr">Breathing rate</label><div class="cin"><input id="rr" type="number" inputmode="decimal" step="1" autocomplete="off" aria-describedby="rrF rrE"><span>breaths a minute</span></div><p class="hint" id="rrF">From the webcam, or count for one minute</p><p class="cerr" id="rrE" aria-live="polite"></p></div>
+<div class="cf"><label for="ox">Oxygen</label><div class="cin"><input id="ox" type="number" inputmode="decimal" step="1" autocomplete="off" aria-describedby="oxF oxE"><span>%</span></div><p class="hint" id="oxF">From the finger oximeter (SpO2)</p><p class="cerr" id="oxE" aria-live="polite"></p></div>
+<div class="cf"><label for="tf">Body temperature</label><div class="cin"><input id="tf" type="number" inputmode="decimal" step="0.1" autocomplete="off" aria-describedby="tfF tfE"><span>°F</span></div><p class="hint" id="tfF">From a thermometer. Our skin sensor reads lower than body temperature, so don't use it here</p><p class="cerr" id="tfE" aria-live="polite"></p></div>
+<div class="cf"><label for="bp">Blood pressure, top number</label><div class="cin"><input id="bp" type="number" inputmode="decimal" step="1" autocomplete="off" aria-describedby="bpF bpE"><span>mmHg</span></div><p class="hint" id="bpF">From an arm cuff, if you have one</p><p class="cerr" id="bpE" aria-live="polite"></p></div>
+</div></section>
+<section><h2>3. How they feel</h2><p>Check every one that is true and isn't normal for them.</p><div class="cs">
+<label class="cy"><input type="checkbox" id="confused"><span>Confused, or hard to wake up</span></label><label class="cy"><input type="checkbox" id="breath"><span>Short of breath</span></label><label class="cy"><input type="checkbox" id="skin"><span>Clammy or sweaty skin</span></label><label class="cy"><input type="checkbox" id="pain"><span>Extreme pain or discomfort</span></label><label class="cy"><input type="checkbox" id="cold"><span>Fever, shivering, or feeling very cold</span></label><label class="cy"><input type="checkbox" id="pulse"><span>A weak or very fast pulse</span></label>
+</div></section>
+<div class="row cgo2"><button class="b primary" type="submit">Check for warning signs</button><button class="b" type="reset">Start again</button></div>
+</form>
+<section id="cres" tabindex="-1" hidden></section>
+<section><h2>How this page decides</h2><p>It uses two published lists, not our SI. The numbers are scored with <b>NEWS2</b>, a score hospitals use for people 16 and older. The feelings are the sepsis signs listed by the <a href="https://www.cdc.gov/sepsis/about/index.html" target="_blank" rel="noopener">CDC</a>. The rule that joins them is ours, and it hasn't been tested on patients.</p>
+<p>The SI in the Ward isn't used here. It learned from hours of hospital readings and blood tests, so it can't judge a few numbers taken at home.</p>
+<p>What you type stays on this page. It isn't saved or sent.</p></section>
+</main>
+<footer>Research prototype. Not a medical device. It can't tell you if you have sepsis.</footer>
+<script src="fx.js"></script>
+<script src="live.js"></script>
+<script src="ask.js"></script>
+<script src="check.js"></script>
+</body>
+</html>

@@ -1730,7 +1730,7 @@ A No. Prodrome can't check you or your family. If you think someone may have sep
 
 = hardware | /lab#hardware
 Q What hardware does it use?
-A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a webcam. It is meant to sit beside the bed and run without the internet. The webcam finds the pulse from tiny color changes in the skin. So far only the webcam has been tried: it read 64 beats a minute when we counted 60.
+A A small computer called a Raspberry Pi 3, low-cost sensors for pulse, breathing and temperature, and a webcam. It is meant to sit beside the bed and run without the internet. The webcam finds the pulse from tiny color changes in the skin. The webcam, movement and temperature sensors run on our Raspberry Pi 3. The webcam read 64 beats a minute when we counted 60. The pulse and oxygen board comes next.
 - what hardware does it use
 - what is the jetson nano
 - what sensors do you use

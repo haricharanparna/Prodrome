@@ -9,7 +9,7 @@ Intelligence) watches heart rate, breathing, oxygen, temperature and blood tests
 use today, warned for 40% at the same number of calls. [See the full results](#what-we-found-so-far).
 
 > **Research prototype, shown on real past ICU patients. Not a medical device, and not for clinical decisions.** The SI in the Ward is five
-> models that vote. The bedside sensors aren't validated: only the webcam has had one early check on a Raspberry Pi 3 (64 beats a minute, 60 counted by hand).
+> models that vote. The bedside sensors aren't validated. The webcam, movement and temperature sensors run on our Raspberry Pi 3, and the webcam has had one early check (64 beats a minute, 60 counted by hand).
 
 ## Run it
 
