@@ -1,8 +1,8 @@
 """Stream one simulated patient through the full gateway (raw signals -> BLE packets -> alert)
-and write results/dashboard.html. Run run_experiment.py first to train the model.
+and write results/dashboard.html. Run tools/run_experiment.py first to train the model.
 
-  python run_gateway_demo.py                 # septic patient
-  python run_gateway_demo.py --not-septic    # control patient (checks false alarms)
+  python tools/run_gateway_demo.py                 # septic patient
+  python tools/run_gateway_demo.py --not-septic    # control patient (checks false alarms)
 """
 import argparse, json
 from pathlib import Path

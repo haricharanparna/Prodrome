@@ -17,7 +17,7 @@ The pipelines, the model, the code map and the data credits. To run the app, sta
 | Wireless patch (future) | `prodrome-receive --simulate` | Bluetooth receiver for a future patch; protocol in `prodrome/protocol.py` |
 
 Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.server`). The old
-`run_experiment.py` / `run_fairness.py` scripts still work.
+`tools/run_experiment.py` / `tools/run_fairness.py` scripts still work.
 
 ## The SI model (`prodrome/model.py`)
 
@@ -39,13 +39,13 @@ Every command is also `python -m prodrome.<module>` (e.g. `python -m prodrome.se
 
 ## Phase 3: the real-data test (final test done)
 
-[PHASE3_PLAN.md](../PHASE3_PLAN.md) fixes the question, patients, comparisons and decision rules **before** any training. The code
+[PHASE3_PLAN.md](plans/PHASE3_PLAN.md) fixes the question, patients, comparisons and decision rules **before** any training. The code
 is in `prodrome/phase3/`, and [notebooks/phase3_colab.ipynb](../notebooks/phase3_colab.ipynb) trains on a free cloud GPU. The final
-test was run once, on 26 December 2026: [the result](../results_final/report.md).
+test was run once, on 26 December 2026: [the result](../results/final/report.md).
 
 On 24 December 2026 the simple models were trained and checked on validation patients:
-[validation results, not final results](../results_real_validation/report.md). No network was trained. The personal baseline
-didn't help and is dropped from the real-data model. [Three extra looks](../results_real_validation/extra.md) were added after seeing the results. To repeat it:
+[validation results, not final results](../results/real_validation/report.md). No network was trained. The personal baseline
+didn't help and is dropped from the real-data model. [Three extra looks](../results/real_validation/extra.md) were added after seeing the results. To repeat it:
 `python -m prodrome.phase3.simple all --root <challenge2019> --out <folder outside Git> --results <new folder>`.
 
 ```bash
@@ -62,7 +62,7 @@ python -m prodrome.phase3.run all --out <same folder>                           
 | `config.py` | Settings, sensor groups, feature lists (`prodrome_settings.json` can override simple values) |
 | `simulate.py` | Simulated patients and raw sensor/camera signals |
 | `signals.py`, `rppg.py`, `camera.py` | Signal quality and vital signs from raw signals; camera heart rate; camera breathing/movement |
-| `baseline.py` | Personal baseline, drift detector, derived vital signs. The baseline [didn't help on real hourly records](../results_real_validation/report.md#did-the-personal-baseline-help) and is untested on 5-minute readings |
+| `baseline.py` | Personal baseline, drift detector, derived vital signs. The baseline [didn't help on real hourly records](../results/real_validation/report.md#did-the-personal-baseline-help) and is untested on 5-minute readings |
 | `model.py`, `alerting.py` | SI model; alert policy (ALERT / REVIEW / quiet) |
 | `train.py`, `evaluate.py`, `scores.py` | Training and evaluation; NEWS2/qSOFA/SIRS baselines |
 | `fairness.py`, `audit.py` | Fairness audit |
@@ -89,8 +89,8 @@ python -m prodrome.phase3.run all --out <same folder>                           
 
 ## Real-data results and credit
 
-> **Early run, no longer valid.** Don't quote the accuracy numbers in [results_c2019](../results_c2019/report.md),
-> [results_eicudemo](../results_eicudemo/report.md) or [results_eicu_hourly](../results_eicu_hourly/report.md) as Prodrome's
+> **Early run, no longer valid.** Don't quote the accuracy numbers in [results/c2019](../results/c2019/report.md),
+> [results/eicudemo](../results/eicudemo/report.md) or [results/eicu_hourly](../results/eicu_hourly/report.md) as Prodrome's
 > performance. We keep them unchanged as a record. A review of the data handling found that:
 > - hourly values could be used up to an hour before they were known;
 > - each hourly reading was counted about 12 times;
@@ -98,8 +98,8 @@ python -m prodrome.phase3.run all --out <same folder>                           
 >   at hospital A and 11 of 39 at hospital B;
 > - the eICU sepsis labels used different time windows from Challenge 2019, and the eICU runs used the same early model.
 >
-> The rules are now fixed in [DATA_RULES.md](../DATA_RULES.md). These early runs stay invalid. The valid
-> validation results are in [results_real_validation](../results_real_validation/report.md).
+> The rules are now fixed in [DATA_RULES.md](plans/DATA_RULES.md). These early runs stay invalid. The valid
+> validation results are in [results/real_validation](../results/real_validation/report.md).
 
 These early runs on real ICU records use the open
 PhysioNet/CinC Challenge 2019 sepsis data (Reyna MA et al., *Early Prediction of Sepsis From Clinical Data:

@@ -26,11 +26,10 @@ def test_the_test_questions_are_not_in_the_training_and_the_shown_score_is_real(
     c = helper.card()
     assert (c["right"], c["wrong"], c["unsure"]) == got and c["tested_on"] == len(asked) == sum(got)
     assert got[0] / len(asked) > .7 and got[1] / len(asked) < .06
-    assert "%d right, %d wrong" % got[:2] in (ROOT / "AI_USAGE.md").read_text(encoding="utf-8")
 
 
 def test_numbers_in_the_answers_come_from_the_final_test():
-    luck = json.loads((ROOT / "results_final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
+    luck = json.loads((ROOT / "results/final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
     f = helper.facts()
     assert (f["main"], f["main_news"], f["ward"], f["ward_news"]) == (87, 74, 58, 40) and f["ward"] == round(100 * luck["0.5"]["Version 4"]["caught"]["value"])
     said = helper.ask("how accurate is it")

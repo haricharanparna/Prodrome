@@ -1,6 +1,6 @@
 # Version 4 at hospitals it has never seen
 
-Run on 26 December 2026. The rules were written first: [OUTSIDE_PLAN.md](../OUTSIDE_PLAN.md). Brackets are 95% ranges. The locked final test wasn't opened, and the app's model didn't change.
+Run on 26 December 2026. The rules were written first: [OUTSIDE_PLAN.md](../../docs/plans/OUTSIDE_PLAN.md). Brackets are 95% ranges. The locked final test wasn't opened, and the app's model didn't change.
 
 **In short:** at a new hospital the SI still ranked patients better than NEWS2 in both directions of the hospital swap, by less than at home. On the eICU demo it did not. Its alert settings don't
 carry over by themselves, so it needs a set-up period, and even then its alerts weren't clearly better than NEWS2's at both hospitals.

@@ -280,7 +280,7 @@ one final test.
 | Calls per patient per day | How often staff are called. Lower is better |
 
 At about the same number of calls, Prodrome caught 87% and NEWS2 74%. With false alarms taken away that was 25% against 22%, which is not a clear gap. At the Ward's quieter
-setting Prodrome was clearly ahead: 33% against 18% with false alarms taken away. The full numbers are in the [final test report](../results_final/report.md).
+setting Prodrome was clearly ahead: 33% against 18% with false alarms taken away. The full numbers are in the [final test report](../results/final/report.md).
 
 **Fairness by age and sex** shows the same numbers for each group. These records don't hold skin tone, so fairness for it is unknown.
 

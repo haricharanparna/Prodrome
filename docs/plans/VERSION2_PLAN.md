@@ -3,7 +3,7 @@
 **In force from 24 December 2026.** Pushed before any version 2 training. If something has to change later, it is written under "Changes" with the
 reason, before the affected result is looked at.
 
-**What we already knew:** version 1's validation results and the three extra results in `results_real_validation/`. The final test is still locked.
+**What we already knew:** version 1's validation results and the three extra results in `results/real_validation/`. The final test is still locked.
 The patient split, the data rules and the lock in [PHASE3_PLAN.md](PHASE3_PLAN.md) and [DATA_RULES.md](DATA_RULES.md) stay the same.
 
 ## 1. Goal: fewer false alarms

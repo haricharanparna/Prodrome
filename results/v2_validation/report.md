@@ -1,7 +1,7 @@
 # Version 2: cross-validation and validation results
 
 **These are not final results. The final test has not been opened.** Written on 24 December 2026 from results.json. The plan is
-[VERSION2_PLAN.md](../VERSION2_PLAN.md). "Prodrome" here is a simple model on real past ICU patients, not the network in the app.
+[VERSION2_PLAN.md](../../docs/plans/VERSION2_PLAN.md). "Prodrome" here is a simple model on real past ICU patients, not the network in the app.
 
 Training: 16890 patients, 647 with sepsis. Validation: 6175 patients, 230 with sepsis. "Caught" is an ALERT in the 12 hours before sepsis. Intervals are 95%.
 

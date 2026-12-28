@@ -66,7 +66,7 @@ def saved_review(name="Bed 6", span=REVIEW_H):
 
 def evidence():
     """The one final test on real past patients. Totals only: no patient's own readings are ever saved here."""
-    luck, final = (json.loads((ROOT / "results_final" / n).read_text(encoding="utf-8")) for n in ("luck_all.json", "final.json"))
+    luck, final = (json.loads((ROOT / "results/final" / n).read_text(encoding="utf-8")) for n in ("luck_all.json", "final.json"))
     luck = luck["final_test"]
     one = lambda r: {"caught": round(r["caught"]["value"], 4), "beyond_luck": round(r["beyond_luck"]["value"], 4),
                      "calls_per_day": round(r["calls_per_day"], 4), "false": round(r["any_alarm"]["without sepsis"]["value"], 4)}

@@ -308,11 +308,12 @@ def test_the_demo_checklist_never_says_hours_overdue():
     assert "h ago" not in HTML[HTML.index("function renderBundleBar("):HTML.index("/* ---------------- tabs */")]
 
 
-def test_evidence_shows_where_news2_is_better():
+def test_evidence_shows_false_alarms_and_the_full_comparison_stays_on_its_page():
     page = (UI / "index.html").read_text(encoding="utf-8")
     assert page.index('id="kpis"') < page.index('id="fairness"') < page.index('id="limits"') < page.index('id="evMarks"')     # results first, then what it can't do, always open
     part = HTML[HTML.index("async function renderSoFar("):HTML.index("when sepsis might start (Why)")]
-    assert "/api/lab/real" in part and "This isn't the final test." in part and "one final test" in part and '"NEWS2 better"' in part
+    assert "/api/lab/real" in part and "This isn't the final test." in part and "one final test" in part and 'row("False alarms"' in part and "The final test page has every comparison" in part
+    assert "NEWS2 clearly ${t} more than the SI" in (UI / "lab.js").read_text(encoding="utf-8")
     assert "same_hours_without_sepsis" in part and "beyond_luck" in part           # a catch is never shown without the luck beside it
 
 
@@ -391,7 +392,7 @@ def test_evidence_claims_nothing_until_a_result_is_approved():
     waiting = js("evidenceView(null)", code)
     assert waiting["groups"] == [{"k": "wait", "name": "Waiting", "n": 14933, "range": "", "note": "No result yet"}]
     assert "not opened yet" in waiting["head"] and "caught 1" not in waiting["head"].lower()
-    plan = (UI.parents[1] / "PHASE3_PLAN.md").read_text(encoding="utf-8")
+    plan = (UI.parents[1] / "docs" / "plans" / "PHASE3_PLAN.md").read_text(encoding="utf-8")
     assert "14,933" in plan                                                       # the locked patients, counted in the plan
     done = js("evidenceView({caught:{n:3,range:'a'},missed:{n:2},false_alarm:{n:5},quiet:{n:7},compare:'c',source:'s'})", code)
     assert done["head"] == "Prodrome caught 3 of 5 sepsis patients." and [g["n"] for g in done["groups"]] == [3, 2, 5, 7]
@@ -497,7 +498,8 @@ def test_every_page_script_can_be_read_by_a_browser():
 def test_evidence_shows_both_settings_and_never_mixes_them():
     js, page = (UI / "app.js").read_text(encoding="utf-8"), (UI / "index.html").read_text(encoding="utf-8")
     pairs = js[js.index("const PAIRS="):js.index("const pair=n=>")]
-    assert "The Ward's setting" in pairs and '["NEWS2 tuned"]' in pairs and "This was our main question" in pairs
+    assert "The Ward's setting" in pairs and '["NEWS2 tuned"]' in pairs and "About one call a day" in pairs
+    assert "including the main question we set first" in js and "This was our main question" in (UI / "lab.js").read_text(encoding="utf-8")      # every result stays on its own page
     assert page.index('id="evCrowd"') < page.index('id="pairs"') < page.index('id="kpis"') and "gap)+row(" in js
 
 

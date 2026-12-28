@@ -1,6 +1,6 @@
 # Real-patient validation results
 
-**Validation results, not final results.** The final test patients have not been opened. Run on 2026-12-24 with the plan in [PHASE3_PLAN.md](../PHASE3_PLAN.md), changed on 24 December 2026 before any training.
+**Validation results, not final results.** The final test patients have not been opened. Run on 2026-12-24 with the plan in [PHASE3_PLAN.md](../../docs/plans/PHASE3_PLAN.md), changed on 24 December 2026 before any training.
 
 - Data: PhysioNet/CinC Challenge 2019, two US hospitals, past ICU records. Trained on 16,890 patients, checked on 6,175 others.
 - **"Prodrome" here is gradient boosting** with Prodrome's inputs and alert rules, not our network. **The network has no valid real-patient result.**

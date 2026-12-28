@@ -1,4 +1,5 @@
 """The real-record models as the app uses them. Stand-in models and made-up patients only."""
+import re
 from pathlib import Path
 
 import numpy as np
@@ -63,12 +64,27 @@ def test_no_model_file_means_news2_and_the_page_says_which(tmp_path, monkeypatch
     assert "This SI raises the ALERTs. It learned from 16,890 other ICU patients." in page
 
 
-def test_model_files_never_go_in_git():
+def test_only_the_wards_model_is_in_git_and_it_holds_no_patients():
     import subprocess
     root = Path(past_ward.__file__).parents[1]
     files = subprocess.run(["git", "ls-files"], cwd=str(root), stdout=subprocess.PIPE).stdout.decode().split()
-    assert not [f for f in files if f.endswith((".joblib", ".pem")) or "live_bed.jsonl" in f or "link-secret" in f]
+    assert not [f for f in files if f != "results/ward_model.joblib" and f.endswith((".joblib", ".pem")) or "live_bed.jsonl" in f or "link-secret" in f]
     assert set(VITALS) == {"hr", "rr", "spo2", "temp"}
+    assert icu.INCLUDED.exists() and not re.search(rb"p[01]\d{5}", icu.INCLUDED.read_bytes())
+    import joblib
+    big, seen = [], set()
+
+    def look(x):
+        if id(x) in seen:
+            return
+        seen.add(id(x))
+        if isinstance(x, np.ndarray):
+            big.append(x.size)
+        for y in x.values() if isinstance(x, dict) else x if isinstance(x, (list, tuple)) else [getattr(x, "__dict__", None)]:
+            if y is not None:
+                look(y)
+    look(joblib.load(icu.INCLUDED))
+    assert max(big) < 1000                                  # a table of patients would be far bigger
 
 
 def sick(z, onset=None, **v):

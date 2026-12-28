@@ -5,8 +5,8 @@
   live   version 2's inputs, one model for each set of readings a live bed can have. Report only.
 
 Both use the alert setting for about 0.5 calls per patient per day, chosen on training patients only. REVIEW is off: on past
-records it caught far fewer sepsis patients. The model file is made from patient records, so it stays on this computer, next to
-the data folder, and never goes in Git. Without it the app says that the risk isn't available.
+records it caught far fewer sepsis patients. The file in results/ward_model.joblib holds learned rules only, no patient
+records. A newer one next to the data folder is used first. Without either, the app says that the risk isn't available.
 
   python -m prodrome.icu --built <version 1 folder> --out <version 2 folder> --results <folder>      # makes the file
   python -m prodrome.icu --remake <folder outside Git>      # a computer with Challenge 2019 but no version folders: trains
@@ -27,6 +27,7 @@ NEVER = {"threshold": 99.0, "hours_in_a_row": 1, "rising": False, "quiet_h": 8} 
 WORSE = float(np.log(1.5))                                      # a new ALERT inside the quiet time needs odds this much higher
 LABEL = "Trained on ICU records. Not tested with our sensors."
 ALL_FOUR = "all four readings"
+INCLUDED = Path(__file__).resolve().parents[1] / "results" / "ward_model.joblib"      # comes with the project
 _cache = {}
 
 
@@ -38,13 +39,21 @@ def model_file():
 def load():
     """The bundle, or None if this computer doesn't have it."""
     path = model_file()
+    if not path.exists() and not os.environ.get("PRODROME_ICU_MODELS"):
+        path = INCLUDED
     if not path.exists():
         return None
     key = (str(path), path.stat().st_mtime)
     if key not in _cache:
         import joblib
         _cache.clear()
-        _cache[key] = joblib.load(path)
+        try:
+            _cache[key] = joblib.load(path)
+        except Exception as e:                              # saved by another version of scikit-learn
+            if path != INCLUDED:
+                raise
+            print("The included Ward model couldn't be opened (%s). It was saved with scikit-learn 1.9." % e)
+            _cache[key] = None
     return _cache[key]
 
 
@@ -238,7 +247,7 @@ def remake(out, workers=3, results=None):
     from sklearn.metrics import roc_auc_score
     from .phase3 import v2 as V
     root = data_dir() / "challenge2019"
-    results = Path(results or Path(__file__).resolve().parent.parent / "results_v2_validation")
+    results = Path(results or Path(__file__).resolve().parent.parent / "results/v2_validation")
     r = json.loads((results / "results.json").read_text())
     fin, want = r["cross_validation"]["final_settings"]["v1"], r["validation"]["ranking"]["A and B"]["Version 1"]["auroc"]["value"]
     train, val = _inputs(root, out, "train", workers), _inputs(root, out, "val", workers)

@@ -43,15 +43,15 @@ The name comes from *prodrome*: the early signs that come before an illness.
 
 ### 2.1 What we tested on real records, and what didn't help
 
-These are validation results on past ICU records ([report](results_v2_validation/report.md)), not final results.
+These are validation results on past ICU records ([report](../results/v2_validation/report.md)), not final results.
 
 - **Personal baseline:** all three versions scored slightly lower than having none, so it was dropped. It is untested on 5-minute readings.
 - **REVIEW ("I'm not sure, please check"):** within 0.5 calls per patient per day it caught 23% of sepsis patients, against 47% without it.
   It is off for real patients.
 - **At the usual NEWS2 workload** the simpler model caught more sepsis patients than NEWS2 at 5 or more (92% and 74%), but it also raised an alarm in 92% of
   all patients against 70%. Beyond luck, it was no better there.
-- **Version 4** (26 December 2026, [report](results_v4_validation/report.md)) also reads blood pressure and blood tests. At about one call a day it caught 82%, against 74% for NEWS2 at
-  about 1.8 calls. In the [final test](results_final/report.md) it caught 78% and 74%. It replaced [version 3](results_v3_validation/report.md). It needs a hospital record, so it isn't for the sensor kit. The next line is about the older model.
+- **Version 4** (26 December 2026, [report](../results/v4_validation/report.md)) also reads blood pressure and blood tests. At about one call a day it caught 82%, against 74% for NEWS2 at
+  about 1.8 calls. In the [final test](../results/final/report.md) it caught 78% and 74%. It replaced [version 3](../results/v3_validation/report.md). It needs a hospital record, so it isn't for the sensor kit. The next line is about the older model.
 - **At about 0.5 calls** it did best: half the sepsis patients caught, with an alarm in 38% of all patients.
 - Only the simulated practice patients still use the personal baseline and REVIEW.
 
@@ -217,10 +217,10 @@ Full MIMIC-IV and eICU need credentialed access, which the team does not have.
 
 ### Key results (real data)
 
-**Sepsis prediction: a simpler model took one [final test](results_final/report.md) on past records. The network has no valid real-patient accuracy yet.** The early Challenge 2019 and eICU runs had data-handling
+**Sepsis prediction: a simpler model took one [final test](../results/final/report.md) on past records. The network has no valid real-patient accuracy yet.** The early Challenge 2019 and eICU runs had data-handling
 mistakes (readings used up to an hour early, each one counted about 12 times), so their scores must not be quoted.
-[docs/DETAILS.md](docs/DETAILS.md) explains what went wrong, [DATA_RULES.md](DATA_RULES.md) has the corrected rules, and
-[PHASE3_PLAN.md](PHASE3_PLAN.md) describes the new test.
+[docs/DETAILS.md](DETAILS.md) explains what went wrong, [DATA_RULES.md](plans/DATA_RULES.md) has the corrected rules, and
+[PHASE3_PLAN.md](plans/PHASE3_PLAN.md) describes the new test.
 
 **Signal extraction, BIDMC** (424 one-minute windows):
 
@@ -241,7 +241,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 2. Check the camera framing with `prodrome-camera --preview`.
 3. Record the live bed and confirm the dashboard updates every 15 s.
 
-### Next: healthy-volunteer study ([docs/EXPERIMENT.md](docs/EXPERIMENT.md))
+### Next: healthy-volunteer study ([docs/EXPERIMENT.md](EXPERIMENT.md))
 - 12–20 adults across skin types, in a 45-minute session: rest, dim light, movement, step test, recovery.
 - Hypotheses:
   - **H1–H4:** agreement with reference devices for heart rate, breathing, temperature and SpO₂.
@@ -270,7 +270,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 | Simulated pipeline, model, alert policy, fairness audit | Done |
 | Dashboard (all tabs, accessibility, care tools, calculator, branding) | Done |
 | Signal check on real recordings (BIDMC) | Done |
-| Real-data sepsis evaluation under the corrected rules (Phase 3) | Done. The [final test](results_final/report.md) was run once, on 26 December 2026 |
+| Real-data sepsis evaluation under the corrected rules (Phase 3) | Done. The [final test](../results/final/report.md) was run once, on 26 December 2026 |
 | Drivers for the purchased boards, Python 3.6 compatibility | Done |
 | Experiment plan, replay tool | Done |
 | Hardware day: wiring, `--check`, live dashboard | Next |
@@ -292,7 +292,7 @@ mistakes (readings used up to an hour early, each one counted about 12 times), s
 - **Project code:** Apache-2.0. The data is not redistributed.
 
 ## Related documents
-[README](README.md) · [User manual](docs/MANUAL.md) · [Hardware plan](docs/HARDWARE_PLAN.md) ·
-[Raspberry Pi setup](docs/PI_SETUP.md) · [Experiment](docs/EXPERIMENT.md) ·
-Early runs, no longer valid except BIDMC: [Challenge 2019](results_c2019/report.md), [BIDMC](results_bidmc/report.md),
-[eICU](results_eicudemo/report.md), [eICU hourly](results_eicu_hourly/report.md), [MIMIC-IV demo](results_mimicdemo/report.md)
+[README](../README.md) · [User manual](MANUAL.md) · [Hardware plan](HARDWARE_PLAN.md) ·
+[Raspberry Pi setup](PI_SETUP.md) · [Experiment](EXPERIMENT.md) ·
+Early runs, no longer valid except BIDMC: [Challenge 2019](../results/c2019/report.md), [BIDMC](../results/bidmc/report.md),
+[eICU](../results/eicudemo/report.md), [eICU hourly](../results/eicu_hourly/report.md), [MIMIC-IV demo](../results/mimicdemo/report.md)

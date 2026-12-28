@@ -255,7 +255,7 @@ def validate(work, out, results, log=print):
     X1 = np.concatenate([d.st.features("off", i)[:, old["cols"]] for i in range(d.st.n_pieces)])
     s = {"Version 4": risk(m, X), "Version 3": v3.risk(m3, d.X), "Version 1": old["platt"][0] * np.mean([x.decision_function(X1) for x in old["models"]], 0) + old["platt"][1],
          "NEWS2": d.rows["NEWS2"].astype(float)}
-    v1 = json.loads((root / "results_v2_validation" / "results.json").read_text())["cross_validation"]["final_settings"]["v1"]["settings"]
+    v1 = json.loads((root / "results/v2_validation" / "results.json").read_text())["cross_validation"]["final_settings"]["v1"]["settings"]
     n2 = V.final_settings(t, t.rows["NEWS2"].astype(float), np.ones(len(t.pts["onset"]), bool), V.whole_numbers, 2, False)["settings"]
     at = {n: {r: V.apply(d, s[n], c[r], w)[0] for r in V.RATES} for n, c, w in (("Version 4", m["settings"], V.WORSE), ("Version 3", m3["settings"], V.WORSE), ("Version 1", v1, V.WORSE), ("NEWS2", n2, 2))}
     at["NEWS2"]["usual"] = v3.news2_usual(d)

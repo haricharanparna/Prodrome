@@ -1,6 +1,6 @@
 # Version 4: validation results
 
-26 December 2026. **Not final results.** The locked final test hasn't been opened. Plan, written before training: [VERSION4_PLAN.md](../VERSION4_PLAN.md).
+26 December 2026. **Not final results.** The locked final test hasn't been opened. Plan, written before training: [VERSION4_PLAN.md](../../docs/plans/VERSION4_PLAN.md).
 
 **In short:** version 4 keeps version 3's gains, and a worse blood test can no longer lower its risk. On the validation patients it beat NEWS2 at NEWS2's own workload. Its lead over version 3 is
 clear in the alerts there, but small and uncertain on the training folds, so part of it may be luck.
@@ -61,7 +61,7 @@ The groups are small. These records don't hold skin tone or race, so fairness fo
 ## What is still wrong
 
 - **About one patient in three is missed** at the Ward's setting. One of the Ward's own six, Bed 1, gets no ALERT before sepsis.
-- **Hospital A:** AUROC 0.740, against 0.751 for version 3. Hospital B rose from 0.752 to 0.779. It was later [tested at hospitals it didn't learn from](../results_outside_hospitals/report.md).
+- **Hospital A:** AUROC 0.740, against 0.751 for version 3. Hospital B rose from 0.752 to 0.779. It was later [tested at hospitals it didn't learn from](../outside_hospitals/report.md).
 - **These validation patients have now been used four times.** The locked final test is the only strong evidence left.
 - Low blood pressure, creatinine, bilirubin, platelets and lactate are part of how sepsis is defined, or close to it. Part of the gain may be seeing the definition being met early.
 - These are hourly intensive care records from two US hospitals. No clinician has reviewed the results.

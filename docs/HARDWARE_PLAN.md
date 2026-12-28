@@ -134,7 +134,7 @@ reference devices while sitting still, and the camera's heart rate agrees with t
    darker skin, so report each one by skin type.
 3. For each vital sign, plot agreement with its reference (Bland-Altman: bias and limits of
    agreement). Report how much data is usable at rest versus moving, by skin type.
-4. Run `run_fairness.py`-style tables on the volunteer data, particularly SpO2 bias by skin type.
+4. Run `tools/run_fairness.py`-style tables on the volunteer data, particularly SpO2 bias by skin type.
 
 ## Step 7: Write up
 

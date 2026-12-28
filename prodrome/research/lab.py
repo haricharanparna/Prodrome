@@ -627,11 +627,11 @@ def model_card():
 def _real():
     """Saved totals: the final test (phase3/last.py), with the validation results beside it as `before`. Without a final test, validation alone. No patient is in them."""
     read = lambda d, n: json.loads((Path(app.ROOT) / d / n).read_text(encoding="utf-8"))
-    d, model = "results_v2_validation", "Version 1"
+    d, model = "results/v2_validation", "Version 1"
     for k in (4, 3):
         try:
-            if read("results_v%d_validation" % k, "validation.json")["kept"]:
-                d, model = "results_v%d_validation" % k, "Version %d" % k
+            if read("results/v%d_validation" % k, "validation.json")["kept"]:
+                d, model = "results/v%d_validation" % k, "Version %d" % k
                 break
         except OSError:
             pass
@@ -642,18 +642,18 @@ def _real():
     out = {}
     for n in ("swap_A", "swap_B", "setup_A", "setup_B", "eicu", "eicu2"):                 # hospitals it didn't learn from (OUTSIDE_PLAN.md)
         try:
-            out[n] = read("results_outside_hospitals", n + ".json")
+            out[n] = read("results/outside_hospitals", n + ".json")
         except OSError:
             pass
     try:                                                                                  # the published scores on the same validation patients. The final test compared NEWS2 only
-        h = read("results_real_validation", "results.json")["held_out"]["A and B"]
+        h = read("results/real_validation", "results.json")["held_out"]["A and B"]
         scores = {"septic": h["septic"], "methods": {n: {"caught": q["detected"], "calls_per_day": q["workload_per_day"]["value"], "auroc": q["auroc"]}
                                                      for n, q in h["methods"].items() if n in ("NEWS2", "qSOFA", "SIRS")}}
     except OSError:
         scores = None
     old = {"curves": c, "luck": l["validation"], "model": model, "outside": out, "scores": scores, "final": None}
     try:
-        f, c2, l2 = (read("results_final", n + ".json") for n in ("final", "curves", "luck_all"))
+        f, c2, l2 = (read("results/final", n + ".json") for n in ("final", "curves", "luck_all"))
     except OSError:
         return old
     keep = ("answer", "differences", "by_hospital", "median_warning_h", "marks", "patients", "septic", "date")
@@ -794,8 +794,8 @@ def _file(path, missing):
 
 REPORTS = {"model_card_real": ("Model card: the model used for real past patients", model_card_real), "model_card": ("Model card: the networks, practice patients only", model_card), "safety": ("Safety report", safety_report), "innovation": ("What is new, methods and references", innovation_report), "hardware": ("Hardware report", hardware_report),
            "datasets": ("Dataset report", dataset_report), "notebook": ("Research notebook", notebook_report),
-           "real": ("Real-patient validation (simple model)", lambda: _file("results_real_validation/report.md", "The report isn't in this copy of the project.")),
-           "fairness_saved": ("Saved fairness audit", lambda: _file("results/fairness.md", "No saved audit.")), "bidmc": ("Pulse and breathing check on real recordings", lambda: _file("results_bidmc/report.md", "No saved report."))}
+           "real": ("Real-patient validation (simple model)", lambda: _file("results/real_validation/report.md", "The report isn't in this copy of the project.")),
+           "fairness_saved": ("Saved fairness audit", lambda: _file("results/fairness.md", "No saved audit.")), "bidmc": ("Pulse and breathing check on real recordings", lambda: _file("results/bidmc/report.md", "No saved report."))}
 
 
 def report(b):

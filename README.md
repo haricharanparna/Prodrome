@@ -16,7 +16,8 @@ use today, warned for 40% at the same number of calls. [See the full results](#w
 ## Run it
 
 You need [Python](https://www.python.org/downloads/) 3.10 or newer and [Git](https://git-scm.com/downloads). The install downloads
-PyTorch, so it can take a few minutes. The live bed model is included. The Ward's model isn't, because it was made from patient records.
+PyTorch, so it can take a few minutes. Both models are included: the live bed's, and the Ward's (`results/ward_model.joblib`), our best one. The Ward's
+needs scikit-learn 1.9. It holds learned rules, not patient records. To see it run, add the [open patient data](docs/MANUAL.md#add-the-real-patients).
 
 **Windows** (PowerShell)
 ```powershell
@@ -61,7 +62,7 @@ The home page opens first. Scroll to see what sepsis is, how Prodrome works and 
 **At a hospital it didn't learn from,** it still ranked patients better than NEWS2 in both directions of a swap between two hospitals, but not on a small set from other US hospitals. Its alert level must be set
 again at each hospital.
 
-Reports: [the final test](results_final/report.md), [earlier validation](results_v4_validation/report.md) and [new hospitals](results_outside_hospitals/report.md).
+Reports: [the final test](results/final/report.md), [earlier validation](results/v4_validation/report.md) and [new hospitals](results/outside_hospitals/report.md).
 
 **Two ideas we tested that didn't help.** Asking for a second look when the model is unsure (REVIEW) caught 23% of sepsis patients in past ICU
 records, against 47% without it, so it is off for real patients. Comparing patients with their own normal didn't improve detection on real
@@ -85,16 +86,23 @@ Live beds use a separate network, trained on simulated patients. It has no valid
 
 New here? Read [Your first five minutes](docs/MANUAL.md#2-your-first-five-minutes), or press **Help** in the app.
 
+## What's in this repository
+
+| Folder | What's inside |
+|---|---|
+| [prodrome](prodrome) | The app, the SI and the sensor code. The web pages are in `prodrome/ui` |
+| [web](web) | The code for the opening page |
+| [docs](docs) | Guides, and the [plans](docs/plans) we wrote before each test |
+| [results](results) | The two trained models, and a report for every test |
+| [tests](tests) | Automatic tests |
+| [tools](tools) and [notebooks](notebooks) | Extra scripts |
+
 ## Guides
 
-- [User guide](docs/MANUAL.md)
-- [Hardware plan](docs/HARDWARE_PLAN.md) and [Raspberry Pi setup](docs/PI_SETUP.md)
-- [Volunteer experiment](docs/EXPERIMENT.md)
-- [What is built and what isn't](docs/FEATURES.md)
-- [Every feature, and how it was tested](docs/FEATURE_CHECKLIST.md)
-- [Technical details](docs/DETAILS.md): commands, model, code map and data credits
-- [Data rules](DATA_RULES.md) and [Phase 3 plan](PHASE3_PLAN.md): the real-data test. The [final test](FINAL_TEST_PLAN.md) is done
-- [How SI tools were used](AI_USAGE.md)
+- **Use it:** [user guide](docs/MANUAL.md)
+- **Build the kit:** [hardware plan](docs/HARDWARE_PLAN.md) and [Raspberry Pi setup](docs/PI_SETUP.md)
+- **Go deeper:** [technical details](docs/DETAILS.md), [what is built and what isn't](docs/FEATURES.md) and [how each feature was tested](docs/FEATURE_CHECKLIST.md)
+- **Check our work:** [data rules](docs/plans/DATA_RULES.md), [final test plan](docs/plans/FINAL_TEST_PLAN.md), [real-data plan](docs/plans/PHASE3_PLAN.md) and [volunteer experiment](docs/EXPERIMENT.md)
 
 ## For developers
 

@@ -78,4 +78,4 @@ any gain is seeing the definition being met early.
   is dropped. It was never run on validation patients. **Set T** gives directions to the blood tests and inspired oxygen only, because those were the ones seen to misbehave, and
   leaves the vital signs free. Same rule and same limits as S. **This is the last try.** If T fails, L stays, and the app says that a worse blood test can lower its risk.
 - **25 December 2026, last entry: set T failed too.** Its AUROC was 0.010 lower than L's (95% interval 0.002 to 0.018 lower), over the limit. **Set L stays.** Neither S nor T was run on
-  validation patients, so those were used once, for L. The app says next to the sliders that a worse blood test can lower the risk. The numbers are in `results_v3_validation/ways.json`.
+  validation patients, so those were used once, for L. The app says next to the sliders that a worse blood test can lower the risk. The numbers are in `results/v3_validation/ways.json`.

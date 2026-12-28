@@ -114,7 +114,7 @@ def read_part(root, part, open_final_test=False):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", required=True)
-    ap.add_argument("--used", required=True, help="CSV with the patients of the early results_c2019 run (column id)")
+    ap.add_argument("--used", required=True, help="CSV with the patients of the early results/c2019 run (column id)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--write-checksums", action="store_true", help="fix a new split (before any training only)")
     a = ap.parse_args(argv)

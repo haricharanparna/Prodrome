@@ -2,7 +2,7 @@
 
 Written on 25 December 2026, **before any version 4 model was trained**. The patient split, the data rules and the lock stay the same. **The final test stays locked.**
 
-**What we already knew:** everything in the [version 3 report](results_v3_validation/report.md), including its validation results. The plan of version 3 called set T its last try at correcting the
+**What we already knew:** everything in the [version 3 report](../../results/v3_validation/report.md), including its validation results. The plan of version 3 called set T its last try at correcting the
 fault with blood tests. This is a new version with new inputs, not another try with the old ones, but it comes from the same wish, so it is one more look at the same patients.
 
 ## Why
@@ -44,4 +44,4 @@ the validation patients. This is the validation patients' fourth use, so the loc
 
   Averages of several were also tried: C+F 0.746, C+E+F 0.749, C+E+F+T 0.750, C+F+T+G 0.749, C+D+E+F+G+T 0.749, C+E+G+T 0.748, C+H 0.750.
   **Chosen: the plain average of C, E and F.** H is a little better alone, but it has no directions, so it could have the same fault. Each of the five voting models in the app is one C, one E and one F.
-- **26 December 2026, results.** Both conditions passed on the training folds, and version 4 was kept after its one validation run. See the [report](results_v4_validation/report.md).
+- **26 December 2026, results.** Both conditions passed on the training folds, and version 4 was kept after its one validation run. See the [report](../../results/v4_validation/report.md).

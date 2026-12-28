@@ -1,6 +1,6 @@
 # Version 3: validation results
 
-25 December 2026. **Not final results.** The locked final test hasn't been opened. Plan, written before training, with every later change: [VERSION3_PLAN.md](../VERSION3_PLAN.md).
+25 December 2026. **Not final results.** The locked final test hasn't been opened. Plan, written before training, with every later change: [VERSION3_PLAN.md](../../docs/plans/VERSION3_PLAN.md).
 
 **In short:** adding blood pressure and blood tests made the AI better at ranking patients, and it catches more sepsis with fewer alarms. The gain over version 1 is clear on the training
 folds but not certain on the validation patients. It has one known fault: a worse blood test can lower its risk.

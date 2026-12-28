@@ -7,8 +7,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "prodrome" / "ui"
-LUCK = json.loads((ROOT / "results_final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
-CURVES = json.loads((ROOT / "results_final" / "curves.json").read_text(encoding="utf-8"))
+LUCK = json.loads((ROOT / "results/final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
+CURVES = json.loads((ROOT / "results/final" / "curves.json").read_text(encoding="utf-8"))
 V4, TUNED, USUAL = "Version 4", "NEWS2 tuned", "NEWS2 at 5 or more"
 
 
@@ -62,24 +62,24 @@ def test_no_page_claims_a_new_hospital_or_a_proven_benefit():
 
 
 def test_what_we_say_about_a_new_hospital_follows_the_saved_results():
-    out = {n: json.loads((ROOT / "results_outside_hospitals" / (n + ".json")).read_text(encoding="utf-8")) for n in ("swap_A", "swap_B", "setup_A", "setup_B", "eicu")}
+    out = {n: json.loads((ROOT / "results/outside_hospitals" / (n + ".json")).read_text(encoding="utf-8")) for n in ("swap_A", "swap_B", "setup_A", "setup_B", "eicu")}
     low = {n: out[n]["ranking"]["Version 4 minus NEWS2"]["auroc"]["ci95"][0] for n in ("swap_A", "swap_B", "eicu")}
     assert low["swap_A"] > 0 and low["swap_B"] > 0 and low["eicu"] < 0                          # "in both directions of a swap ... but not on a small set"
     both = [w for w in ("0.5", "1.0") for way in ("set up", "taught") if all(out[n]["verdict"][way][w] == "better" for n in ("setup_A", "setup_B"))]
-    assert not both and "weren't clearly better than NEWS2's at both" in read("results_outside_hospitals", "report.md")
+    assert not both and "weren't clearly better than NEWS2's at both" in read("results/outside_hospitals", "report.md")
     assert "but not on a small set from other US hospitals" in read("README.md")
     for n in out:                                                                               # group results only
         assert not re.search(r'"(id|ids|pid|stay_ids)"', json.dumps(out[n]))
 
 
 def test_the_final_test_is_told_the_same_way_everywhere():
-    f, e = (json.loads(read("results_final", n + ".json")) for n in ("final", "evidence"))
+    f, e = (json.loads(read("results/final", n + ".json")) for n in ("final", "evidence"))
     assert (f["patients"], f["septic"]) == (14933, 530) == (CURVES["patients"], CURVES["septic"])
     assert f["alerts"][V4]["0.5"]["caught"]["value"] == pytest.approx(LUCK["0.5"][V4]["caught"]["value"])
     assert {k: e[k]["n"] for k in ("caught", "missed", "false_alarm", "quiet")} == {k: v for k, v in f["marks"].items() if k != "late_left_out"}
     assert sum(f["marks"].values()) == f["patients"]
-    for text in (read("README.md"), read("results_final", "report.md"), e["compare"]):
+    for text in (read("README.md"), read("results/final", "report.md"), e["compare"]):
         assert f["answer"] in " ".join(text.split()).lower().replace("news2", "NEWS2"), text[:80]
     low, high = f["differences"]["main"]["beyond_luck"]["ci95"]                       # an unclear gap is never told as a win
-    assert low < 0 < high and "No clear gap" in read("prodrome", "ui", "app.js") and all("not clear" in t for t in (read("README.md"), read("results_final", "report.md"), e["compare"]))
+    assert low < 0 < high and "No clear gap" in read("prodrome", "ui", "app.js") and all("not clear" in t for t in (read("README.md"), read("results/final", "report.md"), e["compare"]))
     assert not re.search(r"\bp[01]\d{5}\b", json.dumps(f) + json.dumps(e) + json.dumps(CURVES))

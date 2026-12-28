@@ -91,7 +91,7 @@ def _clean(o):
 def _load():
     if "ens" not in _state:
         if not (RESULTS / "results.json").exists() or not (RESULTS / "prodrome_ensemble.pt").exists():
-            raise SystemExit("No trained model found. Run first:  python run_experiment.py --quick")
+            raise SystemExit("No trained model found. Run first:  python tools/run_experiment.py --quick")
         res = json.loads((RESULTS / "results.json").read_text())
         _state["results"] = res
         _state["ens"] = load_ensemble(RESULTS / "prodrome_ensemble.pt")
@@ -356,7 +356,7 @@ def ward(body):
 
 def evidence(path=None):
     """The real-patient result shown on Evidence: group counts only, and only once the team has marked the file approved."""
-    path = path or ROOT / "results_final" / "evidence.json"
+    path = path or ROOT / "results/final" / "evidence.json"
     try:
         found = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

@@ -134,7 +134,7 @@ def votes(text, m=None):
 
 def facts():
     """The numbers inside the answers, straight from the saved final test."""
-    root = HERE.parent / "results_final"
+    root = HERE.parent / "results/final"
     luck = json.loads((root / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
     f = json.loads((root / "final.json").read_text(encoding="utf-8"))
     pc = lambda level, who, what="caught": round(100 * luck[level][who][what]["value"])

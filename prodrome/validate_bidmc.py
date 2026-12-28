@@ -9,7 +9,7 @@ For each 60 s window we compare:
   breath rate   Prodrome from PPG alone              vs monitor RESP (from chest impedance)
   breath rate   Prodrome from the chest trace        vs monitor RESP (sanity check of breath_from_trace)
 and report mean absolute error, Bland-Altman bias and 95% limits, and how often the quality gate keeps
-the estimate. Usage: python -m prodrome.validate_bidmc [data/bidmc] [--out results_bidmc]
+the estimate. Usage: python -m prodrome.validate_bidmc [data/bidmc] [--out results/bidmc]
 """
 import argparse
 import json
@@ -128,7 +128,7 @@ def report(S, df):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("root", nargs="?", default="data/bidmc")
-    ap.add_argument("--out", default="results_bidmc")
+    ap.add_argument("--out", default="results/bidmc")
     a = ap.parse_args()
     df = windows(Path(a.root))
     if df.empty:

@@ -86,6 +86,6 @@ Significant skin-tone gaps with camera heart rate only: AUROC (V-VI), "I don't k
 ## What to do with this
 
 - Report these tables in the proposal as a core result, not an appendix.
-- Re-run `python run_fairness.py` after MIMIC/eICU training; for real data, replace Fitzpatrick type with recorded race/ethnicity and, where available, measured skin tone.
+- Re-run `python tools/run_fairness.py` after MIMIC/eICU training; for real data, replace Fitzpatrick type with recorded race/ethnicity and, where available, measured skin tone.
 - In the volunteer study, compare patch SpO2 with a reference by skin type (the SpO2 bias column).
 - Options if a gap is real: weight PPG by its measured quality, lean more on ECG/temperature for affected patients, calibrate per group, or collect more data from under-represented groups. Re-audit after any change.

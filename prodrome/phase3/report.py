@@ -52,7 +52,7 @@ def write(folder):
     pol, sh = c["methods"][primary]["policy"], checks["shuffled_labels"]
     out = ["# Real-patient validation results", "",
            "**Validation results, not final results.** The final test patients have not been opened. Run on %s with the plan in "
-           "[PHASE3_PLAN.md](../PHASE3_PLAN.md), changed on 24 December 2026 before any training." % r["date"], "",
+           "[PHASE3_PLAN.md](../../docs/plans/PHASE3_PLAN.md), changed on 24 December 2026 before any training." % r["date"], "",
            "- Data: PhysioNet/CinC Challenge 2019, two US hospitals, past ICU records. Trained on %s patients, checked on %s others."
            % tuple(format(v, ",") for v in (r["patients"]["training"], r["patients"]["validation"])),
            "- **\"Prodrome\" here is %s** with Prodrome's inputs and alert rules, not our network. **The network has no valid "

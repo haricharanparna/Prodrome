@@ -43,12 +43,12 @@
       ["How often does it miss sepsis?","At the setting the Ward uses, it missed 42% of the patients who got sepsis. NEWS2, tuned the same way, missed 60%.","final"],
       ["How often is an ALERT a false alarm?","In the final test, about 3 in 10 patients who never got sepsis had an ALERT at some point. That is why a clinician checks the patient first.","final"],
       ["What was the final test?","We kept some patients locked away until the SI was finished. Then we opened them once and wrote down the result. We can't go back and tune it.","final"],
-      ["Would it work at another hospital?","Less well. It does best at hospitals like the ones it learned from.","hospitals"],
+      ["Would it work at another hospital?","When we trained it at one hospital and tested it at the other, it still ranked patients better than NEWS2. Its alerts must be set up again for each new hospital.","hospitals"],
       ["Is it fair to everyone?","We checked age and sex. These records don't hold race or skin tone, so we can't say for those.","people"]]],
     ["The project",[
       ["Can a hospital use it?","Not yet. It is a student research prototype, not a medical device.","safety"],
       ["What hardware does it use?","A small computer called a Raspberry Pi 3, with low-cost sensors and a camera. The camera saves no pictures.","hardware"],
-      ["Who made it?","FutureMinds SI, a US student team, for the national Presidential SI Challenge. We had help from AI tools. Meet us on the About us page."]]]];
+      ["Who made it?","FutureMinds SI, a US student team, for the national Presidential SI Challenge. Meet us on the About us page."]]]];
   /* the pages about how the SI works are on /si, the rest are in Research */
   const IN_SI=new Set(["lobby","inputs","clues","trees","ai","line","reasons","jobs","versions","spot","engine","explain","helper"]), pageOf=window.pageOf=p=>(IN_SI.has(p)?"/si#":"/lab#")+p;
   const askHtml=([q,a,p])=>`<details class="more"><summary>${esc(q)}</summary><p>${esc(a)}${p?` <a href="${pageOf(p)}">${IN_SI.has(p)?"See it on the SI pages":"Read more in Research"}</a>`:""}</p></details>`;

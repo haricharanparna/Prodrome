@@ -31,7 +31,7 @@ Data: PhysioNet/CinC Challenge 2019, hospitals A and B. Eligible by `DATA_RULES.
 *Septic* = onset inside the observed record. *Late* = onset after it: left out of detection and false alarms, and counted
 in the report.
 
-- **Used patients.** All 4,000 patients of the early `results_c2019` run are in training. None is in validation or the
+- **Used patients.** All 4,000 patients of the early `results/c2019` run are in training. None is in validation or the
   final test.
 - **Drawn at random** with seed 20261222, separately per hospital and group, so each part keeps its hospital's sepsis rate.
 - **By person, as far as the data allow.** The dataset gives one file per patient and no person ID. We found no two

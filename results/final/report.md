@@ -1,7 +1,7 @@
 # The final test
 
 Run once, on 26 December 2026, on 14,933 past ICU patients who had been locked away until every choice was fixed. 530 of them got sepsis in the record. The plan came first:
-[FINAL_TEST_PLAN.md](../FINAL_TEST_PLAN.md). Brackets are 95% ranges. They come from
+[FINAL_TEST_PLAN.md](../../docs/plans/FINAL_TEST_PLAN.md). Brackets are 95% ranges. They come from
 random resampling, so the last digit can differ by one between tables.
 
 **The answer: version 4 catches more sepsis patients than NEWS2.** At NEWS2's workload it caught 87% (85 to 90) against 74% (70 to 78), with slightly fewer calls
@@ -75,7 +75,7 @@ These are only described. Groups are small, so the ranges are wide.
 
 - At the Ward's setting it **missed 42%** of sepsis patients (220 of 530), and 4,154 of 14,097 patients without sepsis had a false alarm at some point.
 - Half of the warnings came 7 hours or more before sepsis. NEWS2 at 5 or more often warned earlier: 10 hours, against 9 for version 4 at the same workload.
-- These are past, hourly records from the two hospitals the model learned from. [At a new hospital it does less well](../results_outside_hospitals/report.md).
+- These are past, hourly records from the two hospitals the model learned from. [At a new hospital it does less well](../outside_hospitals/report.md).
 - It reads blood tests, which our sensor kit can't take. It doesn't show that patients would do better.
 
 These patients can never be a fresh test again. The model, its settings and the plan didn't change afterwards.

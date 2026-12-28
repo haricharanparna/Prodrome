@@ -1,4 +1,4 @@
-"""The final test (FINAL_TEST_PLAN.md): version 4 on the locked patients, once. Every setting is read from results_final/choices.json, fixed before.
+"""The final test (FINAL_TEST_PLAN.md): version 4 on the locked patients, once. Every setting is read from results/final/choices.json, fixed before.
 
   python -m prodrome.phase3.last fix                                      writes choices.json, from the app's model and the training patients
   python -m prodrome.phase3.last rehearse --work <new folder>             the same code on the validation patients: must give their published numbers
@@ -18,7 +18,7 @@ from . import metrics as M, v2 as V, v3, v4
 from .store import ARMS, build
 
 ROOT = Path(__file__).resolve().parents[2]
-RESULTS, OLD = ROOT / "results_final", ROOT / "results_v4_validation"
+RESULTS, OLD = ROOT / "results/final", ROOT / "results/v4_validation"
 V4, N = "Version 4", "NEWS2"
 PAIRS = {"main": ("NEWS2", "usual"), "extra 2": ("0.5", "0.5"), "extra 3": ("NEWS2", "NEWS2")}                    # version 4's setting, NEWS2's setting
 

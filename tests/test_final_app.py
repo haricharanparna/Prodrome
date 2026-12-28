@@ -106,10 +106,10 @@ def test_real_results_are_totals_that_match_the_saved_ones():
     c, l = r["curves"], r["luck"]
     assert (c["patients"], c["septic"]) == (14933, 530) == (r["final"]["patients"], r["final"]["septic"])
     assert sum(g["patients"] for g in c["groups"] if g["kind"] == "Sex") <= 14933
-    assert c["ranking"]["Version 4"]["auroc"]["value"] == pytest.approx(json.loads((ROOT / "results_final" / "final.json").read_text(encoding="utf-8"))["ranking"]["A and B"]["Version 4"]["auroc"]["value"], abs=1e-6)
+    assert c["ranking"]["Version 4"]["auroc"]["value"] == pytest.approx(json.loads((ROOT / "results/final" / "final.json").read_text(encoding="utf-8"))["ranking"]["A and B"]["Version 4"]["auroc"]["value"], abs=1e-6)
     old = r["before"]["curves"]                              # the validation results stay beside it
     assert old["patients"] == 6175 and old["septic"] == 230
-    saved = json.loads((ROOT / "results_v2_validation" / "results.json").read_text(encoding="utf-8"))["validation"]["ranking"]["A and B"]
+    saved = json.loads((ROOT / "results/v2_validation" / "results.json").read_text(encoding="utf-8"))["validation"]["ranking"]["A and B"]
     assert old["ranking"]["Version 1"]["auroc"]["value"] == pytest.approx(saved["Version 1"]["auroc"]["value"], abs=1e-6)
     for m in l["0.5"].values():
         if "caught" in m:
@@ -275,14 +275,14 @@ def test_new_research_pages_work_out_their_results_and_link_to_the_limits():
 
 
 def test_the_page_of_other_scores_uses_the_saved_results_and_says_what_is_unfair():
-    r, m = lab._real(), json.loads((ROOT / "results_real_validation" / "results.json").read_text(encoding="utf-8"))["held_out"]["A and B"]
+    r, m = lab._real(), json.loads((ROOT / "results/real_validation" / "results.json").read_text(encoding="utf-8"))["held_out"]["A and B"]
     for n in ("NEWS2", "qSOFA", "SIRS"):
         assert r["scores"]["methods"][n]["caught"] == m["methods"][n]["detected"] and r["scores"]["methods"][n]["calls_per_day"] == m["methods"][n]["workload_per_day"]["value"]
     assert r["scores"]["septic"] == r["before"]["curves"]["septic"]                          # the same patients as the SI's own numbers
     assert abs(r["before"]["luck"]["NEWS2"]["NEWS2 at 5 or more"]["caught"]["value"] - m["methods"]["NEWS2"]["detected"]["value"]) < 1e-9      # and the same rules
     js = (UI / "lab.js").read_text(encoding="utf-8")
     page = js[js.index("P.rivals={"):js.index("P.versus={")]
-    for words in ("how alert a patient was", "can flatter Prodrome", "Only NEWS2 was in our final test"):
+    for words in ("how alert a patient was", "to choose our settings", "final test</a> against NEWS2"):
         assert words in page
 
 
@@ -318,6 +318,6 @@ def test_research_and_the_questions_can_be_reached_from_everywhere():
 
 def test_numbers_in_the_questions_match_the_final_report():
     live = (UI / "live.js").read_text(encoding="utf-8")
-    report = (UI.parent.parent / "results_final" / "report.md").read_text(encoding="utf-8")
+    report = (UI.parent.parent / "results/final" / "report.md").read_text(encoding="utf-8")
     assert "it missed 42% of the patients" in live and "**missed 42%**" in report
     assert "about 3 in 10 patients who never got sepsis" in live and "4,154 of 14,097" in report and round(10 * 4154 / 14097) == 3

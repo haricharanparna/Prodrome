@@ -27,7 +27,7 @@ and a miss must stay visible.
 
 ## Where the status comes from
 
-Connected on 24 December 2026, after the team approved the [validation results](../results_v2_validation/report.md).
+Connected on 24 December 2026, after the team approved the [validation results](../results/v2_validation/report.md).
 
 | Status | When |
 |---|---|
@@ -41,7 +41,7 @@ Connected on 24 December 2026, after the team approved the [validation results](
 - NEWS2 is beside Prodrome's risk in the full chart, with a line at 5, its usual urgent level, so the two can be compared hour by hour.
 - An ALERT here stays while the risk is high. In the results, a new call is counted at most every 8 hours unless the risk clearly rises.
 
-**Without the model file.** The model is made from patient records, so it isn't on GitHub. A computer that has the dataset but not the model shows
+**Without the model file.** The model is in `results/ward_model.joblib`. It holds learned rules, not patient records. If it can't be opened, the Ward shows
 NEWS2's status instead ([Royal College of Physicians, 2017](https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/)): URGENT from 7,
 CHECK SOON at 5 or 6 or when one reading scores 3. The page says so.
 
@@ -56,7 +56,7 @@ A reading's "usual range" is the range that scores 0 in NEWS2. It is the same fo
 
 ## Version 4
 
-Added on 26 December 2026, after its [validation results](../results_v4_validation/report.md). It replaced version 3, which was used for one day. The six patients, their beds and every other rule above stay the same.
+Added on 26 December 2026, after its [validation results](../results/v4_validation/report.md). It replaced version 3, which was used for one day. The six patients, their beds and every other rule above stay the same.
 
 - If this computer has version 4, it gives the status in place of version 1. It also reads blood pressure, 25 blood tests and oxygen settings, and age.
 - For some of the six it does worse than version 1: Bed 6's ALERT comes 4 hours before sepsis, not 12, and Bed 1's sepsis is missed. They stay.

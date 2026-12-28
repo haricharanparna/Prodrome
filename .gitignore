@@ -36,13 +36,13 @@ results/*.onnx
 results/*.trt
 study/
 build/
-results_c2019/*.pt
-results_c2019/*.onnx
 replay/
-results_*/*.pt
-results_*/*.onnx
+results/*/*.pt
+results/*/*.onnx
 results_multi/
 *.joblib
+# The Ward's own model. It holds learned rules only, no patient records
+!results/ward_model.joblib
 *.pem
 live_bed.jsonl
 link-secret.txt

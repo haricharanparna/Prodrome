@@ -1,7 +1,7 @@
 """End-to-end Prodrome experiment on simulated data.
 
-  python run_experiment.py --quick      # ~3-5 min on a laptop CPU
-  python run_experiment.py              # larger cohort, 3-member ensemble
+  python tools/run_experiment.py --quick      # ~3-5 min on a laptop CPU
+  python tools/run_experiment.py              # larger cohort, 3-member ensemble
 
 Writes results/results.json, results/report.md and results/prodrome_ensemble.pt.
 Real data: --data and --external take cohort files made by prodrome-mimic from open datasets (DATA_RULES.md).

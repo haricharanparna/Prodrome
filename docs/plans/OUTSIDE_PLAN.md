@@ -2,7 +2,7 @@
 
 Written on 26 December 2026, **before version 4 was run on any of this**. Every result is published, good or bad. **The final test stays locked**, and the validation patients aren't used again.
 
-**What we already knew:** versions 1 and 2 were trained on one hospital and tried on the other ([report](results_v2_validation/report.md)), and were about level with NEWS2. An early
+**What we already knew:** versions 1 and 2 were trained on one hospital and tried on the other ([report](../../results/v2_validation/report.md)), and were about level with NEWS2. An early
 network scored 0.48 on the eICU demo, against 0.61 for NEWS2. Version 4 hasn't been tried in either way.
 
 ## Test 1: swap the hospitals
@@ -42,4 +42,4 @@ The app's own version 4, frozen: same trees, usual values, calibration and alert
   NEWS2's alert setting is chosen on the same set-up group. **Main number:** caught beyond luck minus NEWS2's, at 0.5 and 1.0, for ways 2 and 3. We say "after a set-up period it catches more than
   NEWS2" only for a way whose range is above zero in both directions at the same setting. This idea came from seeing test 1 on the same patients, so it is weaker evidence than a test planned from the start.
 
-- **26 December 2026, results.** All tests are finished: [report](results_outside_hospitals/report.md).
+- **26 December 2026, results.** All tests are finished: [report](../../results/outside_hospitals/report.md).

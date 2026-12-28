@@ -1,6 +1,6 @@
 """Fairness audit of the trained Prodrome model on a fresh, demographically balanced cohort.
 
-  python run_fairness.py            # ~5 min CPU -> results/fairness.json, results/fairness.md
+  python tools/run_fairness.py            # ~5 min CPU -> results/fairness.json, results/fairness.md
 
 Also re-runs the audit with the PPG (optical) sensor removed, to test whether any skin-tone gap
 comes from the optical channel. Uses the model and alert policy from results/ unchanged.

@@ -14,7 +14,7 @@ def _load(name):
 
 
 def test_results_on_the_home_page_match_the_final_test():
-    ours, luck = _load("evidence.json"), json.loads((ROOT / "results_final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
+    ours, luck = _load("evidence.json"), json.loads((ROOT / "results/final" / "luck_all.json").read_text(encoding="utf-8"))["final_test"]
     for part, level, news in (("usual", "NEWS2", "NEWS2 at 5 or more"), ("quiet", "0.5", "NEWS2 tuned")):
         for who, name in (("prodrome", "Version 4"), ("news2", news)):
             real = luck[level][name]

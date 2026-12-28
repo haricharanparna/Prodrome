@@ -1,11 +1,12 @@
 """Every link between the guides points at a file (and heading) that exists."""
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDES = [p for p in list(ROOT.glob("*.md")) + list(ROOT.glob("docs/*.md")) if p.name not in ("DEMO_VIDEO.md", "CLAUDE.local.md")]
+GUIDES = [p for p in list(ROOT.glob("*.md")) + list(ROOT.glob("docs/**/*.md")) + list(ROOT.glob("results/**/*.md")) if p.name not in ("DEMO_VIDEO.md", "CLAUDE.local.md")]
 
 
 def anchors(path):
@@ -46,4 +47,7 @@ def test_small_screens_keep_the_numbers_clear_and_the_way_back():
 def test_readme_leads_with_what_works():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert text.index("**What we found:**") < text.index("## Run it") < text.index("didn't help") and "How AI tools" not in text
+    names = subprocess.run(["git", "ls-files"], cwd=str(ROOT), stdout=subprocess.PIPE).stdout.decode().split()
+    top = {n.split("/")[0] for n in names}
+    assert len(top) <= 13, sorted(top)                                               # the first screen on GitHub stays short
     assert "Not a medical device" in text[:text.index("## Run it")]                  # the limits still come first too

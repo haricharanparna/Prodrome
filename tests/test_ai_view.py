@@ -97,7 +97,7 @@ def test_the_page_offers_the_readings_the_model_uses():
 
 
 def test_the_patient_counts_are_the_published_ones():
-    n = json.loads((ROOT / "results_v2_validation" / "results.json").read_text())["patients"]
+    n = json.loads((ROOT / "results/v2_validation" / "results.json").read_text())["patients"]
     how = HTML[HTML.index('id="aiHow"'):HTML.index('id="tools"')]
     assert "{:,}".format(n["training"]) in how and "{:,}".format(n["training"]) in REPLAY
     assert "%d of them got sepsis" % n["training_septic"] in how
@@ -119,7 +119,7 @@ def test_the_words_match_the_numbers():
     assert out[6] == 2 and out[7] == "The SI is raising an ALERT. hr raises the risk most." and out[8] == "Below the level where the SI alerts."
     assert out[9] == 3
     assert out[10].startswith("The risk just passed the alert level.") and "is raising" not in out[10] and out[11] is False      # one hour over isn't an ALERT yet
-    setting = json.loads((ROOT / "results_final" / "choices.json").read_text(encoding="utf-8"))["settings"]["Version 4"]["0.5"]
+    setting = json.loads((ROOT / "results/final" / "choices.json").read_text(encoding="utf-8"))["settings"]["Version 4"]["0.5"]
     assert setting["hours_in_a_row"] == 2                                      # "if it stays there next hour"
 
 
