@@ -2,7 +2,7 @@
 
 For 3 to 5 people who have never seen Prodrome. Nurses and doctors are best. This tests the app, not the person, and nobody's health is involved.
 
-**Before you start:** open the Ward, press Play until hour 24, then pause. Say: "This is a research prototype that replays old, anonymous records. Think
+**Before you start:** open the Ward, drag the bar at the bottom to hour 24. Say: "This is a research prototype that replays old, anonymous records. Think
 out loud. I can't help until the end."
 
 | Task | Done without help? | Seconds | What confused them |

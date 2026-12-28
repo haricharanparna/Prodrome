@@ -99,7 +99,7 @@ function paintMarks(){ const j=R.cur, box=$("#marks"), ev=eventsOf(j).filter(e=>
   const every=j.end>36?12:6, tk=Array.from({length:Math.floor(j.end/every)},(_,i)=>(i+1)*every).map(t=>`<i style="left:calc(5px + ${(t-1)/(j.end-1)} * (100% - 10px))">${t} h</i>`).join(""); if($("#ticks").dataset.h!==tk){ $("#ticks").dataset.h=tk; $("#ticks").innerHTML=tk; }
   $("#marksSay").textContent=ev.map(e=>`${e.bed}: ${e.kind==="ALERT"?"ALERT":"sepsis began"}, ${hourText(e.t).toLowerCase()}.`).join(" "); }
 function runPlay(on){
-  R.playing=on; $("#go").classList.toggle("on",on); $("#go").setAttribute("aria-label",on?"Pause":"Play"); clearTimeout(R.timer); if(!on) return;
+  R.playing=on; clearTimeout(R.timer); if(!on) return;
   const step=async()=>{ if(!R.playing) return; if(R.hour>=R.cur.end||R.cur.beds.every(b=>b.status==="ENDED")) return runPlay(false); await askHour(Math.floor(R.hour)+1).catch(()=>runPlay(false)); if(R.playing) R.timer=setTimeout(step,+$("#pace").value); };
   if(R.hour>=R.cur.end||R.cur.beds.every(b=>b.status==="ENDED")) askHour(1).then(()=>{ R.timer=setTimeout(step,+$("#pace").value); }); else step();
 }
@@ -411,7 +411,7 @@ function showPast(){                                           // called by rend
 }
 
 /* ---------------- controls */
-$("#go").onclick=()=>runPlay(!R.playing); $("#hour").oninput=e=>{ runPlay(false); askHour(+e.target.value); }; $("#pastBack").onclick=()=>go("ward"); addEventListener("resize",()=>{ const t=tabNow(); if(R.bed&&pastTab(t)) drawPast(); else if(t==="care") drawCare(); else paintCarry(t); });
+$("#pace").onchange=e=>e.target.blur(); $("#hour").oninput=e=>{ runPlay(false); askHour(+e.target.value); }; $("#pastBack").onclick=()=>go("ward"); addEventListener("resize",()=>{ const t=tabNow(); if(R.bed&&pastTab(t)) drawPast(); else if(t==="care") drawCare(); else paintCarry(t); });
 $("#pastCv").onpointermove=e=>{ if(!R.map) return; const r=place($("#pastCv")), z=+SET.zoom||1, t=R.map.first+(e.clientX/z-r.x-R.map.L)/R.map.W*(R.map.end-R.map.first); R.hover=t>R.map.T+.5?null:Math.round(t); drawPast(); }; $("#pastCv").onpointerdown=$("#pastCv").onpointermove; $("#pastCv").onpointerleave=()=>{ R.hover=null; drawPast(); };
 addEventListener("keydown",e=>{
   if(!R.cur||$("#replay").hidden||e.ctrlKey||e.metaKey||e.altKey||document.querySelector("dialog[open]")) return;

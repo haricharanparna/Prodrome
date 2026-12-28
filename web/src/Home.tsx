@@ -378,7 +378,7 @@ function Opening({ q, failed, playing, play }: { q: P; failed: () => void; playi
       <motion.div aria-hidden="true" style={{ opacity: over }} className="absolute inset-x-0 top-0 h-36 bg-[linear-gradient(to_bottom,rgba(58,5,11,.88),rgba(58,5,11,.66)_50%,transparent)]" />
       <motion.div aria-hidden="true" style={{ opacity: night }} className="pointer-events-none absolute inset-0 bg-[#080001]" />
       <motion.div aria-hidden="true" style={{ scaleY: bars }} className="pointer-events-none absolute inset-x-0 top-0 h-[max(7vh,76px)] origin-top max-md:h-[108px] bg-black" /><motion.div aria-hidden="true" style={{ scaleY: bars }} className="pointer-events-none absolute inset-x-0 bottom-0 h-[max(7vh,76px)] origin-bottom bg-black" />
-      <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[max(7vh,84px)] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 text-right md:text-[19px]"><b className="font-semibold">Press play</b><br />or scroll</p></motion.div>
+      <motion.div style={{ opacity: under }} className="absolute inset-x-5 bottom-[max(7vh,84px)] flex items-end justify-between gap-6 md:inset-x-12"><p className="m-0 max-w-[34ch] md:text-[19px]"><b className="font-semibold">Prodrome:</b> the early signs, before an illness shows itself.</p><p className="m-0 shrink-0 text-right md:text-[19px]"><b className="font-semibold">Scroll</b><br />to begin</p></motion.div>
       <motion.p style={{ opacity: useTransform(q, [0.79, 0.82, 0.865, 0.885], [0, 1, 1, 0]) }} className="absolute inset-x-6 top-[63%] m-0 text-balance text-center text-[clamp(20px,2.1vw,36px)] leading-[1.3]">Sepsis shows small signs before it strikes.<br />Prodrome is built to catch them.</motion.p>
       <PlayCell held={held} q={q} wake={wake} playing={playing} play={play} />
       {OPENING.map((x) => <Wipe key={x.title} p={q} {...x} place="inset-x-5 bottom-[max(9vh,84px)] md:inset-x-12" size="text-[clamp(40px,7.4vw,140px)]">{x.show[0] > 0.2 && x.show[0] < 0.5 && germs > 0 && <p className="mb-0 mt-2 font-semibold text-[#f5e663]" aria-live="polite">{germs} {germs === 1 ? "germ" : "germs"} burst</p>}</Wipe>)}
@@ -386,15 +386,14 @@ function Opening({ q, failed, playing, play }: { q: P; failed: () => void; playi
   );
 }
 
-/** The first cell is the film's play button. One click starts it at once: the cell's heart jumps, blood rushes in, and the page is already moving. */
+/** The first cell starts the film. It has no play sign, and one click starts it at once: the cell's heart jumps, blood rushes in, and the page is already moving. */
 function PlayCell({ held, q, wake, playing, play }: { held: P; q: P; wake: P; playing: boolean; play: () => void }) {
   const run = useRef<{ stop(): void } | null>(null), ready = useTransform([wake, q], ([a, v]: number[]) => Math.min(part(a, [0.2, 0.4]), 1 - part(v, [0.02, 0.06]))), visibility = useTransform(q, (v) => (v > 0.06 ? "hidden" : "visible"));
   const start = () => { startSound(); sound.burst(); navigator.vibrate?.(40); run.current?.stop(); run.current = animate(held, [held.get(), 0.9, 0], { duration: 1.5, times: [0, 0.2, 1], ease: "easeOut" }); play(); };
   useEffect(() => () => run.current?.stop(), []);
   return (
     <motion.div style={{ opacity: ready, visibility }} className="absolute left-1/2 top-1/2 h-[min(57vh,66vw)] w-[min(57vh,66vw)] -translate-x-1/2 -translate-y-1/2">
-      <button type="button" aria-label="Play the film" disabled={playing} onClick={start} className={`group grid h-full w-full cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 transition-[opacity,scale] duration-200 ${playing ? "pointer-events-none scale-125 opacity-0" : ""}`}>
-        <span className="grid h-[clamp(84px,13vh,128px)] w-[clamp(84px,13vh,128px)] place-items-center rounded-full bg-white text-[#b5121b] shadow-[0_10px_40px_rgba(20,0,2,.55)] transition-transform duration-200 group-hover:scale-110 group-active:scale-95 group-focus-visible:outline group-focus-visible:outline-4 group-focus-visible:outline-offset-4 group-focus-visible:outline-white"><svg viewBox="0 0 24 24" className="ml-[8%] h-[48%] w-[48%]" fill="currentColor" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" aria-hidden="true"><path d="M6 4v16l13-8z" /></svg></span>
+      <button type="button" aria-label="Play the film" disabled={playing} onClick={start} className={`group grid h-full w-full cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white transition-[opacity,scale] duration-200 ${playing ? "pointer-events-none scale-125 opacity-0" : ""}`}>
       </button>
     </motion.div>
   );
@@ -468,7 +467,7 @@ function Screening({ on, setOn, toWard }: { on: boolean; setOn: (v: boolean) => 
       <div ref={veil} aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 opacity-0" />
       <div inert={!on} className={`fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-4 bg-black px-4 text-[15px] md:justify-center md:text-center leading-tight text-mute transition-transform duration-700 ease-[cubic-bezier(.2,0,0,1)] ${on ? "" : "-translate-y-full"}`} aria-hidden={!on}><span className="max-md:text-[13px]">Example patient, research prototype. Not a medical device.</span><a href="/app" onClick={toWard} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-black no-underline hover:bg-[#ffd9d6] md:absolute md:right-12">Skip and open the ward</a></div>
       <div ref={bar} className={`fixed inset-x-0 bottom-0 z-30 flex h-[76px] items-center gap-4 px-5 transition-colors duration-700 md:gap-6 md:px-12 ${on ? "bg-black" : "pointer-events-none"}`}>
-        <button ref={first} type="button" onClick={() => setOn(!on)} className={`${round} pointer-events-auto shrink-0`}><svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">{on ? <path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /> : <path d="M3.5 1.8v12.4L14 8z" />}</svg><span className={on ? "max-md:sr-only" : ""}>{on ? "Pause" : "Play"}</span></button>
+        {on && <button ref={first} type="button" onClick={() => setOn(false)} className={`${round} pointer-events-auto shrink-0`}><svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /></svg><span className="max-md:sr-only">Pause</span></button>}
         {on && <>
           <Timeline line={line} chapters={chapters} all={all} seek={(f) => { seek.current = f; }} />
           <span ref={time} className="shrink-0 text-[15px] text-mute max-md:hidden" />

@@ -46,10 +46,10 @@ The Ward doesn't use them. Only a live bed still does, with the neural networks,
 ## 2. Your first five minutes
 
 1. **Start the app.** Follow [Run it](../README.md#run-it) in the README, then open **http://localhost:8765** in your browser.
-   The home page opens. Press the play button on the red cell to play the whole page as a film, or scroll through it yourself. The film runs by itself in about two minutes; any key, or scrolling, stops it. **Open the ward** opens the app. Sound is off until you turn it on.
+   The home page opens. Scroll through it yourself, or click the red cell to run the whole page as a film. The film runs by itself in about two minutes; any key, or scrolling, stops it. **Open the ward** opens the app. Sound is off until you turn it on.
 2. **Look at the Ward page.** Each card is one bed. Red means ALERT, amber means a check. If it says there are no patient records on this
    computer, follow [Add the real patients](#add-the-real-patients) first.
-3. **Press the play button** at the bottom. Time moves an hour at a time, and the cards change as each patient gets better or worse.
+3. **Drag the bar** at the bottom, or press the space bar. Time moves, and the cards change as each patient gets better or worse.
 4. **Click any card** to see every reading for that patient on one chart.
 5. **Press Care** at the top to see the steps that follow an alert.
 
@@ -113,8 +113,8 @@ explains it in four steps.
 
 **Full chart** shows everything about the patient. **Checklist** opens the steps to work through.
 
-**Move through time.** Press play, choose a speed, or drag the slider. Red triangles on it are ALERTs so far, and a black bar is when sepsis
-began. Click one to go there. On the keyboard, use the left and right arrows and the space bar. When fewer than 3 patients are left, **Skip 6
+**Move through time.** Drag the slider, or press the space bar to let the hours run at the speed you choose. Red triangles on it are ALERTs so far, and a black bar is when sepsis
+began. Click one to go there. On the keyboard, use the left and right arrows. When fewer than 3 patients are left, **Skip 6
 hours** moves ahead faster.
 
 **First visit.** One line at the top offers the tour and the user guide. Press **Got it** to hide it for good.

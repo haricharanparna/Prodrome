@@ -55,7 +55,7 @@ A Prodrome is an early warning system for sepsis. It reads a patient's vital sig
 
 = start | /lab#guide
 Q How do I use it?
-A Open the Ward and press play at the bottom. Hours pass and the list changes. Press any patient to see their chart, and look for red, which means an ALERT.
+A Open the Ward and drag the bar at the bottom. Hours pass and the list changes. Press any patient to see their chart, and look for red, which means an ALERT.
 - how do i use this
 - how do i start
 - where do i start
@@ -2076,7 +2076,7 @@ A Everything behind the app: what sepsis is, our results, how Prodrome compares 
 
 = replay | /lab#guide
 Q How do I change the hour?
-A Use the bar at the bottom of the Ward. Press play or drag the slider, and use 0.5x, 1x or 2x to change the speed. Nothing from later than the hour shown is used.
+A Use the bar at the bottom of the Ward. Drag the slider, or press the space bar to let the hours run. Use 0.5x, 1x or 2x to change the speed. Nothing from later than the hour shown is used.
 - how do i change the hour
 - how do i go back in time
 - how do i pause

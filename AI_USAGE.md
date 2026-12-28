@@ -412,3 +412,5 @@ Later that day Claude rehearsed the demo video on the running app. It fixed a fa
 The team found that scrolling the intro skipped scenes. Claude limited the speed of the wheel and trackpad there, so one hard flick moves about one scene.
 
 That evening the team soldered the LIS3DH movement sensor and the TMP117 temperature sensor and wired both to the Raspberry Pi 3 through a breadboard. Claude gave the steps. The Pi finds both, and the LIS3DH read 1.03 g lying still. The team asked for a Sepsis check page, and Claude built it (`prodrome/ui/check.js`): it joins NEWS2 points and the CDC list of signs with a simple rule. It uses no trained model, and the rule has not been tested on patients.
+
+The team asked for a 3D-printed stand for the kit and gave the ideas: a tilted stand with an oximeter pocket, screw holes, a wire bridge with the logo and a carry handle. Claude designed the print files. Claude also updated the hardware parts of the project document, the video plan and the practice answers for judges.

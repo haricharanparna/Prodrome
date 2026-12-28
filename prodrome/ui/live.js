@@ -18,7 +18,7 @@
   /* ---------------- common questions: one list, shown in Help and in Research. Each is a question, an answer, and the research page that says more */
   const ASK=[
     ["Using Prodrome",[
-      ["Where do I start?","Open the Ward and press play at the bottom. Hours pass, and the list changes. Press a red row to see that patient's chart.","guide"],
+      ["Where do I start?","Open the Ward and drag the bar at the bottom. Hours pass, and the list changes. Press a red row to see that patient's chart.","guide"],
       ["What do the colors mean?","Red is an ALERT: a clinician should see the patient now. Amber means NEWS2 asks for a check. Navy is always the SI. Every color also has a word and a shape."],
       ["What does the number beside SI mean?","It is the SI's estimate of the chance that sepsis starts soon. The small mark on the bar is the alert line.","ai"],
       ["Why is 2% called high?","Sepsis is rare in any one hour, so the risk is usually well under 1%. What matters is whether the bar passes the line."],
@@ -64,7 +64,7 @@
   function items(){ const out=[]; 
     if(!lab) $$("#beds .bt .open").forEach(b=>out.push([b.textContent.trim(),"Bed",()=>b.click(),"patient bed "+(b.closest(".bt").querySelector(".pst")?.textContent||"")]));
     APP.forEach(([n,h,k])=>out.push([n,"Ward app",go("/app#"+h),k])); LABS.forEach(([n,h,k])=>out.push([n,IN_SI.has(h)?"SI":"Research",go(pageOf(h)),k]));
-    if(!lab&&$("#replay")&&!$("#replay").hidden) out.push([$("#go").classList.contains("on")?"Pause the ward":"Play the ward","Action",()=>$("#go").click(),"start stop time replay"]);
+    if(!lab&&$("#replay")&&!$("#replay").hidden) out.push([R.playing?"Pause the ward":"Play the ward","Action",()=>runPlay(!R.playing),"start stop time replay"]);
     if(!lab) out.push(["Help","Action",()=>$("#helpBtn").click(),"how to use keys shortcuts"]);
     out.push(["Sepsis check","Page",()=>{ location.href="/check"; },"am i at risk warning signs symptoms oximeter webcam temperature check myself"]);
     out.push(["About us","Page",()=>{ location.href="/about"; },"team who made it haricharan hari parna aajay sutharsanam arnav durai futureminds"]);
